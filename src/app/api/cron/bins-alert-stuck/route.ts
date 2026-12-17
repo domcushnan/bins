@@ -9,13 +9,16 @@
  *
  * Three strikes plus seven days stale filters out flaps, so the digest only
  * contains adapters that need a human. If BINS_ALERT_WEBHOOK_URL is set, the
- * digest is POSTed there as JSON `{ "text": "..." }` (works with Slack- and
- * Discord-style incoming webhooks, or your own endpoint). With zero stuck
+ * digest is POSTed there as JSON `{ "text": "...", "councils": [...] }` (the
+ * `text` field works with Slack- and Discord-style incoming webhooks; the
+ * `councils` list lets Seldex's Mr Bin file one task per stuck council). If
+ * BINS_ALERT_WEBHOOK_SECRET is set it is sent as `Authorization: Bearer ...`.
+ * A database error is reported too, with no `councils` list. With zero stuck
  * councils it still posts an "all clear" line, so a missing daily message is
  * itself a signal. Without the webhook the route just returns the JSON.
  *
  * Schedule: 0 8 * * * (08:00 UTC daily).
- * Required env: CRON_SECRET. Optional: BINS_ALERT_WEBHOOK_URL.
+ * Required env: CRON_SECRET. Optional: BINS_ALERT_WEBHOOK_URL, BINS_ALERT_WEBHOOK_SECRET.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -47,14 +50,20 @@ function isCronAuthorised(req: NextRequest): boolean {
   return isAuthorizedCronRequest(req);
 }
 
-async function sendAlert(text: string): Promise<{ sent: boolean; error?: string }> {
+async function sendAlert(
+  text: string,
+  councils: StuckCouncil[] | null,
+): Promise<{ sent: boolean; error?: string }> {
   const url = process.env.BINS_ALERT_WEBHOOK_URL;
   if (!url) return { sent: false };
+  const secret = process.env.BINS_ALERT_WEBHOOK_SECRET;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (secret) headers.Authorization = `Bearer ${secret}`;
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
+      headers,
+      body: JSON.stringify(councils ? { text, councils } : { text }),
       signal: AbortSignal.timeout(10_000),
     });
     return res.ok ? { sent: true } : { sent: false, error: `webhook HTTP ${res.status}` };
@@ -114,11 +123,15 @@ async function runBinsAlertStuck(): Promise<AlertResult> {
 
   if (error) {
     console.error('[bins-alert-stuck] DB error:', error.message);
+    const alert = await sendAlert(
+      '🔴 Bins probe alert\n\nCould not read council health from the database, so stuck councils are unknown today.',
+      null,
+    );
     return {
       ok: false,
       stuck_count: 0,
-      alert_sent: false,
-      alert_error: `db: ${error.message}`,
+      alert_sent: alert.sent,
+      alert_error: alert.error ? `db: ${error.message}; ${alert.error}` : `db: ${error.message}`,
       councils: [],
     };
   }
@@ -127,7 +140,7 @@ async function runBinsAlertStuck(): Promise<AlertResult> {
   const stuck = all.filter((c) => c.last_success === null || c.last_success < cutoffIso);
 
   const message = formatMessage(stuck);
-  const alert = await sendAlert(message);
+  const alert = await sendAlert(message, stuck);
 
   console.log(
     `[bins-alert-stuck] stuck=${stuck.length} alert_sent=${alert.sent}` +
