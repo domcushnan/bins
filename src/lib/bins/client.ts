@@ -1,0 +1,132 @@
+/**
+ * Browser-side calls for the /bins page, kept out of the component so the
+ * flow (addresses → schedule) and its error wording can be tested without a DOM.
+ */
+
+import type { BinAddress, BinSchedule, BinsErrorCode } from './types';
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+export interface FriendlyError {
+  title: string;
+  detail: string;
+}
+
+export type AddressLookup =
+  | { kind: 'unsupported'; councilName: string }
+  | { kind: 'addresses'; gssCode: string; councilName: string; addresses: BinAddress[] }
+  | { kind: 'no-addresses'; councilName: string }
+  | { kind: 'error'; error: FriendlyError };
+
+export type ScheduleLookup =
+  | { kind: 'schedule'; schedule: BinSchedule }
+  | { kind: 'error'; error: FriendlyError };
+
+const MESSAGES: Record<BinsErrorCode, FriendlyError> = {
+  invalid_request: {
+    title: 'Something went wrong.',
+    detail: 'The request was incomplete. Please start a new search.',
+  },
+  invalid_postcode: {
+    title: 'That doesn’t look like a UK postcode.',
+    detail: 'Check it and try again, for example SW1A 1AA.',
+  },
+  postcode_not_found: {
+    title: 'We couldn’t find that postcode.',
+    detail: 'It may be new or mistyped. Check it and try again.',
+  },
+  postcode_lookup_unavailable: {
+    title: 'We couldn’t check that postcode just now.',
+    detail: 'The postcode service didn’t answer. Please try again in a few minutes.',
+  },
+  database_error: {
+    title: 'Our side is having a moment.',
+    detail: 'Please try again in a few minutes.',
+  },
+  address_lookup_failed: {
+    title: 'The council’s address service didn’t answer.',
+    detail: 'This is usually temporary. Please try again shortly.',
+  },
+  council_unsupported: {
+    title: 'This council isn’t supported yet.',
+    detail: 'We’re adding more councils soon.',
+  },
+  no_adapter: {
+    title: 'This council isn’t supported yet.',
+    detail: 'We’re adding more councils soon.',
+  },
+  adapter_failed: {
+    title: 'The council’s collection service didn’t answer.',
+    detail:
+      'We have no recent copy of your schedule to fall back on. Please try again shortly, or check your council’s website.',
+  },
+  empty_schedule: {
+    title: 'No upcoming collections found for this address.',
+    detail:
+      'The council returned no dates. That can mean no collections are booked, or a problem at the council’s end. Check your council’s website to be sure.',
+  },
+};
+
+const FALLBACK: FriendlyError = {
+  title: 'Something went wrong.',
+  detail: 'Please try again in a few minutes.',
+};
+
+export function friendlyError(code: unknown): FriendlyError {
+  return typeof code === 'string' && code in MESSAGES ? MESSAGES[code as BinsErrorCode] : FALLBACK;
+}
+
+async function readError(res: Response): Promise<FriendlyError> {
+  const body = (await res.json().catch(() => null)) as { code?: unknown } | null;
+  return friendlyError(body?.code);
+}
+
+export async function findAddresses(postcode: string, fetchImpl: FetchLike = fetch): Promise<AddressLookup> {
+  let res: Response;
+  try {
+    res = await fetchImpl('/api/bins/addresses', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ postcode }),
+    });
+  } catch {
+    return { kind: 'error', error: { title: 'We couldn’t connect.', detail: 'Check your connection and try again.' } };
+  }
+  if (!res.ok) return { kind: 'error', error: await readError(res) };
+
+  const data = (await res.json()) as {
+    supported?: boolean;
+    council_name?: string;
+    gss_code?: string;
+    addresses?: BinAddress[];
+  };
+  const councilName = data.council_name ?? 'This council';
+  if (!data.supported) return { kind: 'unsupported', councilName };
+  const addresses = data.addresses ?? [];
+  if (addresses.length === 0) return { kind: 'no-addresses', councilName };
+  return { kind: 'addresses', gssCode: data.gss_code ?? '', councilName, addresses };
+}
+
+export async function fetchSchedule(
+  gssCode: string,
+  address: BinAddress,
+  fetchImpl: FetchLike = fetch,
+): Promise<ScheduleLookup> {
+  let res: Response;
+  try {
+    res = await fetchImpl('/api/bins/schedule', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        gss_code: gssCode,
+        uprn: address.uprn,
+        postcode: address.postcode,
+        address: address.display,
+      }),
+    });
+  } catch {
+    return { kind: 'error', error: { title: 'We couldn’t connect.', detail: 'Check your connection and try again.' } };
+  }
+  if (!res.ok) return { kind: 'error', error: await readError(res) };
+  return { kind: 'schedule', schedule: (await res.json()) as BinSchedule };
+}

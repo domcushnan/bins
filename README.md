@@ -1,4 +1,105 @@
 # UK bin collection days
 
-Postcode-to-bin-day lookups for UK councils. The code arrives in the
-`initial-extraction` pull request.
+Enter a postcode, pick an address, and see when each bin goes out. Behind
+that page are per-council adapters for 169 UK councils across England,
+Scotland, Wales and Northern Ireland, a cached schedule API, and a few
+scheduled jobs that keep the cache fresh and flag councils whose websites
+have changed.
+
+Built with Next.js, Supabase and TypeScript. Deploys to Vercel.
+
+## How it works
+
+1. `/api/bins/addresses` resolves a postcode to its council with
+   [postcodes.io](https://postcodes.io), then asks that council's adapter
+   for the addresses at the postcode.
+2. `/api/bins/schedule` returns the collections for one address (UPRN).
+   Results are cached in `bin_cache`; freshness is checked on every read, and
+   collections roll over at 07:00 London time.
+3. Adapters live in `src/lib/bins/adapters/`, one file per council, mostly
+   built from shared factories in `src/lib/bins/factories/` (JSON APIs, HTML
+   scrapes, multi-step session flows, iCal, ArcGIS, Firmstep, Whitespace and
+   others). `src/lib/bins/registry.ts` maps each council's GSS code to its
+   adapter.
+4. A handful of councils only publish PDFs or schedule pages; those are
+   parsed once a year with Claude into `bin_pdf_schedules`.
+
+## Scheduled jobs (`vercel.json`)
+
+| Route | When (UTC) | What |
+|---|---|---|
+| `/api/cron/bins-refresh` | daily 03:00 | Refreshes up to 20 expiring cache rows, oldest first. An empty result never overwrites a good cache. |
+| `/api/cron/bins-health-probe` | daily 03:30 | Runs every council with a probe postcode end to end and records health. Three consecutive failures mark a council `error`. |
+| `/api/cron/bins-alert-stuck` | daily 08:00 | Digest of councils stuck for 7+ days, optionally posted to a webhook. |
+| `/api/cron/bins-health-check` | 15th, 05:00 | Monthly sample probe and PDF freshness check. |
+| `/api/cron/bins-pdf-refresh` | 1 April, 06:00 | Annual re-ingest of PDF and web-page schedules. |
+
+All cron routes require `Authorization: Bearer $CRON_SECRET` and refuse every
+request if `CRON_SECRET` is unset.
+
+## Setup
+
+```sh
+npm install
+cp .env.example .env.local   # fill in at least the Supabase values
+npm run dev                  # http://localhost:3000/bins
+```
+
+Database: create a Supabase project and run the files in
+`supabase/migrations/` in order (`supabase db push` or the SQL editor). They
+create the four `bin_*` tables with row-level security on and no public
+policies, so only the server's service key can read or write them, and seed
+one row per supported council.
+
+Checks:
+
+```sh
+npm run typecheck
+npm test
+npm run lint
+npm run build
+```
+
+## Configuration
+
+Every environment variable is listed with a comment in `.env.example`.
+Notes on the less obvious ones:
+
+- **Council keys.** A few councils' public APIs need the key their own
+  website sends (Havering, Leeds, Hackney, East Riding, Vale of Glamorgan,
+  Slough). These are not committed. Until a key is set, only that council
+  reports "not configured"; everything else works.
+- **Council proxy.** Caerphilly, Antrim and Newtownabbey, and Pembrokeshire
+  can block cloud IP ranges. If you run a small fetch proxy (for example a
+  Supabase Edge Function that forwards the request), set
+  `BINS_PROXY_BASE_URL` and `BINS_PROXY_KEY`; the adapters call
+  `<base>/council-proxy` and `<base>/pembrokeshire-proxy`. Without it they
+  fetch directly. The proxy source is not part of this repo.
+- **Probe postcodes.** The health probe needs one real postcode per council.
+  None are committed. Copy `probe-postcodes.example.json` to
+  `probe-postcodes.json` (gitignored) and fill in postcodes, or pass the same
+  JSON in `BINS_PROBE_POSTCODES`. Councils without one are skipped, not
+  counted as failures.
+- **Public protocol constants.** Some adapters contain values that are part
+  of a council portal's public protocol rather than credentials, such as
+  form and lookup IDs (Firmstep, Bracknell Forest) and the fixed AES key/IV
+  that iTouchVision portals use to wrap requests in the browser
+  (`adapters/_itouchvision.ts`).
+
+## Being a polite scraper
+
+These adapters call councils' public websites and APIs, the same requests
+their own pages make. Keep traffic low: the cache, the 20-row nightly
+refresh cap and the batched probe exist for that reason. If a council asks
+you to stop, stop. Council sites change often; when one breaks, the probe
+and alert jobs will show it, and the fix is usually in that council's
+adapter file.
+
+## Related
+
+[UKBinCollectionData](https://github.com/robbrad/UKBinCollectionData) is a
+larger, Python-based community project covering many of the same councils.
+
+## Licence
+
+MIT. See `LICENSE`.

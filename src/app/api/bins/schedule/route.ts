@@ -1,0 +1,196 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdapter } from '@/lib/bins/registry';
+import { hasDebugToken } from '@/lib/bins/debug-token';
+import { binsDb } from '@/lib/bins/db';
+import { recordAdapterFailure, recordAdapterSuccess } from '@/lib/bins/adapter-health';
+import { cacheTtlMs, canServeStale, isCacheFresh } from '@/lib/bins/collection-time';
+import type {
+  BinCouncil,
+  BinCacheRow,
+  BinSchedule,
+  BinsErrorCode,
+  BinsErrorResponse,
+} from '@/lib/bins/types';
+
+function fail(error: string, code: BinsErrorCode, status: number) {
+  return NextResponse.json<BinsErrorResponse>({ error, code }, { status });
+}
+
+// GSS codes are one letter and eight digits (E06000001, W06000023, ...).
+const GSS_CODE_RE = /^[A-Z]\d{8}$/;
+// UPRNs are up to 12 digits, but some adapters use longer synthetic IDs.
+const MAX_UPRN_LENGTH = 100;
+const MAX_POSTCODE_LENGTH = 10;
+const MAX_ADDRESS_LENGTH = 300;
+
+// Playwright scraping can take 30-60s — bump Vercel function timeout
+export const maxDuration = 60;
+
+// POST /api/bins/schedule
+// Body: { gss_code: string, uprn: string, postcode: string, address: string }
+export async function POST(req: NextRequest) {
+  let body: { gss_code?: unknown; uprn?: unknown; postcode?: unknown; address?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return fail('Invalid JSON', 'invalid_request', 400);
+  }
+
+  const gss_code = typeof body.gss_code === 'string' ? body.gss_code.trim() : '';
+  const uprn = typeof body.uprn === 'string' ? body.uprn.trim() : '';
+  const postcode = typeof body.postcode === 'string' ? body.postcode.trim() : '';
+  const address = typeof body.address === 'string' ? body.address.trim() : '';
+
+  if (!gss_code || !uprn || !postcode || !address) {
+    return fail('Missing required fields: gss_code, uprn, postcode, address', 'invalid_request', 400);
+  }
+  // Shape and size limits. These values become cache keys and are passed to
+  // council scrapers, so oversized or malformed input is refused before either.
+  if (
+    !GSS_CODE_RE.test(gss_code) ||
+    uprn.length > MAX_UPRN_LENGTH ||
+    postcode.length > MAX_POSTCODE_LENGTH ||
+    address.length > MAX_ADDRESS_LENGTH
+  ) {
+    return fail('Invalid gss_code, uprn, postcode or address', 'invalid_request', 400);
+  }
+
+  // Allow cache bypass for debugging (?force=true) — gated by BINS_DEBUG_TOKEN
+  const force = req.nextUrl.searchParams.get('force') === 'true' && hasDebugToken(req.headers);
+
+  // 1. Check cache — fetch council name in parallel so we don't fall back to GSS code.
+  // The row is read whatever its expiry: freshness is decided below by the
+  // shared policy, and an expired row may be needed as a marked fallback.
+  const now = new Date();
+  const [cacheRes, councilNameRes] = await Promise.all([
+    force
+      ? Promise.resolve({ data: null, error: null })
+      : binsDb
+          .from('bin_cache')
+          .select('*')
+          .eq('gss_code', gss_code)
+          .eq('uprn', uprn)
+          .maybeSingle(),
+    binsDb.from('bin_councils').select('name').eq('gss_code', gss_code).maybeSingle(),
+  ]);
+
+  const { data: cached, error: cacheError } = cacheRes;
+  if (cacheError) {
+    console.error('[bins/schedule] Cache lookup error:', cacheError.message);
+  }
+
+  const councilName =
+    (councilNameRes.data as Pick<BinCouncil, 'name'> | null)?.name ?? null;
+
+  const cachedRow = (cached as BinCacheRow | null) ?? null;
+  const fromCache = (row: BinCacheRow, stale: boolean): BinSchedule => ({
+    council: councilName ?? gss_code,
+    gss_code,
+    address: row.address ?? address,
+    uprn,
+    postcode: row.postcode,
+    collections: row.schedule,
+    cached_at: row.cached_at,
+    expires_at: row.expires_at,
+    ...(stale ? { stale: true } : {}),
+  });
+
+  if (cachedRow && isCacheFresh(cachedRow, now)) {
+    return NextResponse.json(fromCache(cachedRow, false));
+  }
+
+  // 2. Council must be active
+  const { data: council, error: councilError } = await binsDb
+    .from('bin_councils')
+    .select('*')
+    .eq('gss_code', gss_code)
+    .maybeSingle();
+
+  if (councilError) {
+    console.error('[bins/schedule] Council lookup error:', councilError.message);
+    return fail('Database error', 'database_error', 500);
+  }
+
+  if (!council || !(council as BinCouncil).active) {
+    return fail('Council not supported', 'council_unsupported', 404);
+  }
+
+  const binCouncil = council as BinCouncil;
+
+  // 3. Get adapter
+  const adapter = getAdapter(gss_code);
+  if (!adapter) {
+    return fail('No adapter for this council', 'no_adapter', 404);
+  }
+
+  // 4. Fetch schedule from adapter
+  let collections;
+  try {
+    collections = await adapter.getCollections({ uprn, display: address, postcode });
+  } catch (err) {
+    console.error('[bins/schedule] Adapter error:', err);
+
+    await recordAdapterFailure(gss_code, {
+      kind: 'schedule',
+      error: String(err),
+      context: { uprn, postcode },
+    });
+
+    // Defined fallback: a recent cached copy with upcoming dates, marked stale
+    // so the page tells the visitor to check with the council.
+    if (cachedRow && canServeStale(cachedRow, now)) {
+      return NextResponse.json(fromCache(cachedRow, true));
+    }
+    return fail('Failed to retrieve schedule', 'adapter_failed', 502);
+  }
+
+  // 5. Write to cache only if we got actual results
+  if (collections.length === 0) {
+    console.warn('[bins/schedule] Adapter returned empty collections — not caching');
+    // An address that had collections a few days ago and now has none is more
+    // likely a council-side glitch than a cancelled service: use the same
+    // marked fallback as a failure.
+    if (cachedRow && canServeStale(cachedRow, now)) {
+      return NextResponse.json(fromCache(cachedRow, true));
+    }
+    return fail('No collection data returned from adapter', 'empty_schedule', 404);
+  }
+
+  const cachedAt = now.toISOString();
+  const expiresAt = new Date(now.getTime() + cacheTtlMs(collections, now)).toISOString();
+
+  const { error: upsertError } = await binsDb
+    .from('bin_cache')
+    .upsert(
+      {
+        gss_code,
+        uprn,
+        postcode,
+        address,
+        schedule: collections,
+        cached_at: cachedAt,
+        expires_at: expiresAt,
+      },
+      { onConflict: 'gss_code,uprn' },
+    );
+
+  if (upsertError) {
+    console.error('[bins/schedule] Cache upsert error:', upsertError.message);
+  }
+
+  // 6. Update council stats (resets consecutive_failures, flips 'error' → 'live')
+  await recordAdapterSuccess(gss_code);
+
+  const schedule: BinSchedule = {
+    council: binCouncil.name,
+    gss_code,
+    address,
+    uprn,
+    postcode,
+    collections,
+    cached_at: cachedAt,
+    expires_at: expiresAt,
+  };
+
+  return NextResponse.json(schedule);
+}

@@ -1,0 +1,662 @@
+{
+  "_comment": "Copy to probe-postcodes.json (gitignored) and fill in one known-good residential postcode per council. Entries with an empty postcode are skipped by the health probe. Check each with postcodes.io: admin_district should match the council.",
+  "postcodes": [
+    {
+      "gss_code": "S12000006",
+      "council": "Dumfries and Galloway",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000008",
+      "council": "East Ayrshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000010",
+      "council": "East Lothian",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000013",
+      "council": "Na h-Eileanan Siar",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000014",
+      "council": "Falkirk",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000017",
+      "council": "Highland",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000020",
+      "council": "Moray",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000023",
+      "council": "Orkney",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000027",
+      "council": "Shetland",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000028",
+      "council": "South Ayrshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000029",
+      "council": "South Lanarkshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000030",
+      "council": "Stirling",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000033",
+      "council": "Aberdeen City",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000034",
+      "council": "Aberdeenshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000038",
+      "council": "Renfrewshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000045",
+      "council": "East Dunbartonshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000048",
+      "council": "Perth and Kinross",
+      "postcode": ""
+    },
+    {
+      "gss_code": "S12000050",
+      "council": "North Lanarkshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "N09000001",
+      "council": "Antrim and Newtownabbey",
+      "postcode": ""
+    },
+    {
+      "gss_code": "N09000002",
+      "council": "Armagh, Banbridge, Craigavon",
+      "postcode": ""
+    },
+    {
+      "gss_code": "N09000004",
+      "council": "Causeway Coast and Glens",
+      "postcode": ""
+    },
+    {
+      "gss_code": "N09000006",
+      "council": "Fermanagh and Omagh",
+      "postcode": ""
+    },
+    {
+      "gss_code": "N09000007",
+      "council": "Lisburn and Castlereagh",
+      "postcode": ""
+    },
+    {
+      "gss_code": "N09000011",
+      "council": "Ards and North Down",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000001",
+      "council": "Isle of Anglesey",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000002",
+      "council": "Gwynedd",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000003",
+      "council": "Conwy",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000004",
+      "council": "Denbighshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000005",
+      "council": "Flintshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000008",
+      "council": "Ceredigion",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000009",
+      "council": "Pembrokeshire (proxy)",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000010",
+      "council": "Carmarthenshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000011",
+      "council": "Swansea",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000012",
+      "council": "Neath Port Talbot",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000013",
+      "council": "Bridgend",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000014",
+      "council": "Vale of Glamorgan",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000015",
+      "council": "Cardiff",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000016",
+      "council": "Rhondda Cynon Taf",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000018",
+      "council": "Caerphilly",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000019",
+      "council": "Blaenau Gwent",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000020",
+      "council": "Torfaen",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000021",
+      "council": "Monmouthshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000022",
+      "council": "Newport",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000023",
+      "council": "Powys",
+      "postcode": ""
+    },
+    {
+      "gss_code": "W06000024",
+      "council": "Merthyr Tydfil",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000002",
+      "council": "Barking and Dagenham",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000003",
+      "council": "Barnet",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000004",
+      "council": "Bexley",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000005",
+      "council": "Brent",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000006",
+      "council": "Bromley",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000007",
+      "council": "Camden",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000009",
+      "council": "Ealing",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000011",
+      "council": "Greenwich",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000012",
+      "council": "Hackney",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000013",
+      "council": "Hammersmith and Fulham",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000014",
+      "council": "Haringey",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000015",
+      "council": "Harrow",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000016",
+      "council": "Havering",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000017",
+      "council": "Hillingdon",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000018",
+      "council": "Hounslow",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000019",
+      "council": "Islington",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000021",
+      "council": "Kingston upon Thames",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000022",
+      "council": "Lambeth",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000024",
+      "council": "Merton",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000025",
+      "council": "Newham",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000026",
+      "council": "Redbridge",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000028",
+      "council": "Southwark",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000029",
+      "council": "Sutton",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000030",
+      "council": "Tower Hamlets",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000032",
+      "council": "Wandsworth",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E09000033",
+      "council": "Westminster",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000001",
+      "council": "Bolton",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000002",
+      "council": "Bury",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000004",
+      "council": "Oldham",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000005",
+      "council": "Rochdale",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000006",
+      "council": "Salford",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000007",
+      "council": "Stockport",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000008",
+      "council": "Tameside",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000009",
+      "council": "Trafford",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000010",
+      "council": "Wigan",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000011",
+      "council": "Knowsley",
+      "postcode": "",
+      "note": "placeholder-UX"
+    },
+    {
+      "gss_code": "E08000012",
+      "council": "Liverpool",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000013",
+      "council": "St Helens",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000014",
+      "council": "Sefton",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000015",
+      "council": "Wirral",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000017",
+      "council": "Doncaster",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000018",
+      "council": "Rotherham",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000021",
+      "council": "Newcastle upon Tyne",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000022",
+      "council": "North Tyneside",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000023",
+      "council": "South Tyneside",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000024",
+      "council": "Sunderland",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000026",
+      "council": "Coventry",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000029",
+      "council": "Solihull",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000030",
+      "council": "Walsall",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000031",
+      "council": "Wolverhampton",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000033",
+      "council": "Calderdale",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000034",
+      "council": "Kirklees",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000035",
+      "council": "Leeds",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000036",
+      "council": "Wakefield",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000037",
+      "council": "Gateshead",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E08000038",
+      "council": "Barnsley",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000001",
+      "council": "Hartlepool",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000002",
+      "council": "Middlesbrough",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000003",
+      "council": "Redcar and Cleveland",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000004",
+      "council": "Stockton",
+      "postcode": "",
+      "note": "placeholder-UX"
+    },
+    {
+      "gss_code": "E06000005",
+      "council": "Darlington",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000010",
+      "council": "Kingston upon Hull",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000011",
+      "council": "East Riding",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000014",
+      "council": "York",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000015",
+      "council": "Derby",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000016",
+      "council": "Leicester",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000018",
+      "council": "Nottingham",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000021",
+      "council": "Stoke-on-Trent",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000022",
+      "council": "Bath and NES",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000023",
+      "council": "Bristol",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000024",
+      "council": "North Somerset",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000030",
+      "council": "Swindon",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000031",
+      "council": "Peterborough",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000032",
+      "council": "Luton",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000035",
+      "council": "Medway",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000036",
+      "council": "Bracknell Forest",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000037",
+      "council": "West Berkshire",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000038",
+      "council": "Reading",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000039",
+      "council": "Slough",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000040",
+      "council": "Windsor and Maidenhead",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000041",
+      "council": "Wokingham",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000042",
+      "council": "Milton Keynes",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000045",
+      "council": "Southampton",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000047",
+      "council": "County Durham",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000055",
+      "council": "Bedford",
+      "postcode": ""
+    },
+    {
+      "gss_code": "E06000056",
+      "council": "Central Bedfordshire",
+      "postcode": ""
+    }
+  ]
+}

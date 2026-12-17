@@ -1,0 +1,85 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+// Puppeteer-based adapters (Wrexham, Bridgend, Ceredigion) need up to 60s
+export const maxDuration = 60;
+import { lookupPostcode } from '@/lib/bins/postcodes';
+import { getAdapter } from '@/lib/bins/registry';
+import { binsDb } from '@/lib/bins/db';
+import type { BinCouncil, BinsErrorCode, BinsErrorResponse } from '@/lib/bins/types';
+
+function fail(error: string, code: BinsErrorCode, status: number) {
+  return NextResponse.json<BinsErrorResponse>({ error, code }, { status });
+}
+
+// Basic UK postcode pattern (loose — postcodes.io will validate properly)
+const UK_POSTCODE_RE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
+
+// POST /api/bins/addresses
+// Body: { postcode: string }
+export async function POST(req: NextRequest) {
+  let body: { postcode?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return fail('Invalid JSON', 'invalid_request', 400);
+  }
+
+  // Collapse internal whitespace and trim — postcodes.io accepts both spaced and
+  // unspaced, but the regex is strict about a single optional space.
+  const rawPostcode =
+    typeof body.postcode === 'string'
+      ? body.postcode.trim().replace(/\s+/g, ' ')
+      : '';
+  if (!rawPostcode || !UK_POSTCODE_RE.test(rawPostcode)) {
+    return fail('Invalid or missing postcode', 'invalid_postcode', 400);
+  }
+
+  // 1. Resolve GSS code + council name
+  const lookup = await lookupPostcode(rawPostcode);
+  if (lookup.status === 'unavailable') {
+    return fail('Postcode lookup unavailable', 'postcode_lookup_unavailable', 502);
+  }
+  if (lookup.status === 'not_found') {
+    return fail('Postcode not found', 'postcode_not_found', 404);
+  }
+  const { gss_code, council_name, postcode } = lookup.match;
+
+  // 2. Check bin_councils table
+  const { data: council, error: councilError } = await binsDb
+    .from('bin_councils')
+    .select('*')
+    .eq('gss_code', gss_code)
+    .maybeSingle();
+
+  if (councilError) {
+    console.error('[bins/addresses] DB error:', councilError.message);
+    return fail('Database error', 'database_error', 500);
+  }
+
+  if (!council || !(council as BinCouncil).active) {
+    return NextResponse.json({
+      supported: false,
+      council_name: council ? (council as BinCouncil).name : council_name,
+    });
+  }
+
+  // 3. Get adapter
+  const adapter = getAdapter(gss_code);
+  if (!adapter) {
+    return NextResponse.json({ supported: false, council_name: (council as BinCouncil).name });
+  }
+
+  // 4. Look up addresses
+  try {
+    const addresses = await adapter.lookupAddresses(postcode);
+    return NextResponse.json({
+      supported: true,
+      gss_code,
+      council_name: (council as BinCouncil).name,
+      addresses,
+    });
+  } catch (err) {
+    console.error('[bins/addresses] Adapter error:', err);
+    return fail('Address lookup failed', 'address_lookup_failed', 502);
+  }
+}
