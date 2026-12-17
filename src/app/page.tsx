@@ -1,11 +1,14 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { BinAddress, BinSchedule } from '@/lib/bins/types';
 import { fetchSchedule, findAddresses, type FriendlyError } from '@/lib/bins/client';
 import {
   collectionStatus,
+  daysBetween,
   formatCollectionDate,
+  londonDateKey,
   upcomingCollectionDays,
   type CollectionStatus,
 } from '@/lib/bins/collection-time';
@@ -68,10 +71,11 @@ function pick(lines: string[], seed: string): string {
 // London calendar days; 7am is a general guide, not the council's own rule.
 function punchlineFor(status: CollectionStatus, binTypes: string[], seed: string): string | null {
   const types = binTypes.map(t => BIN_LABEL[t] ?? t).join(' & ').toLowerCase();
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   if (status === 'today-before-cutoff') {
     return pick([
       `Wheelies out — ${types} day, and you very nearly forgot.`,
-      `Right then. ${types}. Out by 7, please and thank you.`,
+      `Right then. ${cap(types)}. Out by 7, please and thank you.`,
       `Today's the day. Drag the ${types} kerbside before the lorry comes.`,
     ], seed);
   }
@@ -81,7 +85,7 @@ function punchlineFor(status: CollectionStatus, binTypes: string[], seed: string
   if (status === 'tomorrow') {
     return pick([
       `Tomorrow. Set the ${types} out tonight if you've a memory like mine.`,
-      `Bin eve. ${types} go out before bed — you'll thank yourself at 6am.`,
+      `Bin eve. ${cap(types)} go out before bed — you'll thank yourself at 6am.`,
       `One sleep till ${types}. You know what to do.`,
     ], seed);
   }
@@ -131,44 +135,72 @@ function relativeTime(iso: string, now: Date): string {
   return days === 1 ? '1 day ago' : `${days} days ago`;
 }
 
-// ─── Spinner ──────────────────────────────────────────────────────────────────
+// ─── Bits of drawing ──────────────────────────────────────────────────────────
 
-function Spinner({ label, sublabel, rotateLabel = false }: { label?: string; sublabel?: string; rotateLabel?: boolean }) {
-  const quip = useRotatingQuip(rotateLabel);
-  const shown = rotateLabel ? quip : (label ?? 'Loading…');
+// Darken a hex colour for the lid and wheel so each bin reads as a solid object.
+function shade(hex: string, amount: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => Math.max(0, Math.min(255, Math.round(v * (1 - amount))));
+  const r = ch((n >> 16) & 255), g = ch((n >> 8) & 255), b = ch(n & 255);
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
+}
+
+function WheelieBin({ colour, size = 48, label }: { colour: string; size?: number; label?: string }) {
+  const lid = shade(colour, 0.25);
+  const light = colour.toLowerCase() === '#e5e7eb';
   return (
-    <div style={{ paddingTop: '2.5rem', textAlign: 'center' }}>
-      <style>{`
-        @keyframes bins-spin { to { transform: rotate(360deg); } }
-        @keyframes bins-quip-fade {
-          0% { opacity: 0; transform: translateY(4px); }
-          15% { opacity: 1; transform: translateY(0); }
-          85% { opacity: 1; transform: translateY(0); }
-          100% { opacity: 0; transform: translateY(-4px); }
-        }
-      `}</style>
-      <div style={{
-        width: '1.5rem', height: '1.5rem',
-        border: '2px solid var(--border)',
-        borderTopColor: 'var(--forest)',
-        borderRadius: '50%',
-        animation: 'bins-spin 0.8s linear infinite',
-        margin: '0 auto 1rem',
-      }} />
-      <p
-        key={shown}
-        style={{
-          color: 'var(--ink-muted)',
-          fontSize: '0.875rem',
-          margin: '0 0 0.35rem',
-          animation: rotateLabel ? 'bins-quip-fade 1.8s ease-in-out' : undefined,
-        }}
-      >
-        {shown}
-      </p>
-      {sublabel && (
-        <p style={{ color: 'var(--ink-muted)', fontSize: '0.78rem', margin: 0, opacity: 0.6 }}>{sublabel}</p>
-      )}
+    <svg
+      className="k-bin"
+      width={size}
+      height={size * 1.25}
+      viewBox="0 0 40 50"
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      <rect x="4" y="5" width="32" height="6" rx="2" fill={lid} />
+      <rect x="15" y="2.5" width="10" height="3" rx="1.5" fill={lid} />
+      <path d="M6 11h28l-2.6 31H8.6z" fill={colour} stroke={light ? '#9ca3af' : 'none'} strokeWidth="1" />
+      <path d="M11 16h2l-.9 20h-2z M27 16h2l.9 20h-2z" fill="rgba(255,255,255,0.14)" />
+      <circle cx="11" cy="44.5" r="3.5" fill="#262626" />
+      <circle cx="11" cy="44.5" r="1.3" fill="#8a8a8a" />
+    </svg>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </svg>
+  );
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function dateParts(key: string): { day: number; month: string; weekday: string } {
+  const [, m, d] = key.split('-').map(Number);
+  return { day: d, month: MONTHS[m - 1], weekday: formatCollectionDate(key).split(' ')[0] };
+}
+
+function inDays(n: number): string {
+  if (n === 0) return 'today';
+  if (n === 1) return 'tomorrow';
+  if (n < 14) return `in ${n} days`;
+  const weeks = Math.round(n / 7);
+  return `in ${weeks} weeks`;
+}
+
+// ─── Loading ──────────────────────────────────────────────────────────────────
+
+function Loading({ sublabel }: { sublabel?: string }) {
+  const quip = useRotatingQuip(true);
+  return (
+    <div className="k-card k-loading" role="status" aria-live="polite">
+      <WheelieBin colour="#2C4A3E" size={44} />
+      <p key={quip}>{quip}</p>
+      {sublabel && <small>{sublabel}</small>}
     </div>
   );
 }
@@ -219,122 +251,109 @@ export default function BinsPage() {
     setPostcode('');
   }
 
+  const showSteps = stage.name === 'input';
+
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--parchment)' }}>
+    <div className="k-page">
 
       {/* Hero */}
-      <section style={{ background: 'var(--forest)', padding: '5rem 2rem 3rem' }}>
-        <div style={{ maxWidth: '680px', margin: '0 auto' }}>
-          <p style={{ fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(248,246,241,0.45)', marginBottom: '1.25rem' }}>
-            Local services
-          </p>
-          <h1 style={{ fontFamily: 'Instrument Serif, Georgia, serif', fontSize: 'clamp(1.9rem,4vw,2.75rem)', lineHeight: 1.1, letterSpacing: '-0.02em', color: 'var(--parchment)', margin: '0 0 0.75rem', fontWeight: 400 }}>
-            Bin collection days
-          </h1>
-          <p style={{ fontSize: '0.9rem', color: 'rgba(248,246,241,0.6)', lineHeight: 1.7, margin: 0 }}>
+      <header className={`k-hero${stage.name === 'input' ? '' : ' k-hero--compact'}`}>
+        <div className="k-hero-inner">
+          <p className="k-eyebrow"><span className="k-eyebrow-dot" aria-hidden /> UK bin collection days</p>
+          <h1 className="k-title">Which bin goes out <em>this week?</em></h1>
+          <p className="k-lede">
             Pop your postcode in. We&rsquo;ll tell you which wheelie goes out, and whether you&rsquo;ve left it too late.
           </p>
         </div>
-      </section>
+        <div className="k-kerb" aria-hidden>
+          <WheelieBin colour={COLOUR_SWATCH.black} size={56} />
+          <WheelieBin colour={COLOUR_SWATCH.blue} size={64} />
+          <WheelieBin colour={COLOUR_SWATCH.brown} size={58} />
+          <WheelieBin colour={COLOUR_SWATCH.green} size={36} />
+        </div>
+      </header>
 
-      {/* Main content */}
-      <section style={{ maxWidth: '680px', margin: '0 auto', padding: '3rem 2rem 5rem' }}>
+      <main className="k-main">
 
         {/* Stage: input */}
         {stage.name === 'input' && (
-          <form onSubmit={handlePostcodeSubmit}>
-            <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, color: 'var(--ink)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.6rem' }}>
-              Postcode
-            </label>
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <form onSubmit={handlePostcodeSubmit} className="k-card k-search">
+            <label className="k-label" htmlFor="postcode">Your postcode</label>
+            <div className="k-search-row">
               <input
+                id="postcode"
+                className="k-input"
                 type="text"
                 value={postcode}
                 onChange={e => setPostcode(e.target.value.toUpperCase())}
                 placeholder="e.g. SW1A 1AA"
                 required
                 autoComplete="postal-code"
-                style={{
-                  flex: '1 1 200px',
-                  padding: '0.75rem 1rem',
-                  border: '1px solid var(--border)',
-                  background: 'white',
-                  fontSize: '1rem',
-                  color: 'var(--ink)',
-                  fontFamily: 'inherit',
-                  outline: 'none',
-                  letterSpacing: '0.05em',
-                  borderRadius: '2px',
-                }}
+                autoCapitalize="characters"
+                spellCheck={false}
               />
-              <button
-                type="submit"
-                style={{
-                  padding: '0.75rem 1.5rem',
-                  background: 'var(--forest)',
-                  color: 'var(--parchment)',
-                  border: 'none',
-                  fontSize: '0.875rem',
-                  fontFamily: 'inherit',
-                  cursor: 'pointer',
-                  fontWeight: 500,
-                  borderRadius: '2px',
-                }}
-              >
-                Find my bins
+              <button type="submit" className="k-btn">
+                Find my bins <span aria-hidden>→</span>
               </button>
             </div>
+            <p className="k-hint">Use the full postcode, space or no space. We&rsquo;ll ask your council for the rest.</p>
           </form>
         )}
 
+        {showSteps && (
+          <ol className="k-steps">
+            <li><b>1</b>Type your postcode and we&rsquo;ll find your council.</li>
+            <li><b>2</b>Pick your address from the council&rsquo;s list.</li>
+            <li><b>3</b>See what&rsquo;s due, and when to drag it out.</li>
+          </ol>
+        )}
+
         {/* Stage: loading */}
-        {stage.name === 'loading' && <Spinner rotateLabel />}
+        {stage.name === 'loading' && <Loading />}
 
         {/* Stage: unsupported */}
         {stage.name === 'unsupported' && (
-          <div>
-            <p style={{ color: 'var(--ink)', fontSize: '0.95rem', lineHeight: 1.7, marginBottom: '1.5rem' }}>
-              <strong>{stage.councilName}</strong> isn&rsquo;t supported yet. We&rsquo;re adding more councils soon.
-            </p>
-            <button onClick={reset} style={backBtnStyle}>← Try another postcode</button>
+          <div className="k-card k-message">
+            <h2>Not covered yet</h2>
+            <p><strong>{stage.councilName}</strong> isn&rsquo;t supported yet. We&rsquo;re adding more councils soon.</p>
+            <button onClick={reset} className="k-link">← Try another postcode</button>
           </div>
         )}
 
         {/* Stage: postcode found, but the council lists no addresses */}
         {stage.name === 'no-addresses' && (
-          <div>
-            <p style={{ color: 'var(--ink)', fontSize: '0.95rem', lineHeight: 1.7, marginBottom: '1.5rem' }}>
-              <strong>{stage.councilName}</strong> has no addresses listed for {stage.postcode}. Check the postcode, or try your council&rsquo;s website.
-            </p>
-            <button onClick={reset} style={backBtnStyle}>← Try another postcode</button>
+          <div className="k-card k-message">
+            <h2>No addresses found</h2>
+            <p><strong>{stage.councilName}</strong> has no addresses listed for {stage.postcode}. Check the postcode, or try your council&rsquo;s website.</p>
+            <button onClick={reset} className="k-link">← Try another postcode</button>
           </div>
         )}
 
         {/* Stage: address list */}
         {stage.name === 'addresses' && (
           <div>
-            <p style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginBottom: '1rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-              {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} · {stage.postcode}
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '2rem' }}>
+            <h2 className="k-section-title">
+              Which one&rsquo;s yours?
+              <small>{stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</small>
+            </h2>
+            <div className="k-card k-addresses">
               {stage.addresses.map(addr => (
                 <button
                   key={addr.uprn}
+                  className="k-address"
                   onClick={() => handleAddressSelect(addr, stage.gssCode)}
-                  style={addressBtnStyle}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--forest)'; e.currentTarget.style.background = '#fafaf8'; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.background = 'white'; }}
                 >
-                  {addr.display}
+                  <span>{addr.display}</span>
+                  <span aria-hidden>→</span>
                 </button>
               ))}
             </div>
-            <button onClick={reset} style={backBtnStyle}>← Try another postcode</button>
+            <button onClick={reset} className="k-link">← Try another postcode</button>
           </div>
         )}
 
         {/* Stage: schedule loading */}
-        {stage.name === 'schedule-loading' && <Spinner rotateLabel sublabel={stage.address} />}
+        {stage.name === 'schedule-loading' && <Loading sublabel={stage.address} />}
 
         {/* Stage: schedule */}
         {stage.name === 'schedule' && (() => {
@@ -343,182 +362,109 @@ export default function BinsPage() {
           // lead with a collection that has already happened.
           const days = upcomingCollectionDays(data.collections, now);
           const first = days[0];
+          const rest = days.slice(1);
+          const today = londonDateKey(now);
           const firstStatus = first ? collectionStatus(first.dateKey, now) : null;
           const firstBinTypes = first ? first.collections.map(c => c.bin_type) : [];
           const punchline = first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
+          const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
+          const tone =
+            firstStatus === 'today-after-cutoff' ? 'late'
+              : firstStatus === 'today-before-cutoff' ? 'today'
+                : firstStatus === 'tomorrow' ? 'tomorrow'
+                  : 'upcoming';
+          const firstParts = first ? dateParts(first.dateKey) : null;
+          const bigWhen = !first ? '' : isToday ? 'Today' : firstStatus === 'tomorrow' ? 'Tomorrow'
+            : firstDiff < 7 ? firstParts!.weekday : `${firstParts!.day} ${firstParts!.month}`;
 
           return (
             <div>
-              <style>{`
-                @keyframes bins-row-in {
-                  from { opacity: 0; transform: translateY(6px); }
-                  to { opacity: 1; transform: translateY(0); }
-                }
-                @keyframes bins-wobble {
-                  0%, 100% { transform: rotate(0deg); }
-                  20% { transform: rotate(-12deg); }
-                  40% { transform: rotate(10deg); }
-                  60% { transform: rotate(-6deg); }
-                  80% { transform: rotate(4deg); }
-                }
-                @keyframes bins-badge-pulse {
-                  0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.45); }
-                  50% { box-shadow: 0 0 0 6px rgba(220,38,38,0); }
-                }
-              `}</style>
-
-              {/* Address header */}
-              <div style={{ marginBottom: '1.5rem' }}>
-                <p style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 0.3rem' }}>
-                  {data.council}
-                </p>
-                <p style={{ fontSize: '0.95rem', color: 'var(--ink)', margin: 0, lineHeight: 1.4 }}>
-                  {data.address}
-                </p>
+              {/* Where */}
+              <div className="k-where">
+                <span className="k-where-pin"><PinIcon /></span>
+                <div>
+                  <p className="k-council">{data.council}</p>
+                  <p className="k-address-line">{data.address}</p>
+                </div>
               </div>
 
               {/* Stale fallback: council failed, showing an older copy */}
               {data.stale && (
-                <div
-                  role="alert"
-                  style={{
-                    marginBottom: '1.5rem',
-                    padding: '0.9rem 1rem',
-                    background: 'rgba(202,138,4,0.08)',
-                    borderLeft: '3px solid #ca8a04',
-                    borderRadius: '2px',
-                  }}
-                >
-                  <p style={{ fontSize: '0.9rem', color: 'var(--ink)', margin: 0, lineHeight: 1.55 }}>
+                <div role="alert" className="k-stale">
+                  <span aria-hidden>⚠️</span>
+                  <p>
                     We couldn&rsquo;t reach {data.council} just now, so these dates are from {relativeTime(data.cached_at, now)}. They may have changed, especially around bank holidays. Check the council&rsquo;s website before you put bins out.
                   </p>
                 </div>
               )}
 
-              {/* Punchline banner for today/tomorrow */}
-              {punchline && (
-                <div
-                  style={{
-                    marginBottom: '1.75rem',
-                    padding: '0.9rem 1rem',
-                    background: isToday ? 'rgba(220,38,38,0.06)' : 'rgba(26,71,42,0.05)',
-                    borderLeft: `3px solid ${isToday ? '#dc2626' : 'var(--forest)'}`,
-                    borderRadius: '2px',
-                    animation: 'bins-row-in 0.4s ease-out',
-                  }}
-                >
-                  <p style={{ fontSize: '0.9rem', color: 'var(--ink)', margin: 0, lineHeight: 1.55, fontStyle: 'italic' }}>
-                    {punchline}
-                  </p>
-                  {(isToday || firstStatus === 'tomorrow') && (
-                    <p style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', margin: '0.4rem 0 0', lineHeight: 1.5 }}>
-                      {CUTOFF_NOTE}
-                    </p>
-                  )}
+              {!first ? (
+                <div className="k-card k-message">
+                  <h2>Nothing on the rota</h2>
+                  <p>No upcoming collections found for this address. Check your council&rsquo;s website to be sure.</p>
                 </div>
-              )}
-
-              {days.length === 0 ? (
-                <p style={{ color: 'var(--ink-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
-                  No upcoming collections found for this address. Check your council&rsquo;s website to be sure.
-                </p>
               ) : (
-                <div style={{ marginBottom: '2rem' }}>
-                  {days.map(({ dateKey, collections: bins }, dateIdx) => {
-                    const isFirst = dateIdx === 0;
-                    const status = isFirst ? firstStatus : null;
-                    const isUrgent = status === 'today-before-cutoff' || status === 'today-after-cutoff';
-                    const badgeLabel = isUrgent ? 'Today' : status === 'tomorrow' ? 'Tomorrow' : isFirst ? 'Next' : null;
-
-                    return (
-                      <div
-                        key={dateKey}
-                        style={{
-                          marginBottom: '0.25rem',
-                          opacity: 0,
-                          animation: `bins-row-in 0.35s ease-out ${dateIdx * 60}ms forwards`,
-                        }}
-                      >
-                        {/* Date header */}
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.75rem',
-                          padding: '0.6rem 0 0.4rem',
-                          borderBottom: '1px solid var(--border)',
-                          marginBottom: '0.1rem',
-                        }}>
-                          <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--ink)' }}>
-                            {formatCollectionDate(dateKey)}
-                          </span>
-                          {badgeLabel && (
-                            <span style={{
-                              fontSize: '0.65rem',
-                              fontWeight: 700,
-                              textTransform: 'uppercase',
-                              letterSpacing: '0.08em',
-                              color: isUrgent ? '#dc2626' : 'var(--forest)',
-                              border: `1px solid ${isUrgent ? '#dc2626' : 'var(--forest)'}`,
-                              background: isUrgent ? 'rgba(220,38,38,0.06)' : 'transparent',
-                              padding: '0.15rem 0.5rem',
-                              borderRadius: '2px',
-                              lineHeight: 1,
-                              animation: isUrgent ? 'bins-badge-pulse 1.6s ease-in-out infinite' : undefined,
-                            }}>
-                              {badgeLabel}
-                            </span>
-                          )}
+                <section className="k-next" data-tone={tone} aria-label="Next collection">
+                  <div className="k-next-top">
+                    <div>
+                      <span className="k-next-label">
+                        {isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                      </span>
+                      <p className="k-next-when">{bigWhen}</p>
+                      <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>
+                    </div>
+                    <div className="k-next-bins">
+                      {first.collections.map((c, idx) => (
+                        <div className="k-next-bin" key={idx}>
+                          <WheelieBin colour={swatchColor(c.colour, c.bin_type)} size={first.collections.length > 2 ? 40 : 52} />
+                          <span>{BIN_LABEL[c.bin_type] ?? c.bin_type}</span>
                         </div>
-
-                        {/* Bins for this date */}
-                        {bins.map((c, idx) => (
-                          <div
-                            key={idx}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.875rem',
-                              padding: '0.65rem 0.25rem',
-                              borderBottom: '1px solid rgba(0,0,0,0.04)',
-                            }}
-                          >
-                            {/* Colour swatch — wobbles excitedly when it's collection day */}
-                            <div
-                              aria-label={c.colour}
-                              style={{
-                                width: '0.875rem',
-                                height: '0.875rem',
-                                background: swatchColor(c.colour, c.bin_type),
-                                border: c.colour === 'white' ? '1px solid var(--border)' : 'none',
-                                borderRadius: '50%',
-                                flexShrink: 0,
-                                transformOrigin: '50% 100%',
-                                animation: isUrgent ? `bins-wobble 1.4s ease-in-out ${idx * 200}ms infinite` : undefined,
-                              }}
-                            />
-                            {/* Label */}
-                            <span style={{ fontSize: '0.9rem', color: 'var(--ink)', flex: 1 }}>
-                              {BIN_LABEL[c.bin_type] ?? c.bin_type}
-                            </span>
-                            {/* Frequency */}
-                            <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 500 }}>
-                              {c.frequency !== 'unknown' ? c.frequency : ''}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })}
-                </div>
+                      ))}
+                    </div>
+                  </div>
+                  {punchline && <p className="k-next-line">{punchline}</p>}
+                  {(isToday || firstStatus === 'tomorrow') && <p className="k-next-note">{CUTOFF_NOTE}</p>}
+                </section>
               )}
 
-              {/* Footer */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', paddingTop: '0.5rem' }}>
-                <p style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', margin: 0 }}>
-                  Checked with the council {relativeTime(data.cached_at, now)} · {data.council}
-                </p>
-                <button onClick={reset} style={backBtnStyle}>← New search</button>
+              {rest.length > 0 && (
+                <>
+                  <h2 className="k-section-title">Coming up</h2>
+                  <ul className="k-upcoming">
+                    {rest.map(({ dateKey, collections: bins }, i) => {
+                      const parts = dateParts(dateKey);
+                      return (
+                        <li key={dateKey} className="k-card k-day" style={{ animationDelay: `${(i + 1) * 60}ms` }}>
+                          <div className="k-cal" aria-hidden>
+                            <span>{parts.month}</span>
+                            <b>{parts.day}</b>
+                          </div>
+                          <div className="k-day-body">
+                            <p className="k-day-name">
+                              {formatCollectionDate(dateKey)}
+                              <small>{inDays(daysBetween(today, dateKey))}</small>
+                            </p>
+                            <div className="k-chips">
+                              {bins.map((c, idx) => (
+                                <span className="k-chip" key={idx}>
+                                  <WheelieBin colour={swatchColor(c.colour, c.bin_type)} size={14} />
+                                  {BIN_LABEL[c.bin_type] ?? c.bin_type}
+                                  {c.frequency !== 'unknown' && <em>{c.frequency}</em>}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+
+              <div className="k-result-foot">
+                <span>Checked with the council {relativeTime(data.cached_at, now)}</span>
+                <button onClick={reset} className="k-link">← New search</button>
               </div>
             </div>
           );
@@ -526,44 +472,19 @@ export default function BinsPage() {
 
         {/* Stage: error */}
         {stage.name === 'error' && (
-          <div>
-            <p style={{ color: 'var(--ink)', fontSize: '0.95rem', marginBottom: '0.5rem' }}>
-              {stage.error.title}
-            </p>
-            <p style={{ color: 'var(--ink-muted)', fontSize: '0.85rem', marginBottom: '1.5rem', lineHeight: 1.6 }}>
-              {stage.error.detail}
-            </p>
-            <button onClick={reset} style={backBtnStyle}>← Try again</button>
+          <div className="k-card k-message">
+            <h2>{stage.error.title}</h2>
+            <p>{stage.error.detail}</p>
+            <button onClick={reset} className="k-link">← Try again</button>
           </div>
         )}
 
-      </section>
+      </main>
+
+      <footer className="k-footer">
+        <span>Dates come straight from your council. Bank holidays can shuffle them.</span>
+        <Link href="/status" className="k-link">Which councils work? →</Link>
+      </footer>
     </div>
   );
 }
-
-const backBtnStyle: React.CSSProperties = {
-  background: 'none',
-  border: 'none',
-  padding: 0,
-  color: 'var(--forest)',
-  fontSize: '0.85rem',
-  cursor: 'pointer',
-  fontFamily: 'inherit',
-  fontWeight: 500,
-};
-
-const addressBtnStyle: React.CSSProperties = {
-  padding: '0.8rem 1rem',
-  border: '1px solid var(--border)',
-  background: 'white',
-  textAlign: 'left',
-  fontSize: '0.875rem',
-  color: 'var(--ink)',
-  cursor: 'pointer',
-  fontFamily: 'inherit',
-  lineHeight: 1.5,
-  borderRadius: '2px',
-  transition: 'border-color 0.15s, background 0.15s',
-  width: '100%',
-};
