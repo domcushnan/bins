@@ -37,12 +37,15 @@ const COMMON_HEADERS = {
 
 interface BarnsleySession { cookie: string; token: string }
 
+// The schedule labels bins by colour only ("Grey", "Blue", "Brown", "Green"):
+// grey = general waste, blue = paper/card, brown = glass/cans/plastics,
+// green = garden waste (subscription).
 const BIN_TYPE_MAP: Array<[RegExp, BinCollection['bin_type']]> = [
   [/food/i, 'food'],
-  [/garden|green\s*waste/i, 'garden'],
+  [/garden|green/i, 'garden'],
   [/glass/i, 'glass'],
   [/clinical|medical/i, 'clinical'],
-  [/recycl|paper|card|plastic|metal/i, 'recycling'],
+  [/recycl|paper|card|plastic|metal|blue|brown/i, 'recycling'],
   [/general|refuse|black|grey|residual|household|rubbish|wheelie/i, 'general'],
 ];
 
@@ -95,21 +98,34 @@ function parseDate(raw: string): string | null {
   return null;
 }
 
-function extractAllCookies(res: Response): string {
-  return (res.headers.get('set-cookie') ?? '')
-    .split(/,\s*(?=[A-Za-z_][^=]+=)/)
-    .flatMap(part => part.split(';'))
-    .filter(p => p.includes('=') && !/^(path|domain|expires|max-age|secure|httponly|samesite)/i.test(p.trim()))
-    .map(p => p.trim())
-    .filter(Boolean)
-    .join('; ');
+/**
+ * Merge Set-Cookie headers into a cookie string. The site spreads its session
+ * across responses (.AspNetCore.Session on the first redirect, the antiforgery
+ * cookie on the form GET), so each step must add to the jar, not replace it.
+ */
+export function mergeCookies(existing: string, res: Response): string {
+  const jar = new Map<string, string>();
+  for (const part of existing.split(';')) {
+    const p = part.trim();
+    const eq = p.indexOf('=');
+    if (eq > 0) jar.set(p.slice(0, eq), p.slice(eq + 1));
+  }
+  const setCookies = typeof res.headers.getSetCookie === 'function'
+    ? res.headers.getSetCookie()
+    : [];
+  for (const sc of setCookies) {
+    const first = sc.split(';')[0].trim();
+    const eq = first.indexOf('=');
+    if (eq > 0) jar.set(first.slice(0, eq), first.slice(eq + 1));
+  }
+  return [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
 }
 
 function extractToken(html: string): string {
   return html.match(/name="__RequestVerificationToken"[^>]+value="([^"]+)"/)?.[1] ?? '';
 }
 
-function parseAddressHtml(html: string, pc: string): BinAddress[] {
+export function parseAddressHtml(html: string, pc: string): BinAddress[] {
   const out: BinAddress[] = [];
   const optRe = /<option[^>]+value="(\d{6,})"[^>]*>([^<]+)<\/option>/gi;
   let m: RegExpExecArray | null;
@@ -121,7 +137,7 @@ function parseAddressHtml(html: string, pc: string): BinAddress[] {
   return out;
 }
 
-function parseCollectionHtml(html: string): BinCollection[] {
+export function parseCollectionHtml(html: string): BinCollection[] {
   const collections: BinCollection[] = [];
   const usedBins = new Set<string>();
 
@@ -182,7 +198,7 @@ async function startSession(): Promise<BarnsleySession | null> {
   }).catch(() => null);
   if (!res) return null;
 
-  const cookie1 = extractAllCookies(res);
+  const cookie1 = mergeCookies('', res);
   const location = res.headers.get('location') ?? SELECT_URL;
   const targetUrl = location.startsWith('http') ? location : `${BASE_URL}${location}`;
 
@@ -197,7 +213,7 @@ async function startSession(): Promise<BarnsleySession | null> {
 
   const html = await res2.text().catch(() => '');
   return {
-    cookie: extractAllCookies(res2) || cookie1,
+    cookie: mergeCookies(cookie1, res2),
     token: extractToken(html),
   };
 }
@@ -268,7 +284,7 @@ export const barnsleyAdapter = sessionFlowAdapter<BarnsleySession>({
 
     const html3 = await res3.text().catch(() => '');
     const token3 = extractToken(html3);
-    const cookie3 = extractAllCookies(res3) || session.cookie;
+    const cookie3 = mergeCookies(session.cookie, res3);
 
     // POST UPRN selection → 302 to /Collections.
     const res4 = await fetch(SELECT_URL, {
@@ -285,7 +301,7 @@ export const barnsleyAdapter = sessionFlowAdapter<BarnsleySession>({
     }).catch(() => null);
     if (!res4) return [];
 
-    const cookie4 = extractAllCookies(res4) || cookie3;
+    const cookie4 = mergeCookies(cookie3, res4);
     const collectionsLocation = res4.headers.get('location') ?? '/ViewCollection/Collections';
     const collectionsUrl = collectionsLocation.startsWith('http')
       ? collectionsLocation
