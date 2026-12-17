@@ -176,6 +176,10 @@ import { dorsetAdapter }               from './adapters/dorset';
 import { bournemouthChristchurchPooleAdapter }from './adapters/bournemouth-christchurch-poole';
 import { wiltshireAdapter }            from './adapters/wiltshire';
 
+import { basingstokeDeaneAdapter }     from './adapters/basingstoke-deane';
+import { adurAdapter, worthingAdapter } from './adapters/adur-worthing';
+import { exeterAdapter }               from './adapters/exeter';
+
 // ── English councils — South East ─────────────────────────────────────────
 import { bracknellForestAdapter }      from './adapters/bracknell-forest';
 import { brightonHoveAdapter }         from './adapters/brighton-hove';
@@ -402,6 +406,11 @@ const registry: Record<string, BinAdapter> = {
   'E06000059': dorsetAdapter,             // Dorset
   'E06000058': bournemouthChristchurchPooleAdapter,// Bournemouth, Christchurch and Poole
   'E06000054': wiltshireAdapter,          // Wiltshire
+
+  'E07000084': basingstokeDeaneAdapter,   // Basingstoke and Deane
+  'E07000223': adurAdapter,               // Adur
+  'E07000229': worthingAdapter,           // Worthing
+  'E07000041': exeterAdapter,             // Exeter
 
   // ── South East ────────────────────────────────────────────────────────────
   'E06000036': bracknellForestAdapter,    // Bracknell Forest
