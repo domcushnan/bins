@@ -2,130 +2,159 @@
  * Leicester City Council bin day adapter.
  * GSS: E06000016
  *
- * Biffa's WordPress admin-ajax — two POST form-encoded calls to the
- * same URL with different `action` params:
- *   1. action=get_uprn_api    + postcode=X
- *      → { anyType: [{ UPRNID, UPRNAddress }] }
- *   2. action=get_details_api + uprn=000000000000 (12-digit zero-padded)
- *      → { anyType: [{ ServiceModeDesc, ServiceDueDate: "dd/mm/yy" }] }
+ * Leicester's collections are run by Biffa. Their public page
+ * (biffaleicester.co.uk/services/waste-collection-days/) calls the WordPress
+ * admin-ajax endpoint twice, form-encoded POSTs to the same URL:
+ *
+ *   1. action=get_uprn_api    + postcode
+ *      → { anyType: [{ UPRNID, UPRNAddress, Authority }] }
+ *   2. action=get_details_api + uprn (12-digit, zero-padded)
+ *      → { anyType: [{ ServiceModeDesc, ServiceDays, ServiceDueDate: "dd/mm/yy",
+ *                      ServiceFrequency: "7", ... }] }
+ *
+ * The service is a SOAP bridge: when there is exactly one row, `anyType` is
+ * a single object rather than a one-element array, and when there are none it
+ * is missing (`{}`). Both calls must accept all three shapes.
+ *
+ * Each service gives only its next due date, so a schedule is that date per
+ * service (a flat may have two refuse days a week, giving two rows).
  */
 
+import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
-import { htmlScrapeAdapter } from '../factories/html-scrape';
-import { dedupeCollections } from '../parsing';
+import { dedupeCollections, inferBinType, normalisePostcode, safeFetch } from '../parsing';
 
 export const GSS_CODE = 'E06000016';
 
-const BASE_URL = 'https://biffaleicester.co.uk/wp-admin/admin-ajax.php';
+const SITE = 'https://biffaleicester.co.uk';
+const AJAX_URL = `${SITE}/wp-admin/admin-ajax.php`;
+const TAG = 'leicester';
 
-interface BiffaAddressRow {
-  UPRNID?: string;
+export interface BiffaAddressRow {
+  UPRNID?: string | number;
   UPRNAddress?: string;
-  uprn?: string;
-  address?: string;
 }
-interface BiffaAddressResponse { anyType?: BiffaAddressRow[] }
 
-interface BiffaCollectionEntry { ServiceModeDesc: string; ServiceDueDate: string }
-interface BiffaCollectionResponse { anyType?: BiffaCollectionEntry[] }
-
-const BIN_TYPE_PATTERNS: ReadonlyArray<readonly [RegExp, BinCollection['bin_type']]> = [
-  [/food/i, 'food'],
-  [/recycl/i, 'recycling'],
-  [/garden|green\s+waste/i, 'garden'],
-  [/glass/i, 'glass'],
-  [/clinical|medical/i, 'clinical'],
-  [/general|domestic|residual|rubbish|black|grey|gray/i, 'general'],
-];
-
-const COLOUR_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/black|general|domestic|residual/i, 'black'],
-  [/blue|recycl/i, 'blue'],
-  [/green|garden/i, 'green'],
-  [/brown|food/i, 'brown'],
-  [/glass/i, 'clear'],
-  [/grey|gray/i, 'grey'],
-];
-
-function inferBinType(s: string): BinCollection['bin_type'] {
-  for (const [re, t] of BIN_TYPE_PATTERNS) if (re.test(s)) return t;
-  return 'other';
+export interface BiffaServiceRow {
+  ServiceModeDesc?: string;
+  ServiceDays?: string;
+  ServiceDueDate?: string;
+  ServiceFrequency?: string | number;
 }
-function inferColour(s: string): string {
-  for (const [re, c] of COLOUR_PATTERNS) if (re.test(s)) return c;
+
+/** `anyType` as a list, whether the service sent an array, one object or nothing. */
+export function asRows<T>(json: unknown): T[] {
+  const anyType = (json as { anyType?: unknown } | null)?.anyType;
+  if (anyType == null) return [];
+  if (Array.isArray(anyType)) return anyType as T[];
+  return typeof anyType === 'object' ? [anyType as T] : [];
+}
+
+function tryParseJson(text: string): unknown {
+  try { return JSON.parse(text); } catch { return null; }
+}
+
+export function rowsToAddresses(rows: BiffaAddressRow[], postcode: string): BinAddress[] {
+  const seen = new Set<string>();
+  const out: BinAddress[] = [];
+  for (const r of rows) {
+    const uprn = String(r.UPRNID ?? '').replace(/\D/g, '');
+    const display = String(r.UPRNAddress ?? '').replace(/\s+/g, ' ').trim();
+    if (!uprn || !display || seen.has(uprn)) continue;
+    seen.add(uprn);
+    out.push({ uprn, display, postcode });
+  }
+  return out;
+}
+
+/** "dd/mm/yy" (or dd/mm/yyyy) → "YYYY-MM-DD"; null when not a real date. */
+export function parseBiffaDate(raw: string): string | null {
+  const m = raw.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+  if (!m) return null;
+  const year = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  const month = Number(m[2]);
+  const day = Number(m[1]);
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return null;
+  return d.toISOString().slice(0, 10);
+}
+
+function frequencyFor(raw: BiffaServiceRow['ServiceFrequency']): BinCollection['frequency'] {
+  const days = Number(raw);
+  if (days === 7) return 'weekly';
+  if (days === 14) return 'fortnightly';
+  if (days >= 28 && days <= 31) return 'monthly';
   return 'unknown';
 }
 
-/** "dd/mm/yy" → "YYYY-MM-DD" (assumes 20YY) */
-function parseDate(raw: string): string | null {
-  const m = raw.match(/^(\d{1,2})\/(\d{2})\/(\d{2})$/);
-  return m ? `${2000 + parseInt(m[3], 10)}-${m[2]}-${m[1].padStart(2, '0')}` : null;
+/** Black wheelie bin for rubbish, orange sacks for recycling (Biffa's own page). */
+function colourFor(type: BinCollection['bin_type']): string {
+  switch (type) {
+    case 'general': return 'black';
+    case 'recycling': return 'orange';
+    case 'garden': return 'brown';
+    default: return 'unknown';
+  }
 }
 
-function tryParseJson<T>(text: string): T | null {
-  try { return JSON.parse(text) as T; } catch { return null; }
+function londonToday(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(now);
 }
 
-export const leicesterAdapter = htmlScrapeAdapter({
-  gss_code: GSS_CODE,
+export function servicesToCollections(rows: BiffaServiceRow[], now: Date = new Date()): BinCollection[] {
+  const today = londonToday(now);
+  const out: BinCollection[] = [];
+  for (const r of rows) {
+    const desc = String(r.ServiceModeDesc ?? '').trim();
+    const date = parseBiffaDate(String(r.ServiceDueDate ?? ''));
+    if (!desc || !date || date < today) continue;
+    // "Refuse" is Leicester's word for the general-waste bin.
+    const bin_type = /refuse/i.test(desc) ? 'general' : inferBinType(desc);
+    out.push({
+      bin_type,
+      date,
+      colour: colourFor(bin_type),
+      frequency: frequencyFor(r.ServiceFrequency),
+      notes: desc,
+    });
+  }
+  out.sort((a, b) => a.date.localeCompare(b.date));
+  return dedupeCollections(out);
+}
 
-  addressUrl: () => BASE_URL,
-  addressRequestInit: (postcode) => ({
+async function postAjax(params: Record<string, string>): Promise<unknown> {
+  const res = await safeFetch(AJAX_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ action: 'get_uprn_api', postcode }).toString(),
-  }),
-  parseAddresses: (text, postcode): BinAddress[] => {
-    const json = tryParseJson<unknown>(text);
-    const rows: BiffaAddressRow[] = Array.isArray(json)
-      ? (json as BiffaAddressRow[])
-      : ((json as BiffaAddressResponse)?.anyType ?? []);
-    return rows
-      .filter(r => (r.UPRNID || r.uprn) && (r.UPRNAddress || r.address))
-      .map(r => ({
-        uprn: String(r.UPRNID ?? r.uprn ?? '').trim(),
-        display: String(r.UPRNAddress ?? r.address ?? '').trim(),
-        postcode,
-      }));
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      'X-Requested-With': 'XMLHttpRequest',
+      Origin: SITE,
+      Referer: `${SITE}/services/waste-collection-days/`,
+    },
+    body: new URLSearchParams(params).toString(),
+    tag: TAG,
+  });
+  if (!res) return null;
+  if (!res.ok) {
+    console.warn(`[${TAG}] HTTP ${res.status} for ${params.action}`);
+    return null;
+  }
+  return tryParseJson(await res.text());
+}
+
+export const leicesterAdapter: BinAdapter = {
+  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
+    const pc = normalisePostcode(postcode);
+    const json = await postAjax({ action: 'get_uprn_api', postcode: pc });
+    return rowsToAddresses(asRows<BiffaAddressRow>(json), pc);
   },
 
-  collectionUrl: () => BASE_URL,
-  collectionRequestInit: (address) => ({
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      action: 'get_details_api',
-      uprn: String(address.uprn).replace(/\D/g, '').padStart(12, '0'),
-    }).toString(),
-  }),
-  parseCollections: (text): BinCollection[] => {
-    const data = tryParseJson<BiffaCollectionResponse>(text);
-    if (!data || !Array.isArray(data.anyType)) return [];
-
-    const today = new Date().toISOString().slice(0, 10);
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() + 56);
-    const cutoffStr = cutoff.toISOString().slice(0, 10);
-
-    const out: BinCollection[] = [];
-    for (const entry of data.anyType) {
-      const iso = parseDate(entry.ServiceDueDate ?? '');
-      if (!iso || iso < today || iso > cutoffStr) continue;
-      out.push({
-        bin_type: inferBinType(entry.ServiceModeDesc),
-        date: iso,
-        colour: inferColour(entry.ServiceModeDesc),
-        frequency: 'fortnightly',
-      });
-    }
-    return dedupeCollections(out);
+  async getCollections(address: BinAddress): Promise<BinCollection[]> {
+    const uprn = String(address.uprn).replace(/\D/g, '');
+    if (!uprn) return [];
+    const json = await postAjax({ action: 'get_details_api', uprn: uprn.padStart(12, '0') });
+    return servicesToCollections(asRows<BiffaServiceRow>(json));
   },
-
-  baseHeaders: {
-    'Origin': 'https://biffaleicester.co.uk',
-    'Referer': 'https://biffaleicester.co.uk/services/waste-collection-days/',
-  },
-  dedupe: false,
-});
+};
 
 export { GSS_CODE as LEICESTER_GSS_CODE };
