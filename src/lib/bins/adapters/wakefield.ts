@@ -4,7 +4,7 @@
  *
  * Server-rendered HTML on wakefield.gov.uk:
  *   1. /pick-your-address?where-i-live={pc}
- *      → <a href=".../where-i-live?uprn=X&a=Y&p=Z"> address links
+ *      → <a href="/where-i-live?uprn=X&a=Y&usrn=…&p=Z"> address links
  *   2. /where-i-live?uprn=X&a=Y&p=Z
  *      → <strong>Heading</strong> blocks + <div class="colldates"><ul><li>date</li>
  */
@@ -42,9 +42,11 @@ function colourFor(bin_type: BinCollection['bin_type']): string {
   }
 }
 
-function parseAddresses(html: string, postcode: string): BinAddress[] {
+export function parseAddresses(html: string, postcode: string): BinAddress[] {
   const out: BinAddress[] = [];
-  const linkRe = /href="https?:\/\/www\.wakefield\.gov\.uk\/where-i-live\?([^"]+)"/gi;
+  // Links used to be absolute; the site now emits relative hrefs
+  // ("/where-i-live?uprn=…&a=…&usrn=…&e=…&n=…&p=…"). Accept both.
+  const linkRe = /href="(?:https?:\/\/www\.wakefield\.gov\.uk)?\/where-i-live\?([^"]+)"/gi;
   let m: RegExpExecArray | null;
   while ((m = linkRe.exec(html)) !== null) {
     const params = new URLSearchParams(m[1].replace(/&amp;/g, '&'));
@@ -55,7 +57,7 @@ function parseAddresses(html: string, postcode: string): BinAddress[] {
   return out;
 }
 
-function parseCollections(html: string): BinCollection[] {
+export function parseCollections(html: string): BinCollection[] {
   const out: BinCollection[] = [];
   const sectionRe = /<div[^>]*class="u-mb-4"[^>]*>\s*<strong>([^<]+)<\/strong>\s*<\/div>([\s\S]*?)(?=<div[^>]*class="u-mb-4"|<\/div>\s*<\/div>\s*<\/div>\s*<div[^>]*class="u-mb-4"|$)/gi;
   let sm: RegExpExecArray | null;
@@ -69,7 +71,10 @@ function parseCollections(html: string): BinCollection[] {
 
     const coldatesMatch = body.match(/<div[^>]*class="colldates"[^>]*>([\s\S]*?)<\/div>/i);
     const listHtml = coldatesMatch ? coldatesMatch[1] : body;
-    const colour = colourFor(bin_type);
+    // Each section carries an icon like /images/icons/green-bin-icon.jpg —
+    // the most reliable colour signal (household waste is a green bin here).
+    const iconColour = body.match(/\/([a-z]+)-bin-icon\./i)?.[1]?.toLowerCase();
+    const colour = iconColour ?? colourFor(bin_type);
 
     const liRe = /<li[^>]*>([\s\S]*?)<\/li>/gi;
     let lm: RegExpExecArray | null;
