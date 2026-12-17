@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import WheelieBin from '@/components/WheelieBin';
 import BinLorry from '@/components/BinLorry';
+import TipLink from '@/components/TipLink';
 import type { BinCouncil } from '@/lib/bins/types';
 import { getCouncilStatus, type PublicCouncil } from '@/lib/bins/status';
 
@@ -213,7 +214,10 @@ export default async function BinsStatusPage() {
 
       <footer className="k-footer k-footer--wide">
         <span>Schedules are cached for 7 days. Data is refreshed nightly.</span>
-        <Link href="/" className="k-link">← Look up a postcode</Link>
+        <span className="k-footer-links">
+          <TipLink className="k-link k-tip" />
+          <Link href="/" className="k-link">← Look up a postcode</Link>
+        </span>
       </footer>
     </div>
   );

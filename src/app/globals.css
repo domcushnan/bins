@@ -1099,3 +1099,6 @@ body {
   from { opacity: 0; translate: 0 24px; }
   to { opacity: 1; translate: 0 0; }
 }
+
+.k-tip { transition: transform 0.2s; }
+.k-tip:hover { animation: k-jiggle 0.5s ease-in-out; }

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import WheelieBin from '@/components/WheelieBin';
 import BinLorry from '@/components/BinLorry';
+import TipLink from '@/components/TipLink';
 import { useEffect, useState } from 'react';
 import type { BinAddress, BinSchedule } from '@/lib/bins/types';
 import { fetchSchedule, findAddresses, type FriendlyError } from '@/lib/bins/client';
@@ -468,6 +469,7 @@ export default function BinsPage() {
       <footer className="k-footer">
         <span>Dates come straight from your council. Bank holidays can shuffle them.</span>
         <span className="k-footer-links">
+          <TipLink className="k-link k-tip" />
           <Link href="/mcp" className="k-link">Add to my agent</Link>
           <Link href="/status" className="k-link">Which councils work? →</Link>
         </span>
