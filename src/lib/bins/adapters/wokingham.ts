@@ -2,7 +2,9 @@
  * Wokingham Borough Council bin day adapter.
  * GSS: E06000041
  *
- * Drupal waste-recycling form (3 hops per lookup):
+ * Drupal waste-collection form (3 hops per lookup). Renamed in late 2026:
+ * form_id waste_collection_api_form, fields postcode_search / address_options
+ * (previously waste_recycling_information with *_csv field names).
  *   GET portal → form_build_id + session cookie
  *   POST postcode → addresses + a fresh form_build_id
  *   POST selected address (collection lookup only) → schedule HTML
@@ -21,7 +23,7 @@ export const GSS_CODE = 'E06000041';
 
 const PORTAL_URL =
   'https://www.wokingham.gov.uk/rubbish-and-recycling/waste-collection/find-your-bin-collection-day';
-const FORM_ID = 'waste_recycling_information';
+const FORM_ID = 'waste_collection_api_form';
 
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
@@ -59,7 +61,9 @@ function parseDate(raw: string): string | null {
 }
 
 function extractFormBuildId(html: string): string | null {
-  return html.match(/name="form_build_id"\s+value="([^"]+)"/)?.[1] ?? null;
+  // Scope to the waste form: the page also carries a site-search form.
+  const form = html.match(/<form[^>]+id="waste-collection-api-form"[\s\S]*?<\/form>/i)?.[0] ?? html;
+  return form.match(/name="form_build_id"\s+value="([^"]+)"/)?.[1] ?? null;
 }
 
 function buildFormBody(params: Record<string, string>): string {
@@ -106,6 +110,36 @@ async function postForm(
   return { html, cookie: newCookie };
 }
 
+export function parseWokinghamSchedule(html: string): BinCollection[] {
+  const out: BinCollection[] = [];
+  const seen = new Set<string>();
+  const cardRe =
+    /<h3[^>]*>([\s\S]*?)<\/h3>[\s\S]*?<span[^>]*class="[^"]*card__date[^"]*"[^>]*>([\s\S]*?)<\/span>/gi;
+  let cm: RegExpExecArray | null;
+  while ((cm = cardRe.exec(html)) !== null) {
+    const label = cm[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const dateRaw = cm[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    if (/no collection/i.test(dateRaw) || /no collection/i.test(label)) continue;
+
+    const iso = parseDate(dateRaw);
+    if (!iso) continue;
+
+    const bin_type = inferBinType(label);
+    const key = `${iso}:${bin_type}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    out.push({
+      bin_type,
+      date: iso,
+      colour: inferColour(label),
+      frequency: 'fortnightly',
+      notes: label,
+    });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
 const sessionImpl = sessionFlowAdapter<WokSession>({
   gss_code: GSS_CODE,
   acquireSession: async (): Promise<WokSession | null> => {
@@ -128,7 +162,7 @@ const sessionImpl = sessionFlowAdapter<WokSession>({
     // POST the postcode to get the fresh buildId on the address-selection page.
     const postRes = await postForm(
       buildFormBody({
-        postcode_search_csv: pc,
+        postcode_search: pc,
         op: 'Find Address',
         form_build_id: session.buildId,
         form_id: FORM_ID,
@@ -141,8 +175,8 @@ const sessionImpl = sessionFlowAdapter<WokSession>({
     // POST the chosen address to get the schedule HTML.
     const schedRes = await postForm(
       buildFormBody({
-        postcode_search_csv: pc,
-        address_options_csv: address.uprn,
+        postcode_search: pc,
+        address_options: address.uprn,
         op: 'Show collection dates',
         form_build_id: buildId2,
         form_id: FORM_ID,
@@ -151,33 +185,7 @@ const sessionImpl = sessionFlowAdapter<WokSession>({
     );
     if (!schedRes) return [];
 
-    const out: BinCollection[] = [];
-    const seen = new Set<string>();
-    const cardRe =
-      /<h3[^>]*>([\s\S]*?)<\/h3>[\s\S]*?<span[^>]*class="[^"]*card__date[^"]*"[^>]*>([\s\S]*?)<\/span>/gi;
-    let cm: RegExpExecArray | null;
-    while ((cm = cardRe.exec(schedRes.html)) !== null) {
-      const label = cm[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-      const dateRaw = cm[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-      if (/no collection/i.test(dateRaw) || /no collection/i.test(label)) continue;
-
-      const iso = parseDate(dateRaw);
-      if (!iso) continue;
-
-      const bin_type = inferBinType(label);
-      const key = `${iso}:${bin_type}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-
-      out.push({
-        bin_type,
-        date: iso,
-        colour: inferColour(label),
-        frequency: 'fortnightly',
-        notes: label,
-      });
-    }
-    return out.sort((a, b) => a.date.localeCompare(b.date));
+    return parseWokinghamSchedule(schedRes.html);
   },
 
   dedupe: false,
@@ -194,7 +202,7 @@ export const wokinghamAdapter: BinAdapter = {
 
     const page2 = await postForm(
       buildFormBody({
-        postcode_search_csv: pc,
+        postcode_search: pc,
         op: 'Find Address',
         form_build_id: buildId,
         form_id: FORM_ID,
