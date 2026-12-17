@@ -115,6 +115,11 @@ import { tamesideAdapter }             from './adapters/tameside';
 import { traffordAdapter }             from './adapters/trafford';
 import { wiganAdapter }                from './adapters/wigan';
 
+import { cheshireEastAdapter }         from './adapters/cheshire-east';
+import { cheshireWestAdapter }         from './adapters/cheshire-west';
+import { telfordWrekinAdapter }        from './adapters/telford-wrekin';
+import { herefordshireAdapter }        from './adapters/herefordshire';
+
 // ── English councils — West Midlands ──────────────────────────────────────
 import { birminghamAdapter }           from './adapters/birmingham';
 import { coventryAdapter }             from './adapters/coventry';
@@ -320,6 +325,11 @@ const registry: Record<string, BinAdapter> = {
   'E08000008': tamesideAdapter,           // Tameside
   'E08000009': traffordAdapter,           // Trafford
   'E08000010': wiganAdapter,              // Wigan
+
+  'E06000049': cheshireEastAdapter,       // Cheshire East
+  'E06000050': cheshireWestAdapter,       // Cheshire West and Chester
+  'E06000020': telfordWrekinAdapter,      // Telford and Wrekin
+  'E06000019': herefordshireAdapter,      // Herefordshire
 
   // ── West Midlands ─────────────────────────────────────────────────────────
   'E08000025': birminghamAdapter,         // Birmingham
