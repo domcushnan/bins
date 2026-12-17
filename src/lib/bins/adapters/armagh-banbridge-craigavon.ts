@@ -3,7 +3,8 @@
  * GSS: N09000002
  *
  * Two GET endpoints, both HTML response:
- *   1. /resident/binday/?postcode={pc}        → <option> dropdown of UPRNs
+ *   1. /resident/binday-address/?postcode={pc} → <option> dropdown of UPRNs
+ *      (the old /resident/binday/ path now 301-redirects here, dropping the query)
  *   2. /resident/binday-result/?address={uprn} → bin sections with bg-{colour} headings
  *
  * Bin type and colour come from BOTH the heading text and CSS class
@@ -29,7 +30,7 @@ const CSS_CLASS_MAP: Record<string, { bin_type: BinCollection['bin_type']; colou
   yellow: { bin_type: 'recycling', colour: 'yellow' },
 };
 
-function parseAddresses(html: string, postcode: string): BinAddress[] {
+export function parseAddresses(html: string, postcode: string): BinAddress[] {
   const out: BinAddress[] = [];
   const optionRe = /<option\s[^>]*value="([^"]+)"[^>]*>([^<]+)<\/option>/gi;
   let m: RegExpExecArray | null;
@@ -43,60 +44,53 @@ function parseAddresses(html: string, postcode: string): BinAddress[] {
   return out;
 }
 
-function parseCollections(html: string): BinCollection[] {
+export function parseCollections(html: string): BinCollection[] {
   const out: BinCollection[] = [];
 
-  // Coloured-heading sections: <div class="heading bg-black">Black Bin</div>
-  const headingRe = /<[^>]+class="[^"]*heading[^"]*bg-(\w+)[^"]*"[^>]*>([\s\S]*?)<\/(?:div|h[1-6]|p)>/gi;
+  // Each bin type is a section headed by
+  //   <div class="heading bg-black"><h2>… Domestic Collections</h2></div>
+  // followed by a list of <h4>Wednesday 23/12/2026</h4> dates until the next
+  // heading. Collect every date in each section.
+  const headingRe = /<div[^>]*class="[^"]*\bheading\b[^"]*\bbg-(\w+)[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
+  const headings: Array<{ colour: string; text: string; start: number; end: number }> = [];
   let hm: RegExpExecArray | null;
   while ((hm = headingRe.exec(html)) !== null) {
-    const cssColour = hm[1].toLowerCase();
-    const headingText = hm[2].replace(/<[^>]+>/g, '').trim();
-    const cssDefaults = CSS_CLASS_MAP[cssColour] ?? { bin_type: 'other' as const, colour: 'unknown' };
-
-    // Look ahead 600 chars for a date.
-    const ahead = html.slice(hm.index + hm[0].length, hm.index + hm[0].length + 600);
-    const dateMatch = ahead.match(/(\d{1,2}[\/\s][A-Za-z]+[\/\s]\d{4}|\d{1,2}\/\d{2}\/\d{4})/);
-    if (!dateMatch) continue;
-    const iso = parseUkDate(dateMatch[1]);
-    if (!iso) continue;
-
-    out.push({
-      bin_type: headingText ? inferBinType(headingText) : cssDefaults.bin_type,
-      date: iso,
-      colour: cssDefaults.colour,
-      frequency: 'fortnightly',
+    headings.push({
+      colour: hm[1].toLowerCase(),
+      text: hm[2].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(),
+      start: hm.index,
+      end: hm.index + hm[0].length,
     });
   }
 
-  // Fallback: any date + nearby bin-type text
-  if (out.length === 0) {
-    const dateRe = /(\d{1,2}[\/\s][A-Za-z]+[\/\s]\d{4}|\d{1,2}\/\d{2}\/\d{4})/g;
+  headings.forEach((h, i) => {
+    const section = html.slice(h.end, i + 1 < headings.length ? headings[i + 1].start : undefined);
+    // The heading colour is authoritative ("Domestic Collections" under
+    // bg-black, "Garden & Food Collections" under bg-brown); fall back to
+    // the heading text only for colours we don't know.
+    const known = CSS_CLASS_MAP[h.colour];
+    const cssDefaults = known ?? { bin_type: 'other' as const, colour: 'unknown' };
+    const bin_type = known ? known.bin_type : inferBinType(h.text);
+    const dateRe = /(\d{1,2}\/\d{1,2}\/\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})/g;
     let dm: RegExpExecArray | null;
-    while ((dm = dateRe.exec(html)) !== null) {
+    while ((dm = dateRe.exec(section)) !== null) {
       const iso = parseUkDate(dm[1]);
       if (!iso) continue;
-      const start = Math.max(0, dm.index - 300);
-      const snippet = html.slice(start, dm.index + 50).replace(/<[^>]+>/g, ' ');
-      const lc = snippet.toLowerCase();
-      const colour =
-        ['black', 'green', 'brown', 'blue', 'grey', 'red', 'yellow'].find(c => lc.includes(c)) ??
-        'unknown';
-      out.push({ bin_type: inferBinType(snippet), date: iso, colour, frequency: 'fortnightly' });
+      out.push({ bin_type, date: iso, colour: cssDefaults.colour, frequency: 'fortnightly' });
     }
-  }
+  });
 
   return out;
 }
 
 export const armaghBanbridgeCraigavonAdapter = htmlScrapeAdapter({
   gss_code: GSS_CODE,
-  addressUrl: (postcode) => `${BASE_URL}/resident/binday/?postcode=${encodeURIComponent(postcode)}`,
+  addressUrl: (postcode) => `${BASE_URL}/resident/binday-address/?postcode=${encodeURIComponent(postcode)}`,
   parseAddresses,
   collectionUrl: (address) =>
     `${BASE_URL}/resident/binday-result/?address=${encodeURIComponent(address.uprn)}`,
   parseCollections,
-  baseHeaders: { 'Referer': `${BASE_URL}/resident/binday/` },
+  baseHeaders: { 'Referer': `${BASE_URL}/resident/when-is-my-bin-day/` },
 });
 
 export { GSS_CODE as ARMAGH_BANBRIDGE_CRAIGAVON_GSS_CODE };
