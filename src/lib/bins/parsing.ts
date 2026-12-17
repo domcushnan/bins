@@ -11,6 +11,7 @@
  */
 
 import type { BinCollection } from './types';
+import { fetchWithIntermediates, needsIntermediateCerts } from './tls';
 
 // ── User agent ────────────────────────────────────────────────────────────────
 
@@ -217,11 +218,14 @@ export async function safeFetch(
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(url, {
+    const init: RequestInit = {
       ...rest,
       signal: ctrl.signal,
       headers: { 'User-Agent': BROWSER_UA, ...headers },
-    });
+    };
+    const res = needsIntermediateCerts(url)
+      ? await fetchWithIntermediates(url, init)
+      : await fetch(url, init);
     return res;
   } catch (err) {
     if (tag) console.error(`[${tag}] fetch error:`, String(err));
