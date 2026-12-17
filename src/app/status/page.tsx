@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import WheelieBin from '@/components/WheelieBin';
 import type { BinCouncil } from '@/lib/bins/types';
 import { getCouncilStatus, type PublicCouncil } from '@/lib/bins/status';
 
@@ -25,11 +26,11 @@ const ADAPTER_LABEL: Record<string, string> = {
   planned:    'Planned',
 };
 
-const STATUS_CONFIG: Record<string, { badge: string; bg: string; fg: string }> = {
-  live:    { badge: '🟢 Live',    bg: '#dcfce7', fg: '#14532d' },
-  stale:   { badge: '🟡 Stale',   bg: '#fef3c7', fg: '#78350f' },
-  error:   { badge: '🔴 Error',   bg: '#fee2e2', fg: '#7f1d1d' },
-  planned: { badge: '⚪ Planned', bg: '#f1f5f9', fg: '#475569' },
+const STATUS_CONFIG: Record<string, { label: string; tone: string }> = {
+  live:    { label: 'Working',     tone: 'live' },
+  stale:   { label: 'Out of date', tone: 'stale' },
+  error:   { label: 'Not working', tone: 'error' },
+  planned: { label: 'Coming soon', tone: 'planned' },
 };
 
 const COUNTRY_ORDER: BinCouncil['country'][] = ['wales', 'england', 'scotland', 'northern_ireland'];
@@ -83,143 +84,135 @@ export default async function BinsStatusPage() {
     });
   }
 
-  const live    = councils.filter(c => c.scrape_status === 'live').length;
-  const planned = councils.filter(c => c.scrape_status === 'planned').length;
+  const count = (st: BinCouncil['scrape_status']) => councils.filter(c => c.scrape_status === st).length;
+  const live    = count('live');
+  const stale   = count('stale');
+  const broken  = count('error');
+  const planned = count('planned');
   const total   = councils.length;
+  const pct = (n: number) => (total ? (n / total) * 100 : 0);
 
   const countriesPresent = COUNTRY_ORDER.filter(c => byCountry.has(c));
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--parchment)' }}>
-      {/* Hero */}
-      <section style={{ background: 'var(--forest)', padding: '4rem 2rem 2.5rem' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <p style={{ fontSize: '0.75rem', fontWeight: 500, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(248,246,241,0.5)', marginBottom: '1rem' }}>
-            Bin collection
-          </p>
-          <h1 style={{ fontFamily: 'Instrument Serif, Georgia, serif', fontSize: 'clamp(2rem,4vw,3rem)', lineHeight: 1.1, letterSpacing: '-0.02em', color: 'var(--parchment)', margin: '0 0 1rem', fontWeight: 400 }}>
-            Coverage
-          </h1>
-          <p style={{ fontSize: '0.95rem', color: 'rgba(248,246,241,0.7)', lineHeight: 1.75, margin: '0 0 2rem', fontWeight: 300, maxWidth: '640px' }}>
-            Which councils are supported, how data is fetched, and when it was last refreshed.
+    <div className="k-page">
+      <header className="k-hero">
+        <div className="k-hero-inner k-hero-inner--wide">
+          <p className="k-eyebrow"><span className="k-eyebrow-dot" aria-hidden /> Coverage</p>
+          <h1 className="k-title">Which councils <em>are working?</em></h1>
+          <p className="k-lede">
+            Every council we cover, how we get its dates, and when we last checked. Refreshed every night.
           </p>
 
-          {/* Stats */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '1.5rem', maxWidth: '480px' }}>
-            {[
-              { value: live,    label: 'council live' },
-              { value: planned, label: 'planned' },
-              { value: total,   label: 'total' },
-            ].map(s => (
-              <div key={s.label}>
-                <p style={{ fontFamily: 'Instrument Serif, Georgia, serif', fontSize: '1.85rem', color: 'var(--parchment)', margin: '0 0 0.25rem', fontWeight: 400, lineHeight: 1 }}>
-                  {s.value}
-                </p>
-                <p style={{ fontSize: '0.78rem', color: 'rgba(248,246,241,0.65)', margin: 0, letterSpacing: '0.02em' }}>
-                  {s.label}
-                </p>
+          {!loadFailed && total > 0 && (
+            <div className="s-summary">
+              <div className="s-stats">
+                {[
+                  { value: live,    label: 'working',     tone: 'live' },
+                  { value: stale,   label: 'out of date', tone: 'stale' },
+                  { value: broken,  label: 'not working', tone: 'error' },
+                  { value: planned, label: 'coming soon', tone: 'planned' },
+                ].map(st => (
+                  <div className="s-stat" key={st.label}>
+                    <b>{st.value}</b>
+                    <span><i className={`s-dot s-dot--${st.tone}`} aria-hidden />{st.label}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+              <div
+                className="s-bar"
+                role="img"
+                aria-label={`${live} of ${total} councils working`}
+              >
+                <span className="s-bar-seg s-dot--live" style={{ width: `${pct(live)}%` }} />
+                <span className="s-bar-seg s-dot--stale" style={{ width: `${pct(stale)}%` }} />
+                <span className="s-bar-seg s-dot--error" style={{ width: `${pct(broken)}%` }} />
+                <span className="s-bar-seg s-dot--planned" style={{ width: `${pct(planned)}%` }} />
+              </div>
+              <p className="s-bar-caption">{live} of {total} councils working right now</p>
+            </div>
+          )}
         </div>
-      </section>
+        <div className="k-kerb k-kerb--wide" aria-hidden>
+          <WheelieBin colour="#1a1a1a" size={52} />
+          <WheelieBin colour="#1d4ed8" size={60} />
+          <WheelieBin colour="#92400e" size={54} />
+          <WheelieBin colour="#16a34a" size={34} />
+        </div>
+      </header>
 
-      {/* Tables */}
-      <section style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 2rem 4rem' }}>
+      <main className="k-main k-main--wide">
         {loadFailed ? (
-          <p role="alert" style={{ color: '#7f1d1d', fontSize: '0.9rem', marginTop: '1rem' }}>
-            We couldn’t load council coverage just now. Please try again in a few minutes.
-          </p>
+          <div className="k-card k-message" role="alert">
+            <h2>Coverage didn&rsquo;t load</h2>
+            <p>We couldn&rsquo;t load council coverage just now. Please try again in a few minutes.</p>
+          </div>
         ) : councils.length === 0 ? (
-          <p style={{ color: 'var(--ink-muted)', fontStyle: 'italic', fontSize: '0.9rem', marginTop: '1rem' }}>
-            No coverage data available yet.
-          </p>
+          <div className="k-card k-message">
+            <h2>Nothing here yet</h2>
+            <p>No coverage data available yet.</p>
+          </div>
         ) : (
-          countriesPresent.map(country => {
-            const rows = byCountry.get(country)!;
-            return (
-              <div key={country} style={{ marginTop: '2rem' }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', marginBottom: '0.75rem' }}>
-                  <h2 style={{ fontFamily: 'Instrument Serif, Georgia, serif', fontSize: '1.3rem', fontWeight: 500, color: 'var(--ink)', margin: 0 }}>
-                    {COUNTRY_FLAG[country]} {countryLabel(country)}
-                  </h2>
-                  <span style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    {rows.length} council{rows.length !== 1 ? 's' : ''}
-                  </span>
-                </div>
+          <>
+            <nav className="s-jump" aria-label="Jump to country">
+              {countriesPresent.map(country => (
+                <a key={country} href={`#${country}`} className="s-jump-link">
+                  {COUNTRY_FLAG[country]} {countryLabel(country)}
+                  <small>{byCountry.get(country)!.length}</small>
+                </a>
+              ))}
+            </nav>
 
-                <div style={{ overflowX: 'auto', border: '1px solid var(--border)', background: 'white' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.83rem' }}>
-                    <thead>
-                      <tr style={{ background: '#f8fafc', textAlign: 'left' }}>
-                        <th style={th}>Council</th>
-                        <th style={th}>Method</th>
-                        <th style={th}>Last scraped</th>
-                        <th style={th}>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+            {countriesPresent.map(country => {
+              const rows = byCountry.get(country)!;
+              const working = rows.filter(r => r.scrape_status === 'live').length;
+              return (
+                <section key={country} id={country} className="s-country">
+                  <h2 className="k-section-title">
+                    <span>{COUNTRY_FLAG[country]} {countryLabel(country)}</span>
+                    <small>{working} of {rows.length} working</small>
+                  </h2>
+                  <div className="k-card s-list">
+                    <div className="s-row s-row--head" aria-hidden>
+                      <span>Council</span>
+                      <span>Method</span>
+                      <span>Last checked</span>
+                      <span>Status</span>
+                    </div>
+                    <ul>
                       {rows.map(council => {
                         const sc = STATUS_CONFIG[council.scrape_status] ?? STATUS_CONFIG.planned;
                         return (
-                          <tr key={council.gss_code} style={{ borderTop: '1px solid #f1f5f9' }}>
-                            <td style={td}>
-                              <span style={{ fontWeight: 500, color: 'var(--ink)' }}>{council.name}</span>
-                              {council.notes && (
-                                <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.15rem' }}>
-                                  {council.notes}
-                                </div>
-                              )}
-                            </td>
-                            <td style={td}>
-                              <code style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.75rem', background: '#f1f5f9', padding: '0.1rem 0.35rem' }}>
-                                {ADAPTER_LABEL[council.adapter_type] ?? council.adapter_type}
-                              </code>
-                            </td>
-                            <td style={{ ...td, color: '#64748b', whiteSpace: 'nowrap' }}>
-                              {relativeTime(council.last_scraped)}
-                            </td>
-                            <td style={td}>
-                              <span style={{ background: sc.bg, color: sc.fg, padding: '0.1rem 0.45rem', fontSize: '0.66rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                                {sc.badge}
+                          <li key={council.gss_code} className="s-row">
+                            <span className="s-name">
+                              {council.name}
+                              {council.notes && <small>{council.notes}</small>}
+                            </span>
+                            <span className="s-method">
+                              <code>{ADAPTER_LABEL[council.adapter_type] ?? council.adapter_type}</code>
+                            </span>
+                            <span className="s-when">{relativeTime(council.last_scraped)}</span>
+                            <span>
+                              <span className={`s-pill s-pill--${sc.tone}`}>
+                                <i className={`s-dot s-dot--${sc.tone}`} aria-hidden />{sc.label}
                               </span>
-                            </td>
-                          </tr>
+                            </span>
+                          </li>
                         );
                       })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            );
-          })
+                    </ul>
+                  </div>
+                </section>
+              );
+            })}
+          </>
         )}
+      </main>
 
-        {/* Footer note + cross-section nav */}
-        <p style={{ marginTop: '3rem', fontSize: '0.82rem', color: 'var(--ink-muted)', borderTop: '1px solid var(--border)', paddingTop: '1.5rem' }}>
-          Schedules are cached for 7 days. Data is refreshed nightly.
-        </p>
-        <p style={{ marginTop: '0.5rem', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-          <Link href="/" style={{ color: 'var(--forest, #2C4A3E)', textDecoration: 'none', fontWeight: 500 }}>Look up a postcode</Link>
-        </p>
-      </section>
+      <footer className="k-footer k-footer--wide">
+        <span>Schedules are cached for 7 days. Data is refreshed nightly.</span>
+        <Link href="/" className="k-link">← Look up a postcode</Link>
+      </footer>
     </div>
   );
 }
-
-const th: React.CSSProperties = {
-  padding: '0.55rem 0.75rem',
-  fontSize: '0.7rem',
-  fontWeight: 700,
-  color: '#475569',
-  textTransform: 'uppercase',
-  letterSpacing: '0.04em',
-  borderBottom: '1px solid #e2e8f0',
-  whiteSpace: 'nowrap',
-};
-
-const td: React.CSSProperties = {
-  padding: '0.6rem 0.75rem',
-  verticalAlign: 'top',
-  color: 'var(--ink)',
-};
