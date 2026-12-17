@@ -3,8 +3,9 @@
  *
  * GOSS CMS BINDAYLOOKUP form on en.powys.gov.uk/binday.
  *
- *   Address: JSONP /apiserver/postcode call (no browser needed) →
- *            wrapped via jsonApiAdapter with the __cb({…}) unwrap.
+ *   Address: JSONP /apiserver/postcode call (no browser needed), via the
+ *            council proxy when configured (Cloudflare challenges cloud
+ *            IPs), with the __cb({…}) unwrap. Errors throw.
  *   Collection: GOSS form requires cookie consent + client-side JS to
  *            populate COLLECTIONDATES via AJAX. Must use Puppeteer with
  *            consent cookies pre-set; no straightforward fetch fallback.
@@ -13,8 +14,17 @@
 import type { Browser, Page } from 'puppeteer-core';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
-import { jsonApiAdapter } from '../factories/json-api';
-import { inferBinType, inferColour, inferFrequency, parseUkDate, dedupeCollections } from '../parsing';
+import { proxyEndpoint } from '../proxy';
+import {
+  BROWSER_UA,
+  inferBinType,
+  inferColour,
+  inferFrequency,
+  normalisePostcode,
+  parseUkDate,
+  dedupeCollections,
+  safeFetch,
+} from '../parsing';
 
 const BASE_URL = 'https://en.powys.gov.uk/binday?ccp=true';
 const POSTCODE_API = 'https://en.powys.gov.uk/apiserver/postcode';
@@ -23,37 +33,100 @@ const GSS_CODE = 'W06000023';
 interface GossAddress { udprn: string; postalAddress: string; postcode: string }
 interface GossResponse { result: GossAddress[] | { error: { message: string } } }
 
-const addressImpl = jsonApiAdapter({
-  gss_code: GSS_CODE,
+// Powys sits behind a Cloudflare bot challenge that answers cloud IP ranges
+// (including Vercel's) with a 403 "Just a moment..." page. Address lookups
+// go through the council proxy when one is configured, then fall back to a
+// direct fetch, which works from home and office connections.
+const POWYS_HEADERS = {
+  'User-Agent': BROWSER_UA,
+  'Accept': 'application/javascript, application/json, */*',
+  'Referer': 'https://en.powys.gov.uk/binday',
+};
 
-  addressUrl: (postcode) => {
-    const jsonrpc = JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'postcodeSearch',
-      params: { postcode },
-    });
-    return `${POSTCODE_API}?jsonrpc=${encodeURIComponent(jsonrpc)}&callback=__cb`;
-  },
-  addressRequestInit: () => ({
-    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BinDayBot/1.0)' },
-  }),
-  parseAddresses: (json, postcode): BinAddress[] => {
-    const data = json as GossResponse;
-    const result = data.result;
-    if (!Array.isArray(result)) return [];
-    return result.map(r => ({
-      uprn: r.udprn,
-      display: r.postalAddress,
-      postcode: r.postcode || postcode,
-    }));
-  },
+export function powysPostcodeUrl(postcode: string): string {
+  const jsonrpc = JSON.stringify({
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'postcodeSearch',
+    params: { postcode },
+  });
+  return `${POSTCODE_API}?jsonrpc=${encodeURIComponent(jsonrpc)}&callback=__cb`;
+}
 
-  collectionUrl: () => POSTCODE_API,
-  parseCollections: () => [],
+/**
+ * Parse the JSONP body of a postcodeSearch call. Returns [] only when the
+ * council genuinely lists no addresses; anything else (challenge page,
+ * malformed body, an error result) throws so the user sees "lookup failed"
+ * rather than "no addresses".
+ */
+export function parsePowysAddresses(body: string, postcode: string): BinAddress[] {
+  const trimmed = body.trim();
+  if (/^<!DOCTYPE|^<html/i.test(trimmed)) {
+    throw new Error('Powys postcode lookup returned an HTML page (likely a bot challenge)');
+  }
+  const unwrapped = trimmed.replace(/^__cb\(/, '').replace(/\);?$/, '');
+  let data: GossResponse;
+  try {
+    data = JSON.parse(unwrapped) as GossResponse;
+  } catch {
+    throw new Error('Powys postcode lookup returned an unreadable response');
+  }
+  const result = data?.result;
+  if (!Array.isArray(result)) {
+    const message =
+      result && typeof result === 'object' && 'error' in result
+        ? result.error?.message
+        : undefined;
+    throw new Error(`Powys postcode lookup error: ${message ?? 'no result'}`);
+  }
+  return result.map(r => ({
+    uprn: r.udprn,
+    display: r.postalAddress,
+    postcode: r.postcode || postcode,
+  }));
+}
 
-  unwrapResponse: (text) => text.replace(/^__cb\(/, '').replace(/\)$/, ''),
-});
+async function fetchViaProxy(url: string): Promise<string | null> {
+  const proxy = proxyEndpoint('council-proxy');
+  if (!proxy) return null;
+  const res = await safeFetch(proxy.url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${proxy.key}`,
+    },
+    body: JSON.stringify({ url, headers: POWYS_HEADERS }),
+    tag: 'PowysAdapter:proxy',
+  });
+  if (!res?.ok) {
+    if (res) console.warn('[PowysAdapter] proxy returned', res.status);
+    return null;
+  }
+  return res.text();
+}
+
+async function lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
+  const postcode = normalisePostcode(rawPostcode);
+  const url = powysPostcodeUrl(postcode);
+
+  const viaProxy = await fetchViaProxy(url);
+  if (viaProxy !== null) {
+    try {
+      return parsePowysAddresses(viaProxy, postcode);
+    } catch (err) {
+      console.warn('[PowysAdapter] proxy response unusable, trying direct:', String(err));
+    }
+  }
+
+  const res = await safeFetch(url, { headers: POWYS_HEADERS, tag: 'PowysAdapter' });
+  if (!res) throw new Error('Powys postcode lookup could not connect');
+  const body = await res.text();
+  if (!res.ok) {
+    const challenge = /Just a moment/i.test(body) ? ' (bot challenge)' : '';
+    throw new Error(`Powys postcode lookup HTTP ${res.status}${challenge}`);
+  }
+  return parsePowysAddresses(body, postcode);
+}
 
 async function launchBrowser(): Promise<Browser> {
   const chromium = (await import('@sparticuz/chromium')).default;
@@ -156,7 +229,7 @@ function parseCollectionHtml(html: string): BinCollection[] {
 }
 
 export const powysAdapter: BinAdapter = {
-  lookupAddresses: addressImpl.lookupAddresses,
+  lookupAddresses,
   async getCollections(address: BinAddress): Promise<BinCollection[]> {
     let browser: Browser | null = null;
     try {
