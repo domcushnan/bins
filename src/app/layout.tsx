@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Analytics from '@/components/Analytics';
+import Ads from '@/components/Ads';
 import { Analytics as VercelAnalytics } from '@vercel/analytics/next';
 
 export const metadata: Metadata = {
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Analytics />
         {/* Cookieless page-view counts, no consent banner needed. */}
         <VercelAnalytics />
+        <Ads />
       </body>
     </html>
   );

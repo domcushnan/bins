@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import TipLink from '@/components/TipLink';
 import { ChangeConsentButton } from '@/components/Analytics';
+import { ADSENSE_CLIENT } from '@/lib/site-config';
 
 export const metadata: Metadata = {
   title: 'Privacy',
@@ -46,6 +48,21 @@ export default function PrivacyPage() {
           <ChangeConsentButton />
         </section>
 
+        {ADSENSE_CLIENT && (
+          <section className="k-card k-doc-card">
+            <h2 className="k-section-title">Adverts</h2>
+            <p>
+              Google AdSense shows adverts here to help pay for the site. Google asks for your
+              consent before using cookies for adverts, and you can change that choice from the
+              &ldquo;Privacy and cookie settings&rdquo; link Google adds to the page. See{' '}
+              <a href="https://policies.google.com/technologies/partner-sites" className="k-link">
+                how Google uses data from sites that use its services
+              </a>
+              .
+            </p>
+          </section>
+        )}
+
         <section className="k-card k-doc-card">
           <h2 className="k-section-title">Who runs it</h2>
           <p>
@@ -58,6 +75,7 @@ export default function PrivacyPage() {
 
       <footer className="k-footer">
         <span>Dates come straight from your council.</span>
+        <TipLink />
         <Link href="/" className="k-link">← Look up your bins</Link>
       </footer>
     </div>
