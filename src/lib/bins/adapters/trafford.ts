@@ -2,209 +2,127 @@
  * Trafford Metropolitan Borough Council bin day adapter.
  * GSS: E08000009
  *
- * Trafford provides bin collection dates via a postcode lookup page at:
- *   https://legacy.trafford.gov.uk/bincollections
+ * The lookup moved from legacy.trafford.gov.uk to an ASP.NET MVC app at
+ *   https://apps.trafford.gov.uk/bincollections/
  *
- * Flow:
- *   1. Address lookup — GET the form page, POST postcode to get address list.
- *      Addresses are returned in a dropdown, each with a unique property ID.
+ * Flow (plain HTTP, no browser):
+ *   POST /bincollections/ with Postcode={pc}. The response HTML embeds every
+ *   property for the postcode as a JSON literal:
+ *     const collectionData = JSON.parse("[{\"Id\":\"…\",\"Address\":\"…\",
+ *       \"Collections\":[{\"CollectionDay\":\"Thursday\",
+ *       \"CalendarLink\":\"…/OTP Bin Calendar 2026-27 THUR-A.pdf\", …}]}]");
  *
- *   2. Collection dates — select the address from the dropdown; the page
- *      returns the collection schedule for that property.
- *
- * All fetch-based — no Puppeteer required.
+ * The council only publishes the collection weekday per property; which bin
+ * goes out on which week is in a round PDF calendar. We therefore return the
+ * next few occurrences of the collection day as bin_type "other" with the
+ * calendar link in the notes.
  */
 
-import { dedupeCollections } from '../parsing';
-import type { BinAddress,BinCollection } from '../types';
-import { inferBinType,inferColour,parseUkDate } from './_verint-gm';
+import type { BinAddress, BinCollection } from '../types';
 import type { BinAdapter } from './base';
+import { safeFetch, normalisePostcode } from '../parsing';
 
 const GSS_CODE = 'E08000009';
-const BASE_URL = 'https://legacy.trafford.gov.uk/bincollections';
+const BASE_URL = 'https://apps.trafford.gov.uk/bincollections/';
+const TAG = 'TraffordAdapter';
+const WEEKS_AHEAD = 4;
 
-const BROWSER_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
-  '(KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
-
-// ── Parse helpers ──────────────────────────────────────────────────────────
-
-const DATE_RE = /(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{2}\/\d{4})/gi;
-
-function parseCollectionHtml(html: string): BinCollection[] {
-  const collections: BinCollection[] = [];
-
-  // Look for heading+dates structure
-  const sectionRe = /<(?:h[2-5]|strong|th)[^>]*>([\s\S]*?)<\/(?:h[2-5]|strong|th)>([\s\S]*?)(?=<(?:h[2-5]|strong|th)[^>]*>|$)/gi;
-  let sm: RegExpExecArray | null;
-
-  while ((sm = sectionRe.exec(html)) !== null) {
-    const heading = sm[1].replace(/<[^>]+>/g, '').trim();
-    if (!heading || heading.length > 150) continue;
-    const bin_type = inferBinType(heading);
-    if (bin_type === 'other' && !/bin|waste|recycl|rubbish|collect|grey|black|brown|blue|green/i.test(heading)) continue;
-
-    const colour = inferColour(heading);
-    const body = sm[2];
-
-    DATE_RE.lastIndex = 0;
-    let dm: RegExpExecArray | null;
-    while ((dm = DATE_RE.exec(body)) !== null) {
-      const iso = parseUkDate(dm[0]);
-      if (iso) {
-        collections.push({
-          bin_type,
-          date: iso,
-          colour,
-          frequency: 'fortnightly',
-          notes: heading,
-        });
-      }
-    }
-  }
-
-  if (collections.length === 0) {
-    // Fallback: generic date scan
-    const allDates = [...html.matchAll(/(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4})/g)];
-    for (const dm of allDates) {
-      const iso = parseUkDate(dm[1]);
-      if (!iso) continue;
-      const idx = dm.index ?? 0;
-      const ctx = html.slice(Math.max(0, idx - 400), idx + dm[1].length + 20);
-      collections.push({
-        bin_type: inferBinType(ctx),
-        date: iso,
-        colour: inferColour(ctx),
-        frequency: 'unknown',
-      });
-    }
-  }
-
-  return dedupeCollections(collections);
+interface TraffordCollection {
+  Description?: string | null;
+  CollectionDay?: string | null;
+  CalendarLink?: string | null;
+  CalendarLinkText?: string | null;
+  ExtraInformation?: string | null;
 }
 
-// ── Address lookup ─────────────────────────────────────────────────────────
+interface TraffordProperty {
+  Id: string;
+  Address: string;
+  Collections?: TraffordCollection[] | null;
+}
+
+/** Extract the embedded collectionData JSON from the search response. */
+export function parseCollectionData(html: string): TraffordProperty[] {
+  const m = html.match(/collectionData\s*=\s*JSON\.parse\(\s*("(?:[^"\\]|\\.)*")\s*\)/);
+  if (!m) return [];
+  try {
+    const inner = JSON.parse(m[1]) as string;
+    const data = JSON.parse(inner) as unknown;
+    return Array.isArray(data) ? (data as TraffordProperty[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+function toIso(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Next `count` dates (today inclusive) falling on the named weekday. */
+export function upcomingWeekdays(dayName: string, count: number, now: Date = new Date()): string[] {
+  const target = WEEKDAYS.indexOf(dayName.trim().toLowerCase());
+  if (target < 0) return [];
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  start.setDate(start.getDate() + ((target - start.getDay() + 7) % 7));
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i * 7);
+    out.push(toIso(d));
+  }
+  return out;
+}
+
+export function propertyToCollections(p: TraffordProperty, now: Date = new Date()): BinCollection[] {
+  const out: BinCollection[] = [];
+  for (const c of p.Collections ?? []) {
+    if (!c.CollectionDay) continue;
+    const notes = [
+      `${c.CollectionDay} collection — bin type varies by week`,
+      c.CalendarLink ? `see calendar: ${encodeURI(c.CalendarLink)}` : '',
+      c.ExtraInformation ?? '',
+    ].filter(Boolean).join('; ');
+    for (const date of upcomingWeekdays(c.CollectionDay, WEEKS_AHEAD, now)) {
+      out.push({ bin_type: 'other', date, colour: 'unknown', frequency: 'weekly', notes });
+    }
+  }
+  return out;
+}
+
+async function search(postcode: string): Promise<TraffordProperty[]> {
+  const res = await safeFetch(BASE_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Accept': 'text/html,application/xhtml+xml',
+      'Referer': BASE_URL,
+      'Origin': 'https://apps.trafford.gov.uk',
+    },
+    body: new URLSearchParams({ Postcode: postcode }).toString(),
+    tag: TAG,
+  });
+  if (!res || !res.ok) {
+    if (res) console.warn(`[${TAG}] HTTP ${res.status} for ${BASE_URL}`);
+    return [];
+  }
+  const html = await res.text().catch(() => '');
+  return parseCollectionData(html);
+}
 
 export async function lookupAddresses(postcode: string): Promise<BinAddress[]> {
-  const pc = postcode.trim().toUpperCase().replace(/\s+/, ' ');
-
-  let html = '';
-  try {
-    const res = await fetch(`${BASE_URL}?postcode=${encodeURIComponent(pc)}`, {
-      headers: {
-        'User-Agent': BROWSER_UA,
-        'Accept': 'text/html,application/xhtml+xml',
-        'Referer': BASE_URL,
-      },
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (res.ok) html = await res.text();
-  } catch {
-    // try POST
-  }
-
-  if (!html) {
-    try {
-      const res = await fetch(BASE_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent': BROWSER_UA,
-          'Referer': BASE_URL,
-          'Origin': 'https://legacy.trafford.gov.uk',
-        },
-        body: new URLSearchParams({ postcode: pc }).toString(),
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (res.ok) html = await res.text();
-    } catch (err) {
-      console.error('[TraffordAdapter] address lookup error:', String(err));
-    }
-  }
-
-  if (!html) {
-    // Site unavailable — return placeholder
-    return [
-      {
-        uprn: '',
-        display: `${pc} — enter your UPRN (find at https://uprn.uk)`,
-        postcode: pc,
-      },
-    ];
-  }
-
-  const addresses: BinAddress[] = [];
-
-  // Look for option elements in address select dropdown
-  const optRe = /<option[^>]+value="([^"]+)"[^>]*>([\s\S]*?)<\/option>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = optRe.exec(html)) !== null) {
-    const val = m[1].trim();
-    const display = m[2].replace(/<[^>]+>/g, '').trim();
-    if (!val || val === '0' || !display || display.toLowerCase().includes('select')) continue;
-    addresses.push({ uprn: val, display, postcode: pc });
-  }
-
-  // Also check for address links
-  if (addresses.length === 0) {
-    const linkRe = /href="([^"]*bincollection[^"]*[?&](?:uprn|id|address)=([^"&]+))"[^>]*>([\s\S]*?)<\/a>/gi;
-    while ((m = linkRe.exec(html)) !== null) {
-      const uprn = m[2];
-      const display = m[3].replace(/<[^>]+>/g, '').trim();
-      if (uprn && display) addresses.push({ uprn, display, postcode: pc });
-    }
-  }
-
-  return addresses;
+  const pc = normalisePostcode(postcode);
+  const props = await search(pc);
+  return props
+    .filter(p => p.Id && p.Address)
+    .map(p => ({ uprn: String(p.Id), display: p.Address.trim(), postcode: pc }));
 }
 
-// ── Collection lookup ──────────────────────────────────────────────────────
-
 export async function getCollections(address: BinAddress): Promise<BinCollection[]> {
-  let html = '';
-  try {
-    // Try direct UPRN URL first
-    const res = await fetch(`${BASE_URL}?uprn=${address.uprn}`, {
-      headers: {
-        'User-Agent': BROWSER_UA,
-        'Referer': BASE_URL,
-      },
-    });
-    if (res.ok) html = await res.text();
-  } catch {
-    // fall through
-  }
-
-  if (!html || !html.includes('collection')) {
-    try {
-      // Try with postcode + address selection
-      const initRes = await fetch(`${BASE_URL}?postcode=${encodeURIComponent(address.postcode)}`, {
-        headers: { 'User-Agent': BROWSER_UA },
-      });
-      if (!initRes.ok) return [];
-
-      const res = await fetch(BASE_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent': BROWSER_UA,
-          'Referer': BASE_URL,
-          'Origin': 'https://legacy.trafford.gov.uk',
-        },
-        body: new URLSearchParams({
-          postcode: address.postcode,
-          address: address.uprn,
-        }).toString(),
-      });
-      if (res.ok) html = await res.text();
-    } catch (err) {
-      console.error('[TraffordAdapter] collections error:', String(err));
-      return [];
-    }
-  }
-
-  if (!html) return [];
-  return parseCollectionHtml(html);
+  const props = await search(normalisePostcode(address.postcode));
+  const match = props.find(p => String(p.Id) === address.uprn);
+  return match ? propertyToCollections(match) : [];
 }
 
 export const traffordAdapter: BinAdapter = { lookupAddresses, getCollections };
