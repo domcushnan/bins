@@ -16,7 +16,7 @@
 
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
-import { safeFetch, normalisePostcode, parseUkDate, dedupeCollections } from '../parsing';
+import { safeFetch, redactUrl, normalisePostcode, parseUkDate, dedupeCollections } from '../parsing';
 
 export const GSS_CODE = 'S12000029';
 
@@ -73,7 +73,7 @@ async function request(url: string, init: RequestInit, cookie: string): Promise<
     tag: TAG,
   });
   if (!res || !res.ok) {
-    if (res) console.warn(`[${TAG}] HTTP ${res.status} for ${url}`);
+    if (res) console.warn(`[${TAG}] HTTP ${res.status} for ${redactUrl(url)}`);
     return null;
   }
   const html = await res.text().catch(() => '');

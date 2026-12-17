@@ -11,7 +11,7 @@
 
 import type { BinAdapter } from '../adapters/base';
 import type { BinAddress, BinCollection } from '../types';
-import { safeFetch, normalisePostcode, dedupeCollections } from '../parsing';
+import { safeFetch, redactUrl, normalisePostcode, dedupeCollections } from '../parsing';
 
 export interface HtmlScrapeAdapterConfig {
   gss_code: string;
@@ -95,7 +95,7 @@ export function htmlScrapeAdapter(config: HtmlScrapeAdapterConfig): BinAdapter {
     if (!res || !res.ok) {
       if (res) {
         console.warn(
-          `[HtmlScrapeAdapter:${config.gss_code}] HTTP ${res.status} for ${url.toString()}`,
+          `[HtmlScrapeAdapter:${config.gss_code}] HTTP ${res.status} for ${redactUrl(url)}`,
         );
       }
       return null;
