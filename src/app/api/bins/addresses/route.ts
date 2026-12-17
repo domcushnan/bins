@@ -5,6 +5,7 @@ export const maxDuration = 60;
 import { lookupPostcode } from '@/lib/bins/postcodes';
 import { getAdapter } from '@/lib/bins/registry';
 import { binsDb } from '@/lib/bins/db';
+import { readCachedAddresses, writeCachedAddresses } from '@/lib/bins/address-cache';
 import type { BinCouncil, BinsErrorCode, BinsErrorResponse } from '@/lib/bins/types';
 
 function fail(error: string, code: BinsErrorCode, status: number) {
@@ -69,9 +70,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ supported: false, council_name: (council as BinCouncil).name });
   }
 
-  // 4. Look up addresses
+  // 4. Look up addresses, using the week-long cache when we have it
+  const cached = await readCachedAddresses(postcode, gss_code);
+  if (cached) {
+    return NextResponse.json({
+      supported: true,
+      gss_code,
+      council_name: (council as BinCouncil).name,
+      addresses: cached,
+    });
+  }
+
   try {
     const addresses = await adapter.lookupAddresses(postcode);
+    await writeCachedAddresses(postcode, gss_code, addresses);
     return NextResponse.json({
       supported: true,
       gss_code,
