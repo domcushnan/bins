@@ -11,12 +11,12 @@ async function load() {
 describe('site config and ads.txt', () => {
   afterEach(() => vi.unstubAllEnvs())
 
-  it('keeps ads and the tip link off when nothing is set', async () => {
+  it('keeps ads off and uses the default tip page when nothing is set', async () => {
     vi.stubEnv('NEXT_PUBLIC_ADSENSE_CLIENT', '')
     vi.stubEnv('NEXT_PUBLIC_TIP_URL', '')
     const { config, adsTxt } = await load()
     expect(config.ADSENSE_CLIENT).toBe('')
-    expect(config.TIP_URL).toBe('')
+    expect(config.TIP_URL).toBe('https://buymeacoffee.com/domcushnan')
     expect(adsTxt.GET().status).toBe(404)
   })
 
@@ -33,6 +33,12 @@ describe('site config and ads.txt', () => {
     vi.stubEnv('NEXT_PUBLIC_TIP_URL', 'javascript:alert(1)')
     const { config } = await load()
     expect(config.ADSENSE_CLIENT).toBe('')
+    expect(config.TIP_URL).toBe('')
+  })
+
+  it('hides the tip link when set to off', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TIP_URL', 'off')
+    const { config } = await load()
     expect(config.TIP_URL).toBe('')
   })
 
