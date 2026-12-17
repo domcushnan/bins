@@ -49,6 +49,7 @@ export function SaveAddress({
   if (!account?.enabled) return null;
 
   const address: PendingAddress = {
+    source: 'council',
     gss_code: schedule.gss_code,
     uprn: schedule.uprn,
     postcode: schedule.postcode,

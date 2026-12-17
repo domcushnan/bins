@@ -202,10 +202,10 @@ export default function BinsPage() {
   // Signed in with a saved address: go straight to its schedule, once.
   useEffect(() => {
     const saved = account?.address;
-    if (!saved || autoLoaded.current) return;
+    if (!saved || saved.source !== 'council' || autoLoaded.current) return;
     autoLoaded.current = true;
     if (stage.name !== 'input') return;
-    void handleAddressSelect({ uprn: saved.uprn, display: saved.address, postcode: saved.postcode }, saved.gss_code);
+    void handleAddressSelect({ uprn: saved.uprn!, display: saved.address, postcode: saved.postcode }, saved.gss_code!);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account]);
 

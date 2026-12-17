@@ -19,3 +19,13 @@ export const LOGIN_TOKEN_MINUTES = 20;
 export function siteOrigin(fallback?: string): string {
   return process.env.BINS_SITE_URL?.replace(/\/$/, '') || fallback || 'https://bins.domcushnan.com';
 }
+
+/** Bump when /terms changes in a way people should agree to again. */
+export const TERMS_VERSION = '2026-12-17';
+
+/** Google sign-in is offered when its OAuth client is configured. */
+export function googleConfigured(): boolean {
+  return Boolean(process.env.BINS_GOOGLE_CLIENT_ID && process.env.BINS_GOOGLE_CLIENT_SECRET);
+}
+
+export const OAUTH_COOKIE = 'bins_oauth';

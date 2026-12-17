@@ -2,8 +2,9 @@
 export const PENDING_SAVE_KEY = 'bins.pendingSave';
 
 export interface PendingAddress {
-  gss_code: string;
-  uprn: string;
+  source?: 'council' | 'typed';
+  gss_code: string | null;
+  uprn: string | null;
   postcode: string;
   address: string;
 }
