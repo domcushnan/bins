@@ -6,7 +6,8 @@
  *   1. POST / with Address={pc} → HTML table with /Details/Index/{uprn} links
  *   2. GET /Details/Index/{uprn} → HTML cards "Your X Collection Day Next Tuesday 5/12/2026"
  *
- * Note: Newham uses US-style m/d/yyyy date format (e.g. "5/12/2026" = May 12).
+ * Note: Newham switched from US-style m/d/yyyy to UK d/m/yyyy dates in
+ * late 2026 (e.g. "18/12/2026" = 18 December). Dates are read as d/m/yyyy.
  */
 
 import type { BinAddress, BinCollection } from '../types';
@@ -71,14 +72,17 @@ function inferColour(text: string): string {
   return 'unknown';
 }
 
-/** "5/12/2026" → "2026-05-12" (US-style m/d/yyyy — confirmed against Newham page) */
-function parseNewhamDate(raw: string): string | null {
+/** "18/12/2026" → "2026-12-18" (UK d/m/yyyy, as the site shows since late 2026). */
+export function parseNewhamDate(raw: string): string | null {
   const m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (!m) return null;
-  return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
 }
 
-function parseAddresses(html: string, postcode: string): BinAddress[] {
+export function parseAddresses(html: string, postcode: string): BinAddress[] {
   const out: BinAddress[] = [];
   const tableRows = html.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) ?? [];
 
@@ -104,7 +108,7 @@ function parseAddresses(html: string, postcode: string): BinAddress[] {
   return out;
 }
 
-function parseCollections(html: string): BinCollection[] {
+export function parseCollections(html: string): BinCollection[] {
   const text = html
     .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
