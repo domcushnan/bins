@@ -21,7 +21,7 @@
 
 import type { BinAdapter } from '../adapters/base';
 import type { BinAddress, BinCollection } from '../types';
-import { safeFetch, normalisePostcode, dedupeCollections } from '../parsing';
+import { safeFetch, redactUrl, normalisePostcode, dedupeCollections } from '../parsing';
 
 export interface SessionFlowAdapterConfig<S> {
   gss_code: string;
@@ -106,7 +106,7 @@ export function sessionFlowAdapter<S>(config: SessionFlowAdapterConfig<S>): BinA
     const isRedirect = res.status >= 300 && res.status < 400;
     if (!res.ok && !isRedirect) {
       console.warn(
-        `[SessionFlowAdapter:${config.gss_code}] HTTP ${res.status} for ${url.toString()}`,
+        `[SessionFlowAdapter:${config.gss_code}] HTTP ${res.status} for ${redactUrl(url)}`,
       );
       return null;
     }

@@ -110,7 +110,7 @@ async function getCollections(address: BinAddress): Promise<BinCollection[]> {
   // Step 2: setObjectID to resolve Verint ID → OS UPRN
   const obj = await verintSetObjectId(SUBDOMAIN, address.uprn, auth3, session.cookie);
   if (!obj) {
-    console.warn('[BoltonAdapter] setObjectId failed for UPRN', address.uprn);
+    console.warn('[BoltonAdapter] setObjectId failed');
     return [];
   }
 
@@ -151,7 +151,6 @@ async function getCollections(address: BinAddress): Promise<BinCollection[]> {
     if (!html) return [];
 
     const collections = parseVerintHtml(html);
-    console.log(`[BoltonAdapter] ${collections.length} collections for ${address.display}`);
     return collections;
   } catch (err) {
     console.error('[BoltonAdapter] getCollections error:', String(err));

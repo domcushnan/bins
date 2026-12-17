@@ -235,6 +235,23 @@ export async function safeFetch(
   }
 }
 
+/**
+ * A URL safe to write to logs: origin and path only, with the query dropped and
+ * any postcode-like or long numeric path segment (UPRNs, property ids) masked.
+ */
+export function redactUrl(raw: string | URL): string {
+  try {
+    const u = new URL(String(raw));
+    const path = u.pathname
+      .split('/')
+      .map((seg) => (/\d{5,}/.test(seg) || /[A-Z]{1,2}\d[A-Z\d]?(\s|%20|\+)?\d[A-Z]{2}/i.test(seg) ? ':id' : seg))
+      .join('/');
+    return `${u.origin}${path}`;
+  } catch {
+    return '<url>';
+  }
+}
+
 // ── Postcode normalisation ────────────────────────────────────────────────────
 
 /** Uppercase, single-space, trimmed — what most council sites expect. */
