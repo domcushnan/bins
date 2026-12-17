@@ -39,6 +39,10 @@ export default function PrivacyPage() {
             cookies (<code>_ga</code> and <code>_ga_*</code>) for up to two years. If you
             don&rsquo;t accept, nothing from Google loads.
           </p>
+          <p>
+            Separately, Vercel Web Analytics counts page views without cookies and without
+            storing anything that identifies you.
+          </p>
           <ChangeConsentButton />
         </section>
 
