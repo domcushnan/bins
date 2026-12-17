@@ -16,6 +16,13 @@ const nextConfig: NextConfig = {
     '/api/cron/bins-health-probe': chromium,
     '/api/cron/bins-health-check': chromium,
   },
+  // The app used to live under /bins on the main site; keep old links working.
+  async redirects() {
+    return [
+      { source: '/bins', destination: '/', permanent: true },
+      { source: '/bins/:path*', destination: '/:path*', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;
