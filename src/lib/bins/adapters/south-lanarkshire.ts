@@ -2,203 +2,203 @@
  * South Lanarkshire Council bin day adapter.
  * GSS: S12000029
  *
- * Four Jadu CMS street directories (one per area: Cambuslang 161,
- * Clydesdale 160, East Kilbride 162, Hamilton 163). Schedules show as
- * weekly day-of-week tables on each directory record.
+ * The council replaced its per-street Jadu directory with a Jadu XFP form
+ * (/xfp/form/831, linked from "Bin collection dates"). It is a stateful
+ * three-step multipart form, keyed on a PHPSESSID cookie and a rotating
+ * __token:
+ *   1. GET  /xfp/form/831                         → __token + cookie
+ *   2. POST postcode with the "ic" (lookup) callback → <select> of UPRNs
+ *   3. POST the chosen UPRN with next=Next         → #bin-table with the
+ *      next date for each bin (dd/mm/yyyy).
  *
- *   Address: postcodes.io → admin_ward narrows which directory(ies) to
- *            scan, then iterates the A-to-Z. Hand-rolled (iterator +
- *            external geocoder).
- *   Collection: GET /directory_record/{id}/{slug} → htmlScrapeAdapter
- *               parses the schedule table or falls back to free-text day.
+ * getCollections replays all three steps for the chosen address.
  */
 
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
-import { htmlScrapeAdapter } from '../factories/html-scrape';
-
-const BASE = 'https://www.southlanarkshire.gov.uk';
-
-const DIR_IDS: Record<string, number> = {
-  cambuslang: 161,
-  clydesdale: 160,
-  'east kilbride': 162,
-  hamilton: 163,
-};
-
-const HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (compatible; BinBot/1.0)',
-  'Accept': 'text/html,application/xhtml+xml',
-  'Accept-Language': 'en-GB,en;q=0.9',
-};
+import { safeFetch, normalisePostcode, parseUkDate, dedupeCollections } from '../parsing';
 
 export const GSS_CODE = 'S12000029';
 
+const BASE = 'https://www.southlanarkshire.gov.uk';
+const FORM_URL = `${BASE}/xfp/form/831`;
+const FORM_PAGE = '3956';
+const QUESTION = 'qe317470a539308eb2748f7382025636415ab0fcb';
+const TAG = 'SouthLanarkshireAdapter';
+
+interface FormState {
+  cookie: string;
+  token: string;
+  html: string;
+}
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&amp;/g, '&')
+    .replace(/&#0?39;|&#x27;|&apos;/gi, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&nbsp;/g, ' ');
+}
+
+function extractToken(html: string): string | null {
+  return html.match(/name="__token"\s+value="([^"]+)"/)?.[1] ?? null;
+}
+
+function extractCookies(res: Response, existing: string): string {
+  const jar = new Map<string, string>();
+  for (const part of existing.split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k) jar.set(k, v.join('='));
+  }
+  const headers = res.headers as unknown as { getSetCookie?: () => string[] };
+  const set = headers.getSetCookie?.() ?? (res.headers.get('set-cookie') ?? '').split(/,(?=\s*[^;,=\s]+=)/);
+  for (const c of set) {
+    const [pair] = c.split(';');
+    const [k, ...v] = pair.trim().split('=');
+    if (k) jar.set(k, v.join('='));
+  }
+  return [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
+}
+
+async function request(url: string, init: RequestInit, cookie: string): Promise<FormState | null> {
+  const res = await safeFetch(url, {
+    ...init,
+    headers: {
+      Accept: 'text/html,application/xhtml+xml',
+      'Accept-Language': 'en-GB,en;q=0.9',
+      Referer: FORM_URL,
+      ...(cookie ? { Cookie: cookie } : {}),
+      ...(init.headers as Record<string, string> | undefined),
+    },
+    tag: TAG,
+  });
+  if (!res || !res.ok) {
+    if (res) console.warn(`[${TAG}] HTTP ${res.status} for ${url}`);
+    return null;
+  }
+  const html = await res.text().catch(() => '');
+  return { cookie: extractCookies(res, cookie), token: extractToken(html) ?? '', html };
+}
+
+function baseFields(state: FormState): FormData {
+  const fd = new FormData();
+  fd.set('__token', state.token);
+  fd.set('page', FORM_PAGE);
+  fd.set('locale', 'en_GB');
+  fd.set('injectedParams', JSON.stringify({ formID: '831' }));
+  return fd;
+}
+
+/** Steps 1–2: open the form and run the postcode lookup. */
+async function lookup(postcode: string): Promise<FormState | null> {
+  const start = await request(FORM_URL, { method: 'GET' }, '');
+  if (!start?.token) return null;
+  const fd = baseFields(start);
+  fd.set(`${QUESTION}_0_0`, postcode);
+  fd.set('callback', JSON.stringify({ action: 'ic', element: QUESTION, data: 0, tableRow: -1 }));
+  return request(FORM_URL, { method: 'POST', body: fd }, start.cookie);
+}
+
+/** Parse the property <select> from the lookup response. */
+export function parseAddresses(html: string, postcode: string): BinAddress[] {
+  const out: BinAddress[] = [];
+  const optRe = /<option\s+value="([^"]*)"([^>]*)>([\s\S]*?)<\/option>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = optRe.exec(html)) !== null) {
+    const value = m[1].trim();
+    const attrs = m[2];
+    const display = decodeEntities(m[3].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+    // "I cannot find my property" is data-xfp="false"; the placeholder has no value.
+    if (!value || /data-xfp="false"/i.test(attrs) || !/^\d+$/.test(value)) continue;
+    if (!display || /please choose|cannot find/i.test(display)) continue;
+    out.push({ uprn: value, display, postcode });
+  }
+  return out;
+}
+
 function inferBinType(label: string): BinCollection['bin_type'] {
   const t = label.toLowerCase();
+  if (t.includes('non-recycl') || t.includes('black') || t.includes('general')) return 'general';
   if (t.includes('food') || t.includes('garden') || t.includes('burgundy')) return 'garden';
-  if (t.includes('glass')) return 'glass';
-  if (t.includes('clinical')) return 'clinical';
-  if (t.includes('recycl') || t.includes('blue') || t.includes('paper') || t.includes('card')) return 'recycling';
-  if (t.includes('light grey')) return 'glass';
-  if (t.includes('grey')) return 'glass';
-  if (t.includes('general') || t.includes('black') || t.includes('non-recycl') || t.includes('residual')) return 'general';
+  if (t.includes('glass') || t.includes('cans') || t.includes('grey')) return 'glass';
+  if (t.includes('paper') || t.includes('card') || t.includes('blue') || t.includes('recycl')) return 'recycling';
   return 'other';
 }
 
 function inferColour(label: string): string {
   const t = label.toLowerCase();
+  if (t.includes('black/green')) return 'black';
   if (t.includes('burgundy')) return 'burgundy';
   if (t.includes('blue')) return 'blue';
-  if (t.includes('light grey')) return 'light-grey';
   if (t.includes('grey') || t.includes('gray')) return 'grey';
   if (t.includes('black')) return 'black';
   if (t.includes('green')) return 'green';
   return 'unknown';
 }
 
-function parseFrequency(text: string): BinCollection['frequency'] {
-  const t = text.toLowerCase();
-  if (t.includes('fortnightly') || t.includes('every 2') || t.includes('alternate')) return 'fortnightly';
-  if (t.includes('4 week') || t.includes('four week') || t.includes('monthly')) return 'monthly';
-  if (t.includes('weekly') || t.includes('every week')) return 'weekly';
-  return 'unknown';
-}
+/** Parse the #bin-table of next collection dates. */
+export function parseCollections(html: string): BinCollection[] {
+  const start = html.search(/id="bin-table"/i);
+  if (start < 0) return [];
+  const end = html.indexOf('</table>', start);
+  const table = html.slice(start, end < 0 ? undefined : end);
 
-function nextWeekday(name: string): string {
-  const days: Record<string, number> = {
-    sunday: 0, monday: 1, tuesday: 2, wednesday: 3,
-    thursday: 4, friday: 5, saturday: 6,
-  };
-  const target = days[name.toLowerCase()];
-  if (target === undefined) return new Date().toISOString().slice(0, 10);
-  const now = new Date();
-  const diff = (target - now.getDay() + 7) % 7 || 7;
-  const next = new Date(now);
-  next.setDate(now.getDate() + diff);
-  return next.toISOString().slice(0, 10);
-}
-
-async function fetchHtml(url: string): Promise<string | null> {
-  const res = await fetch(url, { headers: HEADERS }).catch(() => null);
-  if (!res || !res.ok) return null;
-  return res.text().catch(() => null);
-}
-
-const collectionImpl = htmlScrapeAdapter({
-  gss_code: GSS_CODE,
-
-  addressUrl: () => BASE,
-  parseAddresses: () => [],
-
-  collectionUrl: (address) => {
-    const slug = address.display.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-    return `${BASE}/directory_record/${address.uprn}/${slug}`;
-  },
-  collectionRequestInit: () => ({ headers: HEADERS }),
-  parseCollections: (html): BinCollection[] => {
-    const collections: BinCollection[] = [];
-
-    const rowRe =
-      /<tr[^>]*>\s*<td[^>]*>\s*([^<]+?)\s*<\/td>\s*<td[^>]*>\s*([A-Za-z]+)\s*<\/td>\s*<td[^>]*>\s*([^<]+?)\s*<\/td>/gi;
-    let m: RegExpExecArray | null;
-    while ((m = rowRe.exec(html)) !== null) {
-      const [, binLabel, dayStr, freqStr] = m;
-      const day = dayStr.trim();
-      if (!['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].includes(day)) continue;
-      collections.push({
-        bin_type: inferBinType(binLabel),
-        date: nextWeekday(day),
-        colour: inferColour(binLabel),
-        frequency: parseFrequency(freqStr),
-        notes: `${day} collection`,
+  const out: BinCollection[] = [];
+  const rowRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+  let rm: RegExpExecArray | null;
+  while ((rm = rowRe.exec(table)) !== null) {
+    const cells = [...rm[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map(c => c[1]);
+    if (cells.length < 3) continue;
+    // Bin name is the first <p>/<a> of the type cell; ignore the advisory text.
+    const typeCell = cells[1];
+    const name = decodeEntities(
+      (typeCell.match(/<a[^>]*>([\s\S]*?)<\/a>/i)?.[1] ?? typeCell).replace(/<[^>]+>/g, ' '),
+    ).replace(/\s+/g, ' ').trim();
+    const dateText = cells[2].replace(/<[^>]+>/g, ' ');
+    const dates = dateText.match(/\d{1,2}\/\d{1,2}\/\d{4}/g) ?? [];
+    for (const d of dates) {
+      const iso = parseUkDate(d);
+      if (!iso) continue;
+      out.push({
+        bin_type: inferBinType(name),
+        date: iso,
+        colour: inferColour(name),
+        frequency: 'fortnightly',
+        notes: name || undefined,
       });
     }
-
-    if (collections.length === 0) {
-      const dayMatch = html.match(
-        /collection\s+day[^<]*?(?::\s*|<\/[^>]+>\s*<[^>]+>)\s*([A-Za-z]+day)/i,
-      );
-      if (dayMatch) {
-        const day = dayMatch[1];
-        for (const [label, colour, binType] of [
-          ['General waste', 'grey', 'general'],
-          ['Recycling', 'blue', 'recycling'],
-          ['Food/Garden', 'burgundy', 'garden'],
-        ] as const) {
-          collections.push({
-            bin_type: binType,
-            date: nextWeekday(day),
-            colour,
-            frequency: 'fortnightly',
-            notes: `${label} — ${day} collection (day only, check calendar for specific dates)`,
-          });
-        }
-      }
-    }
-
-    return collections;
-  },
-
-  dedupe: false,
-});
+  }
+  return dedupeCollections(out);
+}
 
 export const southLanarkshireAdapter: BinAdapter = {
   async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const clean = postcode.replace(/\s+/g, '').toUpperCase();
-
-    let ward = '';
-    const geo = await fetch(`https://api.postcodes.io/postcodes/${clean}`, {
-      headers: HEADERS,
-    }).catch(() => null);
-    if (geo?.ok) {
-      const j = (await geo.json().catch(() => null)) as {
-        result?: { admin_ward?: string };
-      } | null;
-      ward = (j?.result?.admin_ward ?? '').toLowerCase();
+    const clean = normalisePostcode(postcode);
+    try {
+      const state = await lookup(clean);
+      if (!state) return [];
+      return parseAddresses(state.html, clean);
+    } catch (err) {
+      console.error(`[${TAG}] lookupAddresses error:`, String(err));
+      return [];
     }
-
-    const dirIds = Object.entries(DIR_IDS)
-      .filter(([area]) => !ward || ward.includes(area) || area.includes(ward.split(' ')[0]))
-      .map(([, id]) => id);
-    const searchDirIds = dirIds.length ? dirIds : Object.values(DIR_IDS);
-
-    const results: BinAddress[] = [];
-    const seen = new Set<string>();
-    const letter = ward ? ward[0].toUpperCase() : 'A';
-
-    for (const dirId of searchDirIds) {
-      for (let page = 1; page <= 5; page++) {
-        const html = await fetchHtml(`${BASE}/directory/${dirId}/a_to_z/${letter}?page=${page}`);
-        if (!html) break;
-
-        const re = /\/directory_record\/(\d+)\/([^"'\s]+)/g;
-        let m: RegExpExecArray | null;
-        let found = false;
-        while ((m = re.exec(html)) !== null) {
-          const [, id, slug] = m;
-          if (seen.has(id)) continue;
-          seen.add(id);
-          found = true;
-          results.push({
-            uprn: id,
-            display: slug.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
-            postcode: clean,
-          });
-        }
-        if (!found) break;
-      }
-    }
-
-    if (ward) {
-      const wardWords = ward.split(/\s+/).filter(w => w.length > 3);
-      const filtered = results.filter(a =>
-        wardWords.some(w => a.display.toLowerCase().includes(w)),
-      );
-      if (filtered.length >= 3) return filtered.slice(0, 50);
-    }
-
-    return results.slice(0, 50);
   },
-  getCollections: collectionImpl.getCollections,
+
+  async getCollections(address: BinAddress): Promise<BinCollection[]> {
+    try {
+      const clean = normalisePostcode(address.postcode);
+      const state = await lookup(clean);
+      if (!state?.token) return [];
+      const fd = baseFields(state);
+      fd.set(`${QUESTION}_0_0`, clean);
+      fd.set(`${QUESTION}_1_0`, address.uprn);
+      fd.set('next', 'Next');
+      const result = await request(FORM_URL, { method: 'POST', body: fd }, state.cookie);
+      if (!result) return [];
+      return parseCollections(result.html);
+    } catch (err) {
+      console.error(`[${TAG}] getCollections error:`, String(err));
+      return [];
+    }
+  },
 };
