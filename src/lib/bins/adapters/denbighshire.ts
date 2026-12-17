@@ -14,6 +14,7 @@
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { sessionFlowAdapter } from '../factories/session-flow';
+import { parseUkDate } from '../parsing';
 
 const GSS_CODE = 'W06000004';
 const API_BASE = 'https://refusecalendarapi.denbighshire.gov.uk';
@@ -33,7 +34,7 @@ async function acquireSession(): Promise<DenbighshireSession | null> {
   }
 }
 
-interface DenbighshireAddress { uprn: string; address: string }
+interface DenbighshireAddress { uprn: string | number; address: string }
 
 interface DenbighshireCalendar {
   refuseDate: string;
@@ -47,8 +48,8 @@ interface DenbighshireCalendar {
 
 function parseDdMmYyyy(raw: string): string | null {
   if (!raw) return null;
-  const m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+  // Normally "dd/mm/yyyy"; tolerate a trailing time or an ISO date too.
+  return parseUkDate(raw);
 }
 
 const CALENDAR_FIELDS: Array<{
@@ -67,41 +68,54 @@ const CALENDAR_FIELDS: Array<{
   { key: 'tradeRecyclingDate', bin_type: 'recycling', colour: 'unknown', notes: 'Trade recycling',         frequency: 'unknown' },
 ];
 
+function apiHeaders(session: DenbighshireSession): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    'X-CSRF-TOKEN': session.csrf,
+    'Referer': `${API_BASE}/`,
+  };
+}
+
+/** Parse the address-lookup JSON (`[{ uprn, address }]`). */
+export function toAddresses(text: string, postcode: string): BinAddress[] {
+  let data: unknown;
+  try { data = JSON.parse(text); } catch { return []; }
+  if (!Array.isArray(data)) return [];
+  return (data as Array<Partial<DenbighshireAddress>>)
+    .filter(a => a && a.uprn != null && String(a.uprn).trim() && typeof a.address === 'string' && a.address.trim())
+    .map(a => ({ uprn: String(a.uprn).trim(), display: String(a.address).trim(), postcode }));
+}
+
 const sessionImpl = sessionFlowAdapter<DenbighshireSession>({
   gss_code: GSS_CODE,
   acquireSession,
 
   addressUrl: (postcode) =>
     `${API_BASE}/Calendar/addresses/${encodeURIComponent(postcode.replace(/\s+/g, ''))}`,
-  addressRequestInit: (_postcode, session) => ({
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': session.csrf,
-      'Referer': `${API_BASE}/`,
-    },
-  }),
-  parseAddresses: (text, postcode): BinAddress[] => {
-    let data: DenbighshireAddress[];
-    try { data = JSON.parse(text) as DenbighshireAddress[]; } catch { return []; }
-    if (!Array.isArray(data)) return [];
-    return data.map(a => ({ uprn: a.uprn, display: a.address, postcode }));
+  addressRequestInit: (_postcode, session) => ({ headers: apiHeaders(session) }),
+  // The council's own page sends the postcode exactly as typed (usually
+  // "AA1 1AA"); this adapter has historically sent it without the space. Try
+  // the compact form first, then the spaced form, before giving up.
+  parseAddresses: async (text, postcode, session): Promise<BinAddress[]> => {
+    const first = toAddresses(text, postcode);
+    if (first.length > 0 || !/\s/.test(postcode)) return first;
+    const res = await fetch(
+      `${API_BASE}/Calendar/addresses/${encodeURIComponent(postcode)}`,
+      { headers: apiHeaders(session) },
+    ).catch(() => null);
+    if (!res || !res.ok) return first;
+    return toAddresses(await res.text(), postcode);
   },
 
   collectionUrl: (address) => `${API_BASE}/Calendar/${encodeURIComponent(address.uprn)}`,
-  collectionRequestInit: (_address, session) => ({
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': session.csrf,
-      'Referer': `${API_BASE}/`,
-    },
-  }),
+  collectionRequestInit: (_address, session) => ({ headers: apiHeaders(session) }),
   parseCollections: (text): BinCollection[] => {
     let data: DenbighshireCalendar;
     try { data = JSON.parse(text) as DenbighshireCalendar; } catch { return []; }
 
     const out: BinCollection[] = [];
     for (const field of CALENDAR_FIELDS) {
-      const raw = data[field.key] as string;
+      const raw = typeof data?.[field.key] === 'string' ? data[field.key].trim() : '';
       const iso = parseDdMmYyyy(raw);
       if (!iso) continue;
       out.push({
