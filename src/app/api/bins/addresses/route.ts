@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// Puppeteer-based adapters (Wrexham, Bridgend, Ceredigion) need up to 60s
+// Puppeteer-based adapters (Wrexham, Bridgend) need up to 60s
 export const maxDuration = 60;
 import { lookupPostcode } from '@/lib/bins/postcodes';
 import { getAdapter } from '@/lib/bins/registry';
