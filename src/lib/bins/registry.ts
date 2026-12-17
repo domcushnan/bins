@@ -129,6 +129,11 @@ import { solihullAdapter }             from './adapters/solihull';
 import { walsallAdapter }              from './adapters/walsall';
 import { wolverhamptonAdapter }        from './adapters/wolverhampton';
 
+import { cambridgeAdapter }            from './adapters/cambridge';
+import { norwichAdapter }              from './adapters/norwich';
+import { oxfordAdapter }               from './adapters/oxford';
+import { stAlbansAdapter }             from './adapters/st-albans';
+
 // ── English councils — Merseyside ─────────────────────────────────────────
 import { knowsleyAdapter }             from './adapters/knowsley';
 import { liverpoolAdapter }            from './adapters/liverpool';
@@ -359,6 +364,11 @@ const registry: Record<string, BinAdapter> = {
   'E08000029': solihullAdapter,           // Solihull
   'E08000030': walsallAdapter,            // Walsall
   'E08000031': wolverhamptonAdapter,      // Wolverhampton
+
+  'E07000008': cambridgeAdapter,          // Cambridge
+  'E07000148': norwichAdapter,            // Norwich
+  'E07000178': oxfordAdapter,             // Oxford
+  'E07000240': stAlbansAdapter,           // St Albans
 
   // ── Merseyside ────────────────────────────────────────────────────────────
   'E08000011': knowsleyAdapter,           // Knowsley
