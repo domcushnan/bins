@@ -1,0 +1,80 @@
+export interface BinCouncil {
+  gss_code: string
+  name: string
+  country: 'wales' | 'england' | 'scotland' | 'northern_ireland'
+  adapter_type: 'playwright' | 'bartec' | 'whitespace' | 'ical' | 'custom' | 'planned'
+  base_url: string | null
+  adapter_config: Record<string, unknown>
+  active: boolean
+  last_scraped: string | null
+  last_success: string | null
+  scrape_status: 'live' | 'stale' | 'error' | 'planned'
+  notes: string | null
+}
+
+export interface BinAddress {
+  uprn: string
+  display: string
+  postcode: string
+}
+
+export interface BinCollection {
+  bin_type: 'general' | 'recycling' | 'garden' | 'food' | 'glass' | 'clinical' | 'other'
+  date: string           // ISO date YYYY-MM-DD
+  colour: string         // e.g. "black", "blue", "green"
+  frequency: 'weekly' | 'fortnightly' | 'monthly' | 'unknown'
+  notes?: string
+}
+
+export interface BinSchedule {
+  council: string
+  gss_code: string
+  address: string
+  uprn: string
+  postcode: string
+  collections: BinCollection[]
+  cached_at: string
+  expires_at: string
+  /**
+   * True when the council's service failed and this is an older cached copy.
+   * The page must say so: dates may have changed since `cached_at`.
+   */
+  stale?: boolean
+}
+
+export interface BinCacheRow {
+  gss_code: string
+  uprn: string
+  postcode: string
+  address: string | null
+  schedule: BinCollection[]
+  cached_at: string
+  expires_at: string
+}
+
+export interface AddressLookupResult {
+  gss_code: string
+  council_name: string
+  addresses: BinAddress[]
+}
+
+/**
+ * Machine-readable reasons the bins API returns alongside `error`, so the page
+ * can tell "no collections found" from "the council's service failed".
+ */
+export type BinsErrorCode =
+  | 'invalid_request'
+  | 'invalid_postcode'
+  | 'postcode_not_found'
+  | 'postcode_lookup_unavailable'
+  | 'database_error'
+  | 'address_lookup_failed'
+  | 'council_unsupported'
+  | 'no_adapter'
+  | 'adapter_failed'
+  | 'empty_schedule'
+
+export interface BinsErrorResponse {
+  error: string
+  code: BinsErrorCode
+}

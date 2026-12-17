@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    { "path": "/api/cron/bins-refresh", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/bins-health-probe", "schedule": "30 3 * * *" },
+    { "path": "/api/cron/bins-alert-stuck", "schedule": "0 8 * * *" },
+    { "path": "/api/cron/bins-health-check", "schedule": "0 5 15 * *" },
+    { "path": "/api/cron/bins-pdf-refresh", "schedule": "0 6 1 4 *" }
+  ]
+}

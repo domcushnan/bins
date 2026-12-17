@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env*.local
+.vercel
+# Real probe postcodes stay out of git; see probe-postcodes.example.json
+probe-postcodes.json

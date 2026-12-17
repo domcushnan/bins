@@ -1,0 +1,401 @@
+// ── Welsh councils ─────────────────────────────────────────────────────────
+import { powysAdapter }                from './adapters/powys';
+import { cardiffAdapter }              from './adapters/cardiff';
+import { swanseaAdapter }              from './adapters/swansea';
+import { rhonddaCynonTafAdapter }      from './adapters/rhondda-cynon-taf';
+import { caerphillyAdapter }           from './adapters/caerphilly';
+import { carmarthenshireAdapter }      from './adapters/carmarthenshire';
+import { flintshireAdapter }           from './adapters/flintshire';
+import { newportAdapter }              from './adapters/newport';
+import { bridgendAdapter }             from './adapters/bridgend';
+import { neathPortTalbotAdapter }      from './adapters/neath-port-talbot';
+import { wrexhamAdapter }              from './adapters/wrexham';
+import { conwyAdapter }                from './adapters/conwy';
+import { pembrokeshireAdapter }        from './adapters/pembrokeshire';
+import { gwyneddAdapter }              from './adapters/gwynedd';
+import { valeOfGlamorganAdapter }      from './adapters/vale-of-glamorgan';
+import { denbighshireAdapter }         from './adapters/denbighshire';
+import { torfaenAdapter }              from './adapters/torfaen';
+import { monmouthshireAdapter }        from './adapters/monmouthshire';
+import { ceredigionAdapter }           from './adapters/ceredigion';
+import { blaenauGwentAdapter }         from './adapters/blaenau-gwent';
+import { isleOfAngleseyAdapter }       from './adapters/isle-of-anglesey';
+import { merthyrTydfilAdapter }        from './adapters/merthyr-tydfil';
+
+// ── Scottish councils ─────────────────────────────────────────────────────
+import { aberdeenAdapter }             from './adapters/aberdeen';
+import { aberdeenshireAdapter }        from './adapters/aberdeenshire';
+import { angusAdapter }                from './adapters/angus';
+import { argyllButeAdapter }           from './adapters/argyll-bute';
+import { clackmannanshireAdapter }     from './adapters/clackmannanshire';
+import { dumfriesGallowayAdapter }     from './adapters/dumfries-galloway';
+import { dundeeAdapter }               from './adapters/dundee';
+import { eastAyrshireAdapter }         from './adapters/east-ayrshire';
+import { eastDunbartonshireAdapter }   from './adapters/east-dunbartonshire';
+import { eastLothianAdapter }          from './adapters/east-lothian';
+import { eastRenfrewshireAdapter }     from './adapters/east-renfrewshire';
+import { edinburghAdapter }            from './adapters/edinburgh';
+import { falkirkAdapter }              from './adapters/falkirk';
+import { fifeAdapter }                 from './adapters/fife';
+import { glasgowAdapter }              from './adapters/glasgow';
+import { highlandAdapter }             from './adapters/highland';
+import { inverclydeAdapter }           from './adapters/inverclyde';
+import { midlothianAdapter }           from './adapters/midlothian';
+import { morayAdapter }                from './adapters/moray';
+import { naHEileananSiarAdapter }      from './adapters/na-h-eileanan-siar';
+import { northAyrshireAdapter }        from './adapters/north-ayrshire';
+import { northLanarkshireAdapter }     from './adapters/north-lanarkshire';
+import { orkneyAdapter }               from './adapters/orkney';
+import { perthKinrossAdapter }         from './adapters/perth-kinross';
+import { renfrewshireAdapter }         from './adapters/renfrewshire';
+import { scottishBordersAdapter }      from './adapters/scottish-borders';
+import { shetlandAdapter }             from './adapters/shetland';
+import { southAyrshireAdapter }        from './adapters/south-ayrshire';
+import { southLanarkshireAdapter }     from './adapters/south-lanarkshire';
+import { stirlingAdapter }             from './adapters/stirling';
+import { westDunbartonshireAdapter }   from './adapters/west-dunbartonshire';
+import { westLothianAdapter }          from './adapters/west-lothian';
+
+// ── Northern Irish councils ───────────────────────────────────────────────
+import { antrimNewtownabbeyAdapter }        from './adapters/antrim-newtownabbey';
+import { ardsNorthDownAdapter }             from './adapters/ards-north-down';
+import { armaghBanbridgeCraigavonAdapter }  from './adapters/armagh-banbridge-craigavon';
+import { belfastAdapter }                   from './adapters/belfast';
+import { causewayCoastGlensAdapter }        from './adapters/causeway-coast-glens';
+import { derryStrabaneAdapter }             from './adapters/derry-strabane';
+import { fermanaghOmaghAdapter }            from './adapters/fermanagh-omagh';
+import { lisburnCastlereaughAdapter }       from './adapters/lisburn-castlereagh';
+import { midEastAntrimAdapter }             from './adapters/mid-east-antrim';
+import { midUlsterAdapter }                 from './adapters/mid-ulster';
+import { newryMourneDownAdapter }           from './adapters/newry-mourne-down';
+
+// ── English councils — London ──────────────────────────────────────────────
+import { barkingDagenhamAdapter }      from './adapters/barking-dagenham';
+import { barnetAdapter }               from './adapters/barnet';
+import { bexleyAdapter }               from './adapters/bexley';
+import { brentAdapter }                from './adapters/brent';
+import { bromleyAdapter }              from './adapters/bromley';
+import { camdenAdapter }               from './adapters/camden';
+import { croydonAdapter }              from './adapters/croydon';
+import { ealingAdapter }               from './adapters/ealing';
+import { enfieldAdapter }              from './adapters/enfield';
+import { greenwichAdapter }            from './adapters/greenwich';
+import { hackneyAdapter }              from './adapters/hackney';
+import { hammersmithFulhamAdapter }    from './adapters/hammersmith-fulham';
+import { haringeyAdapter }             from './adapters/haringey';
+import { harrowAdapter }               from './adapters/harrow';
+import { haveringAdapter }             from './adapters/havering';
+import { hillingdonAdapter }           from './adapters/hillingdon';
+import { hounslowAdapter }             from './adapters/hounslow';
+import { islingtonAdapter }            from './adapters/islington';
+import { kensingtonChelseaAdapter }    from './adapters/kensington-chelsea';
+import { kingstonAdapter }             from './adapters/kingston';
+import { lambethAdapter }              from './adapters/lambeth';
+import { lewishamAdapter }             from './adapters/lewisham';
+import { mertonAdapter }               from './adapters/merton';
+import { newhamAdapter }               from './adapters/newham';
+import { redbridgeAdapter }            from './adapters/redbridge';
+import { richmondAdapter }             from './adapters/richmond';
+import { southwarkAdapter }            from './adapters/southwark';
+import { suttonAdapter }               from './adapters/sutton';
+import { towerHamletsAdapter }         from './adapters/tower-hamlets';
+import { walthamForestAdapter }        from './adapters/waltham-forest';
+import { wandsworthAdapter }           from './adapters/wandsworth';
+import { westminsterAdapter }          from './adapters/westminster';
+
+// ── English councils — Greater Manchester ──────────────────────────────────
+import { boltonAdapter }               from './adapters/bolton';
+import { buryAdapter }                 from './adapters/bury';
+import { manchesterAdapter }           from './adapters/manchester';
+import { oldhamAdapter }               from './adapters/oldham';
+import { rochdaleAdapter }             from './adapters/rochdale';
+import { salfordAdapter }              from './adapters/salford';
+import { stockportAdapter }            from './adapters/stockport';
+import { tamesideAdapter }             from './adapters/tameside';
+import { traffordAdapter }             from './adapters/trafford';
+import { wiganAdapter }                from './adapters/wigan';
+
+// ── English councils — West Midlands ──────────────────────────────────────
+import { birminghamAdapter }           from './adapters/birmingham';
+import { coventryAdapter }             from './adapters/coventry';
+import { dudleyAdapter }               from './adapters/dudley';
+import { sandwellAdapter }             from './adapters/sandwell';
+import { solihullAdapter }             from './adapters/solihull';
+import { walsallAdapter }              from './adapters/walsall';
+import { wolverhamptonAdapter }        from './adapters/wolverhampton';
+
+// ── English councils — Merseyside ─────────────────────────────────────────
+import { knowsleyAdapter }             from './adapters/knowsley';
+import { liverpoolAdapter }            from './adapters/liverpool';
+import { seftonAdapter }               from './adapters/sefton';
+import { stHelensAdapter }             from './adapters/st-helens';
+import { wirralAdapter }               from './adapters/wirral';
+
+// ── English councils — Tyne & Wear ────────────────────────────────────────
+import { gatesheadAdapter }            from './adapters/gateshead';
+import { newcastleAdapter }            from './adapters/newcastle';
+import { northTynesideAdapter }        from './adapters/north-tyneside';
+import { southTynesideAdapter }        from './adapters/south-tyneside';
+import { sunderlandAdapter }           from './adapters/sunderland';
+
+// ── English councils — West Yorkshire ─────────────────────────────────────
+import { bradfordAdapter }             from './adapters/bradford';
+import { calderdaleAdapter }           from './adapters/calderdale';
+import { kirkleesAdapter }             from './adapters/kirklees';
+import { leedsAdapter }                from './adapters/leeds';
+import { wakefieldAdapter }            from './adapters/wakefield';
+
+// ── English councils — South Yorkshire ────────────────────────────────────
+import { barnsleyAdapter }             from './adapters/barnsley';
+import { doncasterAdapter }            from './adapters/doncaster';
+import { rotherhamAdapter }            from './adapters/rotherham';
+import { sheffieldAdapter }            from './adapters/sheffield';
+
+// ── English councils — South West ─────────────────────────────────────────
+import { bathAndNesAdapter }           from './adapters/bath-and-nes';
+import { bristolAdapter }              from './adapters/bristol';
+import { cornwallAdapter }             from './adapters/cornwall';
+import { northSomersetAdapter }        from './adapters/north-somerset';
+import { southGloucestershireAdapter } from './adapters/south-gloucestershire';
+import { swindonAdapter }              from './adapters/swindon';
+
+// ── English councils — South East ─────────────────────────────────────────
+import { bracknellForestAdapter }      from './adapters/bracknell-forest';
+import { brightonHoveAdapter }         from './adapters/brighton-hove';
+import { isleOfWightAdapter }          from './adapters/isle-of-wight';
+import { medwayAdapter }               from './adapters/medway';
+import { portsmouthAdapter }           from './adapters/portsmouth';
+import { readingAdapter }              from './adapters/reading';
+import { sloughAdapter }               from './adapters/slough';
+import { southamptonAdapter }          from './adapters/southampton';
+import { westBerkshireAdapter }        from './adapters/west-berkshire';
+import { windsorMaidenheadAdapter }    from './adapters/windsor-maidenhead';
+import { wokinghamAdapter }            from './adapters/wokingham';
+
+// ── English councils — Midlands & East ────────────────────────────────────
+import { bedfordAdapter }              from './adapters/bedford';
+import { centralBedfordshireAdapter }  from './adapters/central-bedfordshire';
+import { derbyAdapter }                from './adapters/derby';
+import { leicesterAdapter }            from './adapters/leicester';
+import { lutonAdapter }                from './adapters/luton';
+import { miltonKeynesAdapter }         from './adapters/milton-keynes';
+import { nottinghamAdapter }           from './adapters/nottingham';
+import { peterboroughAdapter }         from './adapters/peterborough';
+import { stokeAdapter }                from './adapters/stoke';
+
+// ── English councils — North ───────────────────────────────────────────────
+import { countyDurhamAdapter }         from './adapters/county-durham';
+import { darlingtonAdapter }           from './adapters/darlington';
+import { eastRidingAdapter }           from './adapters/east-riding';
+import { hartlepoolAdapter }           from './adapters/hartlepool';
+import { hullAdapter }                 from './adapters/hull';
+import { middlesbroughAdapter }        from './adapters/middlesbrough';
+import { northumberlandAdapter }       from './adapters/northumberland';
+import { redcarClevelandAdapter }      from './adapters/redcar-cleveland';
+import { stocktonAdapter }             from './adapters/stockton';
+import { yorkAdapter }                 from './adapters/york';
+
+import type { BinAdapter }             from './adapters/base';
+
+const registry: Record<string, BinAdapter> = {
+  // ── Scotland ─────────────────────────────────────────────────────────────
+  'S12000033': aberdeenAdapter,           // Aberdeen City
+  'S12000034': aberdeenshireAdapter,      // Aberdeenshire
+  'S12000041': angusAdapter,              // Angus
+  'S12000035': argyllButeAdapter,         // Argyll and Bute
+  'S12000005': clackmannanshireAdapter,   // Clackmannanshire
+  'S12000006': dumfriesGallowayAdapter,   // Dumfries and Galloway
+  'S12000042': dundeeAdapter,             // Dundee City
+  'S12000008': eastAyrshireAdapter,       // East Ayrshire
+  'S12000045': eastDunbartonshireAdapter, // East Dunbartonshire
+  'S12000010': eastLothianAdapter,        // East Lothian
+  'S12000011': eastRenfrewshireAdapter,   // East Renfrewshire
+  'S12000036': edinburghAdapter,          // City of Edinburgh
+  'S12000014': falkirkAdapter,            // Falkirk
+  'S12000047': fifeAdapter,               // Fife (new GSS post-2019 boundary review)
+  'S12000049': glasgowAdapter,            // Glasgow City (new GSS post-2019)
+  'S12000017': highlandAdapter,           // Highland
+  'S12000018': inverclydeAdapter,         // Inverclyde
+  'S12000019': midlothianAdapter,         // Midlothian
+  'S12000020': morayAdapter,              // Moray
+  'S12000013': naHEileananSiarAdapter,    // Na h-Eileanan Siar
+  'S12000021': northAyrshireAdapter,      // North Ayrshire
+  'S12000050': northLanarkshireAdapter,   // North Lanarkshire (new GSS post-2019)
+  'S12000023': orkneyAdapter,             // Orkney Islands
+  'S12000048': perthKinrossAdapter,       // Perth and Kinross (new GSS post-2019)
+  'S12000038': renfrewshireAdapter,       // Renfrewshire
+  'S12000026': scottishBordersAdapter,    // Scottish Borders
+  'S12000027': shetlandAdapter,           // Shetland Islands
+  'S12000028': southAyrshireAdapter,      // South Ayrshire
+  'S12000029': southLanarkshireAdapter,   // South Lanarkshire
+  'S12000030': stirlingAdapter,           // Stirling
+  'S12000039': westDunbartonshireAdapter, // West Dunbartonshire
+  'S12000040': westLothianAdapter,        // West Lothian
+
+  // ── Northern Ireland ──────────────────────────────────────────────────────
+  'N09000001': antrimNewtownabbeyAdapter,       // Antrim and Newtownabbey
+  'N09000011': ardsNorthDownAdapter,            // Ards and North Down
+  'N09000002': armaghBanbridgeCraigavonAdapter, // Armagh City, Banbridge and Craigavon
+  'N09000003': belfastAdapter,                  // Belfast
+  'N09000004': causewayCoastGlensAdapter,       // Causeway Coast and Glens
+  'N09000005': derryStrabaneAdapter,            // Derry City and Strabane
+  'N09000006': fermanaghOmaghAdapter,           // Fermanagh and Omagh
+  'N09000007': lisburnCastlereaughAdapter,      // Lisburn and Castlereagh
+  'N09000008': midEastAntrimAdapter,            // Mid and East Antrim
+  'N09000009': midUlsterAdapter,                // Mid Ulster
+  'N09000010': newryMourneDownAdapter,          // Newry, Mourne and Down
+
+  // ── Wales ────────────────────────────────────────────────────────────────
+  'W06000023': powysAdapter,              // Powys
+  'W06000015': cardiffAdapter,            // Cardiff
+  'W06000011': swanseaAdapter,            // Swansea
+  'W06000016': rhonddaCynonTafAdapter,    // Rhondda Cynon Taf
+  'W06000018': caerphillyAdapter,         // Caerphilly
+  'W06000010': carmarthenshireAdapter,    // Carmarthenshire
+  'W06000005': flintshireAdapter,         // Flintshire
+  'W06000022': newportAdapter,            // Newport
+  'W06000013': bridgendAdapter,           // Bridgend
+  'W06000012': neathPortTalbotAdapter,    // Neath Port Talbot
+  'W06000006': wrexhamAdapter,            // Wrexham
+  'W06000003': conwyAdapter,              // Conwy
+  'W06000009': pembrokeshireAdapter,      // Pembrokeshire
+  'W06000002': gwyneddAdapter,            // Gwynedd
+  'W06000014': valeOfGlamorganAdapter,    // Vale of Glamorgan
+  'W06000004': denbighshireAdapter,       // Denbighshire
+  'W06000020': torfaenAdapter,            // Torfaen
+  'W06000021': monmouthshireAdapter,      // Monmouthshire
+  'W06000008': ceredigionAdapter,         // Ceredigion
+  'W06000019': blaenauGwentAdapter,       // Blaenau Gwent
+  'W06000001': isleOfAngleseyAdapter,     // Isle of Anglesey
+  'W06000024': merthyrTydfilAdapter,      // Merthyr Tydfil
+
+  // ── London ───────────────────────────────────────────────────────────────
+  'E09000002': barkingDagenhamAdapter,    // Barking and Dagenham
+  'E09000003': barnetAdapter,             // Barnet
+  'E09000004': bexleyAdapter,             // Bexley
+  'E09000005': brentAdapter,              // Brent
+  'E09000006': bromleyAdapter,            // Bromley
+  'E09000007': camdenAdapter,             // Camden
+  'E09000008': croydonAdapter,            // Croydon
+  'E09000009': ealingAdapter,             // Ealing
+  'E09000010': enfieldAdapter,            // Enfield
+  'E09000011': greenwichAdapter,          // Greenwich
+  'E09000012': hackneyAdapter,            // Hackney
+  'E09000013': hammersmithFulhamAdapter,  // Hammersmith and Fulham
+  'E09000014': haringeyAdapter,           // Haringey
+  'E09000015': harrowAdapter,             // Harrow
+  'E09000016': haveringAdapter,           // Havering
+  'E09000017': hillingdonAdapter,         // Hillingdon
+  'E09000018': hounslowAdapter,           // Hounslow
+  'E09000019': islingtonAdapter,          // Islington
+  'E09000020': kensingtonChelseaAdapter,  // Kensington and Chelsea
+  'E09000021': kingstonAdapter,           // Kingston upon Thames
+  'E09000022': lambethAdapter,            // Lambeth
+  'E09000023': lewishamAdapter,           // Lewisham
+  'E09000024': mertonAdapter,             // Merton
+  'E09000025': newhamAdapter,             // Newham
+  'E09000026': redbridgeAdapter,          // Redbridge
+  'E09000027': richmondAdapter,           // Richmond upon Thames
+  'E09000028': southwarkAdapter,          // Southwark
+  'E09000029': suttonAdapter,             // Sutton
+  'E09000030': towerHamletsAdapter,       // Tower Hamlets
+  'E09000031': walthamForestAdapter,      // Waltham Forest
+  'E09000032': wandsworthAdapter,         // Wandsworth
+  'E09000033': westminsterAdapter,        // Westminster
+
+  // ── Greater Manchester ────────────────────────────────────────────────────
+  'E08000001': boltonAdapter,             // Bolton
+  'E08000002': buryAdapter,               // Bury
+  'E08000003': manchesterAdapter,         // Manchester
+  'E08000004': oldhamAdapter,             // Oldham
+  'E08000005': rochdaleAdapter,           // Rochdale
+  'E08000006': salfordAdapter,            // Salford
+  'E08000007': stockportAdapter,          // Stockport
+  'E08000008': tamesideAdapter,           // Tameside
+  'E08000009': traffordAdapter,           // Trafford
+  'E08000010': wiganAdapter,              // Wigan
+
+  // ── West Midlands ─────────────────────────────────────────────────────────
+  'E08000025': birminghamAdapter,         // Birmingham
+  'E08000026': coventryAdapter,           // Coventry
+  'E08000027': dudleyAdapter,             // Dudley
+  'E08000028': sandwellAdapter,           // Sandwell
+  'E08000029': solihullAdapter,           // Solihull
+  'E08000030': walsallAdapter,            // Walsall
+  'E08000031': wolverhamptonAdapter,      // Wolverhampton
+
+  // ── Merseyside ────────────────────────────────────────────────────────────
+  'E08000011': knowsleyAdapter,           // Knowsley
+  'E08000012': liverpoolAdapter,          // Liverpool
+  'E08000014': seftonAdapter,             // Sefton
+  'E08000013': stHelensAdapter,           // St Helens
+  'E08000015': wirralAdapter,             // Wirral
+
+  // ── Tyne & Wear ───────────────────────────────────────────────────────────
+  'E08000037': gatesheadAdapter,          // Gateshead (new GSS post-2019 boundary review)
+  'E08000021': newcastleAdapter,          // Newcastle upon Tyne
+  'E08000022': northTynesideAdapter,      // North Tyneside
+  'E08000023': southTynesideAdapter,      // South Tyneside
+  'E08000024': sunderlandAdapter,         // Sunderland
+
+  // ── West Yorkshire ────────────────────────────────────────────────────────
+  'E08000032': bradfordAdapter,           // Bradford
+  'E08000033': calderdaleAdapter,         // Calderdale
+  'E08000034': kirkleesAdapter,           // Kirklees
+  'E08000035': leedsAdapter,              // Leeds
+  'E08000036': wakefieldAdapter,          // Wakefield
+
+  // ── South Yorkshire ───────────────────────────────────────────────────────
+  'E08000038': barnsleyAdapter,           // Barnsley (new GSS post-2019 boundary review)
+  'E08000017': doncasterAdapter,          // Doncaster
+  'E08000018': rotherhamAdapter,          // Rotherham
+  'E08000039': sheffieldAdapter,          // Sheffield (new GSS post-2019 boundary review)
+
+  // ── South West ────────────────────────────────────────────────────────────
+  'E06000022': bathAndNesAdapter,         // Bath and North East Somerset
+  'E06000023': bristolAdapter,            // Bristol
+  'E06000052': cornwallAdapter,           // Cornwall
+  'E06000024': northSomersetAdapter,      // North Somerset
+  'E06000025': southGloucestershireAdapter, // South Gloucestershire
+  'E06000030': swindonAdapter,            // Swindon
+
+  // ── South East ────────────────────────────────────────────────────────────
+  'E06000036': bracknellForestAdapter,    // Bracknell Forest
+  'E06000043': brightonHoveAdapter,       // Brighton and Hove
+  'E06000046': isleOfWightAdapter,        // Isle of Wight
+  'E06000035': medwayAdapter,             // Medway
+  'E06000044': portsmouthAdapter,         // Portsmouth
+  'E06000038': readingAdapter,            // Reading
+  'E06000039': sloughAdapter,             // Slough
+  'E06000045': southamptonAdapter,        // Southampton
+  'E06000037': westBerkshireAdapter,      // West Berkshire
+  'E06000040': windsorMaidenheadAdapter,  // Windsor and Maidenhead
+  'E06000041': wokinghamAdapter,          // Wokingham
+
+  // ── Midlands & East ───────────────────────────────────────────────────────
+  'E06000055': bedfordAdapter,            // Bedford
+  'E06000056': centralBedfordshireAdapter, // Central Bedfordshire
+  'E06000015': derbyAdapter,              // Derby
+  'E06000016': leicesterAdapter,          // Leicester
+  'E06000032': lutonAdapter,              // Luton
+  'E06000042': miltonKeynesAdapter,       // Milton Keynes
+  'E06000018': nottinghamAdapter,         // Nottingham
+  'E06000031': peterboroughAdapter,       // Peterborough
+  'E06000021': stokeAdapter,              // Stoke-on-Trent
+
+  // ── North ─────────────────────────────────────────────────────────────────
+  'E06000047': countyDurhamAdapter,       // County Durham
+  'E06000005': darlingtonAdapter,         // Darlington
+  'E06000011': eastRidingAdapter,         // East Riding of Yorkshire
+  'E06000001': hartlepoolAdapter,         // Hartlepool
+  'E06000010': hullAdapter,               // Kingston upon Hull
+  'E06000002': middlesbroughAdapter,      // Middlesbrough
+  'E06000057': northumberlandAdapter,     // Northumberland
+  'E06000003': redcarClevelandAdapter,    // Redcar and Cleveland
+  'E06000004': stocktonAdapter,           // Stockton-on-Tees
+  'E06000014': yorkAdapter,               // York
+};
+
+export function getAdapter(gss_code: string): BinAdapter | null {
+  return registry[gss_code] ?? null;
+}

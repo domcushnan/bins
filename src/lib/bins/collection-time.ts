@@ -1,0 +1,205 @@
+/**
+ * Calendar and cache-freshness rules for bin collections.
+ *
+ * Collection dates from council adapters are calendar days ("2027-01-05"),
+ * not instants. They are always interpreted as Europe/London days, whatever
+ * time zone the visitor's device is in, so a phone set to US time still sees
+ * "Tuesday 5 January" and the right today/tomorrow badge.
+ *
+ * Pure functions only; every "now" is passed in so tests can fix the clock.
+ */
+
+import type { BinCollection } from './types';
+
+export const UK_TIME_ZONE = 'Europe/London';
+
+/**
+ * Generic put-out-by time. No council-specific cutoff is recorded yet, so
+ * this is the common "out by 7am" rule; copy must present it as a general
+ * guide, not as the council's own deadline.
+ */
+export const DEFAULT_PUT_OUT_BY_MINUTES = 7 * 60;
+
+const DAY_MS = 86_400_000;
+
+// ── Calendar days ─────────────────────────────────────────────────────────────
+
+const londonParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: UK_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+function partsOf(now: Date): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const p of londonParts.formatToParts(now)) {
+    if (p.type !== 'literal') out[p.type] = Number(p.value);
+  }
+  return out;
+}
+
+/** The Europe/London calendar day for an instant, as YYYY-MM-DD. */
+export function londonDateKey(now: Date): string {
+  const p = partsOf(now);
+  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+}
+
+/** Minutes since midnight on the Europe/London wall clock. */
+export function londonMinutesOfDay(now: Date): number {
+  const p = partsOf(now);
+  return p.hour * 60 + p.minute;
+}
+
+/**
+ * Normalise an adapter date to a calendar-day key. Accepts "YYYY-MM-DD" and
+ * ISO strings that start with one ("2027-01-05T00:00:00Z" is still the 5th:
+ * adapters emit date-only values, so the date part is the council's day).
+ * Returns null for anything else rather than guessing.
+ */
+export function collectionDateKey(date: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date.trim());
+  if (!m) return null;
+  const [, y, mo, d] = m;
+  const utc = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)));
+  // Reject impossible days such as 2027-02-30.
+  if (utc.getUTCMonth() !== Number(mo) - 1 || utc.getUTCDate() !== Number(d)) return null;
+  return `${y}-${mo}-${d}`;
+}
+
+function keyToUtcMs(key: string): number {
+  const [y, m, d] = key.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+
+/** Whole calendar days from `fromKey` to `toKey`. Unaffected by clock changes. */
+export function daysBetween(fromKey: string, toKey: string): number {
+  return Math.round((keyToUtcMs(toKey) - keyToUtcMs(fromKey)) / DAY_MS);
+}
+
+/** "Tuesday 5 January", independent of the device's time zone. */
+export function formatCollectionDate(key: string): string {
+  return new Date(keyToUtcMs(key)).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
+}
+
+// ── Status and cutoff ─────────────────────────────────────────────────────────
+
+export type CollectionStatus =
+  | 'past'
+  | 'today-before-cutoff'
+  | 'today-after-cutoff'
+  | 'tomorrow'
+  | 'upcoming';
+
+export function collectionStatus(
+  key: string,
+  now: Date,
+  putOutByMinutes: number = DEFAULT_PUT_OUT_BY_MINUTES,
+): CollectionStatus {
+  const diff = daysBetween(londonDateKey(now), key);
+  if (diff < 0) return 'past';
+  if (diff === 0) {
+    return londonMinutesOfDay(now) < putOutByMinutes ? 'today-before-cutoff' : 'today-after-cutoff';
+  }
+  if (diff === 1) return 'tomorrow';
+  return 'upcoming';
+}
+
+export interface CollectionDay {
+  dateKey: string;
+  collections: BinCollection[];
+}
+
+/**
+ * Today-and-later collections grouped by London calendar day, soonest first.
+ * Past days are dropped so a cached schedule never leads with a collection
+ * that has already happened. Rows with unreadable dates are dropped too.
+ */
+export function upcomingCollectionDays(collections: BinCollection[], now: Date): CollectionDay[] {
+  const today = londonDateKey(now);
+  const byDay = new Map<string, BinCollection[]>();
+  for (const c of collections) {
+    const key = collectionDateKey(c.date);
+    if (!key || key < today) continue;
+    const list = byDay.get(key) ?? [];
+    list.push(c);
+    byDay.set(key, list);
+  }
+  return [...byDay.keys()].sort().map(dateKey => ({ dateKey, collections: byDay.get(dateKey)! }));
+}
+
+// ── Cache freshness ───────────────────────────────────────────────────────────
+
+export const STANDARD_CACHE_TTL_MS = 7 * DAY_MS;
+export const SHORT_CACHE_TTL_MS = 1 * DAY_MS;
+/** Never fall back to a cached schedule older than this when the council fails. */
+export const MAX_STALE_FALLBACK_MS = 14 * DAY_MS;
+/** Collections this close are refreshed daily: that is where holiday changes bite. */
+export const IMMINENT_DAYS = 3;
+
+/**
+ * Christmas and New Year is when councils most often move collections, and
+ * revised dates are often published only days ahead. Covers 1 December to
+ * 15 January inclusive.
+ */
+export function inHolidayChangeSeason(now: Date): boolean {
+  const [, m, d] = londonDateKey(now).split('-').map(Number);
+  return m === 12 || (m === 1 && d <= 15);
+}
+
+/**
+ * How long a freshly fetched schedule may be served from cache.
+ * Seven days normally; one day in the Christmas/New Year season or when the
+ * next collection is within three days, so a council's revised bank-holiday
+ * date reaches the visitor before the collection, not a week later.
+ */
+export function cacheTtlMs(collections: BinCollection[], now: Date): number {
+  if (inHolidayChangeSeason(now)) return SHORT_CACHE_TTL_MS;
+  const next = upcomingCollectionDays(collections, now)[0];
+  if (!next || daysBetween(londonDateKey(now), next.dateKey) <= IMMINENT_DAYS) {
+    return SHORT_CACHE_TTL_MS;
+  }
+  return STANDARD_CACHE_TTL_MS;
+}
+
+export interface CachedScheduleLike {
+  schedule: BinCollection[];
+  cached_at: string;
+  expires_at: string;
+}
+
+/**
+ * Whether a cached row can be served as current. The stored `expires_at` is
+ * honoured, and the current policy is re-applied from `cached_at`, so rows
+ * written with the old flat seven days (or by another writer) still shorten
+ * in December or when a collection is imminent. A row with no upcoming
+ * collections is never fresh.
+ */
+export function isCacheFresh(row: CachedScheduleLike, now: Date): boolean {
+  const cachedAt = Date.parse(row.cached_at);
+  const storedExpiry = Date.parse(row.expires_at);
+  if (Number.isNaN(cachedAt) || Number.isNaN(storedExpiry)) return false;
+  if (upcomingCollectionDays(row.schedule, now).length === 0) return false;
+  const policyExpiry = cachedAt + cacheTtlMs(row.schedule, now);
+  return now.getTime() < Math.min(storedExpiry, policyExpiry);
+}
+
+/**
+ * Whether an expired row may stand in when the council's service fails.
+ * Only recent rows that still have upcoming collections qualify, and the
+ * response must be marked stale so the page can say so.
+ */
+export function canServeStale(row: CachedScheduleLike, now: Date): boolean {
+  const cachedAt = Date.parse(row.cached_at);
+  if (Number.isNaN(cachedAt)) return false;
+  if (now.getTime() - cachedAt > MAX_STALE_FALLBACK_MS) return false;
+  return upcomingCollectionDays(row.schedule, now).length > 0;
+}

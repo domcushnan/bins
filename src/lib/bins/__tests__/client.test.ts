@@ -1,0 +1,59 @@
+// Synthetic tests for the /bins page flow: unsupported councils, bad
+// postcodes and empty schedules. fetch is faked; nothing leaves the process.
+import { describe, expect, it, vi } from 'vitest';
+import { fetchSchedule, findAddresses, friendlyError } from '../client';
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+describe('address step', () => {
+  it('shows the unsupported message and never asks for a schedule', async () => {
+    const fetchImpl = vi.fn(async () => json(200, { supported: false, council_name: 'Nowhere Council' }));
+    const result = await findAddresses('ZZ1 1ZZ', fetchImpl);
+    expect(result).toEqual({ kind: 'unsupported', councilName: 'Nowhere Council' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[0][0]).toBe('/api/bins/addresses');
+  });
+
+  it('tells an invalid postcode (400) apart from an unknown one (404)', async () => {
+    const invalid = await findAddresses('NOPE', async () => json(400, { error: 'Invalid or missing postcode', code: 'invalid_postcode' }));
+    const missing = await findAddresses('ZZ9 9ZZ', async () => json(404, { error: 'Postcode not found', code: 'postcode_not_found' }));
+    expect(invalid.kind).toBe('error');
+    expect(missing.kind).toBe('error');
+    if (invalid.kind === 'error' && missing.kind === 'error') {
+      expect(invalid.error.title).not.toBe(missing.error.title);
+      expect(invalid.error.title).toMatch(/postcode/i);
+      expect(missing.error.title).toMatch(/couldn.t find/i);
+    }
+  });
+
+  it('reports a supported council with no addresses instead of an empty list', async () => {
+    const result = await findAddresses('ZZ1 1ZZ', async () => json(200, { supported: true, gss_code: 'X1', council_name: 'Testshire', addresses: [] }));
+    expect(result).toEqual({ kind: 'no-addresses', councilName: 'Testshire' });
+  });
+});
+
+describe('schedule step', () => {
+  const address = { uprn: '000000000001', display: '1 Test Street', postcode: 'ZZ1 1ZZ' };
+
+  it('explains an empty schedule differently from a council failure', async () => {
+    const empty = await fetchSchedule('X1', address, async () => json(404, { error: 'No collection data', code: 'empty_schedule' }));
+    const failed = await fetchSchedule('X1', address, async () => json(502, { error: 'Failed', code: 'adapter_failed' }));
+    expect(empty.kind).toBe('error');
+    expect(failed.kind).toBe('error');
+    if (empty.kind === 'error' && failed.kind === 'error') {
+      expect(empty.error.title).toMatch(/no upcoming collections/i);
+      expect(failed.error.title).toMatch(/didn.t answer/i);
+    }
+  });
+
+  it('falls back to a generic message for unknown or missing codes', () => {
+    expect(friendlyError(undefined).title).toBe('Something went wrong.');
+    expect(friendlyError('surprise').title).toBe('Something went wrong.');
+  });
+
+  it('treats a network failure as a connection problem', async () => {
+    const result = await fetchSchedule('X1', address, async () => { throw new TypeError('offline'); });
+    expect(result).toMatchObject({ kind: 'error', error: { title: 'We couldn’t connect.' } });
+  });
+});

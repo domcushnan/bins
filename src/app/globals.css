@@ -1,0 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap');
+@import "tailwindcss";
+
+:root {
+  --parchment: #F8F6F1;
+  --ink: #1A1917;
+  --ink-muted: #6B6860;
+  --forest: #2C4A3E;
+  --border: #E2DDD5;
+}
+
+body {
+  background: var(--parchment);
+  color: var(--ink);
+  font-family: 'Inter', system-ui, sans-serif;
+  margin: 0;
+}
