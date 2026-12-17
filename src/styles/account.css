@@ -82,3 +82,42 @@ a.k-btn { text-decoration: none; }
 .k-save p { margin: 0; flex: 1 1 260px; font-size: 0.92rem; line-height: 1.5; color: var(--ink-muted); }
 .k-save p b { color: var(--ink); }
 .k-save--done { border-style: solid; border-color: var(--moss); }
+.k-terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.k-terms input { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; accent-color: var(--forest); flex: none; }
+.k-terms .k-link { display: inline; font-size: inherit; }
+.k-picker { margin: 0.75rem 0 0; }
+.k-picker .k-addresses { max-height: 320px; overflow-y: auto; margin: 0.75rem 0; }
+.k-picker-typed { display: grid; gap: 0.6rem; margin: 0.75rem 0 0; }
+.k-picker-typed .k-input { font-size: 1rem; letter-spacing: 0.01em; }
+.k-note { padding: 0.75rem 1rem; background: #FFF8E6; border-radius: 12px; font-size: 0.9rem; }
+.k-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin: 1.1rem 0 0;
+  padding: 0.85rem 1.2rem;
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.k-google:hover { border-color: var(--forest); }
+.k-google:focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
+.k-google--off { opacity: 0.55; cursor: not-allowed; }
+.k-or { display: flex; align-items: center; gap: 0.75rem; margin: 1.1rem 0; color: var(--ink-muted); font-size: 0.85rem; }
+.k-or::before, .k-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }

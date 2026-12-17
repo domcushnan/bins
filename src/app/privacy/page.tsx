@@ -37,15 +37,17 @@ export default function PrivacyPage() {
         <section className="k-card k-doc-card">
           <h2 className="k-section-title">Accounts (free beta)</h2>
           <p>
-            Signing in is optional. If you do, we keep your email address and the one address you
-            choose to save. We use them to sign you in, to open the site straight to your bins and
-            to build your private calendar feed. Your calendar feed shows your council and
-            collection days, but not your address.
+            Signing in is optional. If you do, we keep your email address, the one address you
+            choose to save, and the date you agreed to the terms. We use them to sign you in, to
+            open the site straight to your bins and to build your private calendar feed. Your
+            calendar feed shows your council and collection days, but not your address. Our lawful
+            basis is providing the service you asked for.
           </p>
           <p>
-            Sign-in emails are sent by Resend, an email service that may process your email address
-            outside the UK under standard contractual safeguards. Your account data is stored with
-            Supabase. A sign-in cookie (<code>bins_session</code>) keeps you signed in for up to 90
+            If you sign in with Google, Google tells us your email address and nothing else from
+            your Google account. If you sign in by email link, the email is sent by Resend. Both
+            may process your email address outside the UK under standard contractual safeguards.
+            Your account data is stored with Supabase. A sign-in cookie (<code>bins_session</code>) keeps you signed in for up to 90
             days; it is needed for the account to work, so it doesn&rsquo;t need consent.
           </p>
           <p>

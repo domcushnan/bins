@@ -74,29 +74,30 @@ describe('calendar feed', () => {
 // ─── Routes ──────────────────────────────────────────────────────────────────
 
 const store = vi.hoisted(() => ({
-  tokens: new Map<string, { email: string; used: boolean }>(),
-  users: new Map<string, { id: string; email: string; calendar_token: string }>(),
+  tokens: new Map<string, { email: string; used: boolean; terms: string }>(),
+  users: new Map<string, { id: string; email: string; calendar_token: string; terms_version?: string | null }>(),
   sent: [] as { to: string; link: string }[],
 }));
 
 vi.mock('@/lib/bins/accounts/store', () => ({
-  createLoginToken: async (email: string) => {
+  createLoginToken: async (email: string, terms: string) => {
     const t = `tok${store.tokens.size}`;
-    store.tokens.set(t, { email, used: false });
+    store.tokens.set(t, { email, used: false, terms });
     return t;
   },
   consumeLoginToken: async (t: string) => {
     const row = store.tokens.get(t);
     if (!row || row.used) return null;
     row.used = true;
-    return row.email;
+    return { email: row.email, termsVersion: row.terms };
   },
-  findOrCreateUser: async (email: string) => {
+  findOrCreateUser: async (email: string, terms: string | null) => {
     let u = [...store.users.values()].find(x => x.email === email);
     if (!u) {
       u = { id: `u${store.users.size}`, email, calendar_token: 'c'.repeat(32) };
       store.users.set(u.id, u);
     }
+    if (terms) u.terms_version = terms;
     return u;
   },
   getUser: async (id: string) => store.users.get(id) ?? null,
@@ -132,14 +133,14 @@ describe('sign-in routes', () => {
   it('is hidden when accounts are off', async () => {
     vi.stubEnv('BINS_ACCOUNTS_ENABLED', '');
     const { POST } = await import('@/app/api/account/login/route');
-    expect((await POST(req('/api/account/login', { email: 'a@example.com' }))).status).toBe(404);
+    expect((await POST(req('/api/account/login', { email: 'a@example.com', acceptTerms: true }))).status).toBe(404);
   });
 
   it('emails a link with the token in the fragment, then signs in once', async () => {
     const login = (await import('@/app/api/account/login/route')).POST;
     const verify = (await import('@/app/api/account/verify/route')).POST;
 
-    const res = await login(req('/api/account/login', { email: ' A@Example.com ' }));
+    const res = await login(req('/api/account/login', { email: ' A@Example.com ', acceptTerms: true }));
     expect(res.status).toBe(200);
     expect(store.sent).toHaveLength(1);
     expect(store.sent[0].to).toBe('a@example.com');
@@ -153,11 +154,19 @@ describe('sign-in routes', () => {
     expect(verifySession(cookie?.value, SECRET)).toBe('u0');
 
     expect((await verify(req('/api/account/verify', { token: 'tok0' }))).status).toBe(410);
+    expect(store.users.get('u0')?.terms_version).toBe('2026-12-17');
+  });
+
+  it('refuses sign-in without agreeing to the terms', async () => {
+    const login = (await import('@/app/api/account/login/route')).POST;
+    expect((await login(req('/api/account/login', { email: 'a@example.com' }))).status).toBe(400);
+    expect((await login(req('/api/account/login', { email: 'a@example.com', acceptTerms: 'yes' }))).status).toBe(400);
+    expect(store.sent).toHaveLength(0);
   });
 
   it('refuses cross-site posts and bad emails', async () => {
     const login = (await import('@/app/api/account/login/route')).POST;
-    expect((await login(req('/api/account/login', { email: 'a@example.com' }, { origin: 'https://evil.example' }))).status).toBe(403);
+    expect((await login(req('/api/account/login', { email: 'a@example.com', acceptTerms: true }, { origin: 'https://evil.example' }))).status).toBe(403);
     expect((await login(req('/api/account/login', { email: 'nope' }))).status).toBe(400);
     expect(store.sent).toHaveLength(0);
   });
@@ -165,7 +174,7 @@ describe('sign-in routes', () => {
   it('rate limits sign-in emails per address', async () => {
     const login = (await import('@/app/api/account/login/route')).POST;
     const statuses = [];
-    for (let i = 0; i < 4; i++) statuses.push((await login(req('/api/account/login', { email: 'b@example.com' }))).status);
+    for (let i = 0; i < 4; i++) statuses.push((await login(req('/api/account/login', { email: 'b@example.com', acceptTerms: true }))).status);
     expect(statuses).toEqual([200, 200, 200, 429]);
   });
 
@@ -178,5 +187,56 @@ describe('sign-in routes', () => {
       await me(new NextRequest('https://bins.example.com/api/account/me', { headers: { cookie: `bins_session=${signSession('u9', SECRET)}` } }))
     ).json();
     expect(signed).toMatchObject({ enabled: true, signedIn: true, email: 'c@example.com', address: null });
+  });
+});
+
+// ─── Google ──────────────────────────────────────────────────────────────────
+
+describe('Google sign-in', () => {
+  beforeEach(() => {
+    vi.stubEnv('BINS_GOOGLE_CLIENT_ID', 'client-123');
+    vi.stubEnv('BINS_GOOGLE_CLIENT_SECRET', 'secret-456');
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  const idToken = (claims: Record<string, unknown>) =>
+    `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.sig`;
+  const good = { iss: 'https://accounts.google.com', aud: 'client-123', exp: 2_000_000_000, email: 'Person@Example.com', email_verified: true };
+  const tokenFetch = (claims: Record<string, unknown>, status = 200) =>
+    vi.fn(async () => new Response(JSON.stringify({ id_token: idToken(claims) }), { status }));
+
+  it('builds a PKCE request for the email scope only', async () => {
+    const { startGoogle, readOAuthCookie } = await import('../accounts/google');
+    const { url, cookie } = startGoogle('https://bins.example.com', '2026-12-17');
+    const u = new URL(url);
+    expect(u.searchParams.get('scope')).toBe('openid email');
+    expect(u.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(u.searchParams.get('redirect_uri')).toBe('https://bins.example.com/api/account/google/callback');
+    const saved = readOAuthCookie(cookie);
+    expect(saved?.state).toBe(u.searchParams.get('state'));
+    expect(saved?.termsVersion).toBe('2026-12-17');
+  });
+
+  it('returns the verified email and sends the PKCE verifier', async () => {
+    const { finishGoogle } = await import('../accounts/google');
+    const f = tokenFetch(good);
+    expect(await finishGoogle('code', 'verifier', 'https://bins.example.com', f, 1_000_000_000_000)).toBe('person@example.com');
+    const body = new URLSearchParams((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.get('code_verifier')).toBe('verifier');
+  });
+
+  it.each([
+    ['another audience', { ...good, aud: 'someone-else' }],
+    ['another issuer', { ...good, iss: 'https://evil.example' }],
+    ['an unverified email', { ...good, email_verified: false }],
+    ['an expired token', { ...good, exp: 1 }],
+  ])('rejects %s', async (_label, claims) => {
+    const { finishGoogle } = await import('../accounts/google');
+    await expect(finishGoogle('code', 'v', 'https://bins.example.com', tokenFetch(claims), 1_000_000_000_000)).rejects.toThrow();
+  });
+
+  it('rejects a failed token exchange', async () => {
+    const { finishGoogle } = await import('../accounts/google');
+    await expect(finishGoogle('code', 'v', 'https://bins.example.com', tokenFetch(good, 400))).rejects.toThrow();
   });
 });

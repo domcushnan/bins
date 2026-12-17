@@ -15,9 +15,9 @@ export async function POST(req: NextRequest) {
   if (!token || token.length > 100) return jsonError('That link isn’t valid', 400);
 
   try {
-    const email = await consumeLoginToken(token);
-    if (!email) return jsonError('That link has expired or was already used', 410);
-    const user = await findOrCreateUser(email);
+    const consumed = await consumeLoginToken(token);
+    if (!consumed) return jsonError('That link has expired or was already used', 410);
+    const user = await findOrCreateUser(consumed.email, consumed.termsVersion);
     const res = NextResponse.json({ ok: true });
     setSessionCookie(res, user.id);
     return res;

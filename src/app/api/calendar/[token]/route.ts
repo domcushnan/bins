@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
   const saved = await getSavedAddress(user.id).catch(() => null);
 
   let schedule: BinSchedule | null = null;
-  if (saved) {
+  if (saved?.source === 'council') {
     // Same path as the lookup page, so the feed shares its cache and fallbacks.
     const res = await fetch(new URL('/api/bins/schedule', req.nextUrl.origin), {
       method: 'POST',

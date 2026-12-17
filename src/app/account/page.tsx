@@ -7,6 +7,7 @@ import { userFromCookie } from '@/lib/bins/accounts/request';
 import { getSavedAddress } from '@/lib/bins/accounts/store';
 import BetaBadge from '@/components/BetaBadge';
 import { CalendarLinks, DangerZone, PendingSave, RemoveAddressButton } from './AccountActions';
+import AddressPicker from './AddressPicker';
 
 export const metadata: Metadata = { title: 'Your account · Bin days', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -35,23 +36,30 @@ export default async function AccountPage() {
           <h2 className="k-section-title">Your address</h2>
           {saved ? (
             <>
-              <p><strong>{saved.address}</strong></p>
-              <p className="k-hint">The lookup page opens straight to this address while you&rsquo;re signed in.</p>
+              <p><strong>{saved.address}</strong>{saved.source === 'typed' && <>, {saved.postcode}</>}</p>
+              {saved.source === 'council' ? (
+                <p className="k-hint">The lookup page opens straight to this address while you&rsquo;re signed in.</p>
+              ) : (
+                <p className="k-note">
+                  You typed this address in, so we can&rsquo;t show its bin days yet. If your council&rsquo;s list
+                  has it, remove this one and pick it from the list instead.
+                </p>
+              )}
               <p className="k-account-row">
-                <Link href="/" className="k-btn">See my bins <span aria-hidden>→</span></Link>
+                {saved.source === 'council' && <Link href="/" className="k-btn">See my bins <span aria-hidden>→</span></Link>}
                 <RemoveAddressButton />
               </p>
             </>
           ) : (
             <>
               <PendingSave />
-              <p>No address saved yet. Look up your bins, then press <b>Save as my address</b>.</p>
-              <Link href="/" className="k-btn">Find my address <span aria-hidden>→</span></Link>
+              <p>Add your address so the site opens straight to your bins.</p>
+              <AddressPicker />
             </>
           )}
         </section>
 
-        {saved && (
+        {saved?.source === 'council' && (
           <section className="k-card k-doc-card">
             <h2 className="k-section-title">Add to your calendar</h2>
             <p>
@@ -67,7 +75,7 @@ export default async function AccountPage() {
         <section className="k-card k-doc-card">
           <h2 className="k-section-title">Your data</h2>
           <p>
-            We keep your email and the address you save, nothing else. During the beta everything is free.
+            We keep your email, the address you save and when you agreed to the terms, nothing else. During the beta everything is free.
             If we ever add paid extras, we&rsquo;ll tell you first and nothing you use now will be taken away
             without notice.
           </p>

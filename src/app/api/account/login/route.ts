@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { accountsEnabled, siteOrigin } from '@/lib/bins/accounts/config';
+import { accountsEnabled, siteOrigin, TERMS_VERSION } from '@/lib/bins/accounts/config';
 import { sendSignInEmail } from '@/lib/bins/accounts/email';
 import { jsonError, sameOrigin } from '@/lib/bins/accounts/request';
 import { normaliseEmail } from '@/lib/bins/accounts/session';
@@ -15,9 +15,10 @@ export async function POST(req: NextRequest) {
   if (!accountsEnabled()) return jsonError('Accounts are not open yet', 404);
   if (!sameOrigin(req)) return jsonError('Forbidden', 403);
 
-  const body = (await req.json().catch(() => null)) as { email?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { email?: unknown; acceptTerms?: unknown } | null;
   const email = normaliseEmail(body?.email);
   if (!email) return jsonError('Enter a valid email address', 400);
+  if (body?.acceptTerms !== true) return jsonError('Please agree to the terms to continue', 400);
 
   const byIp = checkRateLimit(`login-ip:${clientKey(req.headers)}`, 5, WINDOW_MS);
   const byEmail = checkRateLimit(`login-email:${email}`, 3, WINDOW_MS);
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const token = await createLoginToken(email);
+    const token = await createLoginToken(email, TERMS_VERSION);
     const link = `${siteOrigin(req.nextUrl.origin)}/signin/confirm#${token}`;
     await sendSignInEmail(email, link);
   } catch (err) {
