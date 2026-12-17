@@ -195,6 +195,12 @@ import { redcarClevelandAdapter }      from './adapters/redcar-cleveland';
 import { stocktonAdapter }             from './adapters/stockton';
 import { yorkAdapter }                 from './adapters/york';
 
+import { northNorthamptonshireAdapter }from './adapters/north-northamptonshire';
+import { westNorthamptonshireAdapter } from './adapters/west-northamptonshire';
+import { northEastLincolnshireAdapter }from './adapters/north-east-lincolnshire';
+import { northLincolnshireAdapter }    from './adapters/north-lincolnshire';
+import { thurrockAdapter }             from './adapters/thurrock';
+
 import type { BinAdapter }             from './adapters/base';
 
 const registry: Record<string, BinAdapter> = {
@@ -394,6 +400,11 @@ const registry: Record<string, BinAdapter> = {
   'E06000003': redcarClevelandAdapter,    // Redcar and Cleveland
   'E06000004': stocktonAdapter,           // Stockton-on-Tees
   'E06000014': yorkAdapter,               // York
+  'E06000061': northNorthamptonshireAdapter,// North Northamptonshire
+  'E06000062': westNorthamptonshireAdapter,// West Northamptonshire
+  'E06000012': northEastLincolnshireAdapter,// North East Lincolnshire
+  'E06000013': northLincolnshireAdapter,  // North Lincolnshire
+  'E06000034': thurrockAdapter,           // Thurrock
 };
 
 export function getAdapter(gss_code: string): BinAdapter | null {
