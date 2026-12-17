@@ -64,7 +64,7 @@ export default async function BinsStatusPage() {
   try {
     councils = (await getCouncilStatus()).councils;
   } catch (err) {
-    console.error('[bins/status page]', err instanceof Error ? err.message : err);
+    console.error('[status page]', err instanceof Error ? err.message : err);
     loadFailed = true;
   }
 
@@ -200,7 +200,7 @@ export default async function BinsStatusPage() {
           Schedules are cached for 7 days. Data is refreshed nightly.
         </p>
         <p style={{ marginTop: '0.5rem', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-          <Link href="/bins" style={{ color: 'var(--forest, #2C4A3E)', textDecoration: 'none', fontWeight: 500 }}>Look up a postcode</Link>
+          <Link href="/" style={{ color: 'var(--forest, #2C4A3E)', textDecoration: 'none', fontWeight: 500 }}>Look up a postcode</Link>
         </p>
       </section>
     </div>
