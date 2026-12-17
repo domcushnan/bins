@@ -2,7 +2,8 @@
  * Rhondda Cynon Taf County Borough Council bin day adapter.
  * GSS: W06000016
  *
- * Two plain GETs on the Contensis CMS origin (skipping the www proxy hop):
+ * Two plain GETs on the council site. The page moved in late 2026; the old
+ * Contensis-origin URL now 301s to the new path and drops the query string.
  *   1. ?Postcode={pc}  → <select name="SelectedAddress"> dropdown
  *   2. ?uprn={uprn}   → <table class="waste-table"> with CSS-class-tagged
  *                       bin-type cells + "Friday 15th of May 2026" dates
@@ -14,7 +15,7 @@ import { htmlScrapeAdapter } from '../factories/html-scrape';
 const GSS_CODE = 'W06000016';
 
 const BASE_URL =
-  'https://live-rctcbc.cloud.contensis.com/EN/Resident/RecyclingandWaste/RecyclingandWasteCollectionDays.aspx';
+  'https://www.rctcbc.gov.uk/EN/Resident/RecyclingandWasteServices/Findyourrecyclingandwastecollectionday.aspx';
 
 const CLASS_TO_TYPE: Record<string, BinCollection['bin_type']> = {
   recycling: 'recycling',
