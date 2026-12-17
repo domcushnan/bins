@@ -745,3 +745,163 @@ body {
 }
 .k-consent-btn--yes { background: var(--forest); color: var(--parchment); }
 .k-consent-btn:focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
+
+/* ─── Status page ──────────────────────────────────────────────────────────── */
+
+.k-hero-inner--wide,
+.k-kerb--wide,
+.k-main--wide,
+.k-footer--wide { max-width: 960px; }
+
+.s-summary { margin-top: 2rem; max-width: 560px; }
+.s-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.s-stat b {
+  display: block;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(1.8rem, 5vw, 2.4rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.s-stat span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: rgba(248, 246, 241, 0.72);
+  margin-top: 0.3rem;
+}
+.s-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+}
+.s-bar-seg { display: block; height: 100%; }
+.s-bar-caption {
+  font-size: 0.8rem;
+  color: rgba(248, 246, 241, 0.65);
+  margin: 0.5rem 0 0;
+}
+
+.s-dot {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.s-dot--live { background: #4CAF6A; }
+.s-dot--stale { background: var(--sun); }
+.s-dot--error { background: var(--tomato); }
+.s-dot--planned { background: #A8A397; }
+.s-bar .s-dot--planned { background: rgba(255, 255, 255, 0.28); }
+
+.s-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+.s-jump-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.s-jump-link:hover { border-color: var(--forest); }
+.s-jump-link:focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
+.s-jump-link small {
+  font-weight: 600;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  background: #F3F0E9;
+  border-radius: 999px;
+  padding: 0.05rem 0.45rem;
+}
+
+.s-country { margin-bottom: 2rem; scroll-margin-top: 1rem; }
+.s-list { overflow: hidden; }
+.s-list ul { list-style: none; margin: 0; padding: 0; }
+.s-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) 8.5rem;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid #EFEBE3;
+  font-size: 0.88rem;
+}
+.s-list li:last-child { border-bottom: none; }
+.s-list li:hover { background: #FBFAF6; }
+.s-row--head {
+  background: #F8F6F1;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+}
+.s-name { font-weight: 600; color: var(--ink); }
+.s-name small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  margin-top: 0.15rem;
+  line-height: 1.4;
+}
+.s-method code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.74rem;
+  background: #F3F0E9;
+  border-radius: 6px;
+  padding: 0.15rem 0.45rem;
+}
+.s-when { color: var(--ink-muted); white-space: nowrap; }
+.s-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.s-pill--live { background: #E3F2E5; color: #1E5530; }
+.s-pill--stale { background: #FDF3D7; color: #5C4208; }
+.s-pill--error { background: #FBE4DE; color: #8A2412; }
+.s-pill--planned { background: #F1EFEA; color: #5E5A52; }
+
+@media (max-width: 680px) {
+  .s-stats { grid-template-columns: repeat(2, 1fr); }
+  .s-row--head { display: none; }
+  .s-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'name status' 'meta meta';
+    gap: 0.35rem 0.75rem;
+    padding: 0.85rem 1rem;
+  }
+  .s-name { grid-area: name; }
+  .s-row > span:last-child { grid-area: status; }
+  .s-method, .s-when { font-size: 0.78rem; }
+  .s-method { grid-area: meta; }
+  .s-when { grid-area: meta; justify-self: end; }
+}
