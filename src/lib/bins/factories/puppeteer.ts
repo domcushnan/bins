@@ -32,7 +32,7 @@ async function launchBrowser(viewport: { width: number; height: number }): Promi
   return puppeteer.launch({
     args: chromium.args,
     defaultViewport: viewport,
-    executablePath: await chromium.executablePath(),
+    executablePath: process.env.BINS_CHROMIUM_EXECUTABLE || (await chromium.executablePath()),
     headless: true,
   });
 }

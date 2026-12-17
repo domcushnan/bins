@@ -193,21 +193,30 @@ function parseResultsHtml(html: string): BinCollection[] {
   });
 }
 
+/**
+ * Turn the Ebase "Select Address" options into addresses. Option values are
+ * 0-based row indices, so "0" is the first real address (often the only one);
+ * only the placeholder option has an empty value.
+ */
+export function addressesFromOptions(
+  options: ReadonlyArray<{ value: string; text: string }>,
+  postcode: string,
+): BinAddress[] {
+  const pc = postcode.trim().toUpperCase();
+  return options
+    .filter(o => o.value !== '' && o.text.trim() && !/^\s*(please\s+)?select\b/i.test(o.text))
+    .map(o => ({ uprn: o.text.trim(), display: o.text.trim(), postcode: pc }));
+}
+
 async function addressAutomation(page: Page, postcode: string): Promise<BinAddress[]> {
   await openForm(page);
   if (!await submitPostcode(page, postcode)) return [];
 
-  return page.evaluate((sel: string, pc: string): BinAddress[] => {
+  const options = await page.evaluate((sel: string) => {
     const el = document.querySelector(sel) as HTMLSelectElement | null;
-    if (!el) return [];
-    return Array.from(el.options)
-      .filter(o => o.value && o.text.trim() && o.text !== 'Select Address' && o.value !== '0')
-      .map(o => ({
-        uprn: o.text.trim(),
-        display: o.text.trim(),
-        postcode: pc.trim().toUpperCase(),
-      }));
-  }, "select[data-ebv-desc='Select Address']", postcode);
+    return el ? Array.from(el.options).map(o => ({ value: o.value, text: o.text })) : [];
+  }, "select[data-ebv-desc='Select Address']");
+  return addressesFromOptions(options, postcode);
 }
 
 async function collectionAutomation(page: Page, address: BinAddress): Promise<BinCollection[]> {
@@ -219,11 +228,13 @@ async function collectionAutomation(page: Page, address: BinAddress): Promise<Bi
     (sel: string, displayText: string): boolean => {
       const el = document.querySelector(sel) as HTMLSelectElement | null;
       if (!el) return false;
-      const normalise = (s: string) => s.toUpperCase().replace(/\s+/g, ' ').trim();
-      const target = normalise(displayText);
-      const opt = Array.from(el.options).find(
-        o => normalise(o.text) === target || normalise(o.text).startsWith(target.slice(0, 15)),
-      );
+      // No named helper functions in here: bundlers that keep names wrap them
+      // in __name(), which doesn't exist inside the page.
+      const target = displayText.toUpperCase().replace(/\s+/g, ' ').trim();
+      const opt = Array.from(el.options).find(o => {
+        const text = o.text.toUpperCase().replace(/\s+/g, ' ').trim();
+        return text === target || text.startsWith(target.slice(0, 15));
+      });
       if (opt) {
         el.value = opt.value;
         el.dispatchEvent(new Event('change', { bubbles: true }));
