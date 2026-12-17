@@ -21,8 +21,10 @@ export default function WheelieBin({ colour, size = 48, label }: { colour: strin
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <rect x="4" y="5" width="32" height="6" rx="2" fill={lid} />
-      <rect x="15" y="2.5" width="10" height="3" rx="1.5" fill={lid} />
+      <g className="k-bin-lid">
+        <rect x="4" y="5" width="32" height="6" rx="2" fill={lid} />
+        <rect x="15" y="2.5" width="10" height="3" rx="1.5" fill={lid} />
+      </g>
       <path d="M6 11h28l-2.6 31H8.6z" fill={colour} stroke={light ? '#9ca3af' : 'none'} strokeWidth="1" />
       <path d="M11 16h2l-.9 20h-2z M27 16h2l.9 20h-2z" fill="rgba(255,255,255,0.14)" />
       <circle cx="11" cy="44.5" r="3.5" fill="#262626" />
