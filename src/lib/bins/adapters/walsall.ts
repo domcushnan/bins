@@ -13,7 +13,7 @@
 
 import type { BinAddress, BinCollection } from '../types';
 import { htmlScrapeAdapter } from '../factories/html-scrape';
-import { dedupeCollections } from '../parsing';
+import { dedupeCollections, safeFetch } from '../parsing';
 
 const GSS_CODE = 'E08000030';
 const BASE_URL = 'https://cag.walsall.gov.uk';
@@ -136,9 +136,15 @@ export const walsallAdapter = htmlScrapeAdapter({
         roundname: entry.roundname,
         bintype: entry.bintype,
       });
-      const res = await fetch(`${BASE_URL}/BinCollections/Details?${params}`, {
-        headers: { 'Accept': 'text/html,application/xhtml+xml,*/*;q=0.9' },
-      }).catch(() => null);
+      // Same request headers as the other steps (safeFetch adds the app's
+      // standard User-Agent); without one the council's firewall answers 403.
+      const res = await safeFetch(`${BASE_URL}/BinCollections/Details?${params}`, {
+        headers: {
+          'Accept': 'text/html,application/xhtml+xml,*/*;q=0.9',
+          'Referer': `${BASE_URL}/bincollections`,
+        },
+        tag: 'WalsallAdapter:details',
+      });
       if (!res || !res.ok) continue;
       const detailsHtml = await res.text().catch(() => '');
 
@@ -151,7 +157,9 @@ export const walsallAdapter = htmlScrapeAdapter({
         out.push({ bin_type, date, colour, frequency, notes: entry.bintype });
       }
     }
-    return dedupeCollections(out);
+    // The dates page lists the whole round, including collections already gone.
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+    return dedupeCollections(out.filter(c => c.date >= today));
   },
 
   baseHeaders: { 'Referer': `${BASE_URL}/bincollections` },
