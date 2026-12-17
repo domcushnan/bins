@@ -13,7 +13,9 @@
  *      Establishes a session cookie + extracts __VIEWSTATE, __EVENTVALIDATION.
  *
  *   2. POST postcode to the same URL with the tokens → returns HTML with
- *      an address dropdown (values like "UPRN100011796588").
+ *      an address dropdown. Option values used to be "UPRN<digits>"; they
+ *      are now the bare 12-digit zero-padded UPRN, and must be echoed back
+ *      exactly in step 3 (sending the old "UPRN" form now gives HTTP 500).
  *
  *   3. POST the selected address (via __doPostBack on lstAddresses) with
  *      fresh tokens from step 2 → 302 redirect to MyArea.aspx.
@@ -21,9 +23,11 @@
  *   4. GET the redirect target (MyArea.aspx) → parse bin containers:
  *      <div id="ContentPlaceHolder1_BlackBinContainer" ...>
  *        <h2>Black Bin</h2>
- *        <span class="bin-date-number">13</span>
- *        <span class="bin-date-month">May</span>
- *        <span class="bin-date-year">2026</span>
+ *        <span class='bin-date-number'>13</span>   (single-quoted attrs)
+ *        <span class='bin-date-month'>May</span>
+ *        <span class='bin-date-year'>2026</span>
+ *      A property with no calendar shows a "no calendar data" paragraph
+ *      instead, which yields no collections.
  *
  * All fetch-based — no Puppeteer required.
  */
@@ -51,6 +55,14 @@ const MONTHS: Record<string, string> = {
 };
 
 // ── Session helpers ───────────────────────────────────────────────────────────
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
+}
 
 
 
@@ -126,11 +138,12 @@ export async function lookupAddresses(postcode: string): Promise<BinAddress[]> {
 
   // Extract addresses from dropdown
   const addresses: BinAddress[] = [];
-  const optRe = /<option[^>]+value="(UPRN\d+|\d{8,})"[^>]*>([\s\S]*?)<\/option>/gi;
+  // Option values were "UPRN<digits>"; they are now bare zero-padded digits.
+  const optRe = /<option[^>]+value=["'](UPRN\d+|\d{8,})["'][^>]*>([\s\S]*?)<\/option>/gi;
   let m: RegExpExecArray | null;
   while ((m = optRe.exec(step2Html)) !== null) {
     const val = m[1].trim();
-    const display = m[2].replace(/<[^>]+>/g, '').trim();
+    const display = decodeEntities(m[2].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
     if (!val || !display || /please select/i.test(display)) continue;
     // Extract numeric UPRN
     const uprnNum = val.replace(/[^0-9]/g, '');
@@ -142,18 +155,34 @@ export async function lookupAddresses(postcode: string): Promise<BinAddress[]> {
   return addresses;
 }
 
+/**
+ * Find the lstAddresses <option> value for a UPRN, whatever its current
+ * format ("UPRN100…", "000012345678", "12345678"). Falls back to the
+ * 12-digit zero-padded form the site uses now.
+ */
+export function findOptionValue(html: string, uprn: string): string {
+  const want = uprn.replace(/\D/g, '').replace(/^0+/, '');
+  if (!want) return '';
+  const optRe = /<option[^>]*value=["']([^"']+)["']/gi;
+  let m: RegExpExecArray | null;
+  while ((m = optRe.exec(html)) !== null) {
+    if (m[1].replace(/\D/g, '').replace(/^0+/, '') === want) return m[1];
+  }
+  return want.padStart(12, '0');
+}
+
 // ── Collection page parsing ───────────────────────────────────────────────────
 
-function parseMyAreaHtml(html: string): BinCollection[] {
+export function parseMyAreaHtml(html: string, now: Date = new Date()): BinCollection[] {
   const collections: BinCollection[] = [];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(now);
 
   // Each bin container: <div id="ContentPlaceHolder1_{Colour}BinContainer" class="... {Colour}Bin">
   //   <h2>{Colour} Bin</h2>
   //   <span class="bin-date-number">13</span>
   //   <span class="bin-date-month">May</span>
   //   <span class="bin-date-year">2026</span>
-  const containerRe = /<div[^>]+id="ContentPlaceHolder1_\w+BinContainer"[^>]*>([\s\S]*?)(?=<div[^>]+id="ContentPlaceHolder1_\w+(?:BinContainer|BinActions)")/gi;
+  const containerRe = /<div[^>]+id="ContentPlaceHolder1_\w+BinContainer"[^>]*>([\s\S]*?)(?=<div[^>]+id="ContentPlaceHolder1_\w*(?:BinContainer|BinActions)"|$)/gi;
   let cm: RegExpExecArray | null;
 
   while ((cm = containerRe.exec(html)) !== null) {
@@ -168,9 +197,10 @@ function parseMyAreaHtml(html: string): BinCollection[] {
     const colour = inferColour(rawType);
 
     // Extract all dates: number + month + year
-    const numRe = /<span[^>]+class="[^"]*bin-date-number[^"]*"[^>]*>(\d+)<\/span>/gi;
-    const monRe = /<span[^>]+class="[^"]*bin-date-month[^"]*"[^>]*>([A-Za-z]+)<\/span>/gi;
-    const yrRe = /<span[^>]+class="[^"]*bin-date-year[^"]*"[^>]*>(\d{4})<\/span>/gi;
+    // Attributes are single-quoted on the live page (class='bin-date-number').
+    const numRe = /<span[^>]+class=["'][^"']*bin-date-number[^"']*["'][^>]*>\s*(\d+)\s*<\/span>/gi;
+    const monRe = /<span[^>]+class=["'][^"']*bin-date-month[^"']*["'][^>]*>\s*([A-Za-z]+)\s*<\/span>/gi;
+    const yrRe = /<span[^>]+class=["'][^"']*bin-date-year[^"']*["'][^>]*>\s*(\d{4})\s*<\/span>/gi;
 
     const nums: string[] = [];
     const mons: string[] = [];
@@ -258,8 +288,11 @@ export async function getCollections(address: BinAddress): Promise<BinCollection
   const tokens2 = extractTokens(step2Html);
   if (!tokens2.viewState) return [];
 
-  // Step 3: POST address selection → redirects to MyArea.aspx
-  const uprnVal = `UPRN${address.uprn}`;
+  // Step 3: POST address selection → redirects to MyArea.aspx.
+  // The option value must be echoed back exactly (EventValidation checks it).
+  // It used to be "UPRN<digits>"; it is now the bare 12-digit zero-padded UPRN.
+  const uprnVal = findOptionValue(step2Html, address.uprn);
+  if (!uprnVal) return [];
   const body3 = new URLSearchParams({
     '__VIEWSTATE': tokens2.viewState,
     '__VIEWSTATEGENERATOR': tokens2.viewStateGenerator,

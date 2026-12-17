@@ -12,8 +12,9 @@
  *        <select> with UPRN options.
  *
  *   Collection: plain GET /find-my-nearest/{postcode}/{UPRN} → HTML
- *     with .jumbotron > .col-md-4 blocks containing h3 (service) + h4
- *     "Next date: May 14, 2026".
+ *     with .jumbotron > .col-md-N blocks containing h3 (service) + h4 date.
+ *     Until late 2026 the h4 read "Next date: May 14, 2026" in col-md-4;
+ *     it is now a bare "December 23" (no year) in col-md-3.
  *
  * The session-priming applies only to the address-lookup; collection
  * lookup needs no session at all. We thread session through sessionFlowAdapter
@@ -79,11 +80,66 @@ const MONTHS: Record<string, string> = {
   september: '09', october: '10', november: '11', december: '12',
 };
 
-function parseDate(raw: string): string | null {
-  const m = raw.match(/([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/);
+/**
+ * Parse a Wolverhampton date heading. The page used to show
+ * "Next date: May 14, 2026"; since late 2026 it shows a bare "December 23"
+ * with no year. Without a year we take the next occurrence on/after today.
+ */
+export function parseWolverhamptonDate(raw: string, today: Date = new Date()): string | null {
+  const text = raw.replace(/^\s*Next date:\s*/i, '').trim();
+  const m = text.match(/^([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?$/);
   if (!m) return null;
   const mo = MONTHS[m[1].toLowerCase()];
-  return mo ? `${m[3]}-${mo}-${m[2].padStart(2, '0')}` : null;
+  if (!mo) return null;
+  const dd = m[2].padStart(2, '0');
+  if (m[3]) return `${m[3]}-${mo}-${dd}`;
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  for (const y of [today.getFullYear(), today.getFullYear() + 1]) {
+    const iso = `${y}-${mo}-${dd}`;
+    if (iso >= todayIso) return iso;
+  }
+  return null;
+}
+
+/** Parse the find-my-nearest results page into collections. */
+export function parseWolverhamptonCollections(html: string, today: Date = new Date()): BinCollection[] {
+  // The bin block is the first jumbotron; councillor/ward info (which also
+  // uses col-md-* + h3/h4) follows it — keep it out of scope.
+  const start = html.search(/<div[^>]*class="[^"]*jumbotron[^"]*"/i);
+  if (start < 0) return [];
+  let scope = html.slice(start);
+  const end = scope.search(/councillors-information|<div[^>]*class="[^"]*jumbotron[^"]*cwc-change/i);
+  if (end > 0) scope = scope.slice(0, end);
+
+  const out: BinCollection[] = [];
+  // One block per service: col-md-4 historically, col-md-3 since late 2026.
+  const blockRe = /<div[^>]*class="[^"]*\bcol-(?:xs|sm|md|lg)-\d+[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
+  let bm: RegExpExecArray | null;
+  while ((bm = blockRe.exec(scope)) !== null) {
+    const block = bm[1];
+    const h3m = block.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
+    if (!h3m) continue;
+    const serviceName = h3m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+
+    const h4re = /<h4[^>]*>([\s\S]*?)<\/h4>/gi;
+    let hm: RegExpExecArray | null;
+    let iso: string | null = null;
+    while ((hm = h4re.exec(block)) !== null) {
+      const text = hm[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      iso = parseWolverhamptonDate(text, today);
+      if (iso) break;
+    }
+    if (!iso) continue;
+
+    out.push({
+      bin_type: serviceName ? inferBinType(serviceName) : 'other',
+      date: iso,
+      colour: serviceName ? inferColour(serviceName) : 'unknown',
+      frequency: /food/i.test(serviceName) ? 'weekly' : 'fortnightly',
+      ...(serviceName ? { notes: serviceName } : {}),
+    });
+  }
+  return dedupeCollections(out);
 }
 
 const sessionImpl = sessionFlowAdapter<WolverSession>({
@@ -133,44 +189,7 @@ const sessionImpl = sessionFlowAdapter<WolverSession>({
   collectionRequestInit: () => ({
     headers: { 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
   }),
-  parseCollections: (html): BinCollection[] => {
-    const jumbM = html.match(/<div[^>]*class="[^"]*jumbotron[^"]*"[^>]*>([\s\S]*?)(?=<div[^>]*class="[^"]*jumbotron[^"]*cwc-change)/i);
-    const scope = jumbM ? jumbM[1] : html;
-
-    const out: BinCollection[] = [];
-    const blockRe = /<div[^>]*class="[^"]*col-md-4[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
-    let bm: RegExpExecArray | null;
-    while ((bm = blockRe.exec(scope)) !== null) {
-      const block = bm[1];
-      if (!/Next date:/i.test(block)) continue;
-
-      const h3m = block.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
-      const serviceName = h3m ? h3m[1].replace(/<[^>]+>/g, '').trim() : '';
-
-      const h4re = /<h4[^>]*>([\s\S]*?)<\/h4>/gi;
-      let hm: RegExpExecArray | null;
-      let nextDateRaw = '';
-      while ((hm = h4re.exec(block)) !== null) {
-        const text = hm[1].replace(/<[^>]+>/g, '').trim();
-        if (/Next date:/i.test(text)) {
-          nextDateRaw = text.replace(/^Next date:\s*/i, '').trim();
-          break;
-        }
-      }
-      if (!nextDateRaw) continue;
-
-      const iso = parseDate(nextDateRaw);
-      if (!iso) continue;
-
-      out.push({
-        bin_type: serviceName ? inferBinType(serviceName) : 'other',
-        date: iso,
-        colour: serviceName ? inferColour(serviceName) : 'unknown',
-        frequency: 'fortnightly',
-      });
-    }
-    return dedupeCollections(out);
-  },
+  parseCollections: (html): BinCollection[] => parseWolverhamptonCollections(html),
 
   dedupe: false,
 });
