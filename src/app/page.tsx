@@ -308,6 +308,17 @@ export default function BinsPage() {
           </ol>
         )}
 
+        {showSteps && (
+          <Link href="/mcp" className="k-agent">
+            <span className="k-agent-icon" aria-hidden>✦</span>
+            <span className="k-agent-text">
+              <b>Add to my agent</b>
+              <small>Ask Claude, ChatGPT or your own assistant when the bins go out.</small>
+            </span>
+            <span className="k-agent-arrow" aria-hidden>→</span>
+          </Link>
+        )}
+
         {/* Stage: loading */}
         {stage.name === 'loading' && <Loading />}
 
@@ -483,7 +494,10 @@ export default function BinsPage() {
 
       <footer className="k-footer">
         <span>Dates come straight from your council. Bank holidays can shuffle them.</span>
-        <Link href="/status" className="k-link">Which councils work? →</Link>
+        <span className="k-footer-links">
+          <Link href="/mcp" className="k-link">Add to my agent</Link>
+          <Link href="/status" className="k-link">Which councils work? →</Link>
+        </span>
       </footer>
     </div>
   );

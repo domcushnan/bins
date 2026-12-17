@@ -260,6 +260,48 @@ body {
   .k-btn { flex: 1 1 100%; }
 }
 
+/* "Add to my agent" link to the MCP setup page */
+.k-agent {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 0.75rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: 16px;
+  background: var(--forest-deep);
+  color: var(--parchment);
+  text-decoration: none;
+  transition: transform 0.12s, background 0.15s;
+}
+.k-agent:hover { background: var(--forest); transform: translateY(-1px); }
+.k-agent:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+.k-agent-icon {
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--sun);
+  color: var(--forest-deep);
+  font-size: 1.05rem;
+}
+.k-agent-text { flex: 1; min-width: 0; }
+.k-agent-text b {
+  display: block;
+  font-family: var(--display);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.k-agent-text small {
+  display: block;
+  font-size: 0.82rem;
+  color: rgba(248, 246, 241, 0.7);
+  line-height: 1.45;
+}
+.k-agent-arrow { font-weight: 700; color: var(--sun); }
+.k-footer-links { display: inline-flex; gap: 1.25rem; flex-wrap: wrap; }
+
 /* Generic text blocks */
 .k-section-title {
   font-family: var(--display);
