@@ -162,6 +162,8 @@ import { doncasterAdapter }            from './adapters/doncaster';
 import { rotherhamAdapter }            from './adapters/rotherham';
 import { sheffieldAdapter }            from './adapters/sheffield';
 
+import { shropshireAdapter }           from './adapters/shropshire';
+
 // ── English councils — South West ─────────────────────────────────────────
 import { bathAndNesAdapter }           from './adapters/bath-and-nes';
 import { bristolAdapter }              from './adapters/bristol';
@@ -382,6 +384,8 @@ const registry: Record<string, BinAdapter> = {
   'E08000017': doncasterAdapter,          // Doncaster
   'E08000018': rotherhamAdapter,          // Rotherham
   'E08000039': sheffieldAdapter,          // Sheffield (new GSS post-2019 boundary review)
+
+  'E06000051': shropshireAdapter,         // Shropshire
 
   // ── South West ────────────────────────────────────────────────────────────
   'E06000022': bathAndNesAdapter,         // Bath and North East Somerset
