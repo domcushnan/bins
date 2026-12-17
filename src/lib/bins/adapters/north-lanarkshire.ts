@@ -157,90 +157,111 @@ function parseCookieHeader(setCookie: string): string {
   return setCookie.split(',').map(c => c.split(';')[0].trim()).filter(Boolean).join('; ');
 }
 
+const AJAX_URL = `${BASE_URL}/bin-collection-dates?element_parents=address_finder&ajax_form=1`;
+const FORM_ID = 'ace_bin_collection_dates_address_finder_form';
+const ADDR_PREFIX = 'addr:';
+
+interface SearchResult {
+  cookie: string;
+  formBuildId: string;
+  options: Array<{ value: string; label: string }>;
+}
+
+/** Parse the address <option>s from the Drupal AJAX insert HTML. */
+export function parseAddressOptions(html: string): Array<{ value: string; label: string }> {
+  const out: Array<{ value: string; label: string }> = [];
+  const optRe = /<option\s+value="([^"]+)"[^>]*>([\s\S]*?)<\/option>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = optRe.exec(html)) !== null) {
+    const value = m[1].replace(/&amp;/g, '&').replace(/&#039;/g, "'").trim();
+    const label = m[2].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#039;/g, "'").trim();
+    if (value && label) out.push({ value, label });
+  }
+  return out;
+}
+
+/** Steps 1–2: load the form, then AJAX-search the postcode. */
+async function searchPostcode(postcode: string): Promise<SearchResult | null> {
+  const pageRes = await fetch(`${BASE_URL}/bin-collection-dates`, {
+    headers: { 'User-Agent': BROWSER_UA, 'Accept': 'text/html' },
+  });
+  const pageHtml = await pageRes.text();
+  const cookie = parseCookieHeader(pageRes.headers.get('set-cookie') ?? '');
+  const buildIdMatch = pageHtml.match(/name="form_build_id"\s+value="([^"]+)"/);
+  if (!buildIdMatch) return null;
+
+  const cmds = await postAjax(AJAX_URL, {
+    address_finder_postcode_search_text: postcode,
+    address_finder_postcode_search_button: 'Find address',
+    _triggering_element_name: 'address_finder_postcode_search_button',
+    _triggering_element_value: 'Find address',
+    form_build_id: buildIdMatch[1],
+    form_id: FORM_ID,
+    address_finder_confirm_address_selection: 'Confirm',
+  }, cookie);
+
+  const formBuildId = cmds.find(c => c.command === 'update_build_id')?.new ?? buildIdMatch[1];
+  const insertHtml = cmds.filter(c => c.command === 'insert').map(c => c.data ?? '').join('\n');
+  return { cookie, formBuildId, options: parseAddressOptions(insertHtml) };
+}
+
+/**
+ * Steps 3–4: confirm an address option and submit, which redirects to
+ * /bin-collection-dates/{routeId}/{uprn}. Returns "routeId:uprn".
+ */
+async function resolveRoute(postcode: string, search: SearchResult, optionValue: string): Promise<string | null> {
+  const cmds = await postAjax(AJAX_URL, {
+    address_finder_postcode_search_text: postcode,
+    'address_finder[address_select][address_options]': optionValue,
+    address_finder_confirm_address_selection: 'Confirm',
+    _triggering_element_name: 'address_finder_confirm_address_selection',
+    _triggering_element_value: 'Confirm',
+    form_build_id: search.formBuildId,
+    form_id: FORM_ID,
+  }, search.cookie);
+
+  const build2 = cmds.find(c => c.command === 'update_build_id')?.new ?? search.formBuildId;
+  const insertHtml = cmds.filter(c => c.command === 'insert').map(c => c.data ?? '').join('\n');
+  const addrLine2 =
+    insertHtml.match(/name="address_finder\[address_line_2\]"\s+value="([^"]+)"/)?.[1] ?? optionValue;
+
+  const finalRes = await fetch(`${BASE_URL}/bin-collection-dates`, {
+    method: 'POST',
+    headers: {
+      'User-Agent': BROWSER_UA,
+      'Accept': 'text/html',
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Cookie': search.cookie,
+      'Referer': `${BASE_URL}/bin-collection-dates`,
+    },
+    body: new URLSearchParams({
+      address_finder_postcode_search_text: postcode,
+      'address_finder[address_line_2]': addrLine2,
+      address_finder_confirm_address_selection: 'Confirm',
+      submit_address_selection: 'Next',
+      form_build_id: build2,
+      form_id: FORM_ID,
+    }).toString(),
+    redirect: 'follow',
+  });
+
+  const routeMatch = finalRes.url.match(/\/bin-collection-dates\/([^/]+)\/(\d+)/);
+  return routeMatch ? `${routeMatch[1]}:${routeMatch[2]}` : null;
+}
+
+/**
+ * Addresses come back as "addr:{option value}" (the council's option value is
+ * the address text, not a UPRN). getCollections resolves the route on demand
+ * by replaying the confirm step for that option. Legacy "routeId:uprn" values
+ * are still accepted directly.
+ */
 export const northLanarkshireAdapter: BinAdapter = {
   async lookupAddresses(postcode: string): Promise<BinAddress[]> {
     const clean = postcode.trim().toUpperCase();
-
     try {
-      const pageRes = await fetch(`${BASE_URL}/bin-collection-dates`, {
-        headers: { 'User-Agent': BROWSER_UA, 'Accept': 'text/html' },
-      });
-      const pageHtml = await pageRes.text();
-      const cookieHeader = parseCookieHeader(pageRes.headers.get('set-cookie') ?? '');
-
-      const buildIdMatch = pageHtml.match(/name="form_build_id"\s+value="([^"]+)"/);
-      if (!buildIdMatch) return [];
-      let formBuildId = buildIdMatch[1];
-
-      const ajaxUrl = `${BASE_URL}/bin-collection-dates?element_parents=address_finder&ajax_form=1`;
-
-      const cmds1 = await postAjax(ajaxUrl, {
-        address_finder_postcode_search_text: clean,
-        address_finder_postcode_search_button: 'Find address',
-        _triggering_element_name: 'address_finder_postcode_search_button',
-        _triggering_element_value: 'Find address',
-        form_build_id: formBuildId,
-        form_id: 'ace_bin_collection_dates_address_finder_form',
-        address_finder_confirm_address_selection: 'Confirm',
-      }, cookieHeader);
-
-      const newBuild = cmds1.find(c => c.command === 'update_build_id')?.new;
-      if (newBuild) formBuildId = newBuild;
-
-      const insertHtml = cmds1.find(c => c.command === 'insert')?.data ?? '';
-      const addresses: BinAddress[] = [];
-      const optRe = /<option\s+value="([^"]+)">(.*?)<\/option>/gi;
-      let m: RegExpExecArray | null;
-      while ((m = optRe.exec(insertHtml)) !== null) {
-        const value = m[1].trim();
-        const label = m[2].replace(/&amp;/g, '&').trim();
-        if (value && label) addresses.push({ uprn: value, display: label, postcode: clean });
-      }
-      if (addresses.length === 0) return [];
-
-      const cmds2 = await postAjax(ajaxUrl, {
-        address_finder_postcode_search_text: clean,
-        'address_finder[address_select][address_options]': addresses[0].uprn,
-        address_finder_confirm_address_selection: 'Confirm',
-        _triggering_element_name: 'address_finder_confirm_address_selection',
-        _triggering_element_value: 'Confirm',
-        form_build_id: formBuildId,
-        form_id: 'ace_bin_collection_dates_address_finder_form',
-      }, cookieHeader);
-
-      const build2 = cmds2.find(c => c.command === 'update_build_id')?.new ?? formBuildId;
-      const insert2Html = cmds2.find(c => c.command === 'insert')?.data ?? '';
-      const addrLine2 =
-        insert2Html.match(/name="address_finder\[address_line_2\]"\s+value="([^"]+)"/)?.[1] ??
-        addresses[0].uprn;
-
-      const finalRes = await fetch(`${BASE_URL}/bin-collection-dates`, {
-        method: 'POST',
-        headers: {
-          'User-Agent': BROWSER_UA,
-          'Accept': 'text/html',
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Cookie': cookieHeader,
-          'Referer': `${BASE_URL}/bin-collection-dates`,
-        },
-        body: new URLSearchParams({
-          address_finder_postcode_search_text: clean,
-          'address_finder[address_line_2]': addrLine2,
-          address_finder_confirm_address_selection: 'Confirm',
-          submit_address_selection: 'Next',
-          form_build_id: build2,
-          form_id: 'ace_bin_collection_dates_address_finder_form',
-        }).toString(),
-        redirect: 'follow',
-      });
-
-      const routeMatch = finalRes.url.match(/\/bin-collection-dates\/([^/]+)\/(\d+)/);
-      if (!routeMatch) return [];
-
-      return addresses.map((a, i) => ({
-        ...a,
-        uprn: i === 0 ? `${routeMatch[1]}:${routeMatch[2]}` : `pending:${a.uprn}`,
-      }));
+      const search = await searchPostcode(clean);
+      if (!search) return [];
+      return search.options.map(o => ({ uprn: `${ADDR_PREFIX}${o.value}`, display: o.label, postcode: clean }));
     } catch (err) {
       console.error(`[${NAME}] lookupAddresses error:`, String(err));
       return [];
@@ -248,6 +269,18 @@ export const northLanarkshireAdapter: BinAdapter = {
   },
   async getCollections(address: BinAddress): Promise<BinCollection[]> {
     if (address.uprn.startsWith('pending:')) return [];
-    return collectionImpl.getCollections(address);
+    if (!address.uprn.startsWith(ADDR_PREFIX)) return collectionImpl.getCollections(address);
+    try {
+      const clean = address.postcode.trim().toUpperCase();
+      const optionValue = address.uprn.slice(ADDR_PREFIX.length);
+      const search = await searchPostcode(clean);
+      if (!search) return [];
+      const route = await resolveRoute(clean, search, optionValue);
+      if (!route) return [];
+      return collectionImpl.getCollections({ ...address, uprn: route });
+    } catch (err) {
+      console.error(`[${NAME}] getCollections error:`, String(err));
+      return [];
+    }
   },
 };
