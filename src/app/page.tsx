@@ -4,7 +4,7 @@ import Link from 'next/link';
 import WheelieBin from '@/components/WheelieBin';
 import BinLorry from '@/components/BinLorry';
 import TipLink from '@/components/TipLink';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BinAddress, BinSchedule } from '@/lib/bins/types';
 import { fetchSchedule, findAddresses, type FriendlyError } from '@/lib/bins/client';
 import {
@@ -15,6 +15,7 @@ import {
   upcomingCollectionDays,
   type CollectionStatus,
 } from '@/lib/bins/collection-time';
+import { AccountPill, SaveAddress, useAccount } from '@/components/AccountBits';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -195,6 +196,18 @@ export default function BinsPage() {
   const [stage, setStage] = useState<Stage>({ name: 'input' });
   const [postcode, setPostcode] = useState('');
   const now = useNow();
+  const [account, setAccount] = useAccount();
+  const autoLoaded = useRef(false);
+
+  // Signed in with a saved address: go straight to its schedule, once.
+  useEffect(() => {
+    const saved = account?.address;
+    if (!saved || autoLoaded.current) return;
+    autoLoaded.current = true;
+    if (stage.name !== 'input') return;
+    void handleAddressSelect({ uprn: saved.uprn, display: saved.address, postcode: saved.postcode }, saved.gss_code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account]);
 
   async function handlePostcodeSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -231,6 +244,7 @@ export default function BinsPage() {
       {/* Hero */}
       <header className={`k-hero${stage.name === 'input' ? '' : ' k-hero--compact'}`}>
         <div className="k-hero-inner">
+          <AccountPill account={account} />
           <p className="k-eyebrow"><span className="k-eyebrow-dot" aria-hidden /> UK bin collection days</p>
           <h1 className="k-title">Which bin goes out <em>this week?</em></h1>
           <p className="k-lede">
@@ -446,6 +460,8 @@ export default function BinsPage() {
                   </ul>
                 </>
               )}
+
+              <SaveAddress account={account} setAccount={setAccount} schedule={data} />
 
               <div className="k-result-foot">
                 <span>Checked with the council {relativeTime(data.cached_at, now)}</span>

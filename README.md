@@ -82,6 +82,13 @@ Notes on the less obvious ones:
   `probe-postcodes.json` (gitignored) and fill in postcodes, or pass the same
   JSON in `BINS_PROBE_POSTCODES`. Councils without one are skipped, not
   counted as failures.
+- **Accounts (optional).** Sign-in by emailed link, one saved address and a
+  private calendar feed (`/api/calendar/<token>.ics`). Off unless
+  `BINS_ACCOUNTS_ENABLED=true` and `BINS_AUTH_SECRET` are set. Sign-in is
+  handled by the app itself (tables in
+  `supabase/migrations/20261217160000_bin_accounts.sql`), not Supabase Auth.
+  Emails go through Resend (`BINS_RESEND_API_KEY`, `BINS_EMAIL_FROM`); in
+  local dev without them the sign-in link is printed to the console.
 - **Public protocol constants.** Some adapters contain values that are part
   of a council portal's public protocol rather than credentials, such as
   form and lookup IDs (Firmstep, Bracknell Forest) and the fixed AES key/IV

@@ -25,12 +25,32 @@ export default function PrivacyPage() {
           <p>
             To find your bin days, your postcode goes to postcodes.io to find your council, and
             then to your council&rsquo;s own website. The collection dates for an address are
-            cached so we don&rsquo;t ask the council every time. There are no accounts, and
+            cached so we don&rsquo;t ask the council every time. If you don&rsquo;t sign in,
             nothing links a lookup to you.
           </p>
           <p>
             The same applies when you use the site through an AI assistant. Your assistant&rsquo;s
             own provider handles your conversation under its own privacy policy.
+          </p>
+        </section>
+
+        <section className="k-card k-doc-card">
+          <h2 className="k-section-title">Accounts (free beta)</h2>
+          <p>
+            Signing in is optional. If you do, we keep your email address and the one address you
+            choose to save. We use them to sign you in, to open the site straight to your bins and
+            to build your private calendar feed. Your calendar feed shows your council and
+            collection days, but not your address.
+          </p>
+          <p>
+            Sign-in emails are sent by Resend, an email service that may process your email address
+            outside the UK under standard contractual safeguards. Your account data is stored with
+            Supabase. A sign-in cookie (<code>bins_session</code>) keeps you signed in for up to 90
+            days; it is needed for the account to work, so it doesn&rsquo;t need consent.
+          </p>
+          <p>
+            You can delete your account at any time from your account page. That removes your email
+            and saved address straight away. Unused sign-in links are deleted within a day of expiring.
           </p>
         </section>
 
