@@ -44,7 +44,7 @@ request if `CRON_SECRET` is unset.
 ```sh
 npm install
 cp .env.example .env.local   # fill in at least the Supabase values
-npm run dev                  # http://localhost:3000/bins
+npm run dev                  # http://localhost:3000
 ```
 
 Database: create a Supabase project and run the files in
@@ -96,11 +96,6 @@ refresh cap and the batched probe exist for that reason. If a council asks
 you to stop, stop. Council sites change often; when one breaks, the probe
 and alert jobs will show it, and the fix is usually in that council's
 adapter file.
-
-## Related
-
-[UKBinCollectionData](https://github.com/robbrad/UKBinCollectionData) is a
-larger, Python-based community project covering many of the same councils.
 
 ## Licence
 
