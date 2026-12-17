@@ -5,6 +5,9 @@
  *
  * All API traffic is AES-256-CBC encrypted with a key + IV embedded in
  * the public React bundle. Same key/IV for every council on the platform.
+ * The platform rotated its key in late 2026: requests must be encrypted
+ * with the current key, and the bundle still tries the previous key when
+ * decrypting, so we do the same.
  *
  * Flow:
  *   1. GET kmbd/address with P_PARAMETER header = encrypt({P_POSTCODE, P_CLIENT_ID, P_COUNCIL_ID, P_LANG_CODE})
@@ -20,11 +23,23 @@
 import { createCipheriv, createDecipheriv } from 'crypto';
 import type { BinAddress, BinCollection } from '../types';
 
-const AES_KEY = Buffer.from(
-  'F57E76482EE3DC3336495DEDEEF3962671B054FE353E815145E29C5689F72FEC',
-  'hex',
+interface AesKey { key: Buffer; iv: Buffer }
+
+function aesKey(keyHex: string, ivHex: string): AesKey {
+  return { key: Buffer.from(keyHex, 'hex'), iv: Buffer.from(ivHex, 'hex') };
+}
+
+/** Key used to encrypt requests (the bundle's current key). */
+const CURRENT_KEY = aesKey(
+  '4D40685668637B6E4D48472D44705223392F6F7C6D29407D4774577C435E5456',
+  '2C4E287B6E2B7571223B4D385D797E44',
 );
-const AES_IV = Buffer.from('2CBF4FC35C69B82362D393A4F0B9971A', 'hex');
+/** Previous key, still accepted by the bundle when decrypting responses. */
+const PREVIOUS_KEY = aesKey(
+  'F57E76482EE3DC3336495DEDEEF3962671B054FE353E815145E29C5689F72FEC',
+  '2CBF4FC35C69B82362D393A4F0B9971A',
+);
+const DECRYPT_KEYS: readonly AesKey[] = [CURRENT_KEY, PREVIOUS_KEY];
 
 const BASE_URL = 'https://iweb.itouchvision.com/portal/itouchvision/kmbd';
 
@@ -36,18 +51,26 @@ export interface ItvCouncilConfig {
   extraTypePatterns?: ReadonlyArray<readonly [RegExp, BinCollection['bin_type']]>;
 }
 
-function aesEncrypt(obj: unknown): string {
+export function aesEncrypt(obj: unknown): string {
   const plaintext = JSON.stringify(obj);
-  const cipher = createCipheriv('aes-256-cbc', AES_KEY, AES_IV);
+  const cipher = createCipheriv('aes-256-cbc', CURRENT_KEY.key, CURRENT_KEY.iv);
   return Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]).toString('hex');
 }
 
-function aesDecrypt(hexStr: string): unknown {
+export function aesDecrypt(hexStr: string): unknown {
   const ciphertext = Buffer.from(hexStr, 'hex');
-  const decipher = createDecipheriv('aes-256-cbc', AES_KEY, AES_IV);
-  return JSON.parse(
-    Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8'),
-  );
+  let lastErr: unknown = null;
+  for (const { key, iv } of DECRYPT_KEYS) {
+    try {
+      const decipher = createDecipheriv('aes-256-cbc', key, iv);
+      return JSON.parse(
+        Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8'),
+      );
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('iTouchVision: could not decrypt response');
 }
 
 async function itvFetch(path: string, payload: unknown): Promise<unknown | null> {
