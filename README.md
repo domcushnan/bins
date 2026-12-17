@@ -8,6 +8,8 @@ have changed.
 
 Built with Next.js, Supabase and TypeScript. Deploys to Vercel.
 
+**Demo:** [bins.domcushnan.com](https://bins.domcushnan.com)
+
 ## How it works
 
 1. `/api/bins/addresses` resolves a postcode to its council with
