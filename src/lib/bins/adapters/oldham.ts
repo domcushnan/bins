@@ -2,126 +2,153 @@
  * Oldham Metropolitan Borough Council bin day adapter.
  * GSS: E08000004
  *
- *   Address: GET /Common/GetAddressList?term={pc}&type=Postcode → JSON
- *            [{UPRN, FULL_ADDRESS}, ...].
- *   Collection: GET /bincollectiondates/details?uprn={uprn} → HTML
- *               with .inline-wrapper blocks containing <th><b>type</b></th>
- *               and <td class="coltwo">DD/MM/YYYY</td>.
+ * The council's "Check your bin collection day" page (www.oldham.gov.uk,
+ * info/200281/.../3382) embeds a small widget whose script talks to a JSON
+ * service named in the widget's `data-bin-api` attribute:
  *
- * Both GETs, no session — htmlScrapeAdapter (the address response is
- * parsed as JSON inside parseAddresses).
+ *   GET services.oldham.gov.uk/oldham-bins.php?action=addresses&postcode=OL1 1AA
+ *       → [{ uprn, address }, ...]
+ *   GET services.oldham.gov.uk/oldham-bins.php?action=property&uprn=…
+ *       → { collectionDay, collections: [{ date: 'YYYY-MM-DD', bin: 'Grey', day }],
+ *           collectionsStatus, round: { label, calendarUrl, … }, … }
+ *
+ * Plain GETs, no session or token. Bins are named by colour only; the
+ * council's "What goes in which bin" page gives the meaning:
+ *   Grey  – general rubbish
+ *   Blue  – paper and cardboard
+ *   Brown – plastics, glass and metal
+ *   Green – food and garden waste
+ *
+ * (The older portal.oldham.gov.uk/bincollectiondates checker now redirects
+ * to a 404.)
  */
 
+import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
-import { htmlScrapeAdapter } from '../factories/html-scrape';
-import { inferBinType, inferColour } from './_verint-gm';
-import { dedupeCollections } from '../parsing';
+import { normalisePostcode, safeFetch } from '../parsing';
 
 const GSS_CODE = 'E08000004';
-const ADDRESS_URL = 'https://portal.oldham.gov.uk/Common/GetAddressList';
-const COLLECTIONS_URL = 'https://portal.oldham.gov.uk/bincollectiondates/details';
+const API_URL = 'https://services.oldham.gov.uk/oldham-bins.php';
+const TAG = 'oldham';
 
-const BROWSER_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
-  '(KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
-
-interface OldhamAddress {
-  UPRN?: string;
-  uprn?: string;
-  FULL_ADDRESS?: string;
-  full_address?: string;
-  Address?: string;
-  address?: string;
+export interface OldhamAddressRow {
+  uprn?: string | number | null;
+  address?: string | null;
 }
 
-function parseDdMmYyyy(raw: string): string | null {
-  const m = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+export interface OldhamCollectionRow {
+  date?: string | null;
+  bin?: string | null;
+  day?: string | null;
 }
 
-export const oldhamAdapter = htmlScrapeAdapter({
-  gss_code: GSS_CODE,
+export interface OldhamProperty {
+  collectionDay?: string | null;
+  collections?: OldhamCollectionRow[] | null;
+  collectionsStatus?: string | null;
+}
 
-  addressUrl: (postcode) =>
-    `${ADDRESS_URL}?term=${encodeURIComponent(postcode)}&type=Postcode`,
-  addressRequestInit: () => ({
-    headers: {
-      'User-Agent': BROWSER_UA,
-      'Accept': 'application/json, */*',
-      'Referer': 'https://portal.oldham.gov.uk/',
-    },
-  }),
-  parseAddresses: (text, postcode): BinAddress[] => {
-    let json: OldhamAddress[];
-    try { json = JSON.parse(text) as OldhamAddress[]; } catch { return []; }
-    if (!Array.isArray(json)) return [];
+interface BinMeaning {
+  bin_type: BinCollection['bin_type'];
+  notes: string;
+}
 
-    const out: BinAddress[] = [];
-    for (const item of json) {
-      const uprn = String(item.UPRN ?? item.uprn ?? '').trim();
-      const display = String(
-        item.FULL_ADDRESS ?? item.full_address ?? item.Address ?? item.address ?? '',
-      ).trim();
-      if (!uprn || uprn === '0' || !display || /please select/i.test(display)) continue;
-      out.push({ uprn, display, postcode });
-    }
-    return out;
+/** Oldham's bin colours, as described on the council's own site. */
+const BIN_COLOURS: Record<string, BinMeaning> = {
+  grey: { bin_type: 'general', notes: 'Grey bin: general rubbish' },
+  blue: { bin_type: 'recycling', notes: 'Blue bin: paper and cardboard' },
+  brown: { bin_type: 'recycling', notes: 'Brown bin: plastics, glass and metal' },
+  green: { bin_type: 'garden', notes: 'Green bin: food and garden waste' },
+};
+
+function apiUrl(action: string, params: Record<string, string>): string {
+  return `${API_URL}?${new URLSearchParams({ action, ...params }).toString()}`;
+}
+
+async function getJson<T>(url: string): Promise<T | null> {
+  const res = await safeFetch(url, { tag: TAG, headers: { Accept: 'application/json' } });
+  if (!res) throw new Error('Oldham bin service unreachable');
+  // The service answers 404 for an unknown UPRN and 400 for a bad postcode.
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`Oldham bin service HTTP ${res.status}`);
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new Error('Oldham bin service returned invalid JSON');
+  }
+}
+
+/** Keep real property rows only: no blanks, placeholders or repeated UPRNs. */
+export function parseOldhamAddresses(rows: unknown, postcode: string): BinAddress[] {
+  if (!Array.isArray(rows)) return [];
+  const seen = new Set<string>();
+  const out: BinAddress[] = [];
+  for (const row of rows as OldhamAddressRow[]) {
+    if (!row || typeof row !== 'object') continue;
+    const uprn = String(row.uprn ?? '').trim();
+    const display = String(row.address ?? '').replace(/\s+/g, ' ').trim();
+    if (!/^\d+$/.test(uprn) || /^0+$/.test(uprn)) continue;
+    if (!display || /choose|select|please|^address$/i.test(display)) continue;
+    if (seen.has(uprn)) continue;
+    seen.add(uprn);
+    out.push({ uprn, display, postcode });
+  }
+  return out;
+}
+
+/** London-local YYYY-MM-DD for "today". */
+function todayKey(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(now);
+}
+
+export function parseOldhamCollections(
+  data: OldhamProperty | null | undefined,
+  now: Date = new Date(),
+): BinCollection[] {
+  const rows = Array.isArray(data?.collections) ? data!.collections! : [];
+  const today = todayKey(now);
+  const seen = new Set<string>();
+  const out: BinCollection[] = [];
+  for (const row of rows) {
+    const date = String(row?.date ?? '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) continue;
+    const colour = String(row?.bin ?? '').trim().toLowerCase();
+    if (!colour) continue;
+    const meaning = BIN_COLOURS[colour];
+    // Blue and brown are both recycling and often share a date, so dedupe on
+    // colour rather than bin type.
+    const key = `${date}:${colour}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      bin_type: meaning?.bin_type ?? 'other',
+      date,
+      colour,
+      frequency: 'unknown',
+      notes: meaning?.notes ?? `${colour.charAt(0).toUpperCase()}${colour.slice(1)} bin`,
+    });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.colour.localeCompare(b.colour));
+}
+
+export const oldhamAdapter: BinAdapter = {
+  async lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
+    const postcode = normalisePostcode(rawPostcode);
+    const rows = await getJson<unknown>(apiUrl('addresses', { postcode }));
+    return parseOldhamAddresses(rows, postcode);
   },
 
-  collectionUrl: (address) => `${COLLECTIONS_URL}?uprn=${address.uprn}`,
-  collectionRequestInit: () => ({
-    headers: {
-      'User-Agent': BROWSER_UA,
-      'Accept': 'text/html,application/xhtml+xml',
-      'Referer': 'https://portal.oldham.gov.uk/',
-    },
-  }),
-  parseCollections: (html): BinCollection[] => {
-    const collections: BinCollection[] = [];
-    const today = new Date().toISOString().slice(0, 10);
-
-    const blockRe = /<div[^>]+class="[^"]*inline-wrapper[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
-    let bm: RegExpExecArray | null;
-    while ((bm = blockRe.exec(html)) !== null) {
-      const block = bm[1];
-      const thM = block.match(/<th[^>]*>[\s\S]*?<b[^>]*>([\s\S]*?)<\/b>/i);
-      const rawType = thM ? thM[1].replace(/<[^>]+>/g, '').trim() : '';
-      if (!rawType) continue;
-
-      const bin_type = inferBinType(rawType);
-      const colour = inferColour(rawType);
-      const dateRe = /<td[^>]+class="[^"]*coltwo[^"]*"[^>]*>([\s\S]*?)<\/td>/gi;
-      let dm: RegExpExecArray | null;
-      while ((dm = dateRe.exec(block)) !== null) {
-        const raw = dm[1].replace(/<[^>]+>/g, '').trim();
-        const iso = parseDdMmYyyy(raw);
-        if (!iso || iso < today) continue;
-        collections.push({
-          bin_type, date: iso, colour, frequency: 'fortnightly', notes: rawType,
-        });
-      }
+  async getCollections(address: BinAddress): Promise<BinCollection[]> {
+    const uprn = String(address.uprn).trim();
+    if (!/^\d+$/.test(uprn)) return [];
+    const data = await getJson<OldhamProperty>(apiUrl('property', { uprn }));
+    if (data?.collectionsStatus === 'unavailable') {
+      throw new Error('Oldham bin service: collection dates unavailable');
     }
-
-    // Fallback: scan all dates with context-based inference.
-    if (collections.length === 0) {
-      for (const dm of html.matchAll(/(\d{1,2}\/\d{2}\/\d{4})/g)) {
-        const iso = parseDdMmYyyy(dm[1]);
-        if (!iso || iso < today) continue;
-        const idx = dm.index ?? 0;
-        const ctx = html.slice(Math.max(0, idx - 300), idx + dm[1].length);
-        collections.push({
-          bin_type: inferBinType(ctx),
-          date: iso,
-          colour: inferColour(ctx),
-          frequency: 'unknown',
-        });
-      }
-    }
-
-    return dedupeCollections(collections);
+    return parseOldhamCollections(data);
   },
-
-  dedupe: false,
-});
+};
 
 export { GSS_CODE as OLDHAM_GSS_CODE };
