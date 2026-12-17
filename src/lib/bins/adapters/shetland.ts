@@ -2,24 +2,31 @@
  * Shetland Islands Council bin day adapter.
  * GSS: S12000027
  *
- * Jadu CMS directory of settlements (id 12), with collection schedules
- * stated as day-of-week per settlement record.
+ * Jadu CMS directory 12 ("Rubbish Collection Calendar"): one record per
+ * street/area, each listing its postcode and the collection weekdays.
  *
- *   Address: needs postcodes.io for locality, then iterates the A-to-Z
- *            (up to 5 pages) to find matching settlement records — kept
- *            hand-rolled because the iterator + external geocoder don't
- *            fit a URL-driven factory.
- *   Collection: GET /directory-record/{id}/{slug} → htmlScrapeAdapter
- *               parses "Recycling Collection Day: …" / "Rubbish Collection
- *               Day: …" patterns and projects the next occurrence.
+ *   Address:    GET /directory/search?directoryID=12&keywords={postcode}
+ *               → <ul class="list--record"> of /directory-record/{id}/{slug}
+ *               links. Postcodes that no record lists (e.g. non-residential
+ *               or new postcodes) fall back to the nearest postcodes from
+ *               postcodes.io, searched in distance order.
+ *   Collection: GET /directory-record/{id}/{slug} (404s without the slug,
+ *               so the address uprn stores "{id}/{slug}") →
+ *               <dl> of <dt>Recycling Collection Day</dt><dd>Monday</dd> /
+ *               <dt>Rubbish Collection Day</dt>… — projected to the next
+ *               occurrences of that weekday.
+ *
+ * The old adapter browsed the A-to-Z by ward initial (unrelated streets) and
+ * parsed "Day: Monday" text / <th><td> rows, which the <dl> markup never
+ * matched, so it always returned 0 collections.
  */
 
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
-import { htmlScrapeAdapter } from '../factories/html-scrape';
 
 const BASE = 'https://www.shetland.gov.uk';
 const DIR_ID = '12';
+const NEAREST_LIMIT = 10;
 
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (compatible; BinBot/1.0)',
@@ -29,135 +36,173 @@ const HEADERS = {
 
 export const GSS_CODE = 'S12000027';
 
-function nextWeekday(name: string): string {
-  const days: Record<string, number> = {
-    sunday: 0, monday: 1, tuesday: 2, wednesday: 3,
-    thursday: 4, friday: 5, saturday: 6,
-  };
-  const target = days[name.toLowerCase()];
-  if (target === undefined) return new Date().toISOString().slice(0, 10);
-  const now = new Date();
-  const diff = (target - now.getDay() + 7) % 7 || 7;
-  const next = new Date(now);
-  next.setDate(now.getDate() + diff);
-  return next.toISOString().slice(0, 10);
+const WEEKDAYS: Record<string, number> = {
+  sunday: 0, monday: 1, tuesday: 2, wednesday: 3,
+  thursday: 4, friday: 5, saturday: 6,
+};
+
+function decode(s: string): string {
+  return s
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-const collectionImpl = htmlScrapeAdapter({
-  gss_code: GSS_CODE,
+function formatPostcode(raw: string): string {
+  const c = raw.replace(/\s+/g, '').toUpperCase();
+  return c.length > 3 ? `${c.slice(0, -3)} ${c.slice(-3)}` : c;
+}
 
-  addressUrl: () => BASE,
-  parseAddresses: () => [],
+/** Today's date in Europe/London as a UTC-midnight Date. */
+function londonToday(now: Date): Date {
+  const iso = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(now);
+  return new Date(`${iso}T00:00:00Z`);
+}
 
-  collectionUrl: (address) => {
-    const slug = address.display.toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/-+/g, '-');
-    return `${BASE}/directory-record/${address.uprn}/${slug}`;
-  },
-  collectionRequestInit: () => ({ headers: HEADERS }),
-  parseCollections: (html): BinCollection[] => {
-    const collections: BinCollection[] = [];
-    const patterns: Array<[RegExp, BinCollection['bin_type'], string]> = [
-      [/recycling\s+collection\s+day[^:]*:\s*([A-Za-z]+)/i, 'recycling', 'blue'],
-      [/rubbish\s+collection\s+day[^:]*:\s*([A-Za-z]+)/i, 'general', 'grey'],
-    ];
+/** The next `count` dates (YYYY-MM-DD) falling on `weekday`, today included. */
+export function upcomingWeekdayDates(weekday: string, count: number, now: Date = new Date()): string[] {
+  const target = WEEKDAYS[weekday.trim().toLowerCase()];
+  if (target === undefined) return [];
+  const start = londonToday(now);
+  const diff = (target - start.getUTCDay() + 7) % 7;
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(start.getTime() + (diff + 7 * i) * 86_400_000);
+    out.push(d.toISOString().slice(0, 10));
+  }
+  return out;
+}
 
-    for (const [re, binType, colour] of patterns) {
-      const m = re.exec(html);
-      if (!m) continue;
-      const day = m[1].trim();
-      collections.push({
-        bin_type: binType,
-        date: nextWeekday(day),
-        colour,
-        frequency: 'unknown',
-        notes: `${day} collection — download 2026 calendar from shetland.gov.uk for specific dates`,
-      });
-    }
+/** Parse the directory search results list. Exported for tests. */
+export function parseShetlandSearch(html: string, postcode: string): BinAddress[] {
+  const list = html.match(/<ul[^>]*class="[^"]*list--record[^"]*"[^>]*>([\s\S]*?)<\/ul>/i);
+  if (!list) return [];
+  const out: BinAddress[] = [];
+  const seen = new Set<string>();
+  const re = /<a[^>]+href="(?:https?:\/\/[^"/]+)?\/directory-record\/(\d+)\/([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(list[1])) !== null) {
+    const [, id, slug, text] = m;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    // The record URL 404s without its slug, so keep both: "{id}/{slug}".
+    out.push({ uprn: `${id}/${slug}`, display: decode(text) || `Record ${id}`, postcode });
+  }
+  return out;
+}
 
-    // Fallback: <th>Recycling Collection Day</th><td>Friday</td> table rows.
-    if (collections.length === 0) {
-      const tableRe =
-        /<th[^>]*>\s*(Recycling|Rubbish)\s+Collection\s+Day\s*<\/th>\s*<td[^>]*>\s*([A-Za-z]+)\s*<\/td>/gi;
-      let tm: RegExpExecArray | null;
-      while ((tm = tableRe.exec(html)) !== null) {
-        const [, type, day] = tm;
-        const isRecycling = /recycl/i.test(type);
-        collections.push({
+/** Parse a directory record's <dt>/<dd> pairs into collections. Exported for tests. */
+export function parseShetlandRecord(html: string, now: Date = new Date()): BinCollection[] {
+  const out: BinCollection[] = [];
+  const pairRe = /<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = pairRe.exec(html)) !== null) {
+    const label = decode(m[1]);
+    const value = decode(m[2]);
+    if (!/collection\s+day/i.test(label)) continue;
+    const isRecycling = /recycl/i.test(label);
+    const isRubbish = /rubbish|refuse|general|waste/i.test(label);
+    if (!isRecycling && !isRubbish) continue;
+
+    // A value may name more than one day, e.g. "Monday and Thursday".
+    const days = value.match(/\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/gi) ?? [];
+    for (const day of days) {
+      for (const date of upcomingWeekdayDates(day, 2, now)) {
+        out.push({
           bin_type: isRecycling ? 'recycling' : 'general',
-          date: nextWeekday(day),
-          colour: isRecycling ? 'blue' : 'grey',
+          date,
+          colour: 'unknown',
           frequency: 'unknown',
-          notes: `${day} collection — download 2026 calendar from shetland.gov.uk for specific dates`,
+          notes:
+            `${label}: ${day}. Projected from the collection weekday — check the ` +
+            'Shetland Islands Council collection calendar for holiday changes.',
         });
       }
     }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.bin_type.localeCompare(b.bin_type));
+}
 
-    return collections;
-  },
+async function fetchText(url: string, accept = HEADERS.Accept): Promise<string | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20_000);
+  try {
+    const res = await fetch(url, { headers: { ...HEADERS, Accept: accept }, signal: ctrl.signal });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch (err) {
+    console.error('[shetland] fetch error:', String(err));
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-  dedupe: false,
-});
+/**
+ * Record URL from the stored "{id}/{slug}" uprn. Bare numeric ids (saved by
+ * the previous adapter, whose display was the de-slugged title) rebuild the
+ * slug from the display text.
+ */
+export function recordUrl(address: BinAddress): string | null {
+  const full = address.uprn.match(/^(\d+)\/([a-z0-9-]+)$/);
+  if (full) return `${BASE}/directory-record/${full[1]}/${full[2]}`;
+  if (/^\d+$/.test(address.uprn)) {
+    const slug = address.display.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (slug) return `${BASE}/directory-record/${address.uprn}/${slug}`;
+  }
+  return null;
+}
 
-async function fetchHtml(url: string): Promise<string | null> {
-  const res = await fetch(url, { headers: HEADERS }).catch(() => null);
-  if (!res || !res.ok) return null;
-  return res.text().catch(() => null);
+async function searchDirectory(keywords: string, postcode: string): Promise<BinAddress[]> {
+  const qs = new URLSearchParams({ directoryID: DIR_ID, keywords });
+  const html = await fetchText(`${BASE}/directory/search?${qs.toString()}`);
+  return html ? parseShetlandSearch(html, postcode) : [];
+}
+
+async function nearestPostcodes(postcode: string): Promise<string[]> {
+  const clean = postcode.replace(/\s+/g, '');
+  const text = await fetchText(
+    `https://api.postcodes.io/postcodes/${encodeURIComponent(clean)}/nearest?limit=${NEAREST_LIMIT + 1}&radius=2000`,
+    'application/json',
+  );
+  if (!text) return [];
+  try {
+    const j = JSON.parse(text) as { result?: Array<{ postcode?: string }> | null };
+    return (j.result ?? [])
+      .map(r => r.postcode ?? '')
+      .filter(p => p && p.replace(/\s+/g, '') !== clean.toUpperCase());
+  } catch {
+    return [];
+  }
 }
 
 export const shetlandAdapter: BinAdapter = {
   async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const clean = postcode.replace(/\s+/g, '').toUpperCase();
+    const pc = formatPostcode(postcode);
+    if (!/^ZE\d/.test(pc)) return [];
 
-    // Resolve locality via postcodes.io to narrow the A-to-Z search.
-    let locality = '';
-    const geo = await fetch(`https://api.postcodes.io/postcodes/${clean}`, {
-      headers: HEADERS,
-    }).catch(() => null);
-    if (geo?.ok) {
-      const j = (await geo.json().catch(() => null)) as {
-        result?: { admin_ward?: string; parish?: string };
-      } | null;
-      locality = j?.result?.admin_ward ?? j?.result?.parish ?? '';
+    const direct = await searchDirectory(pc, pc);
+    if (direct.length) return direct;
+
+    // No record lists this postcode: offer the records for the nearest
+    // postcodes that do have one.
+    for (const near of await nearestPostcodes(pc)) {
+      const hits = await searchDirectory(near, pc);
+      if (hits.length) return hits;
     }
-
-    const letter = locality ? locality[0].toUpperCase() : 'L'; // default Lerwick.
-
-    const results: BinAddress[] = [];
-    const seen = new Set<string>();
-
-    for (let page = 1; page <= 5; page++) {
-      const html = await fetchHtml(`${BASE}/directory/${DIR_ID}/a-to-z/${letter}?page=${page}`);
-      if (!html) break;
-
-      const re = /\/directory-record\/(\d+)\/([^"'\s]+)/g;
-      let m: RegExpExecArray | null;
-      let found = false;
-      while ((m = re.exec(html)) !== null) {
-        const [, id, slug] = m;
-        if (seen.has(id)) continue;
-        seen.add(id);
-        found = true;
-        results.push({
-          uprn: id,
-          display: slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
-          postcode: clean,
-        });
-      }
-      if (!found) break;
-    }
-
-    if (locality) {
-      const localityLower = locality.toLowerCase();
-      const filtered = results.filter(a =>
-        a.display.toLowerCase().includes(localityLower) ||
-        localityLower.includes(a.display.toLowerCase().split(',')[0]),
-      );
-      if (filtered.length) return filtered;
-    }
-
-    return results.slice(0, 30);
+    return [];
   },
-  getCollections: collectionImpl.getCollections,
+
+  async getCollections(address: BinAddress): Promise<BinCollection[]> {
+    const url = recordUrl(address);
+    if (!url) return [];
+    const html = await fetchText(url);
+    return html ? parseShetlandRecord(html) : [];
+  },
 };
