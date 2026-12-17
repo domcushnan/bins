@@ -189,6 +189,10 @@ import { westBerkshireAdapter }        from './adapters/west-berkshire';
 import { windsorMaidenheadAdapter }    from './adapters/windsor-maidenhead';
 import { wokinghamAdapter }            from './adapters/wokingham';
 
+import { basildonAdapter }             from './adapters/basildon';
+import { chelmsfordAdapter }           from './adapters/chelmsford';
+import { colchesterAdapter }           from './adapters/colchester';
+
 // ── English councils — Midlands & East ────────────────────────────────────
 import { bedfordAdapter }              from './adapters/bedford';
 import { centralBedfordshireAdapter }  from './adapters/central-bedfordshire';
@@ -411,6 +415,10 @@ const registry: Record<string, BinAdapter> = {
   'E06000037': westBerkshireAdapter,      // West Berkshire
   'E06000040': windsorMaidenheadAdapter,  // Windsor and Maidenhead
   'E06000041': wokinghamAdapter,          // Wokingham
+
+  'E07000066': basildonAdapter,           // Basildon
+  'E07000070': chelmsfordAdapter,         // Chelmsford
+  'E07000071': colchesterAdapter,         // Colchester
 
   // ── Midlands & East ───────────────────────────────────────────────────────
   'E06000055': bedfordAdapter,            // Bedford
