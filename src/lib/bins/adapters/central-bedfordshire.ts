@@ -2,126 +2,108 @@
  * Central Bedfordshire Council bin day adapter.
  * GSS: E06000056
  *
- * Custom HTML form on the council website — same URL for both calls,
- * form-encoded POST body, HTML response.
+ * The council moved to LocalGov Drupal's waste-collection module in late 2026
+ * (the old /info/163/... form now 404s). Both steps are plain GETs:
  *
- *   1. POST { postcode }                              → <select> w/ UPRN options
- *   2. POST { postcode, address (UPRN), address_text } → <div id="collections">
+ *   1. GET /waste-and-recycling/waste-collection-schedule/find?postcode={pc}
+ *        → <select name="uprn"> with one <option value="{uprn}"> per address
+ *   2. GET /waste-and-recycling/waste-collection-schedule/download/{uprn}
+ *        → iCalendar; one VEVENT per collection day, SUMMARY like
+ *          "Refuse (black bin) and food waste collections" or
+ *          "Recycling and food waste collections".
  */
 
 import type { BinAddress, BinCollection } from '../types';
 import { htmlScrapeAdapter } from '../factories/html-scrape';
-import {
-  inferBinTypeWith,
-  inferColourWith,
-  parseUkDate,
-} from '../parsing';
+import { dedupeCollections } from '../parsing';
 
 export const GSS_CODE = 'E06000056';
 
-const LOOKUP_URL =
-  'https://www.centralbedfordshire.gov.uk/info/163/bins_and_waste_collections_-_check_bin_collection_days';
+const BASE_URL = 'https://www.centralbedfordshire.gov.uk/waste-and-recycling/waste-collection-schedule';
 
-// Council uses "Domestic" for general waste — extend the shared patterns.
-const BIN_TYPE_EXTRA: ReadonlyArray<readonly [RegExp, BinCollection['bin_type']]> = [
-  [/domestic/i, 'general'],
-];
-const COLOUR_EXTRA: ReadonlyArray<readonly [RegExp, string]> = [
-  [/domestic/i, 'black'],
-];
-
-const BASE_HEADERS = {
-  'Origin': 'https://www.centralbedfordshire.gov.uk',
-  'Referer': LOOKUP_URL,
-};
-
-function formInit(body: Record<string, string>): RequestInit {
-  return {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(body).toString(),
-  };
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&amp;/g, '&')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&#\d+;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-function parseAddresses(html: string, postcode: string): BinAddress[] {
+export function parseCentralBedsAddresses(html: string, postcode: string): BinAddress[] {
+  const select = html.match(/<select[^>]*name="uprn"[^>]*>([\s\S]*?)<\/select>/i);
+  if (!select) return [];
   const out: BinAddress[] = [];
-  // CBC uses single OR double-quoted option values.
   const optRe = /<option\s+value=['"](\d+)['"][^>]*>([^<]+)<\/option>/gi;
   let m: RegExpExecArray | null;
-  while ((m = optRe.exec(html)) !== null) {
+  while ((m = optRe.exec(select[1])) !== null) {
     const uprn = m[1];
-    const display = m[2].replace(/&amp;/g, '&').replace(/&#\d+;/g, ' ').trim();
+    const display = decodeEntities(m[2]);
     if (uprn && uprn !== '0' && display) out.push({ uprn, display, postcode });
   }
   return out;
 }
 
-function parseCollections(html: string): BinCollection[] {
-  const collectionsMatch = html.match(/<div[^>]+id="collections"[^>]*>([\s\S]*?)<\/div>/i);
-  const section = collectionsMatch ? collectionsMatch[1] : html;
+/** Map one calendar SUMMARY to the bins collected that day. */
+function binsForSummary(summary: string): Array<Pick<BinCollection, 'bin_type' | 'colour'>> {
+  const out: Array<Pick<BinCollection, 'bin_type' | 'colour'>> = [];
+  if (/garden/i.test(summary)) out.push({ bin_type: 'garden', colour: 'green' });
+  if (/recycl/i.test(summary)) out.push({ bin_type: 'recycling', colour: 'blue' });
+  if (/refuse|black bin|rubbish|general|domestic/i.test(summary)) {
+    out.push({ bin_type: 'general', colour: 'black' });
+  }
+  if (/food/i.test(summary)) out.push({ bin_type: 'food', colour: 'green' });
+  if (out.length === 0) out.push({ bin_type: 'other', colour: 'unknown' });
+  return out;
+}
 
-  const text = section
-    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
+export function parseCentralBedsIcs(ics: string, now: Date = new Date()): BinCollection[] {
+  if (!ics.includes('BEGIN:VCALENDAR')) return [];
+  const lines = ics.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
 
-  const today = new Date().toISOString().slice(0, 10);
-  const cutoff = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const cutoff = new Date(now);
   cutoff.setDate(cutoff.getDate() + 56);
   const cutoffStr = cutoff.toISOString().slice(0, 10);
 
   const out: BinCollection[] = [];
-
-  const h3Re = /<h3[^>]*>([^<]+)<\/h3>([\s\S]*?)(?=<h3|$)/gi;
-  let h3: RegExpExecArray | null;
-  while ((h3 = h3Re.exec(text)) !== null) {
-    const iso = parseUkDate(h3[1]);
-    if (!iso || iso < today || iso > cutoffStr) continue;
-
-    const block = h3[2];
-    const binLabels: string[] = [];
-
-    const pRe = /<p[^>]*>([\s\S]*?)<\/p>/gi;
-    let p: RegExpExecArray | null;
-    while ((p = pRe.exec(block)) !== null) {
-      const t = p[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim();
-      if (t) binLabels.push(t);
-    }
-
-    // Fallback when layout uses <br> instead of <p>
-    if (binLabels.length === 0) {
-      for (const line of block.replace(/<[^>]+>/g, '\n').split('\n')) {
-        const t = line.replace(/&amp;/g, '&').trim();
-        if (t.length > 3) binLabels.push(t);
+  let inEvent = false;
+  let summary = '';
+  let dtstart = '';
+  for (const line of lines) {
+    if (line === 'BEGIN:VEVENT') { inEvent = true; summary = ''; dtstart = ''; continue; }
+    if (line === 'END:VEVENT') {
+      inEvent = false;
+      const d = dtstart.match(/^(\d{4})(\d{2})(\d{2})/);
+      if (!summary || !d) continue;
+      const iso = `${d[1]}-${d[2]}-${d[3]}`;
+      if (iso < today || iso > cutoffStr) continue;
+      for (const bin of binsForSummary(summary)) {
+        out.push({
+          ...bin,
+          date: iso,
+          frequency: bin.bin_type === 'food' ? 'weekly' : 'fortnightly',
+          notes: summary,
+        });
       }
+      continue;
     }
-
-    for (const label of binLabels) {
-      out.push({
-        bin_type: inferBinTypeWith(BIN_TYPE_EXTRA, label),
-        date: iso,
-        colour: inferColourWith(COLOUR_EXTRA, label),
-        frequency: 'fortnightly',
-      });
-    }
+    if (!inEvent) continue;
+    if (line.startsWith('SUMMARY')) summary = line.slice(line.indexOf(':') + 1).trim();
+    else if (line.startsWith('DTSTART')) dtstart = line.slice(line.lastIndexOf(':') + 1).trim();
   }
-
-  return out;
+  return dedupeCollections(out).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export const centralBedfordshireAdapter = htmlScrapeAdapter({
   gss_code: GSS_CODE,
-  addressUrl: () => LOOKUP_URL,
-  addressRequestInit: (postcode) => formInit({ postcode }),
-  parseAddresses,
-  collectionUrl: () => LOOKUP_URL,
-  collectionRequestInit: (address) =>
-    formInit({
-      postcode: address.postcode,
-      address: address.uprn,
-      address_text: address.display,
-    }),
-  parseCollections,
-  baseHeaders: BASE_HEADERS,
+  addressUrl: (postcode) => `${BASE_URL}/find?postcode=${encodeURIComponent(postcode)}`,
+  parseAddresses: parseCentralBedsAddresses,
+  collectionUrl: (address) => `${BASE_URL}/download/${encodeURIComponent(address.uprn)}`,
+  parseCollections: (ics) => parseCentralBedsIcs(ics),
+  baseHeaders: { 'Accept': 'text/html,text/calendar;q=0.9,*/*;q=0.8' },
+  dedupe: false,
 });
 
 export { GSS_CODE as CENTRAL_BEDFORDSHIRE_GSS_CODE };
