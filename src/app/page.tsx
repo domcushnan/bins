@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import WheelieBin from '@/components/WheelieBin';
+import BinLorry from '@/components/BinLorry';
 import { useEffect, useState } from 'react';
 import type { BinAddress, BinSchedule } from '@/lib/bins/types';
 import { fetchSchedule, findAddresses, type FriendlyError } from '@/lib/bins/client';
@@ -236,6 +237,7 @@ export default function BinsPage() {
           </p>
         </div>
         <div className="k-kerb" aria-hidden>
+          <BinLorry />
           <WheelieBin colour={COLOUR_SWATCH.black} size={56} />
           <WheelieBin colour={COLOUR_SWATCH.blue} size={64} />
           <WheelieBin colour={COLOUR_SWATCH.brown} size={58} />
@@ -263,7 +265,7 @@ export default function BinsPage() {
                 spellCheck={false}
               />
               <button type="submit" className="k-btn">
-                Find my bins <span aria-hidden>→</span>
+                Find my bins <span className="k-btn-arrow" aria-hidden>→</span>
               </button>
             </div>
             <p className="k-hint">Use the full postcode, space or no space. We&rsquo;ll ask your council for the rest.</p>
@@ -318,9 +320,10 @@ export default function BinsPage() {
               <small>{stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</small>
             </h2>
             <div className="k-card k-addresses">
-              {stage.addresses.map(addr => (
+              {stage.addresses.map((addr, i) => (
                 <button
                   key={addr.uprn}
+                  style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}
                   className="k-address"
                   onClick={() => handleAddressSelect(addr, stage.gssCode)}
                 >
@@ -397,7 +400,7 @@ export default function BinsPage() {
                     </div>
                     <div className="k-next-bins">
                       {first.collections.map((c, idx) => (
-                        <div className="k-next-bin" key={idx}>
+                        <div className="k-next-bin" key={idx} style={{ animationDelay: `${200 + idx * 120}ms` }}>
                           <WheelieBin colour={swatchColor(c.colour, c.bin_type)} size={first.collections.length > 2 ? 40 : 52} />
                           <span>{BIN_LABEL[c.bin_type] ?? c.bin_type}</span>
                         </div>

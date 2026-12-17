@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import WheelieBin from '@/components/WheelieBin';
+import BinLorry from '@/components/BinLorry';
 import type { BinCouncil } from '@/lib/bins/types';
 import { getCouncilStatus, type PublicCouncil } from '@/lib/bins/status';
 
@@ -134,6 +135,7 @@ export default async function BinsStatusPage() {
           )}
         </div>
         <div className="k-kerb k-kerb--wide" aria-hidden>
+          <BinLorry />
           <WheelieBin colour="#1a1a1a" size={52} />
           <WheelieBin colour="#1d4ed8" size={60} />
           <WheelieBin colour="#92400e" size={54} />
