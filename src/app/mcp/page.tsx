@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import TipLink from '@/components/TipLink';
 import CopyButton from './CopyButton';
 
 export const metadata: Metadata = {
@@ -76,6 +77,7 @@ export default function McpPage() {
 
       <footer className="k-footer">
         <span>Sponsored by Dom · dates come straight from your council.</span>
+        <TipLink />
         <Link href="/" className="k-link">← Look up your bins</Link>
       </footer>
     </div>
