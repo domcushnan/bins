@@ -136,6 +136,12 @@ import { seftonAdapter }               from './adapters/sefton';
 import { stHelensAdapter }             from './adapters/st-helens';
 import { wirralAdapter }               from './adapters/wirral';
 
+import { northYorkshireAdapter }       from './adapters/north-yorkshire';
+import { cumberlandAdapter }           from './adapters/cumberland';
+import { westmorlandFurnessAdapter }   from './adapters/westmorland-furness';
+import { blackburnAdapter }            from './adapters/blackburn';
+import { blackpoolAdapter }            from './adapters/blackpool';
+
 // ── English councils — Tyne & Wear ────────────────────────────────────────
 import { gatesheadAdapter }            from './adapters/gateshead';
 import { newcastleAdapter }            from './adapters/newcastle';
@@ -346,6 +352,12 @@ const registry: Record<string, BinAdapter> = {
   'E08000014': seftonAdapter,             // Sefton
   'E08000013': stHelensAdapter,           // St Helens
   'E08000015': wirralAdapter,             // Wirral
+
+  'E06000065': northYorkshireAdapter,     // North Yorkshire
+  'E06000063': cumberlandAdapter,         // Cumberland
+  'E06000064': westmorlandFurnessAdapter, // Westmorland and Furness
+  'E06000008': blackburnAdapter,          // Blackburn with Darwen
+  'E06000009': blackpoolAdapter,          // Blackpool
 
   // ── Tyne & Wear ───────────────────────────────────────────────────────────
   'E08000037': gatesheadAdapter,          // Gateshead (new GSS post-2019 boundary review)
