@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Analytics from '@/components/Analytics';
+import { Analytics as VercelAnalytics } from '@vercel/analytics/next';
 
 export const metadata: Metadata = {
   title: 'Bin collection days',
@@ -13,6 +14,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="antialiased" suppressHydrationWarning>
         {children}
         <Analytics />
+        {/* Cookieless page-view counts, no consent banner needed. */}
+        <VercelAnalytics />
       </body>
     </html>
   );
