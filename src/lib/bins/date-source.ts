@@ -12,6 +12,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'E08000032') return 'Only published dates are shown. Garden collections apply to subscribers. Follow the council’s food waste instructions if you have a caddy.';
   if (code === 'W06000006') return 'The council lists four weeks. Garden collections apply to subscribers only.';
   if (code === 'E07000046' || code === 'E08000027') return 'The council lists the next date for each service. Garden waste requires a subscription.';
   if (code === 'E07000179' || code === 'E07000180') return 'The council lists this week and next week. Garden waste requires a subscription.';
