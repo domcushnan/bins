@@ -39,4 +39,7 @@ it('only offers exact postcode matches, and never fetches details for made-up ke
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(await norwichMapAdapter.lookupAddresses('not a postcode')).toEqual([]);
   expect(fetcher).toHaveBeenCalledTimes(1);
+  const offers=await norwichMapAdapter.lookupAddresses('nr11zz');
+  expect(offers.map(o=>o.display)).toEqual(['10 Test Road, Norwich, NR1 1ZZ']);
+  expect(offers[0].uprn).toMatch(/^nor-[0-9a-f]{24}$/);
 });

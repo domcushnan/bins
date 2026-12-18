@@ -112,7 +112,7 @@ export function householdCalendar(html:string,url:string){
 
 export const norwichMapAdapter:BinAdapter={
   async lookupAddresses(raw){
-    const postcode=normalisePostcode(raw);
+    const postcode=normalisePostcode(raw).replace(/^(NR\d{1,2})(\d[A-Z]{2})$/,'$1 $2');
     if(!/^NR\d{1,2} \d[A-Z]{2}$/.test(postcode))return [];
     const rows=await query("LIKE '%"+postcode.toLowerCase()+"%'");
     return [...new Set(rows.map(r=>r.LlpgAddress))].filter(a=>a.toUpperCase().endsWith(', '+postcode))

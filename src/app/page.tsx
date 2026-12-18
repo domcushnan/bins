@@ -466,6 +466,8 @@ export default function BinsPage() {
                 ? 'Pendle · Choose your zone, or match your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.'
                 : stage.gssCode==='E07000125' && !privateFile
                 ? 'Rossendale · Match your council calendar heading. Zone means fortnightly general waste. Weekly means weekly general waste. Choose separate weeks only if your paper and containers alternate. Your address has not been checked. If unsure, don’t guess.'
+                : stage.gssCode==='E07000148' && stage.addresses[0]?.uprn.startsWith('nor-')
+                ? 'Norwich · Choose your home for kerbside waste, recycling and food collections. Communal bins and garden subscriptions have separate arrangements.'
                 : stage.gssCode==='E07000219' && !privateFile
                 ? 'Nuneaton and Bedworth · Choose your usual weekday and letter, or match the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.'
                 : stage.gssCode==='E08000034' && !privateFile
