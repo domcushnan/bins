@@ -46,6 +46,16 @@ function parseAddresses(html: string, postcode: string): BinAddress[] {
   return out;
 }
 
+// The local calendar names only capacity and colour. Colour conventions
+// differ across WasteWorks councils, so classify before shared deduplication.
+export function peterboroughCalendar(ics: string) {
+  const dates = parseIcsCollections(ics, summary => {
+    if (/^Empty Bin \d+L Green$/i.test(summary)) return 'recycling';
+    if (/^Empty Bin \d+L Black$/i.test(summary)) return 'general';
+  });
+  return dedupeCollections(clipWindow(dates));
+}
+
 function clipWindow(collections: BinCollection[]): BinCollection[] {
   const today = new Date().toISOString().slice(0, 10);
   const cutoff = new Date();
@@ -66,7 +76,7 @@ export const peterboroughAdapter = htmlScrapeAdapter({
   collectionUrl: (address) =>
     `${BASE_URL}/${encodeURIComponent(address.postcode.replace(/\s+/g, ''))}:${encodeURIComponent(address.uprn)}/calendar.ics`,
   collectionRequestInit: () => ({ headers: { 'Accept': 'text/calendar, */*' } }),
-  parseCollections: (ics) => dedupeCollections(clipWindow(parseIcsCollections(ics))),
+  parseCollections: peterboroughCalendar,
   baseHeaders: { 'Origin': 'https://report.peterborough.gov.uk', 'Referer': `${BASE_URL}/` },
   dedupe: false,
 });

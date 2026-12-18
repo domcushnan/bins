@@ -43,7 +43,7 @@ function inferColour(summary: string): string {
  * Each VEVENT yields one BinCollection. Frequency is inferred from the gap
  * between consecutive collections of the same bin_type.
  */
-export function parseIcsCollections(ics: string): BinCollection[] {
+export function parseIcsCollections(ics: string, classify: (summary: string) => BinCollection['bin_type'] | undefined = inferBinType): BinCollection[] {
   const unfolded = ics.replace(/\r?\n[ \t]/g, '');
   const lines = unfolded.split(/\r?\n/);
 
@@ -71,7 +71,7 @@ export function parseIcsCollections(ics: string): BinCollection[] {
           : iso;
         if (dateIso >= today && dateIso <= cutoffStr) {
           collections.push({
-            bin_type: inferBinType(summary),
+            bin_type: classify(summary) ?? inferBinType(summary),
             date: dateIso,
             colour: inferColour(summary),
             frequency: 'unknown',
