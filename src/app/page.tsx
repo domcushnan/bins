@@ -360,7 +360,7 @@ export default function BinsPage() {
         {stage.name === 'addresses' && (
           <div>
             <h2 className="k-section-title">
-              {stage.gssCode === 'E08000013' ? 'Which street?' : 'Which address?'}
+              {['S12000036','E09000033','E09000030'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
               <small>{stage.councilName} · {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</small>
             </h2>
             <div className="k-card k-addresses">
@@ -376,6 +376,9 @@ export default function BinsPage() {
                 </button>
               ))}
             </div>
+            {stage.gssCode === 'S12000036' && (
+              <button className="k-link" onClick={() => setStage({name:'detail', kind:'street', council:stage.councilName, postcode:stage.postcode, gssCode:stage.gssCode})}>Search by street name</button>
+            )}
             <button onClick={reset} className="k-link">← Try another postcode</button>
           </div>
         )}
@@ -418,6 +421,12 @@ export default function BinsPage() {
                 </div>
               </div>
 
+              {['S12000036','W06000024','E08000009','E09000030'].includes(data.gss_code) && (
+                <div className="k-card k-message">
+                  <p>These dates are estimated from regular collection patterns. Check holiday changes with the council.</p>
+                  <CouncilLink code={data.gss_code} />
+                </div>
+              )}
               {/* Stale fallback: council failed, showing an older copy */}
               {data.stale && (
                 <div role="alert" className="k-stale">
@@ -431,7 +440,7 @@ export default function BinsPage() {
               {!first ? (
                 <div className="k-card k-message">
                   <h2>Nothing on the rota</h2>
-                  <p>No upcoming collections found for this address. Check your council&rsquo;s website to be sure.</p>
+                  <CouncilLink code={data.gss_code} />
                 </div>
               ) : (
                 <section className="k-next" data-tone={tone} aria-label="Next collection">

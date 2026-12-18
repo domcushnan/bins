@@ -123,7 +123,7 @@ A 403, challenge or unmatched property is a failed lookup. Cloud operation
 and republication require separate verification. Never expose this dev server.
 
 The address flow understands legacy empty-ID prompts, exact property choices
-and postcode-wide schedules. St Helens and Redcar refinements use
+and postcode-wide schedules. Edinburgh and Redcar refinements use
 `{postcode, detail}` on the address route and skip postcode-only cache entries.
 Only submit a resident-provided UPRN where the adapter asks for one.
 

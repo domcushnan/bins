@@ -207,9 +207,9 @@ async function nearbyStreets(postcode: string): Promise<string[]> {
   return names.slice(0, MAX_STREETS);
 }
 
-async function lookupAddresses(postcode: string): Promise<BinAddress[]> {
+async function lookupAddresses(postcode: string, detail?: string): Promise<BinAddress[]> {
   const pc = normalisePostcode(postcode);
-  const streets = await nearbyStreets(pc);
+  const streets = detail ? [detail] : await nearbyStreets(pc);
   const perStreet = await Promise.all(streets.map(async street =>
     (await searchDirectory(KERBSIDE_DIRECTORY, street)).filter(r => titleMatchesStreet(r.title, street))));
   const seen = new Set<string>();
@@ -219,6 +219,7 @@ async function lookupAddresses(postcode: string): Promise<BinAddress[]> {
     seen.add(r.path);
     out.push({ uprn: r.path, display: `${r.title}, Edinburgh`, postcode: pc });
   }
+  if (!detail && !out.length) return [{ uprn: '', display: 'Enter your street', postcode: pc }];
   return out;
 }
 

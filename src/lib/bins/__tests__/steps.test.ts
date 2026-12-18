@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { nextStep } from '../steps';
 import { parsePowysDates, powysOption, parsePowysAddresses } from '../adapters/powys';
+import { wasteWorksNext } from '../adapters/_wasteworks-next';
+import { parseCalendarPage } from '../adapters/solihull';
+import { parseCornwallAddresses } from '../adapters/cornwall';
+import { parseCollectionHtml } from '../adapters/darlington';
+import pages from '../council-pages.json';
+import { parseArgyllDates } from '../adapters/argyll-bute';
+import { parseHelensCalendar } from '../adapters/st-helens';
+import { parseViewPage } from '../adapters/_localgov-strict';
 
 const pc = 'ZZ1 1ZZ';
 const prompt = [{ uprn: '', display: 'Enter your UPRN', postcode: pc }];
@@ -30,11 +38,6 @@ describe('council questions', () => {
   });
 });
 
-import { wasteWorksNext } from '../adapters/_wasteworks-next';
-import { parseCalendarPage } from '../adapters/solihull';
-import { parseCornwallAddresses } from '../adapters/cornwall';
-import { parseCollectionHtml } from '../adapters/darlington';
-import pages from '../council-pages.json';
 
 describe('council service changes', () => {
   it('preserves leading zeros and excludes placeholders in Cornwall', () => {
@@ -66,5 +69,28 @@ describe('council service changes', () => {
   it('keeps public council links separate from user information', () => {
     expect(Object.keys(pages)).toHaveLength(361);
     for (const page of Object.values(pages)) expect(page.url).toMatch(/^https:\/\/[^?#@\s]+$/);
+  });
+});
+
+
+describe('current council forms', () => {
+  it('uses explicit month headings across New Year and splits combined visits', () => {
+    const dates = parseHelensCalendar(`<main><table>
+      <tr><th>December 2026</th></tr><tr><td>30</td><td>Wednesday</td><td></td><td>Recycling</td></tr>
+      <tr><th>January 2027</th></tr><tr><td>06</td><td>Wednesday</td><td></td><td>General non-recyclable waste &amp; Recycling</td></tr>
+    </table></main>`);
+    expect(dates.map(d => [d.bin_type,d.date])).toEqual([
+      ['recycling','2026-12-30'],['general','2027-01-06'],['recycling','2027-01-06'],
+    ]);
+  });
+  it('reads Argyll service rows and ignores unrelated tables', () => {
+    const dates = parseArgyllDates('<table><tr><th>Bin type</th><th>Collection date</th></tr><tr><td>General</td><td>Tuesday 22 December</td></tr></table><table><tr><td>Food</td><td>15 December</td></tr></table>',new Date('2026-12-18'));
+    expect(dates.map(d => [d.bin_type,d.date])).toEqual([['general','2026-12-22']]);
+  });
+  it('distinguishes North Tyneside household visits from public holiday warnings', () => {
+    const row = '<time datetime="2027-01-08"></time><span class="waste-collection__day--type">Household</span>';
+    const dates = parseViewPage('<ul class="waste-collection"><li class="waste-collection__day waste-collection__holiday">' + row.replace('2027-01-08','2026-12-25') + '</li><li class="waste-collection__day">' + row + '</li></ul>',{},'2026-12-18');
+    expect(dates.map(d => [d.bin_type,d.date])).toEqual([['general','2027-01-08']]);
+    expect(nextStep('S12000036',[{uprn:'',display:'Enter street',postcode:pc}]).kind).toBe('street');
   });
 });
