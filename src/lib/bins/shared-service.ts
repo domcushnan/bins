@@ -1,10 +1,19 @@
 import type { BinAdapter } from './adapters/base';
 import type { BinAddress, BinCollection } from './types';
 
-// New members of existing joint services without their own DB row. Never
-// override a council's explicit inactive status. No persistent writes.
+// Serve reviewed read-only integrations during rollout without creating a
+// council record. Any explicit database record takes priority, even inactive.
+// Exclude form submissions that would write a record on the council's side.
+const independent = new Set([
+  'E07000199', // Tamworth
+  'E07000144', 'E07000149', // Broadland and South Norfolk
+  'E07000234', 'E07000235', 'E07000236', 'E07000237', // Worcestershire
+  'E07000093', 'E07000094', 'E07000085', 'E07000226', // Test Valley, Winchester, East Hampshire, Crawley
+  'E07000105', 'E07000111', 'E07000116', // Ashford, Sevenoaks, Tunbridge Wells
+  'E07000032', 'E07000195', // Amber Valley, Newcastle-under-Lyme
+]);
 export function jointService(code: string, row: unknown) {
-  return row === null && ['E07000199', 'E07000144', 'E07000149', 'E07000234', 'E07000235', 'E07000236', 'E07000237'].includes(code);
+  return row === null && independent.has(code);
 }
 
 // Coalesce concurrent callers on one warm instance. Evict failures immediately.

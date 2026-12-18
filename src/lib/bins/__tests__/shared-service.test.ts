@@ -20,3 +20,11 @@ it('requires an offered address and coalesces simultaneous checks', async()=>{
   expect(a.lookupAddresses).toHaveBeenCalledTimes(1);
   expect(a.getCollections).toHaveBeenCalledTimes(1);
 });
+
+it('leaves managed, disabled and write-on-lookup authorities on the managed path',()=>{
+  expect(jointService('E07000105',null)).toBe(true);
+  expect(jointService('E07000105',{active:true})).toBe(false);
+  expect(jointService('E07000105',{active:false})).toBe(false);
+  expect(jointService('E07000193',null)).toBe(false);
+  expect(jointService('E07000176',null)).toBe(false);
+});
