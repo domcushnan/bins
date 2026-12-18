@@ -9,7 +9,7 @@ import {
   parseMidDevonStream,
 } from '../adapters/mid-devon';
 import { parseThreeRiversAddresses, parseThreeRiversJobs, threeRiversAdapter } from '../adapters/three-rivers';
-import { epsomAndEwellAdapter } from '../adapters/epsom-and-ewell';
+import { epsomDates, epsomAndEwellAdapter } from '../adapters/epsom-and-ewell';
 import { aesDecrypt, aesEncrypt } from '../adapters/_itouchvision';
 import {
   parseSurreyHeathAddresses,
@@ -206,6 +206,14 @@ describe('Three Rivers', () => {
 // ── Epsom and Ewell ──────────────────────────────────────────────────────────
 
 describe('Epsom and Ewell', () => {
+  it('keeps already moved dates and shifts closed Fridays once', () => {
+    const rows = ['2026-12-23','2026-12-31','2027-01-01'].map(date=>({
+      date,bin_type:'general',frequency:'weekly',colour:'unknown',
+    } as const));
+    const result=epsomDates(rows);
+    expect(result.map(c=>c.date)).toEqual(['2026-12-23','2026-12-31','2027-01-02']);
+    expect(epsomDates(result)).toEqual(result);
+  });
   const header = (init?: RequestInit) =>
     aesDecrypt(String((init?.headers as Record<string, string>).P_PARAMETER)) as Record<string, unknown>;
 
@@ -235,9 +243,8 @@ describe('Epsom and Ewell', () => {
     const out = await epsomAndEwellAdapter.getCollections(addrs[0]);
     expect(out.every(c => c.date >= '2026-12-18')).toBe(true);
     expect(out.map(c => `${c.date}:${c.bin_type}`)).toEqual([
-      '2026-12-24:garden',
-      '2026-12-24:general',
-      '2026-12-24:recycling',
+      '2026-12-23:general',
+      '2026-12-23:recycling',
       '2026-12-31:recycling',
       '2027-01-07:garden',
     ]);
