@@ -27,6 +27,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
     if(area!=='W06000023'){
       const services:Record<Exclude<MapArea,'W06000023'>,Record<string,BinCollection['bin_type']>>={
         E08000023:{household:'general',recycling:'recycling'},
+        E06000010:{'black bin':'general','brown bin':'garden','blue bin':'recycling'},
         E06000024:{rubbish:'general',food:'food',recycling:'recycling','garden waste':'garden'},
         E06000025:{'black bin':'general','food bin':'food',recycling:'recycling','garden waste':'garden'},
       };

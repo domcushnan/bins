@@ -7,7 +7,7 @@ p=argparse.ArgumentParser()
 p.add_argument('archive',type=Path)
 p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
-p.add_argument('--code',choices=['S12000048','W06000023','E08000023','E06000025','E06000024'],default='S12000048')
+p.add_argument('--code',choices=['S12000048','W06000023','E08000023','E06000025','E06000024','E06000010'],default='S12000048')
 args=p.parse_args()
 source=json.loads(args.boundary.read_text())
 assert source['crs']['properties']['name']=='EPSG:27700' and len(source['features'])==1

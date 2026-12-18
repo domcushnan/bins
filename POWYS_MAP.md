@@ -24,6 +24,7 @@ Use the same inputs, licence notices and build command for each area. Replace th
 |---|---|---:|
 | South Tyneside | E08000023.json | 70,394 |
 | South Gloucestershire | E06000025.json | 159,551 |
+| Hull | E06000010.json | 140,042 |
 | North Somerset | E06000024.json | 106,922 |
 
 These counts include non-household points and exclude shared coordinates. They are not counts of verified households. South Tyneside retains its day and bin questions if the home is unclear. No address-to-postcode relationship is inferred.

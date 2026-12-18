@@ -4,6 +4,7 @@ const layers={
   W06000023:()=>import('./powys-points.json'),
   E08000023:()=>import('./E08000023.json'),
   E06000025:()=>import('./E06000025.json'),
+  E06000010:()=>import('./E06000010.json'),
   E06000024:()=>import('./E06000024.json'),
 };
 const indices=new Map<MapArea,Promise<number[][]>>();

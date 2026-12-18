@@ -26,7 +26,7 @@ it('offers only distinct nearby Powys locations',async()=>{
   expect(choices.length).toBeGreaterThan(0);
   expect(choices.length).toBeLessThanOrEqual(250);
   expect(new Set(choices.map(a=>a.uprn)).size).toBe(choices.length);
-  expect(await mapPoints({...place,gss_code:'E06000010'})).toEqual([]);
+  expect(await mapPoints({...place,gss_code:'E06000011'})).toEqual([]);
   expect(await mapPoints({...place,latitude:undefined})).toEqual([]);
 });
 it('coalesces requests, rejects stale results and retains the original cache time',async()=>{
@@ -55,7 +55,7 @@ it('keeps the coordinates when the live postcode flow resolves Powys',async()=>{
 it('keeps labels and references scoped to their selected council',()=>{
   for(const [area,label,type] of [
     ['E06000025','BLACK BIN','general'],['E06000024','Garden waste','garden'],
-    ['E08000023','household','general'],
+    ['E08000023','household','general'],['E06000010','Brown Bin','garden'],
   ] as const){
     const data={...input,council:area,dates:[row('2026-12-28',label)]};
     expect(mapEvents(data,input.uprn,now,area)).toMatchObject([{date:'2026-12-28',bin_type:type}]);

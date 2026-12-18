@@ -1,4 +1,4 @@
-export const mapAreas=['W06000023','E08000023','E06000025','E06000024'] as const;
+export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010'] as const;
 export type MapArea=typeof mapAreas[number];
 export function isMapArea(code:string):code is MapArea {
   return mapAreas.some(area=>area===code);
