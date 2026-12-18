@@ -1,8 +1,9 @@
+import { firmstepPicker } from './_firmstep-picker';
 /**
  * Hartlepool Borough Council bin day adapter.
  * GSS: E06000001
  *
- * Granicus/Firmstep AchieveService — hybrid placeholder-UX +
+ * Granicus/Firmstep AchieveService — public address picker +
  * sessionFlowAdapter wired via the shared _firmstep helpers.
  *
  * Collection lookup flow:
@@ -126,15 +127,8 @@ const sessionImpl = sessionFlowAdapter<FirmstepSession>({
 });
 
 export const hartlepoolAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const pc = postcode.trim().toUpperCase().replace(/\s+/, ' ');
-    return [
-      {
-        uprn: '',
-        display: `${pc} — enter your UPRN (find it at findmyaddress.co.uk)`,
-        postcode: pc,
-      },
-    ];
+  lookupAddresses(postcode:string):Promise<BinAddress[]>{
+    return firmstepPicker(BASE_URL+'/service/'+SERVICE_NAME,postcode,'#chooseAddress','#postcode_search');
   },
   getCollections: sessionImpl.getCollections,
 };

@@ -206,7 +206,14 @@ export function canServeStale(row: CachedScheduleLike, now: Date): boolean {
 
 // The retired North Tyneside parser returned only unclassified dates,
 // including rows that were public holiday warnings. Never serve those rows.
+// https://www.highland.gov.uk/bins-recycling/festive-period-waste-recycling-collections
+// The council supplies windows only. Never export a made-up day within one.
+export function highlandRescheduled(day:string){
+  return day==='2026-12-25' || day==='2027-01-01';
+}
+
 export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean {
+  if (code === 'S12000017') return dates.some(d=>highlandRescheduled(d.date));
   if (code === 'S12000038') return dates.some(d=>d.bin_type==='other' && /^(green|blue|brown)$/i.test(d.notes ?? ''));
   if (code === 'E06000031') return dates.some(d=>d.bin_type==='other' && ['green','black'].includes(d.colour));
   return code === 'E08000022' && dates.length > 0 && dates.every(d => d.bin_type === 'other');

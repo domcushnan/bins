@@ -1,8 +1,9 @@
+import { firmstepPicker } from './_firmstep-picker';
 /**
  * Milton Keynes City Council bin day adapter.
  * GSS: E06000042
  *
- * Idox/AchieveService — hybrid placeholder UX + sessionFlowAdapter for
+ * Idox/AchieveService — public address picker + sessionFlowAdapter for
  * the Waste Collection Round Checker form via shared _firmstep helpers.
  *
  * Collection lookup flow:
@@ -109,15 +110,8 @@ const sessionImpl = sessionFlowAdapter<FirmstepSession>({
 });
 
 export const miltonKeynesAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const pc = postcode.trim().toUpperCase().replace(/\s+/, ' ');
-    return [
-      {
-        uprn: '',
-        display: `${pc} — enter your UPRN (find it at findmyaddress.co.uk)`,
-        postcode: pc,
-      },
-    ];
+  lookupAddresses(postcode:string):Promise<BinAddress[]>{
+    return firmstepPicker(BASE_URL+'/service/'+SERVICE_NAME,postcode,'#ChooseAddress','#postcode_search');
   },
   getCollections: sessionImpl.getCollections,
 };

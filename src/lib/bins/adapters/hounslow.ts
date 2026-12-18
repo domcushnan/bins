@@ -1,3 +1,4 @@
+import { firmstepPicker } from './_firmstep-picker';
 /**
  * London Borough of Hounslow bin day adapter.
  * GSS: E09000018
@@ -18,7 +19,7 @@
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { sessionFlowAdapter } from '../factories/session-flow';
-import { inferBinType, inferColour, dedupeCollections, normalisePostcode } from '../parsing';
+import { inferBinType, inferColour, dedupeCollections } from '../parsing';
 import {
   acquireFirmstepSession,
   firmstepLookupUrl,
@@ -182,15 +183,8 @@ const sessionImpl = sessionFlowAdapter<FirmstepSession>({
 });
 
 export const hounslowAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const pc = normalisePostcode(postcode);
-    return [
-      {
-        uprn: '',
-        display: `${pc} — enter your UPRN (find it at findmyaddress.co.uk)`,
-        postcode: pc,
-      },
-    ];
+  lookupAddresses(postcode:string):Promise<BinAddress[]>{
+    return firmstepPicker(BASE_URL+'/service/'+SERVICE_NAME,postcode,'#selectedAddress','#searchPostcode');
   },
   getCollections: sessionImpl.getCollections,
 };

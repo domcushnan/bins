@@ -418,7 +418,9 @@ export default function BinsPage() {
           const first = days[0];
           const rest = days.slice(1);
           const today = londonDateKey(now);
-          const notice = dateNotice(data.gss_code);
+          const notice = data.gss_code === 'S12000017' && londonDateKey(now)<='2027-01-01'
+            ? 'Highland Christmas changes for 2026. Collections due on 25 December move to 21–24 December. Those due on 1 January move to 29–31 December. The council gives no exact day for these collections.'
+            : dateNotice(data.gss_code);
           const powys = data.gss_code === 'W06000023';
           const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : undefined) : null;
           const labelFor = (c: BinCollection) => {
@@ -426,6 +428,7 @@ export default function BinsPage() {
             if (['E07000079','E07000080','E07000181'].includes(data.gss_code) && c.notes) return c.notes;
             if (data.gss_code === 'S12000033' && c.notes === 'Food and Garden Bin') return 'Food and garden waste';
             if (['E07000200','E07000203'].includes(data.gss_code) && c.notes === 'Paper And Card Collection') return 'Paper and card';
+            if (data.gss_code === 'S12000017' && c.bin_type==='recycling' && c.notes) return c.notes;
             if (data.gss_code === 'S12000038') {
               if (c.colour === 'blue') return 'Paper and cardboard';
               if (c.colour === 'green' && c.bin_type === 'recycling') return 'Plastics, cans and glass';

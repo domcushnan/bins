@@ -1,8 +1,10 @@
+import { londonDateKey, highlandRescheduled } from '../collection-time';
+import { firmstepPicker } from './_firmstep-picker';
 /**
  * Highland Council bin day adapter.
  * GSS: S12000017
  *
- * Granicus/Firmstep AchieveService — hybrid placeholder-UX + sessionFlowAdapter
+ * Granicus/Firmstep AchieveService — public address picker + sessionFlowAdapter
  * wired via the shared _firmstep helpers. Highland's deployment namespaces
  * the form path under `/en/service/` (others use `/service/`).
  *
@@ -68,7 +70,7 @@ function parseHighlandDate(raw: string): string | null {
 
 function parseFrequency(raw?: unknown): BinCollection['frequency'] {
   if (typeof raw !== 'string' || !raw) return 'unknown';
-  if (/every\s+[24]\s+weeks?|fortnightly/i.test(raw)) return 'fortnightly';
+  if (/every\s+2\s+weeks?|fortnightly/i.test(raw)) return 'fortnightly';
   if (/weekly|every\s+week/i.test(raw)) return 'weekly';
   if (/monthly/i.test(raw)) return 'monthly';
   return 'unknown';
@@ -94,20 +96,24 @@ const sessionImpl = sessionFlowAdapter<FirmstepSession>({
     const row = firmstepRowsData(text)['0'];
     if (!row) return [];
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = londonDateKey(new Date());
     const startDate = row['CollectionTypeStartDate'];
-    const useNew = typeof startDate === 'string' && startDate ? today >= startDate : true;
+    const effective = typeof startDate === 'string' ? parseHighlandDate(startDate.slice(0,10)) : null;
+    const useNew = !effective || today>=effective;
+    const split=useNew && !!(row.fibresNextDateNew || row.containersNextDateNew);
 
     const out: BinCollection[] = [];
     const seen = new Set<string>();
     for (const def of BIN_DEFS) {
+      if(split && def.dateKeyNew==='recycleNextDateOld') continue;
+      if(!useNew && ['fibresNextDateNew','containersNextDateNew'].includes(def.dateKeyNew)) continue;
       const dateKey = (useNew || !def.dateKeyOld) ? def.dateKeyNew : def.dateKeyOld;
       const freqKey = (useNew || !def.freqKeyOld) ? (def.freqKeyNew ?? '') : (def.freqKeyOld ?? '');
 
       const rawDate = row[dateKey];
       if (typeof rawDate !== 'string' || !rawDate) continue;
       const iso = parseHighlandDate(rawDate);
-      if (!iso || iso < today) continue;
+      if (!iso || iso < today || highlandRescheduled(iso)) continue;
 
       const key = `${iso}:${def.bin_type}:${def.label}`;
       if (seen.has(key)) continue;
@@ -128,13 +134,8 @@ const sessionImpl = sessionFlowAdapter<FirmstepSession>({
 });
 
 export const highlandAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const clean = postcode.trim().toUpperCase();
-    return [{
-      uprn: '',
-      display: `${clean} — enter your UPRN (find it at findmyaddress.co.uk)`,
-      postcode: clean,
-    }];
+  lookupAddresses(postcode:string):Promise<BinAddress[]>{
+    return firmstepPicker(BASE_URL+'/en/service/'+SERVICE_NAME,postcode,'#Choose_Address','#postcode_search');
   },
   getCollections: sessionImpl.getCollections,
 };

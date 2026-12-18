@@ -1,3 +1,4 @@
+import { firmstepPicker } from './_firmstep-picker';
 /**
  * Luton Borough Council bin day adapter.
  * GSS: E06000032
@@ -14,7 +15,6 @@
  */
 
 import { load } from 'cheerio';
-import { publicForm } from './_public-form';
 import { londonToday } from './_devon-address-finder';
 import { parseUkDate, dedupeCollections } from '../parsing';
 import type { BinAdapter } from './base';
@@ -106,32 +106,9 @@ const sessionImpl = sessionFlowAdapter<FirmstepSession>({
   dedupe: false,
 });
 
-export function lutonChoices(options:Pick<BinAddress,'uprn'|'display'>[],postcode:string){
-  const rows = new Map<string,BinAddress>();
-  const compact=postcode.replace(/\s/g,'').toUpperCase();
-  for(const {uprn,display} of options){
-    if(!/^\d{5,12}$/.test(uprn) || !display.replace(/\s/g,'').toUpperCase().includes(compact)) continue;
-    rows.set(uprn,{uprn,display,postcode});
-  }
-  return [...rows.values()];
-}
-
 export const lutonAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const pc = postcode.trim().toUpperCase().replace(/\s+/, ' ');
-    return publicForm(BASE_URL+'/service/'+SERVICE_NAME,async page=>{
-      const frame=await page.waitForFrame(f=>f.url().startsWith(BASE_URL+'/fillform/'));
-      await frame.waitForSelector('#postcodeInput',{visible:true});
-      await frame.type('#postcodeInput',pc);
-      await page.keyboard.press('Tab');
-      await frame.waitForSelector('#findAddress',{visible:true});
-      await frame.click('#findAddress');
-      await frame.waitForSelector('#selectAddress option:nth-child(2)');
-      const options=await frame.$$eval('#selectAddress option',els=>els.map(e=>({
-        uprn:e.getAttribute('value')||'',display:e.textContent?.trim()||'',
-      })));
-      return lutonChoices(options,pc);
-    });
+  lookupAddresses(postcode:string):Promise<BinAddress[]>{
+    return firmstepPicker(BASE_URL+'/service/'+SERVICE_NAME,postcode,'#selectAddress','#postcodeInput','#findAddress');
   },
   getCollections: sessionImpl.getCollections,
 };

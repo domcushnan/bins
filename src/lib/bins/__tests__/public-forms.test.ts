@@ -95,9 +95,9 @@ it('uses revised dates for Dover and retains separate paper collections',async()
 });
 
 it('offers Luton properties once each without requiring the user to enter a UPRN',async()=>{
-  const {lutonChoices}=await import('../adapters/luton');
+  const {postcodeChoices}=await import('../adapters/_firmstep-picker');
   const {nextStep}=await import('../steps');
-  const rows=lutonChoices([
+  const rows=postcodeChoices([
     {uprn:'',display:'Choose your address'},
     {uprn:'123456789',display:'Example A, LU1 1TF'},
     {uprn:'123456789',display:'Example A, LU1 1TF'},
@@ -106,4 +106,19 @@ it('offers Luton properties once each without requiring the user to enter a UPRN
   ],'LU1 1TF');
   expect(rows).toHaveLength(2);
   expect(nextStep('E06000032',rows).kind).toBe('choose');
+});
+
+it('accepts an omitted postcode only for the picker that leaves it off labels',async()=>{
+  const {postcodeChoices}=await import('../adapters/_firmstep-picker');
+  const rows=[{uprn:'12345678',display:'Example Street'},{uprn:'12345679',display:'Example Street MK14 5AA'}];
+  expect(postcodeChoices(rows,'MK14 5DB')).toEqual([]);
+  expect(postcodeChoices(rows,'MK14 5DB',true).map(r=>r.uprn)).toEqual(['12345678']);
+});
+it('rejects old cached Highland dates superseded by collection windows',async()=>{
+  const {obsoleteSchedule,highlandRescheduled}=await import('../collection-time');
+  for(const date of ['2026-12-25','2027-01-01']){
+    expect(highlandRescheduled(date)).toBe(true);
+    expect(obsoleteSchedule('S12000017',[{date,bin_type:'food',colour:'green',frequency:'weekly'}])).toBe(true);
+  }
+  expect(highlandRescheduled('2026-12-24')).toBe(false);
 });

@@ -1,8 +1,9 @@
+import { firmstepPicker } from './_firmstep-picker';
 /**
  * Rochdale Metropolitan Borough Council bin day adapter.
  * GSS: E08000005
  *
- * Granicus AchieveForms apibroker — hybrid placeholder-UX + sessionFlowAdapter
+ * Granicus AchieveForms apibroker — public address picker + sessionFlowAdapter
  * via shared _firmstep helpers. Adds a Bartec token round-trip (mirroring
  * aberdeen) between the auth-session acquisition and the collection lookup.
  */
@@ -131,13 +132,8 @@ const sessionImpl = sessionFlowAdapter<RochdaleSession>({
 });
 
 export const rochdaleAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const clean = postcode.trim().toUpperCase();
-    return [{
-      uprn: '',
-      display: `${clean} — enter your UPRN (find it at findmyaddress.co.uk)`,
-      postcode: clean,
-    }];
+  lookupAddresses(postcode:string):Promise<BinAddress[]>{
+    return firmstepPicker(BASE_URL+'/service/'+SERVICE_NAME,postcode,'#selectAddress',undefined,'#findAddress');
   },
   getCollections: sessionImpl.getCollections,
 };
