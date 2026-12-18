@@ -75,7 +75,16 @@ export function parseDerbyshireDalesCollections(html: string, now: Date = new Da
       notes: name,
     });
   }
-  return dedupeCollections(out).sort((a, b) => a.date.localeCompare(b.date));
+  // A single visit can have multiple recycling containers. Preserve their
+  // names together while counting each date/service only once.
+  const visits = dedupeCollections(out);
+  for (const visit of visits) {
+    if (visit.bin_type !== 'recycling') continue;
+    const containers = out.filter(c => c.date === visit.date && c.bin_type === 'recycling');
+    const labels = new Set(containers.map(c => c.notes).filter(Boolean));
+    if (labels.size > 1) visit.notes = [...labels].join(' + ');
+  }
+  return visits.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export const derbyshireDalesAdapter: BinAdapter = {

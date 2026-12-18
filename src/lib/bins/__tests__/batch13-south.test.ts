@@ -1,6 +1,7 @@
 // Synthetic tests for the Gosport, Torbay and Somerset adapters. fetch is
 // faked; nothing leaves the process. Postcodes, references and addresses are
 // made up.
+import { collectionLabel } from '../collection-label';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   gosportAdapter,
@@ -202,6 +203,11 @@ const TORBAY_FORM = `<html><form id="edit-item" method="post">
 </form></html>`;
 
 describe('Torbay', () => {
+  it('shows the food caddy on the revised recycling date without extra appointments', () => {
+    const visits = parseTorbayCollections(TORBAY_RESULT, NOW).filter(v=>v.date==='2026-12-30');
+    expect(visits.map(v=>collectionLabel('E06000027',v))).toEqual(['Recycling and food waste']);
+  });
+
   it('flags that schedule lookups submit the form', () => {
     expect(TORBAY_WRITES).toBe(true);
   });

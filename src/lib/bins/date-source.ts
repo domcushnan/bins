@@ -12,6 +12,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if(code==='E07000035')return 'Put bins out by 7am. Keep paper and cardboard separate from other recycling.';
   if(code==='E08000009')return 'These dates are estimated from the council’s weekday. The bin type is unknown. Christmas Day and New Year’s Day are omitted because replacement dates depend on the bin.';
   if (code === 'E06000051') return 'Shropshire collection dates include rescheduled visits. Council diary reminders start the evening before. Put containers out by 7am.';
   if (code === 'E08000031') return 'Wolverhampton property calendar. Garden waste is for subscribers only. The council lists Friday Christmas changes separately from the calendar.';

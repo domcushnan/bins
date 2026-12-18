@@ -13,6 +13,11 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  // Torbay collects the food caddy with the recycling boxes.
+  // https://www.torbay.gov.uk/recycling/what-goes-in-my-bin/food-bins/
+  if(code==='E06000027' && c.bin_type==='recycling') return 'Recycling and food waste';
+  if(code==='E07000035' && c.bin_type==='recycling' && c.notes?.includes(' + ')) return c.notes;
+  if(code==='E07000035' && c.bin_type==='garden') return 'Garden waste (subscribers)';
   if(code==='E08000039' && c.colour==='blue')return 'Blue bin (paper and card)';
   if(code==='E08000039' && c.colour==='brown')return 'Brown bin (mixed recycling)';
   if(code==='E08000039' && c.colour==='black')return 'Black bin (general waste)';

@@ -1,6 +1,7 @@
 // Synthetic tests for the batch 12 "north" adapters: Derbyshire Dales,
 // Broxtowe and Hyndburn. fetch is faked; nothing leaves the process.
 // Postcodes, UPRNs and addresses are made up.
+import { collectionLabel } from '../collection-label';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   derbyshireDalesAdapter,
@@ -87,6 +88,15 @@ const DD_RESULT = `<h2 class="page-title">Your Collections</h2>
 <script>document.title = "Submission Complete";</script>`;
 
 describe('Derbyshire Dales', () => {
+  it('keeps separate recycling containers on a single dated visit', () => {
+    const row = DD_RESULT.split('\n').find(line=>line.includes('Recycling 240L'))!;
+    const extra = row.replace('Recycling 240L Waste Bin','Recycling Paper Bag');
+    const visits = parseDerbyshireDalesCollections(DD_RESULT + row + extra, NOW);
+    const recycling = visits.filter(v=>v.bin_type==='recycling');
+    expect(recycling).toHaveLength(1);
+    expect(collectionLabel('E07000035',recycling[0])).toBe('Recycling 240L Waste Bin + Recycling Paper Bag');
+  });
+
   it('flags that a schedule lookup submits the form', () => {
     expect(DD_WRITES).toBe(true);
   });
