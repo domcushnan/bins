@@ -1,4 +1,4 @@
-export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007','E07000139','E07000064','E06000009','E07000041','E07000065','E06000059','E08000034','E07000047','E07000140','S12000028','S12000011','E08000025','W06000013','S12000047','E07000040'] as const;
+export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007','E07000139','E07000064','E06000009','E07000041','E07000065','E06000059','E08000034','E07000047','E07000140','S12000028','S12000011','E08000025','W06000013','S12000047','E07000040','E07000134','E08000028'] as const;
 export type MapArea=typeof mapAreas[number];
 export function isMapArea(code:string):code is MapArea {
   return mapAreas.some(area=>area===code);
@@ -21,13 +21,14 @@ function reviewedPicker(code:string,row:unknown){
 // disabled and offer the independent schedule only for these exact records.
 const retired:Record<string,string>={
   E06000009:'the self-service host refuses connections from Vercel',
+  E07000134:'the council site starts returning 403 to Vercel after a few requests',
   E07000040:'the council site returns 403 to Vercel',
   E07000041:'the address finder returns 403 to Vercel',
   E07000065:'the council site returns 403 to Vercel',
   E06000059:'the council site returns 403 to Vercel',
 };
 export function allowsMap(code:string,row:unknown):boolean{
-  if((code==='E07000040'||code==='E07000064'||code==='E07000047') && row===null)return true;
+  if((code==='E07000134'||code==='E07000040'||code==='E07000064'||code==='E07000047') && row===null)return true;
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
@@ -48,6 +49,7 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(code==='S12000047')return plan.active===false && plan.adapter_type==='planned' &&
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped==='2026-05-24T20:04:30.084+00:00' &&
     plan.notes==="Verint Cloud Services eForms. Unlike GM Verint councils, Fife enforces citizen auth at API gateway. Form name is bin_calendar. Needs browser-based auth flow.";
+  if(code==='E08000028')return plan.active===true && plan.adapter_type==='custom' && plan.scrape_status==='planned';
   if(plan.active===true)return true;
   if (code === 'E06000007' && row && typeof row === 'object') {
     const plan = row as Record<string,unknown>;

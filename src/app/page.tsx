@@ -486,7 +486,11 @@ export default function BinsPage() {
           const notice = matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? data.gss_code==='E07000040'
+            ? data.gss_code==='E07000134'
+              ? 'Next visits via UK Bin Day. Several recycling containers can be due together. Later collections may be missing.'
+              : data.gss_code==='E08000028'
+              ? 'Dates via UK Bin Day. These dates have not been independently confirmed for this property. Weekly food waste dates may stop before the other services.'
+              : data.gss_code==='E07000040'
               ? 'Next collections via UK Bin Day. Each service shows its own next date. Later recycling and food collections may fall before the refuse date.'
               : data.gss_code==='W06000013'
               ? 'Next dates via UK Bin Day. Food waste is part of kerbside recycling. Communal collections can differ.'
@@ -528,16 +532,17 @@ export default function BinsPage() {
           const scilly = data.gss_code==='E06000053';
           const derry = data.gss_code === 'N09000005';
           const fulham = data.gss_code === 'E09000013';
-          const earlyKerbside = ['E06000066','E07000040'].includes(data.gss_code);
+          const sandwell = data.gss_code==='E08000028';
+          const earlyKerbside = ['E06000066','E07000040','E07000134'].includes(data.gss_code);
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
-          const firstStatus = first ? collectionStatus(first.dateKey, now, round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, sandwell ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c)+(providerPoint && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !earlyKerbside && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -633,6 +638,7 @@ export default function BinsPage() {
                     : (perth || dundee) ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
                     : (midlothian || rutland || wolves || regionalPicker) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
                     : fulham ? <p className="k-next-note">Put waste out after 9pm the night before and before 6am on collection day.</p>
+                    : sandwell ? <p className="k-next-note">Put bins out by 5:30am on collection day.</p>
                     : (newry || edinburgh || earlyKerbside) ? <p className="k-next-note">Put bins at the kerbside by 6am on collection day.</p>
                     : eastCambsBags ? <p className="k-next-note">Put bags and caddies out between 6pm the evening before and 6:30am on collection day.</p>
                     : !timedStreet && (isToday || firstStatus === 'tomorrow') && <p className="k-next-note">{CUTOFF_NOTE}</p>}

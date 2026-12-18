@@ -214,3 +214,29 @@ it('uses the East Devon 6am deadline in calendar descriptions',async()=>{
   const ics=buildCalendar({code:council,council:'East Devon',collections,uidSeed:'test',siteUrl:'https://example.org',now});
   expect(ics.replace(/\r\n /g,'')).toContain('Put bins out by 6am.');
 });
+
+it('preserves all three North West Leicestershire recycling containers beside refuse',async()=>{
+  const council='E07000134';
+  const {collectionLabel}=await import('../collection-label');
+  const dates=['Blue Bag','Red Box','Refuse','Yellow Bag','Red Box'].map(l=>row('2026-12-22',l));
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(events.map(c=>collectionLabel(council,c))).toEqual(['Blue bag','Red box','General waste','Yellow bag']);
+  expect(events.filter(c=>c.bin_type==='recycling')).toHaveLength(3);
+  expect(mapEvents({...input,council,dates},input.uprn,now,'E08000028')).toEqual([]);
+});
+it('uses Sandwell service colours and moves only the two published Fridays to Sunday',async()=>{
+  const council='E08000028';
+  const dates=[row('2026-12-25','Household Waste (Grey)'),row('2026-12-29','Food Waste (Brown)'),
+    row('2027-01-01','Recycling (Blue)'),row('2027-01-03','Recycling (Blue)')];
+  const collections=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(collections.map(c=>[c.bin_type,c.date,c.colour])).toEqual([
+    ['general','2026-12-27','grey'],['food','2026-12-29','brown'],['recycling','2027-01-03','blue'],
+  ]);
+  const {buildCalendar}=await import('../accounts/ics');
+  expect(buildCalendar({code:council,council:'Sandwell',collections,uidSeed:'test',siteUrl:'https://example.org',now}).replace(/\r\n /g,'')).toContain('Put bins out by 5:30am.');
+});
+it('preserves map opt-outs for Sandwell and North West Leicestershire',async()=>{
+  const {allowsMap}=await import('../map-areas');
+  for(const gss_code of ['E08000028','E07000134'])
+    expect(allowsMap(gss_code,{gss_code,active:false,notes:'Disabled for review'})).toBe(false);
+});
