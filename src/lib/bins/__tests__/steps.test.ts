@@ -1,3 +1,4 @@
+import { obsoleteSchedule } from '../collection-time';
 import { describe, it, expect } from 'vitest';
 import { nextStep } from '../steps';
 import { parsePowysDates, powysOption, parsePowysAddresses } from '../adapters/powys';
@@ -91,6 +92,9 @@ describe('current council forms', () => {
     const row = '<time datetime="2027-01-08"></time><span class="waste-collection__day--type">Household</span>';
     const dates = parseViewPage('<ul class="waste-collection"><li class="waste-collection__day waste-collection__holiday">' + row.replace('2027-01-08','2026-12-25') + '</li><li class="waste-collection__day">' + row + '</li></ul>',{},'2026-12-18');
     expect(dates.map(d => [d.bin_type,d.date])).toEqual([['general','2027-01-08']]);
+    expect(obsoleteSchedule('E08000022', dates)).toBe(false);
+    expect(obsoleteSchedule('E08000022', [{...dates[0], bin_type:'other'}])).toBe(true);
+    expect(obsoleteSchedule('E08000009', [{...dates[0], bin_type:'other'}])).toBe(false);
     expect(nextStep('S12000036',[{uprn:'',display:'Enter street',postcode:pc}]).kind).toBe('street');
   });
 });

@@ -5,7 +5,7 @@ import { getAdapter } from '@/lib/bins/registry';
 import { hasDebugToken } from '@/lib/bins/debug-token';
 import { binsDb } from '@/lib/bins/db';
 import { recordAdapterFailure, recordAdapterSuccess } from '@/lib/bins/adapter-health';
-import { cacheTtlMs, canServeStale, isCacheFresh } from '@/lib/bins/collection-time';
+import { cacheTtlMs, canServeStale, isCacheFresh, obsoleteSchedule } from '@/lib/bins/collection-time';
 import type {
   BinCouncil,
   BinCacheRow,
@@ -100,7 +100,8 @@ export async function POST(req: NextRequest) {
   const councilName =
     (councilNameRes.data as Pick<BinCouncil, 'name'> | null)?.name ?? null;
 
-  const cachedRow = (cached as BinCacheRow | null) ?? null;
+  const row = cached as BinCacheRow | null;
+  const cachedRow = row && !obsoleteSchedule(gss_code, row.schedule) ? row : null;
   const fromCache = (row: BinCacheRow, stale: boolean): BinSchedule => ({
     council: councilName ?? gss_code,
     gss_code,

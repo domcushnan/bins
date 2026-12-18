@@ -203,3 +203,9 @@ export function canServeStale(row: CachedScheduleLike, now: Date): boolean {
   if (now.getTime() - cachedAt > MAX_STALE_FALLBACK_MS) return false;
   return upcomingCollectionDays(row.schedule, now).length > 0;
 }
+
+// The retired North Tyneside parser returned only unclassified dates,
+// including rows that were public holiday warnings. Never serve those rows.
+export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean {
+  return code === 'E08000022' && dates.length > 0 && dates.every(d => d.bin_type === 'other');
+}
