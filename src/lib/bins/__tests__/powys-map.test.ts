@@ -501,3 +501,21 @@ it('keeps separate Breckland garden and shifted January services',()=>{
     ['2026-12-31','garden'],['2027-01-04','food'],['2027-01-04','recycling'],['2027-01-09','general'],
   ]);
 });
+
+it.each([
+  ['E07000131','LE16 9FA'],
+  ['E07000089','RG27 9QH'],
+  ['E07000088','PO13 9NU'],
+  ['E07000135','LE18 4SY'],
+  ['E07000143','IP24 2YD'],
+  ['E06000057','NE63 9DW'],
+] as const)('offers distinct numbered choices only within the matched authority for %s',async(gss_code,postcode)=>{
+  const place={gss_code,postcode,council_name:'Test',latitude:52,longitude:-1};
+  const choices=await mapPoints(place);
+  expect(choices.length).toBeGreaterThan(1);
+  expect(new Set(choices.map(x=>x.uprn)).size).toBe(choices.length);
+  expect(new Set(choices.map(x=>x.display)).size).toBe(choices.length);
+  expect(choices.every(x=>x.postcode===postcode && x.display.endsWith(', '+postcode) && /^pm-\d+$/.test(x.uprn))).toBe(true);
+  const other=gss_code==='E07000089'?'E07000088':'E07000089';
+  expect((await mapPoints({...place,gss_code:other})).length).toBe(0);
+});
