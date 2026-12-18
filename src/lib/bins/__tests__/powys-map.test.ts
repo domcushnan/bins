@@ -370,3 +370,13 @@ it('attaches Swale food guidance only to explicit visits including holiday Satur
   ]);
   expect(mapEvents({...input,council,dates:[...dates,row('2026-12-23','unknown')]},input.uprn,now,council)).toEqual([]);
 });
+
+it('preserves Dartford three-service days and irregular holiday gaps',()=>{
+  const council='E07000107';
+  const dates=['2026-12-22','2026-12-31','2027-01-07','2027-01-13'].flatMap((d,i)=>
+    [row(d,'FOOD'),row(d,'REFUSE'),...(i%2===0?[row(d,'RECYCLING')]:[])]);
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(events).toHaveLength(10);
+  expect(events.filter(e=>e.bin_type==='recycling').map(e=>e.date)).toEqual(['2026-12-22','2027-01-07']);
+  expect(events.filter(e=>e.bin_type==='general').map(e=>e.date)).toEqual(['2026-12-22','2026-12-31','2027-01-07','2027-01-13']);
+});

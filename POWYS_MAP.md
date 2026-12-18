@@ -81,3 +81,7 @@ Numbered building matches from the same open-data method cover 13,258 candidates
 
 * Sunderland SR3 2DD returned blue recycling on 28 December and green household waste on 4 January. Both Mondays appear in the [holiday notice](https://www.sunderland.gov.uk/article/14902/Christmas-bin-days). Follow the [7.30am guidance](https://www.sunderland.gov.uk/householdwaste).
 * Swale ME13 7EG returned recycling on 23 December and refuse on 2 January. Preserve the [Saturday exception](https://news.swale.gov.uk/news/changes-for-christmas-and-new-year-20262027). [Food guidance](https://swale.gov.uk/bins-littering-and-the-environment/bins/guidance-on-putting-your-bins-out) adds a labelled food reminder on those dates only. Use the earlier 5.30am time from the [route notice](https://news.swale.gov.uk/news/bin-day-changes).
+
+### Dartford, 18 December 2026
+
+1,732 numbered building candidates in 166 postcodes from Kent open data. Partial coverage. A DA1 5SZ choice uniquely matched a number, street and postcode in the [public collection form](https://windmz.dartford.gov.uk/ufs/WS_CHECK_COLLECTIONS.eb). Its ten dated entries matched UK Bin Day exactly from 22 December through 13 January including two Thursdays and a Wednesday after Christmas. Keep the explicit dates and [6am set-out time](https://www.dartford.gov.uk/waste-recycling/refuse-collection). The hosted council adapter stays inactive.
