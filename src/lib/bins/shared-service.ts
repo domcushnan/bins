@@ -12,6 +12,7 @@ const independent = new Set([
   'E07000062', // hastings
   'E07000112', // folkestone-hythe
   'E07000077', // uttlesford
+  'E07000196', // south-staffordshire
   'E07000043', 'E07000103', // North Devon, Watford
   'E07000046', 'E07000179', 'E07000180', // Torridge, South Oxfordshire and Vale of White Horse
   'E07000138', // Lincoln
