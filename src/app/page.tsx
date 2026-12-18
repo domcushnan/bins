@@ -483,7 +483,9 @@ export default function BinsPage() {
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const providerPoint=data.uprn.startsWith('pm-');
           const notice = providerPoint
-            ? data.council+' dates via UK Bin Day for the selected map point. Each service can have a different last date. No later visits have been calculated.'
+            ? data.gss_code==='E06000007'
+              ? 'Partial dates via UK Bin Day. Food waste and subscription collections may be missing. Check your council calendar for these services.'
+              : data.council+' dates via UK Bin Day for the selected map point. Each service can have a different last date. No later visits have been calculated.'
             : wolvesHoliday
             ? 'Friday changes missing from the calendar below. General waste and food due 25 December move to 23 December, recycling and food to 24 December. For 1 January, use 30 December for general waste and food or 31 December for recycling and food. Check which bin is due.'
             : (residentCode(data.gss_code) && !round) || southTyne && !data.uprn.startsWith('E08000023-') ? null : northMap

@@ -24,6 +24,9 @@ Use the same inputs, licence notices and build command for each area. Replace th
 |---|---|---:|
 | South Tyneside | E08000023.json | 70,394 |
 | South Gloucestershire | E06000025.json | 159,551 |
+| Dumfries and Galloway | S12000006.json | 102,713 |
+| East Lothian | S12000010.json | 54,558 |
+| Warrington | E06000007.json | 100,268 |
 | Hull | E06000010.json | 140,042 |
 | North Somerset | E06000024.json | 106,922 |
 

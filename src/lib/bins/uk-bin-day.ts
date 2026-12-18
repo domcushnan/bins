@@ -24,8 +24,20 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
     const add=(bin_type:BinCollection['bin_type'])=>events.push({
       date,bin_type,frequency:'unknown',colour:'unknown',dateSource:'council',
     });
-    if(area!=='W06000023'){
-      const services:Record<Exclude<MapArea,'W06000023'>,Record<string,BinCollection['bin_type']>>={
+    if(area==='S12000006'){
+      const service=({
+        'Red lidded bins for Cans and plastics':['red','Cans and plastics'],
+        'Grey lidded bins for Non-recyclable waste':['grey','Non-recyclable waste'],
+        'Blue lidded bins for Paper and cardboard':['blue','Paper and cardboard'],
+      } as Record<string,string[]>)[label];
+      if(!Array.isArray(service))return [];
+      const [colour,notes]=service;
+      events.push({date,colour,notes,bin_type:colour==='grey'?'general':'recycling',frequency:'unknown',dateSource:'council'});
+    }
+    else if(area!=='W06000023'){
+      const services:Record<Exclude<MapArea,'W06000023'|'S12000006'>,Record<string,BinCollection['bin_type']>>={
+        S12000010:{'food waste':'food',recycling:'recycling','non recyclable waste':'general'},
+        E06000007:{'black bin':'general','blue bin':'recycling','green bin':'garden','food waste':'food'},
         E08000023:{household:'general',recycling:'recycling'},
         E06000010:{'black bin':'general','brown bin':'garden','blue bin':'recycling'},
         E06000024:{rubbish:'general',food:'food',recycling:'recycling','garden waste':'garden'},

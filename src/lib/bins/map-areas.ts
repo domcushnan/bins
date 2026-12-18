@@ -1,7 +1,20 @@
-export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010'] as const;
+export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007'] as const;
 export type MapArea=typeof mapAreas[number];
 export function isMapArea(code:string):code is MapArea {
   return mapAreas.some(area=>area===code);
+}
+
+const decemberPickers:Record<string,string>={
+  "S12000006": "LocalGov Drupal. 2-step form POST for collections (GET form_build_id then POST with UPRN). | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading \"No addresses found\".",
+  "S12000010": "LocalGov Drupal waste module. 3-step fetch: GET page for CSRF, POST postcode, GET /view/{uprn}. Parses <time datetime> and waste-collection__day--type spans. | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading \"No addresses found\"."
+};
+function reviewedPicker(code:string,row:unknown){
+  if(!Object.hasOwn(decemberPickers,code) || !row || typeof row!=='object') return false;
+  const r=row as Record<string,unknown>;
+  return r.gss_code===code && r.active===false && r.adapter_type==='custom' &&
+    r.scrape_status==='error' && r.notes===decemberPickers[code] &&
+    String(r.last_scraped).startsWith('2026-12-18T03:30:30.') &&
+    String(r.last_success).startsWith('2026-12-17T');
 }
 
 export function allowsMap(code:string,row:unknown):row is Record<string,unknown>{
@@ -9,6 +22,14 @@ export function allowsMap(code:string,row:unknown):row is Record<string,unknown>
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
   if(plan.active===true)return true;
+  if (code === 'E06000007' && row && typeof row === 'object') {
+    const plan = row as Record<string,unknown>;
+    return plan.gss_code === code && plan.active === false && plan.adapter_type === 'planned' &&
+      plan.scrape_status === 'error' && plan.last_success === null && plan.last_scraped === null &&
+      plan.base_url === 'https://www.warrington.gov.uk' &&
+      plan.notes === 'Bin lookup page serves a Cloudflare challenge to cloud requests; no workaround.';
+  }
+  if(reviewedPicker(code,row))return true;
   // Only replace the retired, empty North Somerset MVC address picker.
   return code==='E06000024' && plan.active===false && plan.adapter_type==='custom' &&
     plan.scrape_status==='error' && plan.last_success==='2026-12-17T03:32:19.488+00:00' &&

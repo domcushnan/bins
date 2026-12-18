@@ -63,3 +63,13 @@ it('keeps labels and references scoped to their selected council',()=>{
     expect(mapEvents({...data,dates:[...data.dates,row('2026-12-29','constructor')]},input.uprn,now,area)).toEqual([]);
   }
 });
+
+it('distinguishes recycling streams and never invents Warrington food dates',()=>{
+  const council='S12000006';
+  const dates=[row('2026-12-24','Red lidded bins for Cans and plastics'),
+    row('2027-01-07','Blue lidded bins for Paper and cardboard')];
+  expect(mapEvents({...input,council,dates},input.uprn,now,council).map(d=>d.notes))
+    .toEqual(['Cans and plastics','Paper and cardboard']);
+  const black={...input,council:'E06000007',dates:[row('2026-12-23','Black Bin')]};
+  expect(mapEvents(black,input.uprn,now,'E06000007').map(d=>d.bin_type)).toEqual(['general']);
+});
