@@ -383,10 +383,13 @@ export default function BinsPage() {
         {stage.name === 'addresses' && (stage.gssCode !== 'N09000004' || privateFile) && (
           <div>
             <h2 className="k-section-title">
-              {stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
+              {stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
+               stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
                ['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
-              <small>{stage.gssCode===CITY_CODE && !privateFile
+              <small>{stage.gssCode==='N09000005' && !privateFile
+                ? 'Derry and Strabane · Choose the normal weekday for your black and blue bins. We can’t check your address. Only choose a day you know.'
+                : stage.gssCode===CITY_CODE && !privateFile
                 ? 'The City of London publishes timetables by service. Choose your estate, or tell us whether your private block has a bin store.'
                 : stage.gssCode==='S12000036' && !privateFile
                 ? 'Edinburgh lists collections by street. Check your street section and house number range before choosing.'
@@ -452,6 +455,7 @@ export default function BinsPage() {
           const rutland = data.gss_code==='E06000017';
           const city=data.gss_code===CITY_CODE?cityService(data.postcode,data.uprn):undefined;
           const scilly = data.gss_code==='E06000053';
+          const derry = data.gss_code === 'N09000005';
           const somerset = data.gss_code === 'E06000066';
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
@@ -459,7 +463,7 @@ export default function BinsPage() {
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c);
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const timedStreet=data.gss_code==='E09000030';
-          const punchline = !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -540,6 +544,7 @@ export default function BinsPage() {
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {city ? <p className="k-next-note">{city.instructions}</p>
+                    : derry ? <p className="k-next-note">Put bins at the kerbside by 7am.</p>
                     : powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
                     : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.</p>
                     : dundee ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>

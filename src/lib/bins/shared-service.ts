@@ -39,6 +39,13 @@ const independent = new Set([
 ]);
 export function jointService(code: string, row: unknown) {
   if(Object.hasOwn(WRITES_ON_LOOKUP,code)) return false;
+  // Offline weekday calendar only. Leave the planned property integration inactive.
+  if(code==='N09000005' && row && typeof row==='object'){
+    const plan=row as Record<string,unknown>;
+    return plan.gss_code===code && plan.active===false && plan.adapter_type==='custom' &&
+      plan.scrape_status==='planned' && plan.last_success===null &&
+      plan.notes==='No per-address API — Bin-Ovation app only';
+  }
   // Only the untouched placeholder for the City's published estate services.
   if(code==='E09000001' && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;

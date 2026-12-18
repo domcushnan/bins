@@ -25,8 +25,10 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if (code === 'S12000005' && c.notes) return c.notes;
   if (code === 'E07000009' && c.notes) return c.notes;
   if (code==='E09000030') return c.bin_type==='recycling' ? 'Clear recycling sacks' : 'Black rubbish sacks';
-  if (['E09000011','E09000017','E09000023','E06000053','E06000017','E07000090'].includes(code)) {
-    const label=code==='E06000017'
+  if (['N09000005','E09000011','E09000017','E09000023','E06000053','E06000017','E07000090'].includes(code)) {
+    const label=code==='N09000005'
+      ? ({general:'Black waste bin',recycling:'Blue recycling bin'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
+      : code==='E06000017'
       ? ({general:'Black waste bin',recycling:'Grey recycling bin',food:'Food caddy'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
       : code==='E09000011'
       ? ({food:'Green top (food and garden)',general:'Black top (general waste)',recycling:'Blue top (recycling)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
