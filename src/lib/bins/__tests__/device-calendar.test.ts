@@ -52,3 +52,9 @@ it('can restore weekly Swale food reminders',()=>{
     collections:[{...home.collections[1],bin_type:'food',frequency:'weekly'}]};
   expect(readCopy(JSON.stringify(point),now)?.collections[0].frequency).toBe('weekly');
 });
+
+it.each(['W06000023','W06000013','S12000047'])('restores a numbered map choice for %s only with a matching postcode',gss_code=>{
+  const point={...home,gss_code,provider:undefined,uprn:'pm-123456789012',address:'12 Sample Road, SY21 7TW',postcode:'SY21 7TW'};
+  expect(readCopy(JSON.stringify(point),now)?.address).toBe(point.address);
+  expect(readCopy(JSON.stringify({...point,postcode:'SY21 7TL'}),now)).toBeNull();
+});

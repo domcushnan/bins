@@ -1,4 +1,4 @@
-import {numberedArea} from '@/lib/bins/map-codes';
+import {hasMapLabels,numberedArea,type LabelledMap} from '@/lib/bins/map-codes';
 import type {MapArea} from './map-areas';
 import {isMapArea} from './map-areas';
 const layers={
@@ -81,13 +81,19 @@ const buildingSources={
   E07000216:()=>import('./waverley-buildings.json'),
   E07000121:()=>import('./lancaster-buildings.json'),
 };
-let warringtonBuildings:Record<string,[string,string,string][]>|undefined;
-async function warringtonLabels(postcode:string){
-  if(!warringtonBuildings){
-    const layer=await import('./warrington-buildings.json');
-    warringtonBuildings=JSON.parse(layer.default.buildings) as Record<string,[string,string,string][]>;
+const labelledSources={
+  E06000007:()=>import('./warrington-buildings.json'),
+  W06000023:()=>import('./powys-buildings.json'),
+  W06000013:()=>import('./bridgend-buildings.json'),
+  S12000047:()=>import('./fife-buildings.json'),
+};
+const mapBuildings:Partial<Record<LabelledMap,Record<string,[string,string,string][]>>>={};
+async function mapLabels(area:LabelledMap,postcode:string){
+  if(!mapBuildings[area]){
+    const layer=await labelledSources[area]();
+    mapBuildings[area]=JSON.parse(layer.default.buildings);
   }
-  const homes=warringtonBuildings[postcode]??[];
+  const homes=mapBuildings[area]?.[postcode]??[];
   return new Map(homes.map(([n,street,id])=>[id,n+' '+street+', '+postcode]));
 }
 const byArea:Partial<Record<NumberedArea,Record<string,[string,string,string][]>>>={};
@@ -127,7 +133,7 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
     const distance=Math.hypot(dy,(x/1e6-longitude)*scale);
     if(distance<=3000) nearby.push({distance,y,x,id});
   }
-  const labels=match.gss_code==='E06000007'?await warringtonLabels(postcode):null;
+  const labels=hasMapLabels(match.gss_code)?await mapLabels(match.gss_code,postcode):null;
   return nearby.sort((a,b)=>a.distance-b.distance).slice(0,250).map(({y,x,id})=>({
     postcode,uprn:'pm-'+id,display:labels?.get(String(id))??'Selected property near '+postcode,
     point:{lat:y/1e6,lng:x/1e6,centreLat:latitude,centreLng:longitude},

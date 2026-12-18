@@ -519,3 +519,29 @@ it.each([
   const other=gss_code==='E07000089'?'E07000088':'E07000089';
   expect((await mapPoints({...place,gss_code:other})).length).toBe(0);
 });
+
+it.each([
+  ['W06000023','SY21 7TW',52.668201,-3.141271],
+  ['W06000013','CF33 6DY',51.528055,-3.674959],
+  ['S12000047','KY11 2SG',56.043443,-3.441386],
+] as const)('labels postcode matches while preserving the same map points for %s',async(gss_code,postcode,latitude,longitude)=>{
+  const place={gss_code,postcode,latitude,longitude,council_name:'Test'};
+  const options=await mapPoints(place);
+  const labels=options.filter(o=>o.display.endsWith(', '+postcode));
+  expect(labels.length).toBeGreaterThan(0);
+  expect(new Set(labels.map(x=>x.display)).size).toBe(labels.length);
+  expect(options.every(o=>o.point)).toBe(true);
+  const unknown=await mapPoints({...place,postcode:'ZZ1 1ZZ'});
+  expect(unknown.every(o=>o.display==='Selected property near ZZ1 1ZZ')).toBe(true);
+  expect(unknown.every((o,i)=>o.uprn===options[i]?.uprn)).toBe(true);
+  expect(unknown.length).toBe(options.length);
+});
+
+it('omits specialist Bridgend entries without losing household dates or accepting unknown services',()=>{
+  const council='W06000013';
+  const dates=[row('2026-12-24','Recycling'),row('2026-12-31','Absorbent'),row('2026-12-31','Refuse')];
+  const read=()=>mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(read().map(e=>e.bin_type)).toEqual(['recycling','general']);
+  dates.push(row('2027-01-04','Unknown'));
+  expect(read()).toEqual([]);
+});

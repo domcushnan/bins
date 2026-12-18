@@ -280,6 +280,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
         E06000024:{rubbish:'general',food:'food',recycling:'recycling','garden waste':'garden'},
         E06000025:{'black bin':'general','food bin':'food',recycling:'recycling','garden waste':'garden'},
       };
+      // Keep specialist service information out of public household schedules.
+      if(area==='W06000013' && label.toLowerCase()==='absorbent')continue;
       const labels=services[area];
       if(!Object.hasOwn(labels,label.toLowerCase())) return [];
       const bin_type=labels[label.toLowerCase()];

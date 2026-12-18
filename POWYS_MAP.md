@@ -1,6 +1,6 @@
 # Powys household lookup
 
-The interactive picker uses [OS Open UPRN](https://osdatahub.os.uk/downloads/open/OpenUPRN), December 2026, clipped to the [May 2026 ONS local authority boundary](https://geoportal.statistics.gov.uk/datasets/3030fda24bc34e3080d326db2942feaf). It contains 97,116 unique locations. The build excludes 5,286 shared points. No household names, street addresses or calendars are bundled. Points include non-residential sites. The nearest 250 within about 3 km of the postcode centre can include neighbouring postcodes and miss remote properties or flats. No point is automatically selected.
+The interactive picker uses [OS Open UPRN](https://osdatahub.os.uk/downloads/open/OpenUPRN), December 2026, clipped to the [May 2026 ONS local authority boundary](https://geoportal.statistics.gov.uk/datasets/3030fda24bc34e3080d326db2942feaf). It contains 97,116 unique locations. The build excludes 5,286 shared points. The point layer contains no names or calendars. A separate open building layer supplies a limited set of numbered address labels. Points include non-residential sites. The nearest 250 within about 3 km of the postcode centre can include neighbouring postcodes and miss remote properties or flats. No point is automatically selected.
 
 Source: Office for National Statistics licensed under the Open Government Licence v.3.0
 
@@ -12,7 +12,7 @@ Follow [ONS attribution](https://www.ons.gov.uk/methodology/geography/licences) 
 python3 scripts/perth-points.py uprn.zip powys.geojson src/lib/bins/powys-points.json --code W06000023
 ```
 
-The existing stored-only path takes precedence. The interactive lookup sends a user-selected reference and postcode to the [UK Bin Day public schedule API](https://ukbinday.co.uk/api-docs) only after the map button is pressed. Do not use its restricted address search. A miss can initiate a provider lookup. In-process caching lasts up to one hour, with concurrent lookups sharing a request. The provider has a separate cache. A cache timestamp is not a guarantee of council freshness. Browser, consent, authentication or other blockers returned as links are never followed. There is no scheduled crawl. Free API access does not establish rights to republish a bulk dataset.
+The existing stored-only path takes precedence. The interactive lookup sends a user-selected reference and postcode to the [UK Bin Day public schedule API](https://ukbinday.co.uk/api-docs) only when the user selects a listed address or requests dates for a point. Do not use its restricted address search. A miss can initiate a provider lookup. In-process caching lasts up to one hour, with concurrent lookups sharing a request. The provider has a separate cache. A cache timestamp is not a guarantee of council freshness. Browser, consent, authentication or other blockers returned as links are never followed. There is no scheduled crawl. Free API access does not establish rights to republish a bulk dataset.
 
 Verify a sample against the public council picker after changing data sources. The provider can return different horizons for each service. Never generate missing dates from frequency, infer garden subscriptions or transfer collections between points. Residents can choose separate weekday estimates when the map does not identify their home.
 
@@ -128,3 +128,9 @@ Oadby and Wigston has 227 open building candidates across 33 postcodes before fi
 Breckland has 9,178 candidates in 612 postcodes before filtering. On 18 December 2026 the IP24 2YD sample matched one of 92 [council choices](https://www.breckland.gov.uk/article/3025/Find-your-bin-collection-date-and-calendar). All ten UK Bin Day entries matched, including separate subscription garden visits and [holiday changes](https://www.breckland.gov.uk/rubbish/christmas-bin-collection). The direct hosted adapter stays disabled.
 
 Northumberland has 1,350 open candidates across 246 postcodes. On 18 December 2026 the [council picker](https://bincollection.northumberland.gov.uk/start) and UK Bin Day agreed on all four refuse and recycling entries for the selected NE63 9DW home. The council confirms [unchanged Christmas arrangements](https://www.northumberland.gov.uk/bins-recycling-waste/recycling-christmas) and [7am presentation](https://www.northumberland.gov.uk/bins-recycling-waste/why-your-bin-was-not-emptied). NE62 5UH previously gave no dates for one point.
+
+### Numbered home choices alongside the map, 18 December 2026
+
+Powys has 606 open candidates across 50 postcodes, Bridgend 572 across 40 and Fife 18,503 across 1,292. These totals precede intersection with the nearest 250 selectable points. Numbered matches require a unique point inside the building and the exact postcode tag. The map and reference picker remain available. Address text stays out of provider requests.
+
+In SY21 7TW the selected reference and normalised address matched a [Powys form](https://en.powys.gov.uk/binday) option. All 15 service entries matched. SY22 6FG still requires the map or a reference. Bridgend and Fife remain independently unconfirmed. Bridgend omits specialist absorbent collections from the general household display.

@@ -614,7 +614,7 @@ export default function BinsPage() {
               : data.gss_code==='E07000040'
               ? 'Next collections via UK Bin Day. Each service shows its own next date. Later recycling and food collections may fall before the refuse date.'
               : data.gss_code==='W06000013'
-              ? 'Next dates via UK Bin Day. Food waste is part of kerbside recycling. Communal collections can differ.'
+              ? 'Next dates via UK Bin Day, not independently confirmed. Food waste is part of kerbside recycling. Specialist collections are excluded. Communal collections can differ.'
               : data.gss_code==='E08000025'
               ? 'Dates via UK Bin Day. Some services may be missing. Check for disruption before putting your bins out.'
               : data.gss_code==='E07000140'
