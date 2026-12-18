@@ -18,3 +18,16 @@ it('restricts Swansea to mapped Uplands homes and weekly food on published dates
   vi.setSystemTime(new Date('2027-01-01T00:00Z'));
   expect(uplandsHomes('SA2 0RQ')).toEqual([]);
 });
+
+import {uplandsBags} from '../uplands-bags';
+
+it('only adds bag visits for the chosen week and original listed dates',async()=>{
+  vi.useFakeTimers().setSystemTime(new Date('2026-12-18T10:00Z'));
+  const food=await uplands.getCollections(uplandsHomes('SA2 0RQ')[0]);
+  expect(uplandsBags(food)).toEqual([]);
+  expect(uplandsBags(food,'green').map(c=>[c.date,c.colour])).toEqual([
+    ['2026-12-23','black'],['2026-12-23','green'],['2026-12-23','green'],['2026-12-31','pink']]);
+  expect(uplandsBags(food.slice(1),'pink').map(c=>c.colour)).toEqual(['black','green','green']);
+  expect(uplandsBags([{...food[0],date:'2027-01-06'}],'green')).toEqual([]);
+  expect(food).toHaveLength(2);
+});

@@ -3,6 +3,7 @@
 import {somersetChanges} from '@/lib/bins/somerset-notice';
 import BucksPicker from '@/components/BucksPicker';
 import {nuneatonStreet} from '@/lib/bins/nuneaton-streets';
+import {uplandsBags,type UplandsWeek} from '@/lib/bins/uplands-bags';
 import {traffordFood} from '@/lib/bins/trafford-food';
 import {islandService} from '@/lib/bins/scilly-islands';
 import {binableHorizon,serviceHorizon} from '@/lib/bins/service-horizon';
@@ -209,7 +210,7 @@ type Stage =
   | { name: 'addresses'; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; greenReminder?:boolean; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; greenReminder?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -539,7 +540,7 @@ export default function BinsPage() {
                ['E08000034','E06000046','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
               <small>{stage.addresses[0]?.uprn.startsWith('sw26-') && !privateFile
-                ? <>Uplands · Food waste only. Select your exact address if you normally put bags out for Wednesday. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/uplands-open.json">Open address data (ODbL)</a>. Contains OS data © Crown copyright and database right 2026.</>
+                ? <>Uplands · Choose your green or pink week after selecting your home. Select your exact address if you normally put bags out for Wednesday. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/uplands-open.json">Open address data (ODbL)</a>. Contains OS data © Crown copyright and database right 2026.</>
                 : stage.addresses[0]?.uprn.startsWith('nl26-') && !privateFile
                 ? <>Northleach · Choose your exact address only if you use the Thursday household round. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/northleach-open.json">Open address data (ODbL)</a></>
                 : stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile
@@ -706,7 +707,9 @@ export default function BinsPage() {
           // lead with a collection that has already happened.
           const trafford=data.gss_code==='E08000009' && !privateFile && !data.stale;
           const green=trafford?traffordFood(data.collections,londonDateKey(now)):[];
-          const days = upcomingCollectionDays(stage.greenReminder ? [...data.collections,...green] : data.collections, now);
+          const uplands=data.gss_code==='W06000011' && data.uprn.startsWith('sw26-') && !privateFile;
+          const extra=uplands?uplandsBags(data.collections,stage.uplandsWeek):stage.greenReminder?green:[];
+          const days = upcomingCollectionDays([...data.collections,...extra], now);
           const later=data.gss_code==='E09000017' && data.provider==='uk-bin-day'
             ? upcomingCollectionDays(data.laterTimetable??[],now) : [];
           const first = days[0];
@@ -965,6 +968,20 @@ export default function BinsPage() {
                   {horizon && <p>{horizon}</p>}
                 </div>
               )}
+              {uplands && days.length>0 && <section className="k-card k-message">
+                <label>Which week is 23 December on your calendar?
+                  <select className="k-input" style={{width:'100%',marginBlock:8}} value={stage.uplandsWeek??''}
+                    onChange={e=>{
+                      const week=e.target.value;
+                      setStage({...stage,uplandsWeek:week==='green'||week==='pink'?week:undefined});
+                    }}>
+                    <option value="">Unsure · Show food only</option>
+                    <option value="green">Green week with black bags</option>
+                    <option value="pink">Pink week for plastics</option>
+                  </select>
+                </label>
+                {stage.uplandsWeek && <p role="status">Bag dates use your choice and alternate each week. Keep paper separate from metal, glass and foil. Up to three black bags on green week.</p>}
+              </section>}
               {trafford && (green.length>0 || today<'2027-01-04') && (
                 <section className="k-card k-message" aria-label="Trafford green bin">
                   {green.length>0 && <label>
