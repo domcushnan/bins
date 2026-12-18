@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { sweepAllowed, WRITES_ON_LOOKUP, WRITE_ON_LOOKUP_MIN_INTERVAL_MS } from '@/lib/bins/health/write-on-lookup';
+
+describe('sweep limits for councils whose lookup writes a record', () => {
+  const now = Date.UTC(2026, 11, 18, 12);
+
+  it('lists North Hertfordshire, Rushcliffe and South Kesteven', () => {
+    expect(Object.keys(WRITES_ON_LOOKUP).sort()).toEqual(['E07000099', 'E07000141', 'E07000176']);
+  });
+
+  it('lets other councils be swept every run', () => {
+    expect(sweepAllowed('E99999999', now - 60_000, now)).toBe(true);
+    expect(sweepAllowed('E99999999', undefined, now)).toBe(true);
+  });
+
+  it('sweeps a writing council at most once a day', () => {
+    expect(sweepAllowed('E07000099', undefined, now)).toBe(true);
+    expect(sweepAllowed('E07000099', now - 15 * 60_000, now)).toBe(false);
+    expect(sweepAllowed('E07000099', now - WRITE_ON_LOOKUP_MIN_INTERVAL_MS + 1, now)).toBe(false);
+    expect(sweepAllowed('E07000099', now - WRITE_ON_LOOKUP_MIN_INTERVAL_MS, now)).toBe(true);
+  });
+});

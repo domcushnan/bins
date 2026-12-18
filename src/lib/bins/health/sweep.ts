@@ -12,6 +12,7 @@ import { getAdapter } from '../registry';
 import { lookupPostcode } from '../postcodes';
 import { loadTestPostcodes } from './test-postcodes';
 import { probeAdapter, type ProbeReport } from './probe';
+import { sweepAllowed } from './write-on-lookup';
 
 export interface SweepRow {
   gss_code: string;
@@ -109,7 +110,9 @@ export async function pickCouncils(limit: number): Promise<string[]> {
   for (const r of (recent ?? []) as { gss_code: string; run_at: string }[]) {
     if (!last.has(r.gss_code)) last.set(r.gss_code, new Date(r.run_at).getTime());
   }
+  const now = Date.now();
   return candidates
+    .filter((g: string) => sweepAllowed(g, last.get(g), now))
     .sort((a: string, b: string) => (last.get(a) ?? 0) - (last.get(b) ?? 0))
     .slice(0, limit);
 }
