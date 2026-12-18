@@ -50,6 +50,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if (code==='E07000075' && c.notes && c.bin_type!=='garden') return c.notes;
   if (code==='S12000039' && c.colour==='brown') return 'Brown bin (food waste)';
   if (code==='S12000039' && c.bin_type==='other' && c.notes) return c.notes;
+  if (code==='N09000009' && c.bin_type==='garden') return 'Garden and food waste (brown bin)';
   if (code==='N09000008' && c.notes) return c.notes;
   if (code==='E06000011' && c.bin_type==='garden') return 'Food and garden waste';
   if (code==='E08000035' && c.notes==='BrownFoodGardenCombined') return 'Food and garden waste';
