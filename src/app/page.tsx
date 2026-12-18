@@ -932,6 +932,11 @@ export default function BinsPage() {
                 'Food and garden dates may be missing.'
               : data.gss_code==='E08000028'
               ? 'Dates via UK Bin Day. These dates have not been independently confirmed for this property.'
+              : data.gss_code==='E07000041'
+              ? 'Next visits via UK Bin Day. '+(data.collections.some(c=>c.bin_type==='food' && c.dateSource==='calendar')
+                ? 'The council checker confirmed food waste on 23 December. '
+                : 'Food waste may be missing or collected separately. ')+
+                (today<'2027-01-25'?'Garden waste pauses until 25 January. ':'')+'Garden collections require a subscription or paid sacks.'
               : data.gss_code==='E07000040'
               ? 'Next collections via UK Bin Day. Each service shows its own next date. Later recycling and food collections may fall before the refuse date.'
               : data.gss_code==='W06000013'

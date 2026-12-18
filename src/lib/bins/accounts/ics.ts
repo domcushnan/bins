@@ -1,3 +1,4 @@
+import {exeterGardenPause} from '../exeter-garden';
 import {fulhamDate} from '../fulham-holidays';
 import {nottinghamDates} from '../nottingham-dates';
 import {residentCode,residentDeadline} from '../resident-rounds';
@@ -39,6 +40,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
     const c = code==='E06000066' ? somersetEvent(raw) : raw;
     if (!c) continue;
     if(c.windowEnd || (code==='S12000036' && (!c.dateSource || c.date==='2026-12-25' || c.date==='2027-01-01'))) continue;
+    if(code==='E07000041' && c.bin_type==='garden' && exeterGardenPause(c.date))continue;
     if(code==='E06000033' && southendPaused(c)) continue;
     if(code==='E08000009' && c.bin_type==='other' && (c.date==='2026-12-25'||c.date==='2027-01-01'))continue;
     if(code==='E09000030' && c.dateSource!=='estimate') continue;

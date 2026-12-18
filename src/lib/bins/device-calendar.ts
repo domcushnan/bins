@@ -1,3 +1,4 @@
+import {exeterGardenPause} from './exeter-garden';
 import {fulhamDate} from './fulham-holidays';
 import {nottinghamDates} from './nottingham-dates';
 import {hasMapLabels,numberedArea} from '@/lib/bins/map-codes';
@@ -36,6 +37,7 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     const collections=s.collections.filter(c=>c.date>=today);
     if(!collections.length)return null;
     if(s.newYearConflict && (s.provider!=='binable'||s.gss_code!=='E06000018'))return null;
+    if(s.gss_code==='E07000041' && collections.some(c=>c.bin_type==='garden' && exeterGardenPause(c.date)))return null;
     if(s.gss_code==='E09000013' && collections.some(c=>fulhamDate(c.date)!==c.date))return null;
     if(s.gss_code==='S12000028' && collections.some(c=>
       c.date==='2026-12-25'||c.date==='2027-01-01'||

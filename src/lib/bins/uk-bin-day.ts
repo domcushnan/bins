@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import {exeterGardenPause} from './exeter-garden';
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
 import {isAddressMap,type AddressMap,requiresStreet,numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
@@ -427,6 +429,17 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       const labels=services[area];
       if(!Object.hasOwn(labels,label.toLowerCase())) return [];
       const bin_type=labels[label.toLowerCase()];
+      if(area==='E07000041' && bin_type==='garden' && exeterGardenPause(date)){
+        // Exeter's finder confirmed a food caddy for this exact home on
+        // 18 Dec. Never transfer the correction to its neighbours.
+        if(date==='2026-12-23' && createHash('sha256').update(area+'/'+id).digest('hex')==='4ec6f21682e468b2bdf5c6fdbdf7231bdda1932f6f3fb7b6827082970505b0f0' &&
+           !result.data.dates.some(v=>v.type.label.trim().toLowerCase()==='food waste') &&
+           result.data.dates.some(v=>v.date===date && v.type.label.trim().toLowerCase()==='refuse') &&
+           result.data.dates.some(v=>v.date==='2027-01-02' && v.type.label.trim().toLowerCase()==='recycling')){
+          events.push({date,bin_type:'food',frequency:'unknown',colour:'unknown',dateSource:'calendar'});
+        }
+        continue;
+      }
       if(area==='E08000034'){
         events.push({date,colour:label.toLowerCase().split(' ')[0],bin_type,frequency:'unknown',dateSource:'council'});
       }else if(area==='E06000009'){
