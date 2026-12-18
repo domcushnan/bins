@@ -24,3 +24,19 @@ it('shows both sack types on Sunday and excludes unsupported holiday dates and o
   expect(feed.replace(/\r\n /g,'')).toContain('09:25–11:25 and 19:55–21:55');
   expect(feed).not.toContain('Example Street');
 });
+
+it('excludes the contested holiday week and preserves combined organics for numbered homes',async()=>{
+  const {mapEvents}=await import('../uk-bin-day');
+  const {collectionLabel}=await import('../collection-label');
+  const council='E09000030',uprn='12345678';
+  const dates=['2026-12-24','2026-12-30','2027-01-07','2027-01-14'].flatMap(date=>
+    ['Food/Garden Waste','General Waste','Recycling'].map(label=>({date,type:{label}})));
+  const get=()=>mapEvents({council,uprn,dates},uprn,new Date('2026-12-18T12:00Z'),council);
+  const rows=get();
+  expect(rows).toHaveLength(9);
+  expect(rows[0].date).toBe('2026-12-30');
+  expect(rows.slice(0,3).map(c=>collectionLabel(council,c))).toEqual(['Food/garden waste','General waste','Recycling']);
+  expect(obsoleteSchedule(council,rows)).toBe(false);
+  dates.push({date:'2027-01-14',type:{label:'Unknown'}});
+  expect(get()).toEqual([]);
+});

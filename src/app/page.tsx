@@ -490,7 +490,7 @@ export default function BinsPage() {
                 ? 'Kirklees · Choose your usual collection day and the bin due on the date shown. Bins uses your choice to match a council calendar. No address has been checked. If you’re unsure, don’t guess.'
                 : stage.gssCode === 'E06000053'
                 ? 'St Mary’s island-wide matches. Choose your exact street or road section. The council publishes rounds by area.'
-                : stage.gssCode === 'E09000030'
+                : stage.gssCode === 'E09000030' && !stage.addresses[0]?.uprn.startsWith('pm-')
                 ? 'Nearby timed streets only. Choose your exact road section and property range. If yours is missing, do not choose a neighbouring street.'
                 : stage.gssCode === 'E07000069' && !stage.addresses[0]?.uprn.startsWith('pm-')
                 ? 'Council-wide results. Check your street and area.'
@@ -517,6 +517,8 @@ export default function BinsPage() {
                 Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>}
             {['W06000024','E07000171','W06000004','E09000013'].includes(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Use the estimated timetable instead</button>}
+            {stage.gssCode==='E09000030' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
+              <button className="k-link" onClick={()=>search(undefined,false)}>Use signed street time bands instead</button>}
             {['E07000122','E07000125'].includes(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Choose my council calendar instead</button>}
             {stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-') && !privateFile &&
@@ -643,6 +645,9 @@ export default function BinsPage() {
               ? 'Dates via UK Bin Day. We could not confirm this calendar with Canterbury City Council. Today’s collections may be missing.'
               : data.gss_code==='E08000010'
               ? 'Next visit for each bin via UK Bin Day. Today’s collections may be missing. Check your address carefully.'
+              : data.gss_code==='E09000030'
+              ? 'Household dates via UK Bin Day. Follow street signs for timed collections.' +
+                (today<='2026-12-27'?' Council dates conflict for 20–27 December. That week is hidden. Check Christmas arrangements before putting bins out.':'')
               : data.gss_code==='E07000122'
               ? 'UK Bin Day’s bin sequence matches the Pendle '+(data.collections.find(c=>c.bin_type==='general')?.notes ?? 'calendar')+'. Check your zone. Dates include the council’s Christmas changes.'
               : data.gss_code==='E07000125'
@@ -687,6 +692,7 @@ export default function BinsPage() {
             ? 'Highland Christmas changes for 2026. Collections due on 25 December move to 21–24 December. Those due on 1 January move to 29–31 December. The council gives no exact day for these collections.'
             : dateNotice(data.gss_code);
           const brentwood=data.gss_code==='E07000068';
+          const towerGap=providerPoint && data.gss_code==='E09000030' && today<='2026-12-27';
           const pendle=data.gss_code==='E07000122';
           const rossendale=data.gss_code==='E07000125';
           const dundee = data.gss_code === 'S12000042';
@@ -776,11 +782,11 @@ export default function BinsPage() {
                   <CouncilLink code={data.gss_code} />
                 </div>
               ) : (
-                <section className="k-next" data-tone={timedStreet && isToday ? 'today' : tone} aria-label={putOutOnly?'Put-out reminder':'Next collection'}>
+                <section className="k-next" data-tone={timedStreet && isToday ? 'today' : tone} aria-label={towerGap?'Next listed date':putOutOnly?'Put-out reminder':'Next collection'}>
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {putOutOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {towerGap ? 'Next listed date · Christmas week omitted' : putOutOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>
@@ -886,6 +892,8 @@ export default function BinsPage() {
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Estimate from your usual bin day instead</button></p>}
             {previous?.name==='addresses' && ['W06000024','E07000171','W06000004','E09000013'].includes(previous.gssCode) && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Use the estimated timetable instead</button></p>}
+            {previous?.name==='addresses' && previous.gssCode==='E09000030' && previous.addresses[0]?.uprn.startsWith('pm-') &&
+              <p><button className="k-link" onClick={()=>search(undefined,false)}>Use signed street time bands instead</button></p>}
             {previous?.name==='addresses' && ['E07000122','E07000125'].includes(previous.gssCode) && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Choose my council calendar instead</button></p>}
             {previous?.name==='addresses' && previous.gssCode==='E08000034' && previous.addresses[0]?.uprn.startsWith('pm-') &&

@@ -28,6 +28,11 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
 const namedServices:Record<import('./weekday-codes').WeekdayCode|NumberedArea|'E09000017'|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E09000030:{
+    'general waste':['general','unknown','General waste'],
+    'food/garden waste':['other','unknown','Food/garden waste'],
+    'recycling':['recycling','unknown','Recycling'],
+  },
   E07000122:{
     'brown collection':['recycling','brown','Brown recycling'],
     'blue collection':['recycling','blue','Paper and cardboard'],
@@ -308,6 +313,9 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       const labels=namedServices[area];
       if(!Object.hasOwn(labels,label.toLowerCase()))return [];
       const [bin_type,colour,notes]=labels[label.toLowerCase()];
+      // Tower Hamlets prints Wednesday 24 Dec against a Thursday round.
+      // The borough notice says 23 Dec. Do not guess the affected week.
+      if(area==='E09000030' && date>='2026-12-20' && date<='2026-12-27')continue;
       if(area==='S12000011' && (date==='2026-12-26'||date==='2027-01-02')){
         events.push({date,bin_type,colour,notes:'Put out from 7am · '+notes,frequency:'unknown',dateSource:'holiday'});
         continue;

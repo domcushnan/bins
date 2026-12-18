@@ -68,6 +68,7 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(code==='E07000136')return plan.active===false && plan.adapter_type==='planned' &&
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Whole site is behind a Cloudflare challenge; no adapter.';
+  if(code==='E09000030')return plan.active===true && plan.adapter_type==='custom' && plan.scrape_status==='live';
   if(code==='E09000033')return plan.active===true && plan.adapter_type==='custom' &&
     plan.scrape_status==='live' && typeof plan.notes==='string' && plan.notes.includes('USRN-based');
   if(code==='S12000008')return plan.active===true && plan.adapter_type==='custom' &&
