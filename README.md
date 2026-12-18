@@ -132,3 +132,47 @@ Only submit a resident-provided UPRN where the adapter asks for one.
 The address response includes the council code and `next_step`. When a connection is unavailable the website offers the local service page or council home page. A link does not imply in-app coverage. Review `src/lib/bins/council-pages.json` when councils change providers. Keep links public and free of property identifiers, query strings and session data.
 
 Links compiled from council sites and the [Local authority services directory](https://www.data.gov.uk/dataset/local-authority-services). Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+
+## Serve verified dates without a council lookup per visitor
+
+The default site uses an address cache, a schedule cache and a nightly Vercel refresh (up to 20 rows). A miss can still call an upstream service. The optional stored-only path separates visitor reads from council checks. It is off by default. The current worker covers one explicitly selected property per working directory, using Powys, Southampton or Tonbridge and Malling. Never use the worker to enumerate properties. A broader feed requires authority to retrieve and redistribute the source material.
+
+### Local household pilot
+
+Use Node 24, Chrome and a logged-in desktop on macOS. Run from this checkout after npm ci. Set BINS_STORE_DIR to an absolute private directory outside the checkout. The default for the worker is ~/.bins-private. Choose the address on the printed list, or enter your UPRN when Southampton requests it.
+
+```sh
+export BINS_STORE_DIR="$HOME/.bins-private"
+npm run household -- select "YOUR POSTCODE"
+npm run household -- refresh
+```
+
+Refresh rechecks the selected property only. The worker compares upcoming events by date, stream, colour, frequency and notes, excluding elapsed visits. Added and removed entries include the rolling end of the calendar as well as corrections. A checked timestamp advances on success. The changed timestamp advances when the future series or label changes. A failed, empty or invalid response leaves the previous file intact. The worker uses a lock and an atomic rename. After a hard crash, remove worker.lock only once you know no worker remains.
+
+Open **Open saved bin dates** on the main page and select the resulting .bins.json file. The browser reads it locally and does not save it to the account. Reopen the file for subsequent updates. Alternatively start the local app in stored-only mode to reread the file automatically on each lookup.
+
+```sh
+BINS_LOCAL_LOOKUP=1 BINS_STORED_ONLY=W06000023 npm run dev -- --hostname 127.0.0.1 --port 3188
+```
+
+The stored mode uses postcodes.io for council routing. Both address and date requests for listed councils read the store only. A missing property returns no result. Dates older than a day carry a warning and copies over 14 days old are withheld. Keep the directory private. It contains address details and property IDs.
+
+### Daily refresh on a Mac
+
+Generate a launch agent only for a property you intend to follow. It runs the selected local check at 07:15 local time in your logged-in desktop session. It never publishes. Check the private log files after the first run. Moving the checkout, store or Node executable requires regenerating the job. macOS privacy controls may prevent background access to Documents.
+
+```sh
+job=$(python3 scripts/household-agent.py)
+plutil -lint "$job"
+mkdir -p "$HOME/Library/LaunchAgents"
+install -m 600 "$job" "$HOME/Library/LaunchAgents/com.domcushnan.bins.household.plist"
+launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.domcushnan.bins.household.plist"
+```
+
+To stop, run `launchctl bootout "gui/$(id -u)/com.domcushnan.bins.household"` and remove that plist from ~/Library/LaunchAgents. A VM timer can run the refresh command in a logged-in Chrome environment where the source permits it. A VM may get a different result from a home connection.
+
+### Optional hosted storage
+
+For approved data only, the separate [SQL](sql/verified-snapshots.sql) creates an RLS-protected table. It is outside automated migrations. The publisher needs a trusted server environment with BINS_SUPABASE_URL and BINS_SUPABASE_SERVICE_KEY and an explicit BINS_APPROVED_PUBLISH equal to the selected council code. Run `npm run household -- publish` only after a successful refresh. This replaces one complete postcode snapshot from one authoritative writer. Never combine independent writers for the same postcode. No credentials belong in a plist, repository, logs or browser. For larger datasets prefer a restricted ingestion service and a bulk dataset of property assignments, shared calendars and exceptions.
+
+Verify the stored records before setting BINS_STORED_ONLY on the hosted app. This comma-separated list replaces the normal adapter for the entire council, including cache misses. Enabling it on a partial dataset would hide properties outside the feed. Leave it unset for a single-property pilot. The browser file reader needs no database setup.

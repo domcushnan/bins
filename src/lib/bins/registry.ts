@@ -1,3 +1,4 @@
+import { storedOnly } from './stored-only';
 // ── Welsh councils ─────────────────────────────────────────────────────────
 import { powysAdapter }                from './adapters/powys';
 import { cardiffAdapter }              from './adapters/cardiff';
@@ -525,5 +526,6 @@ const registry: Record<string, BinAdapter> = {
 };
 
 export function getAdapter(gss_code: string): BinAdapter | null {
+  if (storedOnly(gss_code)) return null;
   return registry[gss_code] ?? null;
 }

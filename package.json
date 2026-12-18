@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "household": "NODE_ENV=development BINS_LOCAL_LOOKUP=1 node --import tsx scripts/sync-household.ts",
     "probe": "node --env-file-if-exists=.env.local --import tsx scripts/probe-bins-sample.ts",
     "ingest:pdfs": "node --env-file-if-exists=.env.local --import tsx scripts/ingest-bin-pdfs.ts"
   },

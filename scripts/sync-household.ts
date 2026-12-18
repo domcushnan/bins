@@ -1,0 +1,100 @@
+/** One explicitly selected property. No postcode loop or ID discovery. */
+import { readFile, writeFile, mkdir, rename, rm, open } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { createInterface } from 'node:readline/promises';
+import { powysAdapter } from '../src/lib/bins/adapters/powys';
+import { southamptonAdapter } from '../src/lib/bins/adapters/southampton';
+import { tonbridgeMallingAdapter } from '../src/lib/bins/adapters/tonbridge-malling';
+import { lookupPostcode } from '../src/lib/bins/postcodes';
+import { snapshot, updateProperty, type Snapshot } from '../src/lib/bins/snapshot';
+import { localLookup } from '../src/lib/bins/local';
+import type { BinAdapter } from '../src/lib/bins/adapters/base';
+
+const adapters: Record<string,BinAdapter> = { W06000023:powysAdapter, E06000045:southamptonAdapter,
+  E07000115:tonbridgeMallingAdapter };
+const root = resolve(process.env.BINS_STORE_DIR || join(homedir(),'.bins-private'));
+const file = (code:string,postcode:string) => join(root,code + '-' + postcode.replace(' ','') + '.bins.json');
+const profile = join(root,'selected.json');
+async function save(path:string, data:unknown) {
+  const tmp = path + '.' + process.pid + '.tmp';
+  await writeFile(tmp, JSON.stringify(data,null,2),{mode:0o600,flag:'wx'});
+  await rename(tmp,path);
+}
+async function read(path:string) {
+  try { return JSON.parse(await readFile(path,'utf8')); }
+  catch(err) {
+    if ((err as NodeJS.ErrnoException).code==='ENOENT') return null;
+    throw err;
+  }
+}
+async function select(raw: string) {
+  const match = await lookupPostcode(raw);
+  if (match.status!=='found') throw new Error('Unknown postcode');
+  const {postcode,gss_code,council_name}=match.match;
+  const adapter=adapters[gss_code];
+  if (!adapter) throw new Error('Unsupported worker council');
+  const choices=await adapter.lookupAddresses(postcode);
+  if (!choices.length) throw new Error('No addresses');
+  const rl=createInterface({ input:process.stdin, output:process.stdout });
+  try {
+    let item;
+    if (gss_code==='E06000045') {
+      const uprn=(await rl.question('Property UPRN from your council record? ')).trim();
+      if (!/^\d{6,12}$/.test(uprn)) throw new Error('Invalid UPRN');
+      item={postcode,display:postcode,uprn};
+    } else {
+      choices.forEach((x,i)=>console.log(i+1,x.display));
+      const index=Number(await rl.question('Which property number from this list? '));
+      item=choices[index-1];
+    }
+    if (!item || item.postcode.replace(/\s/g,'')!==postcode.replace(/\s/g,'')) throw new Error('Invalid selection');
+    await save(profile,{gss_code,postcode,council:council_name,uprn:item.uprn,display:item.display});
+  } finally { rl.close(); }
+}
+
+async function run() {
+  if (!localLookup()) throw new Error('Local mode required');
+  const cmd=process.argv[2];
+  if (!['select','refresh','publish'].includes(cmd)) {
+    console.error('Use select POSTCODE, refresh or publish');process.exitCode=1;return;
+  }
+  await mkdir(root,{recursive:true,mode:0o700});
+  const lock=join(root,'worker.lock');
+  const fd=await open(lock,'wx',0o600);
+  try {
+    if (cmd==='select') {
+      await select(process.argv.slice(3).join(' '));
+      console.log('Selection saved. Run refresh to check the collection dates.');
+      return;
+    }
+    const selected=await read(profile);
+    if (!selected || !adapters[selected.gss_code] || !/^\d{1,12}$/.test(selected.uprn) ||
+      !/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/.test(selected.postcode)) throw new Error('Invalid selection');
+    const {postcode,gss_code,council,uprn,display}=selected;
+    const path=file(gss_code,postcode);
+    const existing=await read(path);
+    const old:Snapshot|null=existing===null?null:snapshot.parse(existing);
+    if (old && (old.gss_code!==gss_code || old.postcode!==postcode)) throw new Error('Mismatched file');
+    if (cmd==='publish') {
+      if (!old || process.env.BINS_APPROVED_PUBLISH!==gss_code) throw new Error('Publishing disabled');
+      const { binsDb }=await import('../src/lib/bins/db');
+      const verified_at=old.properties.map(p=>p.checked).sort().at(-1);
+      const {error}=await binsDb.from('bin_verified_snapshots').upsert({gss_code,postcode,payload:old,verified_at},
+        {onConflict:'gss_code,postcode'});
+      if (error) throw new Error('Publish failed');
+      console.log(JSON.stringify({gss_code,published:true}));return;
+    }
+    const previous=old?.properties.find(p=>p.uprn===uprn);
+    const dates=await adapters[gss_code].getCollections({postcode,uprn,display});
+    const { row, changed, added, removed }=updateProperty(previous,{uprn,display},dates,new Date());
+    const properties=[...(old?.properties.filter(p=>p.uprn!==uprn) ?? []),row];
+    await save(path,snapshot.parse({version:1,gss_code,postcode,council,properties}));
+    console.log(JSON.stringify({gss_code,checked:row.checked,changed,added,removed,events:row.collections.length}));
+  } finally { await fd.close();await rm(lock,{force:true}); }
+}
+run().catch((err:unknown)=>{
+  console.error(JSON.stringify({ok:false,error:err instanceof Error ? err.name : 'Error',
+    message:'Check selection, browser availability and worker configuration. Previous snapshot retained.'}));
+  process.exitCode=1;
+});

@@ -1,3 +1,6 @@
+import { storedOnly } from '@/lib/bins/stored-only';
+import { readSnapshot } from '@/lib/bins/stored-reader';
+import { fromSnapshot } from '@/lib/bins/snapshot';
 import { NextRequest, NextResponse } from 'next/server';
 import { localLookup } from '@/lib/bins/local';
 import { lookupPostcode } from '@/lib/bins/postcodes';
@@ -57,6 +60,15 @@ export async function POST(req: NextRequest) {
     return fail('Invalid gss_code, uprn, postcode or address', 'invalid_request', 400);
   }
 
+  if (storedOnly(gss_code)) {
+    try {
+      const saved = await readSnapshot(gss_code, postcode);
+      const schedule = saved && fromSnapshot(saved, uprn);
+      return schedule ? NextResponse.json(schedule) : fail('No current stored dates', 'not_synced', 404);
+    } catch {
+      return fail('Stored schedules unavailable', 'database_error', 503);
+    }
+  }
   if (localLookup()) {
     const location = await lookupPostcode(postcode);
     const adapter = getAdapter(gss_code);

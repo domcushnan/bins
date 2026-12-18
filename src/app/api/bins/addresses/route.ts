@@ -1,3 +1,6 @@
+import { storedOnly } from '@/lib/bins/stored-only';
+import { readSnapshot } from '@/lib/bins/stored-reader';
+import { fromSnapshot } from '@/lib/bins/snapshot';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Puppeteer-based adapters (Wrexham, Bridgend) need up to 60s
@@ -51,6 +54,17 @@ export async function POST(req: NextRequest) {
   if (body.detail !== undefined && (!detail || detail.length > 70 ||
       !['S12000036','E06000003','E09000033'].includes(gss_code))) {
     return fail('Invalid search detail', 'invalid_request', 400);
+  }
+  if (storedOnly(gss_code)) {
+    try {
+      const saved = await readSnapshot(gss_code, postcode);
+      const addresses = saved?.properties.filter(p => fromSnapshot(saved, p.uprn))
+        .map(p => ({ uprn:p.uprn, display:p.display, postcode })) ?? [];
+      if (!addresses.length) return NextResponse.json({ gss_code, code:'not_synced' }, { status:404 });
+      return NextResponse.json({ supported:true, gss_code, council_name, addresses, next_step:'choose', stored:true });
+    } catch {
+      return fail('Stored schedules unavailable', 'database_error', 503);
+    }
   }
   const local = localLookup();
   // 2. Check bin_councils table

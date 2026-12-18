@@ -60,6 +60,10 @@ const MESSAGES: Record<BinsErrorCode, FriendlyError> = {
     detail:
       'We have no recent copy of your schedule to fall back on. Please try again shortly, or check your council’s website.',
   },
+  not_synced: {
+    title: 'No current stored dates for this property.',
+    detail: 'This area uses scheduled updates. Try again after the next refresh.',
+  },
   empty_schedule: {
     title: 'No upcoming collections found for this address.',
     detail:

@@ -9,3 +9,7 @@ next-env.d.ts
 .vercel
 # Real probe postcodes stay out of git; see probe-postcodes.example.json
 probe-postcodes.json
+
+# Private household snapshot export
+*.bins.json
+.bins-private/

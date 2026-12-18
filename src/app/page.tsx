@@ -1,5 +1,7 @@
 'use client';
 
+import SnapshotPicker from '@/components/SnapshotPicker';
+import { fromSnapshot, type Snapshot } from '@/lib/bins/snapshot';
 import CouncilDetail from '@/components/CouncilDetail';
 import CouncilLink from '@/components/CouncilLink';
 import { nextStep, type Detail } from '@/lib/bins/steps';
@@ -198,6 +200,7 @@ type Stage =
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function BinsPage() {
+  const [privateFile, setPrivateFile] = useState<Snapshot | null>(null);
   const [code, setCode] = useState('');
   const [previous, setPrevious] = useState<Stage | null>(null);
   const [stage, setStage] = useState<Stage>({ name: 'input' });
@@ -242,8 +245,23 @@ export default function BinsPage() {
     }
   }
 
+  function openFile(data:Snapshot) {
+    autoLoaded.current = true;
+    setPrevious(null);
+    setCode('');
+    setPrivateFile(data);
+    const addresses = data.properties.map(p => ({ uprn:p.uprn, display:p.display, postcode:data.postcode }));
+    setStage({name:'addresses', addresses, councilName:data.council, gssCode:data.gss_code, postcode:data.postcode});
+  }
+
   async function handleAddressSelect(address: BinAddress, gssCode: string) {
     if (stage.name === 'addresses' || stage.name === 'detail') setPrevious(stage);
+    if (privateFile) {
+      const data = fromSnapshot(privateFile,address.uprn);
+      if (!data) setStage({name:'error',error:{title:'Refresh your saved dates',detail:'No upcoming collections checked within the last 14 days.'}});
+      else setStage({ name:'schedule', data });
+      return;
+    }
     setStage({ name: 'schedule-loading', address: address.display });
 
     const result = await fetchSchedule(gssCode, address);
@@ -252,6 +270,7 @@ export default function BinsPage() {
   }
 
   function reset() {
+    setPrivateFile(null);
     setCode('');
     setPrevious(null);
     setStage({ name: 'input' });
@@ -308,6 +327,9 @@ export default function BinsPage() {
             <p className="k-hint">Use the full postcode, space or no space. We&rsquo;ll ask your council for the rest.</p>
           </form>
         )}
+
+        {(showSteps || stage.name === 'unsupported' || stage.name === 'no-addresses' || stage.name === 'error') &&
+          <SnapshotPicker onOpen={openFile} />}
 
         {showSteps && (
           <ol className="k-steps">
@@ -428,7 +450,11 @@ export default function BinsPage() {
                 </div>
               )}
               {/* Stale fallback: council failed, showing an older copy */}
-              {data.stale && (
+              {data.stored && <p className="k-hint" role="status">
+                {privateFile ? 'From your private file' : 'From the scheduled refresh'} · Checked {relativeTime(data.cached_at, now)}.
+                {data.stale && ' This copy is over a day old. Check for changes before putting bins out.'}
+              </p>}
+              {data.stale && !data.stored && (
                 <div role="alert" className="k-stale">
                   <span aria-hidden>⚠️</span>
                   <p>
@@ -502,10 +528,10 @@ export default function BinsPage() {
                 </>
               )}
 
-              <SaveAddress account={account} setAccount={setAccount} schedule={data} />
+              {!privateFile && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
-                <span>Checked with the council {relativeTime(data.cached_at, now)}</span>
+                {!data.stored && <span>Checked with the council {relativeTime(data.cached_at, now)}</span>}
                 <button onClick={reset} className="k-link">← New search</button>
               </div>
             </div>

@@ -39,6 +39,7 @@ export interface BinSchedule {
    * True when the council's service failed and this is an older cached copy.
    * The page must say so: dates may have changed since `cached_at`.
    */
+  stored?: boolean
   stale?: boolean
 }
 
@@ -73,6 +74,7 @@ export type BinsErrorCode =
   | 'no_adapter'
   | 'adapter_failed'
   | 'empty_schedule'
+  | 'not_synced'
 
 export interface BinsErrorResponse {
   error: string
