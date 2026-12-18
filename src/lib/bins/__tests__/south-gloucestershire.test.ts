@@ -34,10 +34,10 @@ it('requires the exact selected property on the council detail response',()=>{
   expect(matchesSouthGlosSelection(url.replace('api.', 'other.'),'123')).toBe(false);
 });
 
-it('uses the shared cache only for the enabled public form',()=>{
+it('keeps the hosted lookup disabled after the address service timed out',()=>{
   const code='E06000025';
   const row={gss_code:code,active:true,adapter_type:'custom'};
-  expect(jointService(code,row)).toBe(true);
+  expect(jointService(code,row)).toBe(false);
   expect(jointService(code,{...row,active:false})).toBe(false);
   expect(jointService(code,null)).toBe(false);
 });

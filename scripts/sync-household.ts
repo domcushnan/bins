@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline/promises';
 import { wiganPicker, northSomersetPicker } from '../src/lib/bins/adapters/postcode-calendar';
 import { wolvesCalendarAdapter } from '../src/lib/bins/adapters/wolverhampton-calendar';
 import { eastStaffsPicker } from '../src/lib/bins/adapters/east-staffs-picker';
+import { southGloucestershireAdapter } from '../src/lib/bins/adapters/south-gloucestershire';
 import { shropshireAdapter } from '../src/lib/bins/adapters/shropshire';
 import { powysAdapter } from '../src/lib/bins/adapters/powys';
 import { southTynesideAdapter } from '../src/lib/bins/adapters/south-tyneside';
@@ -17,7 +18,7 @@ import { localLookup } from '../src/lib/bins/local';
 import type { BinAdapter } from '../src/lib/bins/adapters/base';
 
 const adapters: Record<string,BinAdapter> = { W06000023:powysAdapter, E06000045:southamptonAdapter,
-  E06000051:shropshireAdapter, E08000010:wiganPicker, E06000024:northSomersetPicker, E08000031:wolvesCalendarAdapter, E07000193:eastStaffsPicker,
+  E06000025:southGloucestershireAdapter, E06000051:shropshireAdapter, E08000010:wiganPicker, E06000024:northSomersetPicker, E08000031:wolvesCalendarAdapter, E07000193:eastStaffsPicker,
   E08000023:southTynesideAdapter, E07000115:tonbridgeMallingAdapter };
 const root = resolve(process.env.BINS_STORE_DIR || join(homedir(),'.bins-private'));
 const file = (code:string,postcode:string) => join(root,code + '-' + postcode.replace(' ','') + '.bins.json');

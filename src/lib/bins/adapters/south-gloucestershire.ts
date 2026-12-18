@@ -108,5 +108,9 @@ export const southGloucestershireAdapter:BinAdapter={
     const offer=offers.find(o=>o.uprn===id);
     return offer ? {address:offer.display,collections:dates} : null;
   },
-  async getCollections({postcode,uprn}){return (await read(postcode,uprn)).dates;},
+  async getCollections({postcode,uprn,display}){
+    const {offers,dates}=await read(postcode,uprn);
+    if(!offers.some(o=>o.uprn===uprn && o.display===display)) throw new Error('Selection changed');
+    return dates;
+  },
 };

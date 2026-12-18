@@ -40,7 +40,7 @@ const independent = new Set([
 ]);
 export function jointService(code: string, row: unknown) {
   if(Object.hasOwn(WRITES_ON_LOOKUP,code)) return false;
-  if((code==='E06000025'||code==='E08000023'||code==='E06000045') && row && typeof row==='object'){
+  if((code==='E08000023'||code==='E06000045') && row && typeof row==='object'){
     const entry=row as Record<string,unknown>;
     return entry.gss_code===code && entry.active===true && entry.adapter_type==='custom';
   }

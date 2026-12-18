@@ -135,7 +135,7 @@ Links compiled from council sites and the [Local authority services directory](h
 
 ## Serve verified dates without a council lookup per visitor
 
-The default site uses an address cache, a schedule cache and a nightly Vercel refresh (up to 20 rows). A miss can still call an upstream service. The optional stored-only path separates visitor reads from council checks. It is off by default. The current worker covers one explicitly selected property per working directory, using Powys, Southampton, South Tyneside, Tonbridge and Malling, Wigan, North Somerset, East Staffordshire, Shropshire or Wolverhampton. Never use the worker to enumerate properties. A broader feed requires authority to retrieve and redistribute the source material.
+The default site uses an address cache, a schedule cache and a nightly Vercel refresh (up to 20 rows). A miss can still call an upstream service. The optional stored-only path separates visitor reads from council checks. It is off by default. The current worker covers one explicitly selected property per working directory, using Powys, Southampton, South Tyneside, Tonbridge and Malling, Wigan, North Somerset, East Staffordshire, South Gloucestershire, Shropshire or Wolverhampton. Never use the worker to enumerate properties. A broader feed requires authority to retrieve and redistribute the source material.
 
 ### Local household pilot
 
