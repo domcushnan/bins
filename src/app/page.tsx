@@ -3,6 +3,7 @@
 import {somersetChanges} from '@/lib/bins/somerset-notice';
 import BucksPicker from '@/components/BucksPicker';
 import {nuneatonStreet} from '@/lib/bins/nuneaton-streets';
+import {islandService} from '@/lib/bins/scilly-islands';
 import {binableHorizon,serviceHorizon} from '@/lib/bins/service-horizon';
 import {weekdayCalendar} from '@/lib/bins/weekday-codes';
 import {requiresStreet,numberedArea} from '@/lib/bins/map-codes';
@@ -331,6 +332,7 @@ export default function BinsPage() {
   const street=stage.name==='addresses' && stage.gssCode==='E07000219' && !skipStreet && !privateFile
     ? nuneatonStreet(stage.postcode,stage.suggestions,stage.addresses):null;
   const streetKey=(v:string)=>v.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const island=stage.name==='no-addresses' && code==='E06000053' && !privateFile ? islandService(stage.postcode) : null;
   const islandStreets=stage.name==='addresses' && stage.gssCode==='E06000053' && !privateFile
     ? stage.addresses.filter(a=>streetKey(a.display).includes(streetKey(streetQuery))) : null;
   const showSteps = stage.name === 'input';
@@ -478,11 +480,17 @@ export default function BinsPage() {
         {/* Stage: postcode found, but the council lists no addresses */}
         {stage.name === 'no-addresses' && (
           <div className="k-card k-message">
+            {island ? <>
+              <h2>{island.title}</h2>
+              <p>{island.detail}</p>
+              <a href="https://www.scilly.gov.uk/environment-transport/waste-recycling/island-waste-recycling-sites">Council island services and site hours</a>
+            </> : <>
             <h2>{(code==='E07000069' || (code==='E06000053' && /^TR21/i.test(stage.postcode))) ? 'No matching streets' : 'No addresses found'}</h2>
             {(code==='E07000069' || (code==='E06000053' && /^TR21/i.test(stage.postcode))) ? <button className="k-link" onClick={() => setStage({name:'detail',kind:'street',council:stage.councilName,postcode:stage.postcode,gssCode:code})}>Try the first few letters of your street</button> : (
             code==='E06000053' ? <p>Only St Mary’s household rounds are available. Other islands have separate arrangements.</p> :
             <p><strong>{stage.councilName}</strong> returned no matches for {stage.postcode}.</p>)}
             <CouncilLink code={code} />
+            </>}
             <button onClick={reset} className="k-link">← Try another postcode</button>
           </div>
         )}

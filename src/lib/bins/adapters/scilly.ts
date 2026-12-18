@@ -40,8 +40,9 @@ export function scillyDates(weekday:number,now=new Date()) {
     const regular=day.toISOString().slice(0,10);
     const date=revised[regular]??regular;
     if(date<today) continue;
-    for(const bin_type of ['general','recycling'] as const){
-      rows.push({date,bin_type,frequency:'weekly',colour:'unknown',
+    // Council household table, node/3766. The sacks and glass box go out together.
+    for(const [bin_type,colour] of [['general','black'],['recycling','blue'],['recycling','red'],['glass','black']] as const){
+      rows.push({date,bin_type,frequency:'weekly',colour,
         dateSource:date===regular?'estimate':'holiday'});
     }
   }
