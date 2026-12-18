@@ -164,6 +164,8 @@ export function parseGedlingCollections(html: string, now: Date = new Date()): B
     const date = parseUkDate(cells[dateAt]);
     if (!date || date < today) continue;
     const service = cells.find((c, i) => i !== dateAt && c) ?? '';
+    // The council can return trade rounds even for a numbered address.
+    if (/\b(?:trade|commercial|business)\b/i.test(service)) continue;
     const type = binType(service);
     out.push({
       bin_type: type,

@@ -243,6 +243,13 @@ const G_DETAILS =
   '</tbody></table>';
 
 describe('Gedling', () => {
+  it('never passes trade rounds to a household, even if the bins have familiar names',()=>{
+    const trade = gRow('Trade Recycling','21/12/2026') + gRow('Trade Food Waste','24/12/2026')
+      + gRow('Trade General Waste','24/12/2026') + gRow('Commercial Glass','05/01/2027');
+    expect(parseGedlingCollections(trade,NOW)).toEqual([]);
+    expect(parseGedlingCollections(trade+G_DETAILS,NOW)).toEqual(parseGedlingCollections(G_DETAILS,NOW));
+  });
+
   it('keeps different streams on the same holiday collection day and ignores the undated header',()=>{
     const rows=parseGedlingCollections('<tr class="page_fragment_collection"><th>Next collections</th></tr>'
       +gRow('Glass Collection Service','24/12/2026')+gRow('General Collection Service','24/12/2026')

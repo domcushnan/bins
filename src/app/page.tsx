@@ -493,7 +493,7 @@ export default function BinsPage() {
             )}
             {stage.gssCode === 'N09000010' && stage.addresses[0]?.uprn.startsWith('nmd-') && <p className="k-hint">Some calendars are unavailable. Choose your address to check its calendar.</p>}
             {stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-') && !privateFile &&
-              <p className="k-hint">Choose your home to request a four-week calendar. Gedling records this lookup.</p>}
+              <p className="k-hint">Choose your home to request a four-week calendar. Gedling records this lookup. Trade collections are excluded.</p>}
             {((stage.gssCode==='E07000172' && stage.addresses[0]?.uprn.startsWith('bx-')) || (stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-'))) && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Address missing? Estimate from your usual bin day</button>}
             <div className="k-card k-addresses">
