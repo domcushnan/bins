@@ -43,6 +43,21 @@ const namedServices:Record<NumberedArea|'E09000017'|'S12000028'|'S12000011'|'S12
     recycling:['recycling','unknown','Recycling'],
     waste:['general','unknown','General waste'],
   },
+  E07000221:{
+    'food waste':['food','unknown','Food waste'],
+    'recycling':['recycling','unknown','Recycling'],
+    'refuse':['general','unknown','Refuse'],
+  },
+  E06000037:{
+    'foodwaste':['food','unknown','Food waste'],
+    'recycling':['recycling','unknown','Recycling'],
+    'rubbish':['general','black','Rubbish'],
+  },
+  W06000024:{
+    'household waste':['general','black','Household waste'],
+    'recycling':['recycling','blue','Recycling'],
+    'garden waste':['garden','green','Garden waste'],
+  },
   W06000004:{
     recycling:['recycling','unknown','Recycling'],
     refuse:['general','unknown','General waste'],
@@ -229,7 +244,9 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     if(daysBetween(today,reported)>1096)return [];
     // These authorities explicitly move these two Fridays to Sundays.
     // Apply the move before filtering so Saturday still shows Sunday's visit.
-    const festive=area==='S12000008'||area==='E08000028'||area==='W06000013'||area==='S12000047';
+    if(area==='W06000024' && type.label.trim().toLowerCase()==='garden waste' &&
+      reported>'2026-11-27' && reported<'2027-03-29')continue;
+    const festive=area==='W06000024'||area==='S12000008'||area==='E08000028'||area==='W06000013'||area==='S12000047';
     // East Renfrewshire publishes presentation days, not guaranteed pickup dates.
     const eastRen=area==='S12000011';
     if(eastRen && type.label.trim().toLowerCase()==='brown' &&

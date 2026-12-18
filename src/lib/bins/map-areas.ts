@@ -25,10 +25,16 @@ const retired:Record<string,string>={
   E06000059:'the council site returns 403 to Vercel',
 };
 export function allowsMap(code:string,row:unknown):boolean{
-  if((code==='E07000134'||code==='E07000040'||code==='E07000064'||code==='E07000047') && row===null)return true;
+  if((code==='E07000221'||code==='E07000134'||code==='E07000040'||code==='E07000064'||code==='E07000047') && row===null)return true;
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='E07000221')return plan.active===false && plan.adapter_type==='planned' &&
+    plan.scrape_status==='error' && plan.notes==="Address API returns 401 to plain requests; no workaround.";
+  if(code==='E06000037')return plan.active===false && plan.adapter_type==='playwright' &&
+    plan.scrape_status==='error' && plan.notes==="Custom form (.rubbish_collection_difs_*) — requires browser automation (Playwright). | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading \"No addresses found\".";
+  if(code==='W06000024')return plan.active===true && plan.adapter_type==='planned' &&
+    plan.scrape_status==='live' && plan.notes===null;
   if(code==='E09000013')return plan.active===true && plan.adapter_type==='custom' && plan.scrape_status==='live';
   if(code==='E07000171')return plan.active===false && plan.adapter_type==='planned' &&
     plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped===null &&

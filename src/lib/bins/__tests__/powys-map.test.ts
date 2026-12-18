@@ -606,3 +606,26 @@ it.each([
   const events=mapEvents({...input,council,dates},input.uprn,now,council);
   expect(events.map(x=>[x.date,x.bin_type,x.dateSource])).toEqual([['2027-01-27',service,'council']]);
 });
+
+it('moves the two festive Fridays and skips suspended Merthyr garden visits',()=>{
+  const council='W06000024';
+  const dates=[row('2026-12-25','Household Waste'),row('2027-01-01','Recycling'),
+    row('2027-03-28','Garden Waste'),row('2027-03-29','Garden Waste')];
+  expect(mapEvents({...input,council,dates},input.uprn,now,council)
+    .map(e=>[e.date,e.bin_type,e.dateSource])).toEqual([
+    ['2026-12-27','general','holiday'],['2027-01-03','recycling','holiday'],
+    ['2027-03-29','garden','council']]);
+});
+it('offers numbered homes and keeps the reported dates and council-specific labels',async()=>{
+  for(const [council,postcode,service,kind] of [
+    ['W06000024','CF48 2LF','Household Waste','general'],
+    ['E07000221','WR11 8AF','Food waste','food'],
+    ['E06000037','RG14 2BB','FoodWaste','food'],
+  ] as const){
+    const homes=await mapPoints({postcode,gss_code:council,council_name:'Test',latitude:52,longitude:-1});
+    expect(homes.length).toBeGreaterThan(0);
+    const get=(label:string)=>mapEvents({...input,council,dates:[row('2026-12-29',label)]},input.uprn,now,council);
+    expect(get(service)).toMatchObject([{date:'2026-12-29',bin_type:kind}]);
+    expect(get('Unknown')).toEqual([]);
+  }
+});

@@ -55,6 +55,9 @@ import type {PostcodeMatch} from './postcodes';
 
 import type {NumberedArea} from './map-codes';
 const buildingSources={
+  E06000037:()=>import('./west-berkshire-buildings.json'),
+  E07000221:()=>import('./stratford-buildings.json'),
+  W06000024:()=>import('./merthyr-buildings.json'),
   E07000171:()=>import('./bassetlaw-buildings.json'),
   E09000013:()=>import('./fulham-buildings.json'),
   W06000004:()=>import('./denbighshire-buildings.json'),

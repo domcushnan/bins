@@ -174,3 +174,22 @@ On 18 December 2026 the open building join yielded 32,260 Bassetlaw candidates a
 Newcastle NE4 5PE had 71 open choices. The first selected address returned 20 live entries via Binable. All matched a second dated feed from UK Bin Day for that home through 12 March. Both sources may use the same upstream calendar. Neither a direct ReCollect call nor a countywide verification is implied.
 
 Denbighshire LL18 6LN matched one of 52 council choices by property reference and address. Three directly dated services matched, and the food date agreed with [paired caddy guidance](https://www.denbighshire.gov.uk/en/bins-and-recycling/service-changes/guides-and-information/frequently-asked-questions.aspx). Earlier samples LL18 5RD and LL15 1AA had no usable household result. This does not establish full postcode coverage.
+
+### Additional numbered homes checked on 18 December 2026
+
+Open building candidates only, using the inputs listed in numbered-buildings.py.
+Choosing a home sends the listed number, street, postcode and reference to
+[UK Bin Day](https://ukbinday.co.uk/api-docs). Its dated responses matched the selected
+reference and authority. There is no independent council confirmation of each home.
+
+* Merthyr Tydfil has 4,688 candidates across 266 postcodes. CF48 2LF returned
+  eight visits. Six agree with the postcode timetable, which remains available
+  as an estimate. Suppress two garden visits during the [winter pause](https://www.merthyr.gov.uk/resident/bins-and-recycling/)
+  and apply [Friday holiday changes](https://www.merthyr.gov.uk/resident/public-holidays/christmas-and-new-year-holiday-arrangements/)
+  only to unadjusted 25 December 2026 and 1 January 2027 dates.
+* Stratford-on-Avon has 537 candidates across 51 postcodes. WR11 8AF returned
+  44 entries through 31 May 2027. The two Tuesday substitutions agree with
+  [Christmas changes](https://www.stratford.gov.uk/waste-recycling/christmas-recycling-and-rubbish-collections.cfm).
+* West Berkshire has 1,789 candidates across 203 postcodes. RG14 2BB returned
+  one visit each for food, recycling and rubbish. The [rubbish timetable](https://www.westberks.gov.uk/rubbishcollection)
+  describes a three-week cycle. Do not infer further dates from it.
