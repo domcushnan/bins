@@ -137,3 +137,11 @@ it('keeps the existing Perth manual input and makes no hosted picker request',as
   expect(GSS_CODE).toBe('S12000048');
   expect(nextStep(GSS_CODE,await perthKinrossAdapter.lookupAddresses('PH1 1JX')).kind).toBe('uprn');
 });
+
+it('maps all three Portsmouth appointment labels on a revised festive date',async()=>{
+  const {peakDates}=await import('../adapters/peak-dashboard');
+  const label=' Begin From Wednesday, December 30, 2026 at 12:00:00 AM GMT';
+  const rows=peakDates(['FOOD','RECYCLING','REFUSE','FOOD'].map(name=>name+label),now);
+  expect(rows.map(c=>c.bin_type).sort()).toEqual(['food','general','recycling']);
+  expect(rows.every(c=>c.date==='2026-12-30')).toBe(true);
+});

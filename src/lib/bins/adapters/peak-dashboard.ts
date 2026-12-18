@@ -7,6 +7,7 @@ import type { Page } from 'puppeteer-core';
 
 const types:Record<string,BinCollection['bin_type']>={
   Food:'food', Rubbish:'general', Garden:'garden', Recycling:'recycling',
+  FOOD:'food', RECYCLING:'recycling', REFUSE:'general', GARDEN:'garden',
 };
 
 // Read the local day in the public appointment label without converting midnight
@@ -33,10 +34,11 @@ async function submit(page:Page){
 }
 
 const option='[role=option][data-value]';
-function dashboard(host:string):BinAdapter{
+export function dashboard(host:'highpeak'|'staffsmoorlands'|'portsmouth'):BinAdapter{
   function lookup<T>(raw:string,read:(page:Page,rows:BinAddress[])=>Promise<T>){
     const postcode=normalisePostcode(raw);
-    return publicForm('https://bins.'+host+'.gov.uk/PublicDashboard',async page=>{
+    const origin = host === 'portsmouth' ? 'https://recyclingandrubbish.portsmouth.gov.uk' : 'https://bins.'+host+'.gov.uk';
+    return publicForm(origin+'/PublicDashboard',async page=>{
       await page.setViewport({width:1450,height:1750});
       await page.type('#SelectedPostcode',postcode);
       await submit(page);
