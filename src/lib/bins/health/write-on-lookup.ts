@@ -26,6 +26,10 @@ export const WRITES_ON_LOOKUP: Record<string, string> = {
   E07000079: 'Cotswold',
   E07000080: 'Forest of Dean',
   E07000181: 'West Oxfordshire',
+  // RenderForm: Derbyshire Dales' schedule step ends on "Submission Complete".
+  // Broxtowe's runs the same platform's form to a details step; listed to be safe.
+  E07000035: 'Derbyshire Dales',
+  E07000172: 'Broxtowe',
 };
 
 export const WRITE_ON_LOOKUP_MIN_INTERVAL_MS = 24 * 3600 * 1000;

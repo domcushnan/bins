@@ -287,6 +287,10 @@ import { meltonAdapter }               from './adapters/melton';
 import { oadbyAndWigstonAdapter }      from './adapters/oadby-and-wigston';
 import { cannockChaseAdapter }         from './adapters/cannock-chase';
 
+import { derbyshireDalesAdapter }      from './adapters/derbyshire-dales';
+import { broxtoweAdapter }             from './adapters/broxtowe';
+import { hyndburnAdapter }             from './adapters/hyndburn';
+
 // ── English councils — South Yorkshire ────────────────────────────────────
 import { barnsleyAdapter }             from './adapters/barnsley';
 import { doncasterAdapter }            from './adapters/doncaster';
@@ -658,6 +662,10 @@ const registry: Record<string, BinAdapter> = {
 
   'E07000135': oadbyAndWigstonAdapter,    // Oadby and Wigston
   'E07000192': cannockChaseAdapter,       // Cannock Chase
+
+  'E07000035': derbyshireDalesAdapter,    // Derbyshire Dales
+  'E07000172': broxtoweAdapter,           // Broxtowe
+  'E07000120': hyndburnAdapter,           // Hyndburn
 
   // ── South Yorkshire ───────────────────────────────────────────────────────
   'E08000038': barnsleyAdapter,           // Barnsley (new GSS post-2019 boundary review)
