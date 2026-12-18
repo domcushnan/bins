@@ -492,3 +492,11 @@ it.each([
   const dates=[row('2026-12-23',blue),row('2026-12-30',black)];
   expect(mapEvents({...input,council,dates},input.uprn,now,council).map(e=>e.bin_type)).toEqual(['recycling','general']);
 });
+
+it('keeps separate Breckland garden and shifted January services',()=>{
+  const dates=[row('2026-12-31','Garden Waste Service'),row('2027-01-04','Food Waste Collection Service'),row('2027-01-04','Recycling Collection Service'),row('2027-01-09','Refuse Collection Service')];
+  const council='E07000143';
+  expect(mapEvents({...input,council,dates},input.uprn,now,council).map(e=>[e.date,e.bin_type]).sort()).toEqual([
+    ['2026-12-31','garden'],['2027-01-04','food'],['2027-01-04','recycling'],['2027-01-09','general'],
+  ]);
+});

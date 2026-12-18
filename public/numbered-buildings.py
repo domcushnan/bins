@@ -4,6 +4,7 @@
 # Source: Office for National Statistics licensed under the Open Government Licence v.3.0
 # Database and derivation method under https://opendatacommons.org/licenses/odbl/1-0/
 # Inputs used, 18 December 2026:
+# https://download.geofabrik.de/europe/united-kingdom/england/norfolk.html (E07000143)
 # https://download.geofabrik.de/europe/united-kingdom/england/leicestershire.html (E07000131, E07000135)
 # https://download.geofabrik.de/europe/united-kingdom/england/hampshire.html (E07000088, E07000089)
 # https://download.geofabrik.de/europe/united-kingdom/england/cheshire.html (E06000007)
@@ -34,7 +35,7 @@ p.add_argument('archive',type=Path)
 p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('pbf',type=Path)
-p.add_argument('--code',choices=['E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
+p.add_argument('--code',choices=['E07000143','E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
 args=p.parse_args()
 source=json.loads(args.boundary.read_text())
 assert source['crs']['properties']['name']=='EPSG:27700' and len(source['features'])==1
