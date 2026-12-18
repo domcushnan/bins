@@ -5,6 +5,7 @@ import type { BinAddress, BinCollection } from './types';
 // council record. Any explicit database record takes priority, even inactive.
 // Exclude form submissions that would write a record on the council's side.
 const independent = new Set([
+  'E07000200', 'E07000203', // Babergh and Mid Suffolk
   'E07000199', // Tamworth
   'E07000144', 'E07000149', // Broadland and South Norfolk
   'E07000234', 'E07000235', 'E07000236', 'E07000237', // Worcestershire

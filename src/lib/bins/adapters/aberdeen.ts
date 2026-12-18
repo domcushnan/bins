@@ -1,158 +1,63 @@
-/**
- * Aberdeen City Council bin day adapter.
- * GSS: S12000033
- *
- * Granicus/Firmstep apibroker with two extra wrinkles over the
- * shared _firmstep helper:
- *   - Pre-fetch the service page to seed session cookies before the
- *     authapi call (AWSALB / PHPSESSID).
- *   - Two runLookups: first for a signed token, second for the actual
- *     collection dates (token threaded in via formValues).
- *
- * Hybrid: lookupAddresses surfaces the UPRN-finder placeholder UX (no
- * public postcode→UPRN exists). getCollections runs the full flow
- * inside sessionFlowAdapter, mirroring hartlepool.
- */
-
-import type { BinAdapter } from './base';
+/** Aberdeen's public Granicus collection calendar accepts a postcode in the
+ * embedded form. Wait for its own property list and read only visible dates. */
+import { normalisePostcode, parseUkDate, dedupeCollections } from '../parsing';
+import { publicForm } from './_public-form';
+import { londonToday } from './_devon-address-finder';
 import type { BinAddress, BinCollection } from '../types';
-import { sessionFlowAdapter } from '../factories/session-flow';
-import {
-  acquireFirmstepSession,
-  firmstepLookupUrl,
-  firmstepLookupHeaders,
-  firmstepRowsData,
-  type FirmstepSession,
-} from './_firmstep';
+import type { BinAdapter } from './base';
+import type { Frame } from 'puppeteer-core';
 
 export const ABERDEEN_GSS_CODE = 'S12000033';
-
-const BASE_URL = 'https://integration.aberdeencity.gov.uk';
-const SERVICE_NAME = 'bin_collection_calendar___view';
-const TOKEN_LOOKUP_ID = '583c08ffc47fe';
-const COLLECTION_LOOKUP_ID = '5a3141caf4016';
-
-interface AberdeenSession extends FirmstepSession {
-  token: string;
-}
-
-const PREFIX_TO_BIN: Record<string, { bin_type: BinCollection['bin_type']; colour: string; frequency: BinCollection['frequency'] }> = {
-  Garden:    { bin_type: 'garden',    colour: 'brown', frequency: 'fortnightly' },
-  Recycling: { bin_type: 'recycling', colour: 'blue',  frequency: 'fortnightly' },
-  General:   { bin_type: 'general',   colour: 'grey',  frequency: 'fortnightly' },
-  Food:      { bin_type: 'food',      colour: 'green', frequency: 'weekly' },
-  Glass:     { bin_type: 'glass',     colour: 'green', frequency: 'monthly' },
-};
-
-function parseAberdeenDate(raw: string): string | null {
-  const d = new Date(raw);
-  return isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
-}
-
-async function acquireAberdeenSession(): Promise<AberdeenSession | null> {
-  // Pre-fetch the service page for AWSALB/PHPSESSID session cookies.
-  let preCookies = '';
-  try {
-    const preRes = await fetch(`${BASE_URL}/service/${SERVICE_NAME}`, {
-      headers: { 'Accept': 'text/html' },
-    });
-    preCookies = (preRes.headers.get('set-cookie') ?? '')
-      .split(/,(?=[A-Za-z0-9_-]+=)/)
-      .map(c => c.split(';')[0].trim())
-      .filter(Boolean)
-      .join('; ');
-  } catch { /* proceed without */ }
-
-  const base = await acquireFirmstepSession(BASE_URL, SERVICE_NAME);
-  if (!base) return null;
-
-  const mergedCookies = [preCookies, base.cookies].filter(Boolean).join('; ');
-  const session: FirmstepSession = { sid: base.sid, cookies: mergedCookies || undefined };
-
-  // runLookup #1 — signed token.
-  const tokenRes = await fetch(firmstepLookupUrl(BASE_URL, TOKEN_LOOKUP_ID, session), {
-    method: 'POST',
-    headers: firmstepLookupHeaders(BASE_URL, SERVICE_NAME, session),
-  }).catch(() => null);
-  if (!tokenRes || !tokenRes.ok) return null;
-
-  const tokenText = await tokenRes.text().catch(() => '');
-  const tokenRow = firmstepRowsData(tokenText)['0'];
-  const token = typeof tokenRow?.['token'] === 'string' ? tokenRow['token'] : '';
-  if (!token) return null;
-
-  return { ...session, token };
-}
-
-const fmtDate = (d: Date) => d.toISOString().slice(0, 10);
-
-const sessionImpl = sessionFlowAdapter<AberdeenSession>({
-  gss_code: ABERDEEN_GSS_CODE,
-  acquireSession: acquireAberdeenSession,
-
-  // lookupAddresses overridden below with the placeholder UX.
-  addressUrl: () => BASE_URL,
-  parseAddresses: () => [],
-
-  collectionUrl: (_address, session) =>
-    firmstepLookupUrl(BASE_URL, COLLECTION_LOOKUP_ID, session),
-  collectionRequestInit: (address, session) => {
-    const today = new Date();
-    const future = new Date();
-    future.setDate(today.getDate() + 60);
-    return {
-      method: 'POST',
-      headers: firmstepLookupHeaders(BASE_URL, SERVICE_NAME, session),
-      body: JSON.stringify({
-        formValues: {
-          'Section 1': {
-            nauprn: { value: address.uprn },
-            token: { value: session.token },
-            mindate: { value: fmtDate(today) },
-            maxdate: { value: fmtDate(future) },
-          },
-        },
-      }),
-    };
-  },
-
-  parseCollections: (text): BinCollection[] => {
-    const row = firmstepRowsData(text)['0'];
-    if (!row) return [];
-
-    const out: BinCollection[] = [];
-    const datePattern = /^(Garden|Recycling|General|Food|Glass)Date(\d+)$/;
-    for (const [key, value] of Object.entries(row)) {
-      const m = datePattern.exec(key);
-      if (!m || typeof value !== 'string' || !value) continue;
-      const bin = PREFIX_TO_BIN[m[1]];
-      if (!bin) continue;
-      const date = parseAberdeenDate(value);
-      if (!date) continue;
-      out.push({
-        bin_type: bin.bin_type,
-        date,
-        colour: bin.colour,
-        frequency: bin.frequency,
-        notes: `${m[1]} bin`,
-      });
-    }
-    return out.sort((a, b) => a.date.localeCompare(b.date));
-  },
-
-  dedupe: false,
-});
-
-export const aberdeenAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const pc = postcode.trim().toUpperCase().replace(/\s+/, ' ');
-    return [{
-      uprn: '',
-      display: `${pc} — enter your UPRN (find it at findmyaddress.co.uk)`,
-      postcode: pc,
-    }];
-  },
-  getCollections: sessionImpl.getCollections,
-};
-
 export { ABERDEEN_GSS_CODE as GSS_CODE };
+const url = 'https://integration.aberdeencity.gov.uk/service/bin_collection_calendar___view';
+
+export function aberdeenDates(text:string, now=new Date()) {
+  const today = londonToday(now);
+  const rows: BinCollection[] = [];
+  let service: Pick<BinCollection,'bin_type'|'colour'|'notes'> | undefined;
+  for (const line of text.split(/\n/).map(s=>s.trim().replace(/\s+/g,' '))) {
+    if (!line) continue;
+    if (/^Mixed Recycling Bin$/i.test(line)) service={bin_type:'recycling',colour:'blue',notes:line};
+    else if (/^Food and Garden Bin$/i.test(line)) service={bin_type:'food',colour:'brown',notes:line};
+    else if (/^General (Waste )?Bin$/i.test(line)) service={bin_type:'general',colour:'grey',notes:line};
+    else if (/^Food (Bin|Caddy)$/i.test(line)) service={bin_type:'food',colour:'unknown',notes:line};
+    else if (service && /^[a-z]+ \d{1,2} [a-z]+ \d{4}$/i.test(line)) {
+      const date=parseUkDate(line,now);
+      if (date && date>=today) rows.push({...service,date,frequency:'unknown'});
+    } else service=undefined;
+  }
+  return dedupeCollections(rows).sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+async function withChoices<T>(raw:string, read:(frame:Frame,select:string,rows:BinAddress[])=>Promise<T>) {
+  const postcode=normalisePostcode(raw);
+  return publicForm(url, async page=>{
+    const frame=await page.waitForFrame(f=>f.url().startsWith('https://integration.aberdeencity.gov.uk/fillform/'));
+    const input='input[type=text]:not([hidden])';
+    const select='select';
+    await frame.waitForFunction(()=>Array.from(document.querySelectorAll('input[type=text]')).some(i=>i.getBoundingClientRect().width>0));
+    for (const el of await frame.$$(input)) {
+      if (await el.isVisible()) {
+        await el.type(postcode);
+        break;
+      }
+    }
+    await page.keyboard.press('Tab');
+    await frame.waitForFunction(()=>Array.from(document.querySelectorAll('select option')).some(o=>/^\d{5,12}$/.test(o.getAttribute('value')||'')));
+    const choices=await frame.$$eval('select option',opts=>opts.map(o=>({uprn:o.getAttribute('value')||'',display:o.textContent?.trim()||''})));
+    const rows=choices.filter(o=>/^\d{5,12}$/.test(o.uprn)&&o.display).map(o=>({...o,postcode}));
+    return read(frame, select, rows);
+  });
+}
+
+export const aberdeenAdapter:BinAdapter={
+  lookupAddresses(pc){return withChoices(pc,async (_f,_s,rows)=>rows);},
+  getCollections(a){
+    return withChoices(a.postcode,async (frame,select,rows)=>{
+      if (!rows.some(r=>r.uprn===a.uprn)) throw new Error('Property not offered');
+      await frame.select(select,a.uprn);
+      await frame.waitForFunction(()=>/\b\d{1,2} [A-Za-z]+ 20\d\d\b/.test(document.body.innerText));
+      return aberdeenDates(await frame.evaluate(()=>document.body.innerText));
+    });
+  },
+};

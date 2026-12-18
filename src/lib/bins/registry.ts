@@ -24,6 +24,7 @@ import { isleOfAngleseyAdapter }       from './adapters/isle-of-anglesey';
 import { merthyrTydfilAdapter }        from './adapters/merthyr-tydfil';
 
 // ── Scottish councils ─────────────────────────────────────────────────────
+import { baberghAdapter, midSuffolkAdapter } from './adapters/suffolk-joint';
 import { aberdeenAdapter }             from './adapters/aberdeen';
 import { aberdeenshireAdapter }        from './adapters/aberdeenshire';
 import { angusAdapter }                from './adapters/angus';
@@ -295,6 +296,8 @@ import type { BinAdapter }             from './adapters/base';
 
 const registry: Record<string, BinAdapter> = {
   // ── Scotland ─────────────────────────────────────────────────────────────
+  'E07000200': baberghAdapter,
+  'E07000203': midSuffolkAdapter,
   'S12000033': aberdeenAdapter,           // Aberdeen City
   'S12000034': aberdeenshireAdapter,      // Aberdeenshire
   'S12000041': angusAdapter,              // Angus
