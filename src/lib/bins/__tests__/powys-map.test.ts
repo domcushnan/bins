@@ -470,9 +470,8 @@ it('links Warrington food only to matching household rounds and published change
   expect(food([...dates,row('2027-01-07','Food Waste')])).toHaveLength(1);
 });
 it('offers Warrington numbered matches alongside unnamed points without relabelling nearby postcodes',async()=>{
-  const result=await lookupPostcode('WA4 1EB');
-  if(result.status!=='found')throw Error('Missing test postcode');
-  const options=await mapPoints(result.match);
+  const options=await mapPoints({postcode:'WA4 1EB',council_name:'Warrington',gss_code:'E06000007',
+    latitude:53.381307,longitude:-2.576199});
   expect(options.filter(o=>o.display.endsWith(', WA4 1EB'))).toHaveLength(5);
   expect(options.some(o=>o.display==='Selected property near WA4 1EB')).toBe(true);
 });
