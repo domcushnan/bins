@@ -207,3 +207,10 @@ it('shows only the supplied East Devon next visit per service across New Year',a
   ]);
   expect(mapEvents(body,input.uprn,new Date('2026-12-19T07:00Z'),council)).toEqual(visits.slice(2));
 });
+it('uses the East Devon 6am deadline in calendar descriptions',async()=>{
+  const {buildCalendar}=await import('../accounts/ics');
+  const council='E07000040';
+  const collections=mapEvents({...input,council,dates:[row('2027-01-05','Refuse')]},input.uprn,now,council);
+  const ics=buildCalendar({code:council,council:'East Devon',collections,uidSeed:'test',siteUrl:'https://example.org',now});
+  expect(ics.replace(/\r\n /g,'')).toContain('Put bins out by 6am.');
+});
