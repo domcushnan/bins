@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
 
   const detail = typeof body.detail === 'string' ? body.detail.trim() : '';
   if (body.detail !== undefined && (!detail || detail.length > 70 ||
-      !['S12000036','E06000003','E09000033','E07000069'].includes(gss_code))) {
+      !['E06000053','S12000036','E06000003','E09000033','E07000069'].includes(gss_code))) {
     return fail('Invalid search detail', 'invalid_request', 400);
   }
   if (storedOnly(gss_code, postcode)) {
@@ -84,7 +84,9 @@ export async function POST(req: NextRequest) {
     const adapter = getAdapter(gss_code);
     if (!adapter) return fail('No shared service', 'council_unsupported', 404);
     try {
-      const addresses = await jointAddresses(adapter, gss_code, postcode);
+      const addresses = detail && gss_code==='E06000053'
+        ? await adapter.lookupAddresses(postcode,detail)
+        : await jointAddresses(adapter, gss_code, postcode);
       return NextResponse.json({ supported:true, gss_code, council_name, addresses,
         next_step:nextStep(gss_code,addresses).kind });
     } catch {

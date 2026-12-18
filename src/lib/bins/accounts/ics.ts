@@ -38,7 +38,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
     byDay.set(c.date, list);
   }
 
-  const labelled=['E09000011','E09000017','E09000023'].includes(code);
+  const labelled=['E09000011','E09000017','E09000023','E06000053'].includes(code);
   const risk = labelled && collections.every(c=>c.dateSource && c.dateSource!=='estimate') ? null : estimateRisk(code);
   const warning = [
     stale && 'Older copy',
@@ -79,7 +79,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
       `DTSTART;VALUE=DATE:${start}`,
       `DTEND;VALUE=DATE:${end}`,
       `SUMMARY:${escapeText(summary)}`,
-      `DESCRIPTION:${escapeText(`${bins.join(', ')}. Most councils ask for bins out by 7am. ${source}`)}`,
+      `DESCRIPTION:${escapeText(`${bins.join(', ')}. ${code==='E06000053'?'Put waste and recycling out by 8:30am.':'Most councils ask for bins out by 7am.'} ${source}`)}`,
       `URL:${siteUrl}`,
       'TRANSP:TRANSPARENT',
       'BEGIN:VALARM',

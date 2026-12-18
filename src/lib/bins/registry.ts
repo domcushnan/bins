@@ -325,6 +325,7 @@ import { shropshireAdapter }           from './adapters/shropshire';
 // ── English councils — South West ─────────────────────────────────────────
 import { bathAndNesAdapter }           from './adapters/bath-and-nes';
 import { bristolAdapter }              from './adapters/bristol';
+import { scillyAdapter } from './adapters/scilly';
 import { cornwallAdapter }             from './adapters/cornwall';
 import { northSomersetAdapter }        from './adapters/north-somerset';
 import { southGloucestershireAdapter } from './adapters/south-gloucestershire';
@@ -724,6 +725,7 @@ const registry: Record<string, BinAdapter> = {
   // ── South West ────────────────────────────────────────────────────────────
   'E06000022': bathAndNesAdapter,         // Bath and North East Somerset
   'E06000023': bristolAdapter,            // Bristol
+  'E06000053': scillyAdapter,
   'E06000052': cornwallAdapter,           // Cornwall
   'E06000024': northSomersetAdapter,      // North Somerset
   'E06000025': southGloucestershireAdapter, // South Gloucestershire
