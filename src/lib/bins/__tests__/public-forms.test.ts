@@ -42,3 +42,26 @@ it('reads local dashboard dates once across overlapping months and ignores unrel
     ['2026-12-30','general'],['2026-12-30','food'],['2027-01-06','recycling'],
   ]);
 });
+
+it('keeps the named recycling containers and checks the inferred year against weekday and horizon',async()=>{
+  const {enquiryDates}=await import('../adapters/gloucestershire-enquiry');
+  const rows=enquiryDates(`Blue Bag
+Mon, 21 December
+White Bag
+Mon, 21 December
+Outdoor Food Caddy
+Mon, 4 January
+180 Litre Refuse
+Tue, 4 January
+Green Recycling Box
+Mon, 5 April`,now);
+  expect(rows.map(r=>[r.notes,r.date])).toEqual([
+    ['Blue Bag','2026-12-21'],['White Bag','2026-12-21'],['Outdoor Food Caddy','2027-01-04'],
+  ]);
+});
+
+it('does not add Stroud food dates if the same-day instruction is missing',async()=>{
+  const {parseStroudCollections}=await import('../adapters/stroud');
+  const rows=parseStroudCollections('<strong id="nextRubbishDateContainer">Wednesday 30 December 2026</strong>',now);
+  expect(rows.map(r=>r.bin_type)).toEqual(['general']);
+});

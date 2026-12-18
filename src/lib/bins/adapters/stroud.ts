@@ -95,8 +95,10 @@ export function parseStroudCollections(html: string, now: Date = new Date()): Bi
   };
   add('general', rubbish, 'black', 'Rubbish');
   add('recycling', recycling, 'unknown', 'Recycling');
-  add('food', rubbish, 'unknown', 'Food waste');
-  add('food', recycling, 'unknown', 'Food waste');
+  if (/same days as (?:refuse|rubbish) (?:\x26amp;|\x26|and) recycling collections/i.test(html)) {
+    add('food', rubbish, 'unknown', 'Food waste');
+    add('food', recycling, 'unknown', 'Food waste');
+  }
   add('garden', garden, 'green', 'Garden waste');
   return dedupeCollections(out).sort((a, b) => a.date.localeCompare(b.date));
 }
