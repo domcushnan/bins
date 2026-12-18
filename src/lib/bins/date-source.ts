@@ -13,7 +13,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 
 export function dateNotice(code: string): string | null {
   if (code === 'W06000006') return 'The council lists four weeks. Garden collections apply to subscribers only.';
-  if (code === 'E07000046') return 'The council lists the next date for each service. Garden waste requires a subscription.';
+  if (code === 'E07000046' || code === 'E08000027') return 'The council lists the next date for each service. Garden waste requires a subscription.';
   if (code === 'E07000179' || code === 'E07000180') return 'The council lists this week and next week. Garden waste requires a subscription.';
   if (code === 'N09000004') {
     return 'Dates are estimated from the council’s black and blue bin weeks and the weekday you chose. Brown bins are separate. Holiday changes may be missing. Christmas Day 2026 is omitted because its replacement is unconfirmed.';
