@@ -273,10 +273,21 @@ describe('Somerset', () => {
       ['2026-12-24', 'food', 'blue'],
       ['2026-12-24', 'recycling', 'blue'],
       ['2026-12-28', 'general', 'grey'],
-      ['2027-01-07', 'garden', 'green'],
+
     ]);
     expect(out.find((c) => c.bin_type === 'general')?.notes).toMatch(/rescheduled/);
-    expect(out.find((c) => c.bin_type === 'garden')?.frequency).toBe('monthly');
+    expect(out.some(c=>c.bin_type==='garden')).toBe(false);
+  });
+
+  it('moves definite closures before removing past dates and only once',()=>{
+    const out=parseSomersetCollections({collectionDay:[
+      {binType:'Rubbish Collection',collectionDay:'25-12-2026',followingDay:'28-12-2026'},
+      {binType:'Food Recycling',collectionDay:'01-01-2027'},
+      {binType:'Garden Waste',collectionDay:'09-01-2027',followingDay:'06-02-2027'},
+    ]},new Date('2026-12-26'));
+    expect(out.map(c=>c.date)).toEqual(['2026-12-28','2027-01-04','2027-01-09','2027-02-06']);
+    expect(out[0].dateSource).toBe('holiday');
+    expect(out[2].frequency).toBe('monthly');
   });
 
   it('sends encrypted requests and decrypts answers', async () => {
@@ -293,7 +304,7 @@ describe('Somerset', () => {
     });
     const addrs = await somersetAdapter.lookupAddresses('zz11zz');
     expect(addrs).toHaveLength(1);
-    expect(await somersetAdapter.getCollections(addrs[0])).toHaveLength(4);
+    expect(await somersetAdapter.getCollections(addrs[0])).toHaveLength(3);
   });
 
   it('throws on a non-encrypted answer', async () => {

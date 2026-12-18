@@ -1,3 +1,4 @@
+import { somersetLabel } from './somerset-notice';
 import type { BinCollection } from './types';
 
 export const BIN_LABEL: Record<string, string> = {
@@ -11,6 +12,11 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if (code==='E06000066') return somersetLabel(c, BIN_LABEL[c.bin_type]);
+  if (code==='E07000147') {
+    if (c.bin_type==='general' && c.notes==='Grey bin') return 'Grey bin · General waste';
+    if (c.bin_type==='recycling' && c.notes==='Green bin') return 'Green bin · Recycling';
+  }
   if (code==='S12000036') return (c.notes || BIN_LABEL[c.bin_type])+
     (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)');
   if (code==='E08000034') return c.bin_type==='general'?'Grey waste bin':'Green recycling bin';

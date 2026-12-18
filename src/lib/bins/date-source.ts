@@ -23,10 +23,12 @@ export function dateNotice(code: string): string | null {
   if (code === 'E09000023') return 'The Christmas timetable covers 21 December 2026 to 1 January 2027. Dates marked estimated follow the usual collection pattern.';
   if (code === 'E06000033') return 'Southend lists the next collection for each bin. Garden waste is suspended from 22 December 2026 through 11 January 2027.';
   if (code === 'E09000006') return 'Bromley lists the next date for each service. Dates without a year are checked against the weekday within the next 60 days.';
-  if (code === 'E09000004' || code === 'S12000041' || code === 'E06000066') return 'The council lists the next date per bin. Later dates may cover only some services.';
+  if (code === 'E09000004' || code === 'S12000041') return 'The council lists the next date per bin. Later dates may cover only some services.';
   if (code === 'E07000069') return 'Castle Point publishes dates by street. Blue sacks take paper and card, pink sacks take cans and plastics. Garden waste requires approved sacks or a subscribed bin. Textile pickup needs booking.';
   if (code === 'E07000098') return 'Hertsmere calendars run through June 2027. Only single dates appear in calendar exports. Green bins are for subscribers. Good Friday is unconfirmed.';
-  if (code === 'E07000095' || code === 'E07000147') return 'The council gives the next day and month per bin. Only dates with a matching weekday in the next 60 days are shown.';
+  if (code === 'E06000066') return 'The council lists the next date per bin. Holiday dates may already be adjusted. Only use a replacement if the listed date is your usual collection day.';
+  if (code === 'E07000147') return 'The council checker can include revised dates, including Saturdays. Put bins out by 7am. We only show dates matching the weekday within 60 days.';
+  if (code === 'E07000095') return 'The council gives the next day and month per bin. Only dates with a matching weekday in the next 60 days are shown.';
   if (code === 'E07000132') return 'Dates come from the property calendar. Brown bin collections are for garden waste subscribers.';
   if (code === 'E07000074' || code === 'E07000042') return 'The council lists the next collection for each service. Garden waste is for subscribers.';
   if (code === 'E06000007') return 'Warrington lists days and months. The year is inferred within the next 150 days. Green bins are for garden waste subscribers.';

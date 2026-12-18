@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { BinCollection } from '@/lib/bins/types';
 
+import { somersetEvent } from '../somerset-notice';
 import { southendPaused } from '../collection-time';
 import { collectionLabel } from '../collection-label';
 import { dateNotice, estimateRisk } from '../date-source';
@@ -26,7 +27,9 @@ export interface CalendarInput {
  */
 export function buildCalendar({ council, code = '', stale = false, collections, uidSeed, siteUrl, now = new Date() }: CalendarInput): string {
   const byDay = new Map<string, string[]>();
-  for (const c of collections) {
+  for (const raw of collections) {
+    const c = code==='E06000066' ? somersetEvent(raw) : raw;
+    if (!c) continue;
     if(c.windowEnd || (code==='S12000036' && (!c.dateSource || c.date==='2026-12-25' || c.date==='2027-01-01'))) continue;
     if(code==='E06000033' && southendPaused(c)) continue;
     if(code==='E09000030' && c.dateSource!=='estimate') continue;
@@ -80,7 +83,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
       `DTSTART;VALUE=DATE:${start}`,
       `DTEND;VALUE=DATE:${end}`,
       `SUMMARY:${escapeText(summary)}`,
-      `DESCRIPTION:${escapeText(`${bins.join(', ')}. ${code==='E09000001'?(collections[0]?.notes??''):code==='S12000036'?'Put bins out by 6am.':code==='E06000017'?'Put bins out by 6:30am.':code==='E06000053'?'Put waste and recycling out by 8:30am.':'Most councils ask for bins out by 7am.'} ${source}`)}`,
+      `DESCRIPTION:${escapeText(`${bins.join(', ')}. ${code==='E09000001'?(collections[0]?.notes??''):(code==='S12000036'||code==='E06000066')?'Put bins out by 6am.':code==='E06000017'?'Put bins out by 6:30am.':code==='E06000053'?'Put waste and recycling out by 8:30am.':'Most councils ask for bins out by 7am.'} ${source}`)}`,
       `URL:${siteUrl}`,
       'TRANSP:TRANSPARENT',
       'BEGIN:VALARM',

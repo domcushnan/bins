@@ -20,6 +20,7 @@
  * before recycling.
  */
 
+import { somersetEvent } from '../somerset-notice';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { assertNotBlocked, dedupeCollections, redactUrl, safeFetch } from '../parsing';
@@ -124,8 +125,7 @@ export function parseSomersetCollections(data: unknown, now: Date = new Date()):
     const freq = frequency(dates);
     const moved = String(bin.isRescheduled) === 'true';
     for (const date of dates) {
-      if (date < today) continue;
-      out.push({
+      const event = somersetEvent({
         bin_type: type,
         date,
         colour: colour(name, bin.binColor),
@@ -133,6 +133,7 @@ export function parseSomersetCollections(data: unknown, now: Date = new Date()):
         dateSource: 'council',
         notes: moved && date === dates[0] ? `${name} (rescheduled)` : bin.description?.trim() || name,
       });
+      if (event && event.date >= today) out.push(event);
     }
   }
   return dedupeCollections(out).sort((a, b) => a.date.localeCompare(b.date) || a.bin_type.localeCompare(b.bin_type));
