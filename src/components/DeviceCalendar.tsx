@@ -57,7 +57,7 @@ export default function DeviceCalendar({current,open,refresh}:Props){
         if(latest && sameHome(saved,latest))open(latest);
         else setSaved(latest);
       }}>View saved dates</button>}
-      {saved.uprn && <p className="k-hint">Checking for changes sends the property reference and postcode{requiresStreet(saved.gss_code)
+      {saved.uprn && <p className="k-hint">If no council dates are stored, checking for changes sends the property reference and postcode{requiresStreet(saved.gss_code)
         ? saved.gss_code==='E09000033'?', house number, street and street reference':', house number and street'
         : numberedArea(saved.gss_code)?' and house number':''} to UK Bin Day. A cached calendar may be returned.</p>}
       <p><button type="button" className="k-link" onClick={()=>refresh(saved)}>Check for changes</button></p>

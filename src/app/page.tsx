@@ -775,6 +775,8 @@ export default function BinsPage() {
             ? 'The next dates match UK Bin Day and the council timetable. Later weekly dates are estimates. Flats and businesses may have different arrangements.'
             : data.provider==='uk-bin-day'
             ? 'Partial calendar via UK Bin Day. Green bin and food caddy dates are missing from the feed. Bin colours have not been independently checked for this property.'
+            : data.rotherCopy && data.gss_code==='E07000064'
+            ? <>Next dates from <a href="https://www.rother.gov.uk/whenismybinday">Find My Nearest</a> © Rother District Council. Checked 18 December 2026. One visit each for refuse, recycling and food. No garden date was listed. Past dates drop off and later visits are unknown. Check for changes before putting bins out.</>
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint

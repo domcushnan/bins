@@ -341,3 +341,26 @@ matches all three colours after moving the first visit to Wednesday
 23 December. The calendar determines the dates. The service sequence
 identifies a likely zone and does not prove an independent council address
 assignment or garden subscription.
+
+### Rother · 18 December 2026
+
+[Find My Nearest](https://www.rother.gov.uk/whenismybinday) © Rother District Council.
+[Reuse conditions](https://www.rother.gov.uk/privacy-copyright-and-legal/).
+The open map labels remain separate. Three labels at TN40 2RA disagreed
+with the council choices and have been removed. The building script retains
+the original map points.
+
+One household in each of TN33 0BD, TN40 1SX and TN40 2RA has a stored
+council result. The local public form matched both the open reference and
+the number and street. Only service dates, verification time, postcode
+and a hash of the postcode and reference are bundled. The hash is a
+lookup key, not anonymisation. No garden date was shown. A previous
+third-party garden entry could not be confirmed. Never infer eligibility.
+
+The server validates the offered choice first and uses remaining council
+dates before calling UK Bin Day. Expired events disappear. After the last
+one, the usual partial feed resumes. There is no automatic republication.
+For a refresh, use the existing private single-home worker, check the
+selected option against the open map again, and review service dates and
+attribution before updating the bundle and the coverage window. Never
+commit the worker profile or raw picker. The hosted council form stays off.

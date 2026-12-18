@@ -178,6 +178,18 @@ if expanded:
         group=result.setdefault(pc,[])
         group.extend(extra)
         group.sort(key=lambda row:(row[1],int(row[0])))
+    # Three open labels disagreed with Find My Nearest for the same
+    # property references on 18 December. Keep the map points unlabelled.
+    if args.code=='E07000064' and 'TN40 2RA' in result:
+        import hashlib
+        pc='TN40 2RA'
+        conflicts={
+            '78a39234d56c39548de9a82f9e2f8517',
+            'cc8302960a965415f2a91c6f4968bb79',
+            'fb06f978860c05e130e9bed920ee99ae',
+        }
+        result[pc]=[row for row in result[pc]
+                    if hashlib.sha256((pc+'/'+row[2]).encode()).hexdigest()[:32] not in conflicts]
     result=dict(sorted(result.items()))
 if args.code=='E07000202':
     # Only whole streets independently checked against one council round.

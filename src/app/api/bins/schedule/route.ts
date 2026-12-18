@@ -208,6 +208,11 @@ export async function POST(req: NextRequest) {
     if(numberedArea(gss_code) && choice?.display!==address)return fail('Choose a listed address','invalid_request',400);
     if(!choice) return fail('Choose a property on the map','invalid_request',400);
     try{
+      if(gss_code==='E07000064'){
+        const saved=(await import('@/lib/bins/rother-checked')).rotherChecked(choice);
+        if(saved)return NextResponse.json({gss_code,uprn,council:place.match.council_name,
+          address:choice.display,postcode:choice.postcode,...saved},{headers:{'Cache-Control':'private, no-store'}});
+      }
       const {mapLookup}=await import('@/lib/bins/uk-bin-day');
       const [number,...parts]=choice.display.split(',')[0].split(' ');
       const entry=await mapLookup(uprn.slice(3),choice.postcode,gss_code,

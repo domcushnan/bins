@@ -7,6 +7,7 @@ import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinSchedule} from './types';
 
 const copy=z.object({
+  rotherCopy:z.literal(true).optional(),
   provider:z.literal('binable').optional(),gss_code:z.string(),postcode:z.string().regex(/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/),
   council:z.string().min(1).max(120),uprn:z.string().max(16),
   address:z.string().min(1).max(140),cached_at:z.iso.datetime(),expires_at:z.iso.datetime(),
@@ -26,6 +27,7 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
   if(!raw || raw.length>300000)return null;
   try{
     const s=copy.parse(JSON.parse(raw));
+    if(s.rotherCopy && (s.gss_code!=='E07000064' || s.provider))return null;
     const age=now.getTime()-Date.parse(s.cached_at);
     if(age<0||age>=lifetime)return null;
     const today=londonDateKey(now);
