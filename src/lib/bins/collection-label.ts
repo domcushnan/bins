@@ -14,7 +14,7 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
-  if(code==='W06000011' && c.notes)return c.notes;
+  if((code==='W06000011'||code==='S12000045') && c.notes)return c.notes;
   // https://www.nottinghamcity.gov.uk/householdwaste
   if(code==='E06000018' && c.dateSource==='calendar'){
     if(c.bin_type==='general')return 'Green bin · General waste';

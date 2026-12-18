@@ -12,6 +12,7 @@
  *                 followed by "Day, DD Mon YYYY" dates.
  */
 
+import {load} from 'cheerio';
 import type { BinAddress, BinCollection } from '../types';
 import { htmlScrapeAdapter } from '../factories/html-scrape';
 
@@ -30,13 +31,13 @@ const HEADERS = {
 
 const CLASS_TYPE_MAP: Record<string, BinCollection['bin_type']> = {
   'food-caddy':    'food',
-  'plastic-bin':   'garden',
+  'plastic-bin':   'recycling',
   'recycling-bin': 'recycling',
   'rubbish-bin':   'general',
 };
 
 const CLASS_COLOUR_MAP: Record<string, string> = {
-  'food-caddy':    'green',
+  'food-caddy':    'grey',
   'plastic-bin':   'brown',
   'recycling-bin': 'blue',
   'rubbish-bin':   'grey',
@@ -44,8 +45,8 @@ const CLASS_COLOUR_MAP: Record<string, string> = {
 
 const CLASS_LABEL_MAP: Record<string, string> = {
   'food-caddy':    'Food caddy',
-  'plastic-bin':   'Brown bin',
-  'recycling-bin': 'Blue recycling bin',
+  'plastic-bin':   'Brown bin · Plastic, glass and cans',
+  'recycling-bin': 'Blue bin · Paper and cardboard',
   'rubbish-bin':   'Grey rubbish bin',
 };
 
@@ -60,6 +61,27 @@ function parseDate(raw: string): string | null {
   if (!m) return null;
   const mo = MONTHS[m[2].toLowerCase()];
   return mo ? `${m[3]}-${mo}-${m[1].padStart(2, '0')}` : null;
+}
+
+// https://www.eastdunbarton.gov.uk/services/a-z-of-services/bins-waste-and-recycling/what-goes-in-my-bins/
+// Brown and blue are separate recycling collections, often on the same date.
+export function eastDunbartonDates(html:string):BinCollection[]{
+  const $=load(html);
+  const out:BinCollection[]=[];
+  const seen=new Set<string>();
+  $('.bin-table tr').each((_,tr)=>{
+    const cells=$(tr).children('td');
+    const css=Object.keys(CLASS_TYPE_MAP).find(key=>cells.first().hasClass(key));
+    if(!css)return;
+    const date=parseDate(cells.eq(1).text());
+    if(!date || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10)!==date)return;
+    const key=date+css;
+    if(seen.has(key))return;
+    seen.add(key);
+    out.push({date,bin_type:CLASS_TYPE_MAP[css],colour:CLASS_COLOUR_MAP[css],
+      notes:CLASS_LABEL_MAP[css],frequency:'unknown',dateSource:'council'});
+  });
+  return out;
 }
 
 export const eastDunbartonshireAdapter = htmlScrapeAdapter({
@@ -84,33 +106,7 @@ export const eastDunbartonshireAdapter = htmlScrapeAdapter({
   collectionUrl: (address) =>
     `${BASE_URL}${COLLECTIONS_PATH}?uprn=${encodeURIComponent(address.uprn)}`,
   collectionRequestInit: () => ({ headers: HEADERS }),
-  parseCollections: (html): BinCollection[] => {
-    const out: BinCollection[] = [];
-    const seen = new Set<string>();
-
-    for (const [cssClass, bin_type] of Object.entries(CLASS_TYPE_MAP)) {
-      const colour = CLASS_COLOUR_MAP[cssClass] ?? 'unknown';
-      const label = CLASS_LABEL_MAP[cssClass] ?? cssClass;
-      const frequency: BinCollection['frequency'] =
-        bin_type === 'general' ? 'fortnightly' : 'weekly';
-
-      const re = new RegExp(
-        `class="[^"]*${cssClass}[^"]*"[\\s\\S]{0,600}?([A-Z][a-z]+day,\\s*\\d{1,2}\\s+[A-Z][a-z]+\\s+\\d{4})`,
-        'gi',
-      );
-      let m: RegExpExecArray | null;
-      while ((m = re.exec(html)) !== null) {
-        const iso = parseDate(m[1]);
-        if (!iso) continue;
-        const key = `${iso}:${bin_type}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        out.push({ bin_type, date: iso, colour, frequency, notes: label });
-      }
-    }
-    return out;
-  },
-
+  parseCollections: eastDunbartonDates,
   dedupe: false,
 });
 
