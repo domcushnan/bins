@@ -483,7 +483,7 @@ export default function BinsPage() {
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const providerPoint=data.uprn.startsWith('pm-');
           const notice = providerPoint
-            ? data.gss_code==='E06000007'
+            ? ['E06000007','E07000064'].includes(data.gss_code)
               ? 'Partial dates via UK Bin Day. Food waste and subscription collections may be missing. Check your council calendar for these services.'
               : data.council+' dates via UK Bin Day for the selected map point. Each service can have a different last date. No later visits have been calculated.'
             : wolvesHoliday

@@ -38,6 +38,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
       const services:Record<Exclude<MapArea,'W06000023'|'S12000006'>,Record<string,BinCollection['bin_type']>>={
         S12000010:{'food waste':'food',recycling:'recycling','non recyclable waste':'general'},
         E06000007:{'black bin':'general','blue bin':'recycling','green bin':'garden','food waste':'food'},
+        E07000139:{'black':'general','green lidded':'recycling','purple lidded':'recycling','brown':'garden'},
+        E07000064:{refuse:'general',recycling:'recycling','food waste':'food','garden waste':'garden'},
         E08000023:{household:'general',recycling:'recycling'},
         E06000010:{'black bin':'general','brown bin':'garden','blue bin':'recycling'},
         E06000024:{rubbish:'general',food:'food',recycling:'recycling','garden waste':'garden'},
@@ -45,7 +47,11 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
       };
       const labels=services[area];
       if(!Object.hasOwn(labels,label.toLowerCase())) return [];
-      add(labels[label.toLowerCase()]);
+      const bin_type=labels[label.toLowerCase()];
+      if(area==='E07000139'){
+        const colour=label.toLowerCase().split(' ')[0];
+        events.push({date,colour,bin_type,frequency:'unknown',dateSource:'council',notes:label+' bin'});
+      }else add(bin_type);
     }
     else if(/^General Rubbish \/ Wheelie bin$/i.test(label)) add('general');
     else if(/^Recycling and Food Waste$/i.test(label)){add('recycling');add('food');}

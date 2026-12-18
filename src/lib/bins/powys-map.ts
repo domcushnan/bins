@@ -1,6 +1,8 @@
 import type {MapArea} from './map-areas';
 import {isMapArea} from './map-areas';
 const layers={
+  E07000064:()=>import('./E07000064.json'),
+  E07000139:()=>import('./E07000139.json'),
   E06000007:()=>import('./E06000007.json'),
   S12000010:()=>import('./S12000010.json'),
   S12000006:()=>import('./S12000006.json'),
@@ -31,9 +33,18 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
   const points=await index(match.gss_code);
   const scale=111200*Math.cos(latitude*Math.PI/180);
   const nearby=[];
-  for(const [y,x,id] of points){
+  // Build files are ordered by latitude in millionths of a degree.
+  const low=(latitude-3000/111200)*1e6;
+  let start=0,end=points.length;
+  while(start<end){
+    const mid=Math.floor((start+end)/2);
+    if(points[mid][0]<low)start=mid+1;
+    else end=mid;
+  }
+  for(let i=start;i<points.length;i++){
+    const [y,x,id]=points[i];
     const dy=(y/1e6-latitude)*111200;
-    if(Math.abs(dy)>3000) continue;
+    if(dy>3000)break;
     const distance=Math.hypot(dy,(x/1e6-longitude)*scale);
     if(distance<=3000) nearby.push({distance,y,x,id});
   }

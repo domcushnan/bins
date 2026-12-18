@@ -1,3 +1,4 @@
+import {isMapArea} from './map-areas';
 import {londonDateKey} from './collection-time';
 import {surreyStart} from './surrey';
 
@@ -91,6 +92,6 @@ export async function lookupPostcode(
   return {
     status: 'found',
     match: { gss_code, council_name, postcode: body.result.postcode,
-      ...(['S12000021','S12000048','W06000023','E06000024','E06000025','E08000023','E06000010','S12000006','S12000010','E06000007'].includes(gss_code)?{latitude:body.result.latitude,longitude:body.result.longitude}:{}) },
+      ...(isMapArea(gss_code)||['S12000021','S12000048'].includes(gss_code)?{latitude:body.result.latitude,longitude:body.result.longitude}:{}) },
   };
 }

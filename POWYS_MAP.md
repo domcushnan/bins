@@ -27,6 +27,8 @@ Use the same inputs, licence notices and build command for each area. Replace th
 | Dumfries and Galloway | S12000006.json | 102,713 |
 | East Lothian | S12000010.json | 54,558 |
 | Warrington | E06000007.json | 100,268 |
+| North Kesteven | E07000139.json | 65,449 |
+| Rother | E07000064.json | 55,433 |
 | Hull | E06000010.json | 140,042 |
 | North Somerset | E06000024.json | 106,922 |
 

@@ -73,3 +73,11 @@ it('distinguishes recycling streams and never invents Warrington food dates',()=
   const black={...input,council:'E06000007',dates:[row('2026-12-23','Black Bin')]};
   expect(mapEvents(black,input.uprn,now,'E06000007').map(d=>d.bin_type)).toEqual(['general']);
 });
+
+it('retains same-day black and green collections and rejects unrelated labels',()=>{
+  const council='E07000139';
+  const dates=['Black','Green lidded'].map(label=>row('2026-12-21',label));
+  const data={...input,council,dates};
+  expect(mapEvents(data,input.uprn,now,council).map(d=>d.colour)).toEqual(['black','green']);
+  expect(mapEvents({...data,council:'E07000064'},input.uprn,now,'E07000064')).toEqual([]);
+});

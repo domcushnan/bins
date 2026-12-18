@@ -1,4 +1,4 @@
-export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007'] as const;
+export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007','E07000139','E07000064'] as const;
 export type MapArea=typeof mapAreas[number];
 export function isMapArea(code:string):code is MapArea {
   return mapAreas.some(area=>area===code);
@@ -17,7 +17,8 @@ function reviewedPicker(code:string,row:unknown){
     String(r.last_success).startsWith('2026-12-17T');
 }
 
-export function allowsMap(code:string,row:unknown):row is Record<string,unknown>{
+export function allowsMap(code:string,row:unknown):boolean{
+  if(code==='E07000064' && row===null)return true;
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
@@ -29,6 +30,9 @@ export function allowsMap(code:string,row:unknown):row is Record<string,unknown>
       plan.base_url === 'https://www.warrington.gov.uk' &&
       plan.notes === 'Bin lookup page serves a Cloudflare challenge to cloud requests; no workaround.';
   }
+  if(code==='E07000139')return plan.active===false && plan.adapter_type==='planned' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
+    plan.notes==='Full schedule page is behind a Cloudflare challenge; no adapter.';
   if(reviewedPicker(code,row))return true;
   // Only replace the retired, empty North Somerset MVC address picker.
   return code==='E06000024' && plan.active===false && plan.adapter_type==='custom' &&
