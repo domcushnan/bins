@@ -38,26 +38,20 @@ const independent = new Set([
   'E07000105', 'E07000111', 'E07000116', // Ashford, Sevenoaks, Tunbridge Wells
   'E07000032', 'E07000195', // Amber Valley, Newcastle-under-Lyme
 ]);
-const emptyOptions='18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading "No addresses found".';
-const replacedPickers:Record<string,[string,string,string]>={
-  E08000031:['custom','2026-12-17T03:32:14.348+00:00','Drupal FMN AJAX address lookup works (returns UPRNs via insert command). Collection POST returns generic bin info page — dates are JS-rendered, AJAX collection endpoint returns server error. Requires Playwright. | '],
-  E06000024:['custom','2026-12-17T03:32:19.488+00:00','ASP.NET MVC form at forms.n-somerset.gov.uk | '],
-  E08000010:['planned','2026-12-17T03:32:11.116+00:00',''],
-};
-
 export function jointService(code: string, row: unknown) {
   if(Object.hasOwn(WRITES_ON_LOOKUP,code)) return false;
   if((code==='E08000023'||code==='E06000045') && row && typeof row==='object'){
     const entry=row as Record<string,unknown>;
     return entry.gss_code===code && entry.active===true && entry.adapter_type==='custom';
   }
-  // These legacy HTTP lookups were retired for returning empty options.
-  // Only the replacement full browser flows can use these exact records.
-  if(Object.hasOwn(replacedPickers,code) && row && typeof row==='object'){
+  // The legacy Drupal AJAX probe returned empty address lists. The separate
+  // browser calendar path rejects empty lists and never runs the old probe.
+  // Restrict this migration to that specific historical failure.
+  if(code==='E08000031' && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;
-    const [kind,success,prefix]=replacedPickers[code];
-    return plan.gss_code===code && plan.active===false && plan.adapter_type===kind &&
-      plan.scrape_status==='error' && plan.last_success===success && plan.notes===prefix+emptyOptions;
+    return plan.gss_code===code && plan.active===false && plan.adapter_type==='custom' &&
+      plan.scrape_status==='error' && plan.last_success==='2026-12-17T03:32:14.348+00:00' &&
+      plan.notes==='Drupal FMN AJAX address lookup works (returns UPRNs via insert command). Collection POST returns generic bin info page — dates are JS-rendered, AJAX collection endpoint returns server error. Requires Playwright. | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading "No addresses found".';
   }
   // Offline weekday calendar only. Leave the planned property integration inactive.
   if(code==='N09000005' && row && typeof row==='object'){
