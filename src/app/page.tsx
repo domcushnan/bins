@@ -925,7 +925,9 @@ export default function BinsPage() {
               : numberedArea(data.gss_code)
               ? 'Dates via UK Bin Day for a home matched using open mapping. Check your address carefully. Later dates may be missing.'
               : data.gss_code==='E07000134'
-              ? 'Next visits via UK Bin Day. Several recycling containers can be due together. Later collections may be missing.'
+              ? 'Next visits via UK Bin Day. '+(data.collections.some(c=>c.bin_type==='recycling')
+                ? 'Several recycling containers can be due together. Later collections may be missing.'
+                : 'Recycling dates are missing. Your recycling may be collected on a different day.')
               : data.gss_code==='E07000033'
               ? 'Dates via UK Bin Day. Check your printed calendar. This home’s round is unconfirmed. ' +
                 (data.collections.some(c=>c.dateSource==='holiday')?'Holiday dates follow your chosen calendar. Later dates may be missing. ':'') +
