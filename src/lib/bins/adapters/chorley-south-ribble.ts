@@ -177,9 +177,20 @@ export function parseXfpSchedule(html: string, council: CouncilForm, now: Date =
     const cells = [...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(c => decodeHtmlText(c[1]));
     if (cells.length < 2) continue;
     const [service, rawDate] = cells;
-    const date = parseShortDate(rawDate);
+    let date = parseShortDate(rawDate);
     if (!date || date < today) continue;
     const stream = council.streams.find(([re]) => re.test(service))?.[1];
+    // South Ribble's service notice overrides the ordinary round dates.
+    // https://southribble.gov.uk/recycling-waste/christmas-waste-collections
+    if(council.formId===SOUTH_RIBBLE_FORM.formId){
+      if(stream?.bin_type==='garden' && date>'2026-12-18' && date<'2027-01-18') continue;
+      if(date==='2026-12-25' || date==='2027-01-01'){
+        if(!stream || stream.bin_type==='other') continue;
+        const grey = stream.bin_type==='general';
+        date = date==='2026-12-25' ? (grey?'2026-12-24':'2026-12-23') : (grey?'2026-12-31':'2026-12-30');
+        if(date<today) continue;
+      }
+    }
     out.push({
       bin_type: stream?.bin_type ?? 'other',
       date,

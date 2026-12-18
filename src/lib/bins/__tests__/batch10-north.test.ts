@@ -322,3 +322,15 @@ describe('Blaby', () => {
     expect(calls[1]).toBe('https://my.blaby.gov.uk/collections-all-dates');
   });
 });
+
+it('applies South Ribble festive changes by service and skips the garden pause',()=>{
+  const html = '<table class="data-table"><tbody>'+
+    '<tr><td>Food</td><td>25/12/26</td></tr>'+
+    '<tr><td>Refuse</td><td>25/12/26</td></tr>'+
+    '<tr><td>Recycling</td><td>01/01/27</td></tr>'+
+    '<tr><td>Garden</td><td>28/12/26</td></tr>'+
+    '<tr><td>Garden</td><td>18/01/27</td></tr></tbody></table>';
+  expect(parseXfpSchedule(html,SOUTH_RIBBLE_FORM,NOW).map(c=>c.date)).toEqual([
+    '2026-12-23','2026-12-24','2026-12-30','2027-01-18',
+  ]);
+});
