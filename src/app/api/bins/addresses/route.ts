@@ -1,5 +1,5 @@
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
-import { reviewedPicker, jointService, jointAddresses } from '@/lib/bins/shared-service';
+import { jointService, jointAddresses } from '@/lib/bins/shared-service';
 import { storedOnly } from '@/lib/bins/stored-only';
 import { readSnapshot } from '@/lib/bins/stored-reader';
 import { fromSnapshot } from '@/lib/bins/snapshot';
@@ -94,9 +94,6 @@ export async function POST(req: NextRequest) {
       const addresses = detail && gss_code==='E06000053'
         ? await adapter.lookupAddresses(postcode,detail)
         : await jointAddresses(adapter, gss_code, postcode);
-      if (!addresses.length && reviewedPicker(gss_code,council)) {
-        return NextResponse.json({gss_code,code:'address_lookup_failed'}, {status:502});
-      }
       return NextResponse.json({ supported:true, gss_code, council_name, addresses,
         next_step:nextStep(gss_code,addresses).kind });
     } catch {
