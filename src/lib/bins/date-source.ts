@@ -24,6 +24,7 @@ export function dateNotice(code: string): string | null {
   if (code === 'E07000132') return 'Dates come from the property calendar. Brown bin collections are for garden waste subscribers.';
   if (code === 'E07000074' || code === 'E07000042') return 'The council lists the next collection for each service. Garden waste is for subscribers.';
   if (code === 'E06000007') return 'Warrington lists days and months. The year is inferred within the next 150 days. Green bins are for garden waste subscribers.';
+  if (code === 'E06000026') return 'Plymouth lists upcoming collections by bin. Communal bins may be emptied on demand. Garden waste dates depend on registration.';
   if (code === 'E07000216') return 'Waverley lists upcoming visits for this address. Garden waste collections apply to subscribers.';
   if (code === 'E07000102') return 'Three Rivers lists collections for the next two weeks.';
   if (code === 'S12000039') return 'The brown bin takes food waste. Garden waste requires a permit and is seasonal.';
