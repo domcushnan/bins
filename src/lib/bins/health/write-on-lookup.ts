@@ -11,6 +11,15 @@ export const WRITES_ON_LOOKUP: Record<string, string> = {
   // Complete"). South Kesteven uses the same platform and flow.
   E07000176: 'Rushcliffe',
   E07000141: 'South Kesteven',
+  // Netcall Create: the "Search for bin collection dates" step saves the
+  // property's containers as records at the council.
+  E07000078: 'Cheltenham',
+  // Netcall Liberty Create: each schedule fetch submits the form and
+  // creates a record (added with the batch 8 East Midlands adapters).
+  E07000173: 'Gedling',
+  // Ebase form shows a "saved" notice on each lookup; probably session state
+  // only, but listed to be safe (added with the batch 8 East adapters).
+  E07000107: 'Dartford',
 };
 
 export const WRITE_ON_LOOKUP_MIN_INTERVAL_MS = 24 * 3600 * 1000;

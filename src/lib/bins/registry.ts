@@ -143,6 +143,11 @@ import { winchesterAdapter }           from './adapters/winchester';
 import { eastHampshireAdapter }        from './adapters/east-hampshire';
 import { crawleyAdapter }              from './adapters/crawley';
 
+import { cheltenhamAdapter }           from './adapters/cheltenham';
+import { stroudAdapter }               from './adapters/stroud';
+import { tewkesburyAdapter }           from './adapters/tewkesbury';
+import { wyreForestAdapter }           from './adapters/wyre-forest';
+
 // ── English councils — Greater Manchester ──────────────────────────────────
 import { boltonAdapter }               from './adapters/bolton';
 import { buryAdapter }                 from './adapters/bury';
@@ -437,6 +442,11 @@ const registry: Record<string, BinAdapter> = {
   'E07000094': winchesterAdapter,         // Winchester
   'E07000085': eastHampshireAdapter,      // East Hampshire
   'E07000226': crawleyAdapter,            // Crawley
+
+  'E07000078': cheltenhamAdapter,         // Cheltenham
+  'E07000082': stroudAdapter,             // Stroud
+  'E07000083': tewkesburyAdapter,         // Tewkesbury
+  'E07000239': wyreForestAdapter,         // Wyre Forest
 
   // ── Greater Manchester ────────────────────────────────────────────────────
   'E08000001': boltonAdapter,             // Bolton
