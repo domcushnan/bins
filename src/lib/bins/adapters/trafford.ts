@@ -18,6 +18,7 @@
  * calendar link in the notes.
  */
 
+import {londonDateKey} from '../collection-time';
 import type { BinAddress, BinCollection } from '../types';
 import type { BinAdapter } from './base';
 import { safeFetch, normalisePostcode } from '../parsing';
@@ -56,21 +57,18 @@ export function parseCollectionData(html: string): TraffordProperty[] {
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
-function toIso(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 /** Next `count` dates (today inclusive) falling on the named weekday. */
 export function upcomingWeekdays(dayName: string, count: number, now: Date = new Date()): string[] {
   const target = WEEKDAYS.indexOf(dayName.trim().toLowerCase());
   if (target < 0) return [];
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  start.setDate(start.getDate() + ((target - start.getDay() + 7) % 7));
+  const start = new Date(londonDateKey(now));
+  start.setUTCDate(start.getUTCDate() + ((target - start.getUTCDay() + 7) % 7));
   const out: string[] = [];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; out.length < count; i++) {
     const d = new Date(start);
-    d.setDate(start.getDate() + i * 7);
-    out.push(toIso(d));
+    d.setUTCDate(start.getUTCDate() + i * 7);
+    const day=d.toISOString().slice(0,10);
+    if(day!=='2026-12-25' && day!=='2027-01-01')out.push(day);
   }
   return out;
 }

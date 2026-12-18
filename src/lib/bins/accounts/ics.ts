@@ -33,6 +33,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
     if (!c) continue;
     if(c.windowEnd || (code==='S12000036' && (!c.dateSource || c.date==='2026-12-25' || c.date==='2027-01-01'))) continue;
     if(code==='E06000033' && southendPaused(c)) continue;
+    if(code==='E08000009' && c.bin_type==='other' && (c.date==='2026-12-25'||c.date==='2027-01-01'))continue;
     if(code==='E09000030' && c.dateSource!=='estimate') continue;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date)) continue;
     const parsed = new Date(c.date + 'T00:00:00Z');

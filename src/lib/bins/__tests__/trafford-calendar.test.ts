@@ -55,3 +55,13 @@ it('sends the calendar flag only for an explicit Trafford request',async()=>{
   await fetchSchedule(code,address,call,true);
   expect(call.mock.calls.map(c=>JSON.parse(c[1].body).includeCalendar)).toEqual([undefined,undefined,true]);
 });
+it('omits closed days when the council supplies a weekday without a bin type',async()=>{
+  const {upcomingWeekdays}=await import('../adapters/trafford');
+  const {scheduleDates}=await import('../collection-time');
+  const {collectionLabel}=await import('../collection-label');
+  expect(upcomingWeekdays('Friday',3,now)).toEqual(['2026-12-18','2027-01-08','2027-01-15']);
+  expect(upcomingWeekdays('Sunday',1,new Date('2027-06-06T23:30:00Z'))).toEqual(['2027-06-13']);
+  const rows=scheduleDates(code,['2026-12-25','2027-01-01','2027-01-08'].map(weekday)).collections;
+  expect(rows.map(c=>c.date)).toEqual(['2027-01-08']);
+  expect(collectionLabel(code,rows[0])).toBe('Bin type unknown (estimated)');
+});

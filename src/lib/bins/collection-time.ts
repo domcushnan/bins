@@ -223,6 +223,7 @@ export function southendPaused(c:Pick<BinCollection,'date'|'bin_type'>) {
 // Single-day rows and two-day windows share the existing JSON cache.
 // Never advertise the window start as a definite visit.
 export function scheduleDates(code:string,rows:BinCollection[]){
+  if(code==='E08000009') return {collections:rows.filter(c=>c.bin_type!=='other'||(c.date!=='2026-12-25' && c.date!=='2027-01-01'))};
   if(code==='E09000016') return {collections:haveringRounds(rows)};
   if(code!=='S12000036') return {collections:rows};
   const windows=new Map<string,CollectionWindow>();
