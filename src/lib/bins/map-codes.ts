@@ -24,8 +24,7 @@ export function requiresStreet(code:string){
   return streetCodes.some(area=>area===code);
 }
 
-const labelledMaps=['E06000007','W06000023','W06000013','S12000047'] as const;
-export type LabelledMap=typeof labelledMaps[number];
+export type LabelledMap=Exclude<MapArea,NumberedArea>;
 export function hasMapLabels(code:string):code is LabelledMap {
-  return labelledMaps.some(area=>area===code);
+  return isMapArea(code) && !numberedArea(code);
 }

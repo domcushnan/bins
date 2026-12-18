@@ -134,3 +134,31 @@ Northumberland has 1,350 open candidates across 246 postcodes. On 18 December 20
 Powys has 606 open candidates across 50 postcodes, Bridgend 572 across 40 and Fife 18,503 across 1,292. These totals precede intersection with the nearest 250 selectable points. Numbered matches require a unique point inside the building and the exact postcode tag. The map and reference picker remain available. Address text stays out of provider requests.
 
 In SY21 7TW the selected reference and normalised address matched a [Powys form](https://en.powys.gov.uk/binday) option. All 15 service entries matched. SY22 6FG still requires the map or a reference. Bridgend and Fife remain independently unconfirmed. Bridgend omits specialist absorbent collections from the general household display.
+
+### Further map labels, 18 December 2026
+
+These layers use the same build method on the district's existing OS point triples. In the build script, the rows immediately before the spatial join are equivalent to splitting the points string on semicolons and then each triple on commas. Only the intersection with the selectable points is shown. The counts below describe candidate labels before that intersection. No schedule was used to assign an address.
+
+| Area | Code | Postcodes | Numbered candidates |
+|---|---|---:|---:|
+| South Tyneside | E08000023 | 15 | 82 |
+| North West Leicestershire | E07000134 | 292 | 3,437 |
+| Birmingham | E08000025 | 490 | 4,190 |
+| Sandwell | E08000028 | 72 | 839 |
+| East Devon | E07000040 | 294 | 5,071 |
+| Exeter | E07000041 | 491 | 6,992 |
+| West Devon | E07000047 | 28 | 255 |
+| North Kesteven | E07000139 | 228 | 1,668 |
+| South Holland | E07000140 | 43 | 384 |
+| Blackpool | E06000009 | 229 | 2,308 |
+| East Renfrewshire | S12000011 | 241 | 2,759 |
+| South Ayrshire | S12000028 | 646 | 7,825 |
+| Dumfries and Galloway | S12000006 | 82 | 702 |
+| East Lothian | S12000010 | 58 | 585 |
+| Kingston upon Hull, City of | E06000010 | 646 | 9,111 |
+| Kirklees | E08000034 | 3,019 | 49,334 |
+| North Somerset | E06000024 | 2,266 | 30,555 |
+| Rother | E07000064 | 879 | 12,745 |
+| Wealden | E07000065 | 596 | 8,438 |
+| Dorset | E06000059 | 894 | 9,773 |
+| South Gloucestershire | E06000025 | 3,732 | 61,546 |
