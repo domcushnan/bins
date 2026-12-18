@@ -29,6 +29,10 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='E08000037')return plan.active===false && plan.adapter_type==='custom' &&
+    plan.scrape_status==='error' && plan.last_success===null &&
+    plan.last_scraped==='2026-12-18T03:33:30.524+00:00' &&
+    typeof plan.notes==='string' && plan.notes.startsWith('Blocked (Dec 2026): the bin collection checker returns a Cloudflare bot challenge');
   // Offer the independent numbered picker only while the existing
   // Caerphilly record reports an error. Leave healthy lookups alone.
   if(code==='W06000018')return plan.active===true && plan.adapter_type==='custom' &&

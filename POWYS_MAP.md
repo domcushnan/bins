@@ -89,3 +89,7 @@ Numbered building matches from the same open-data method cover 13,258 candidates
 ### Caerphilly, 18 December 2026
 
 An independent UK Bin Day lookup of CF83 8DH returned 20 rows including a combined Food & Garden label. Show food with a winter garden warning. No separate garden date can be confirmed. Open numbered building choices cover 12,467 candidates across 762 postcodes and apply only while the active custom adapter reports an error. The earlier ReCollect 401 remains unresolved. The suggested 5.30am time comes from [secondary guidance](https://councilbincollection.org/caerphilly-refuse-collection/).
+
+### Gateshead, 18 December 2026
+
+The open building method found 3,898 numbered candidates in 290 postcodes. DH3 1FE returned seven UK Bin Day entries including same-day recycling, household waste on Sunday 27 December and recycling on Saturday 2 January. Dates and property coverage are unconfirmed. Use the supplied dates without projecting or shifting them again. The suggested 7.30am time comes from a [secondary guide](https://bincollections.co.uk/councils/). The council checker remains inactive.

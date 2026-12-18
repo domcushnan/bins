@@ -55,6 +55,7 @@ import type {PostcodeMatch} from './postcodes';
 
 import type {NumberedArea} from './map-codes';
 const buildingSources={
+  E08000037:()=>import('./gateshead-buildings.json'),
   W06000018:()=>import('./caerphilly-buildings.json'),
   E07000107:()=>import('./dartford-buildings.json'),
   E08000024:()=>import('./sunderland-buildings.json'),

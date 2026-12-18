@@ -391,3 +391,12 @@ it('keeps winter garden service unconfirmed on the Caerphilly error fallback',as
   expect(mapEvents({...input,council,dates},input.uprn,now,council).map(e=>e.bin_type).sort())
     .toEqual(['food','general','recycling']);
 });
+
+it('preserves Gateshead same-day recycling and two different weekend dates',()=>{
+  const council='E08000037';
+  const dates=[row('2026-12-18','Recycling'),row('2026-12-27','Household Waste'),row('2027-01-02','Recycling')];
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(events.map(e=>[e.date,e.bin_type,e.dateSource])).toEqual([
+    ['2026-12-18','recycling','council'],['2026-12-27','general','council'],['2027-01-02','recycling','council'],
+  ]);
+});
