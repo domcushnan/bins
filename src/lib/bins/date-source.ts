@@ -12,6 +12,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'S12000039') return 'The brown bin takes food waste. Garden waste requires a permit and is seasonal.';
   if (code === 'N09000008') return 'Only collections listed by the council are shown. A separate recycling service may have its own timetable.';
   if (code === 'S12000027') return 'Road collections follow the colour calendar and the 2026 festive schedule. Dates are available through 17 December 2027.';
   if (code === 'E06000030') return 'Swindon lists the next and following collections separately for each service. Later dates may cover only some bins.';

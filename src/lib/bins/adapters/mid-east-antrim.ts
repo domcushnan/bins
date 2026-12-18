@@ -1,3 +1,5 @@
+import {localLookup} from '../local';
+import {plannedAdapter} from '../factories/planned';
 import {parseLancasterCollections,residentPortal} from './lancaster';
 
 export const MID_EAST_ANTRIM_GSS_CODE='N09000008';
@@ -26,4 +28,6 @@ export function antrimDates(html:string,now=new Date()){
   return events;
 }
 
-export const midEastAntrimAdapter=residentPortal('https://nimea-wrp.whitespacews.com/',antrimDates);
+// The public portal returned HTTP 403 from production. Avoid repeat requests.
+export const midEastAntrimAdapter=localLookup()?residentPortal('https://nimea-wrp.whitespacews.com/',antrimDates):
+  plannedAdapter(MID_EAST_ANTRIM_GSS_CODE,'Portal unavailable from hosted lookup');

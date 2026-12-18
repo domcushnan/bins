@@ -1,5 +1,6 @@
+import {residentPortal} from '../adapters/lancaster';
 import {afterEach,expect,it,vi} from 'vitest';
-import {antrimDates,midEastAntrimAdapter} from '../adapters/mid-east-antrim';
+import {antrimDates} from '../adapters/mid-east-antrim';
 import {collectionLabel} from '../collection-label';
 
 afterEach(()=>vi.unstubAllGlobals());
@@ -19,6 +20,6 @@ it('uses explicit years and retains organic labels without adding a recycling da
 it('keeps each portal session confined to the original host',async()=>{
   const mocked=vi.fn(async()=>new Response('<a href="https://other.invalid/?serviceID=A">View my collections</a>'));
   vi.stubGlobal('fetch',mocked);
-  await expect(midEastAntrimAdapter.lookupAddresses('BT38 7LB')).rejects.toThrow(/origin/);
+  await expect(residentPortal('https://nimea-wrp.whitespacews.com/',antrimDates).lookupAddresses('BT38 7LB')).rejects.toThrow(/origin/);
   expect(mocked).toHaveBeenCalledTimes(1);
 });
