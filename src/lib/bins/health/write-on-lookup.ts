@@ -1,0 +1,22 @@
+/**
+ * Councils whose lookup flow saves something on the council's side (a form
+ * submission, a case, a saved address) rather than only reading. The
+ * background sweep runs every 15 minutes, so these are swept at most once a
+ * day to avoid filling the council's system with test records.
+ */
+export const WRITES_ON_LOOKUP: Record<string, string> = {
+  // Netcall Liberty Create: submitting the chosen address logs a record.
+  E07000099: 'North Hertfordshire',
+  // RenderForm self-service: the schedule step submits the form ("Submission
+  // Complete"). South Kesteven uses the same platform and flow.
+  E07000176: 'Rushcliffe',
+  E07000141: 'South Kesteven',
+};
+
+export const WRITE_ON_LOOKUP_MIN_INTERVAL_MS = 24 * 3600 * 1000;
+
+/** True if this council may be swept now, given when it was last swept. */
+export function sweepAllowed(gss_code: string, lastSweptAt: number | undefined, now = Date.now()): boolean {
+  if (!(gss_code in WRITES_ON_LOOKUP)) return true;
+  return lastSweptAt === undefined || now - lastSweptAt >= WRITE_ON_LOOKUP_MIN_INTERVAL_MS;
+}
