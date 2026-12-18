@@ -1,4 +1,5 @@
 import { londonDateKey } from '../collection-time';
+import { localLookup } from '../local';
 import { firmstepPicker } from './_firmstep-picker';
 /**
  * Perth and Kinross Council bin day adapter.
@@ -152,7 +153,13 @@ const sessionImpl = sessionFlowAdapter<PKCSession>({
 });
 
 export const perthKinrossAdapter: BinAdapter = {
-  lookupAddresses(postcode:string):Promise<BinAddress[]>{
+  async lookupAddresses(postcode:string):Promise<BinAddress[]>{
+    // The public postcode form declined Vercel. Retain the previously
+    // supported manual input there, with no call to the postcode form.
+    if(!localLookup()){
+      const clean=postcode.trim().toUpperCase();
+      return [{uprn:'',display:clean+' — enter your UPRN',postcode:clean}];
+    }
     return firmstepPicker('https://www.pkc.gov.uk/bindates',postcode,'#addressLU','#postcode_search');
   },
   getCollections: sessionImpl.getCollections,

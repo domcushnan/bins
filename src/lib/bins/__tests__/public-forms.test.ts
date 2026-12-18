@@ -130,3 +130,10 @@ it('distinguishes both Hounslow recycling boxes and excludes unclassified jobs',
   })));
   expect(rows.map(r=>[r.bin_type,r.colour])).toEqual([['glass','green'],['recycling','red']]);
 });
+
+it('keeps the existing Perth manual input and makes no hosted picker request',async()=>{
+  const {perthKinrossAdapter,GSS_CODE}=await import('../adapters/perth-kinross');
+  const {nextStep}=await import('../steps');
+  expect(GSS_CODE).toBe('S12000048');
+  expect(nextStep(GSS_CODE,await perthKinrossAdapter.lookupAddresses('PH1 1JX')).kind).toBe('uprn');
+});
