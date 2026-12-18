@@ -322,6 +322,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     else if(area==='E07000033'||area==='W06000014'||area==='E09000023'||area==='E09000019'||area==='E09000017'||area==='S12000028'||area==='S12000011'||area==='S12000047'||area==='E07000134'||area==='E08000028'||area==='E08000009'||isAddressMap(area)||numberedArea(area)){
       if(area==='S12000008' && label.toLowerCase()==='transition week')continue;
       if(area==='E07000089' && label.toLowerCase()==='christmas collection dates')continue;
+      // Specialist hygiene rounds are outside the public household calendar.
+      if(area==='W06000004' && label.toLowerCase()==='ahp')continue;
       const labels=namedServices[area];
       if(!Object.hasOwn(labels,label.toLowerCase()))return [];
       const [bin_type,colour,notes]=labels[label.toLowerCase()];

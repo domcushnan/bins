@@ -700,3 +700,12 @@ it.each([
   expect(new Set(named.map(o=>o.uprn)).size).toBe(count);
   expect(new Set(named.map(o=>o.display)).size).toBe(count);
 });
+
+it('keeps Denbighshire household dates when a specialist round is present',()=>{
+  const council='W06000004';
+  const dates=['food','garden','recycling','refuse'].map(label=>row('2026-12-19',label));
+  const parse=(extra:string)=>mapEvents({...input,council,dates:[...dates,row('2026-12-21',extra)]},input.uprn,now,council);
+  expect(parse('ahp').map(c=>c.bin_type).sort()).toEqual(['food','garden','general','recycling']);
+  expect(parse('unknown')).toEqual([]);
+  expect(mapEvents({...input,council,dates:[row('2026-12-21','AHP')]},input.uprn,now,council)).toEqual([]);
+});
