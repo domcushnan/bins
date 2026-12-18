@@ -133,7 +133,7 @@ export function shropshireCalendar(cards:BinCollection[],property:string,records
 
 async function read(raw:string,id?:string){
   const postcode=normalisePostcode(raw);
-  return publicForm(BASE+'/',async(page,step)=>{
+  return publicForm(BASE+'/recycling-rubbish/property-search',async(page,step)=>{
     step('postcode');
     const field='#propertySearchAddress';
     const button='p.property-address-box[role=button]';
