@@ -1,0 +1,37 @@
+import {londonDateKey} from '../collection-time';
+import type {BinCollection} from '../types';
+import {printedOptions} from './printed-options';
+
+// Council timetable reported 17 Dec 2026 at
+// https://www.totnes-today.co.uk/news/south-hams-bin-collections-announced-for-christmas-and-new-year-period-981228
+// Confirm the full set of black bin dates with the resident. Only standard
+// weekly food and recycling rounds sharing that weekday are represented.
+const table=[
+  ['Monday','28 Dec & 11 Jan','4 Jan','2026-12-30','2027-01-06','2027-01-12'],
+  ['Tuesday','29 Dec & 12 Jan','5 Jan','2026-12-31','2027-01-07','2027-01-13'],
+  ['Wednesday','30 Dec & 13 Jan','6 Jan','2027-01-02','2027-01-08','2027-01-14'],
+  ['Thursday','31 Dec & 14 Jan','7 Jan','2027-01-04','2027-01-09','2027-01-15'],
+  ['Friday','25 Dec & 8 Jan','1 Jan & 15 Jan','2026-12-29','2027-01-05','2027-01-11','2027-01-16'],
+];
+export function southHamsOptions(postcode:string,now=new Date()){
+  const today=londonDateKey(now);
+  const choices=[];
+  for(const [day,a,b,...dates] of table){
+    for(const [parity,normal] of [a,b].entries()){
+      const collections:BinCollection[]=[];
+      for(const [i,date] of dates.entries()){
+        if(date<today)continue;
+        const common={date,dateSource:'holiday' as const,frequency:'unknown' as const};
+        collections.push({...common,bin_type:'recycling',colour:'unknown',notes:'Recycling boxes and sack'},
+          {...common,bin_type:'food',colour:'unknown',notes:'Food caddy'});
+        if(i%2===parity)collections.push({...common,bin_type:'general',colour:'black',notes:'Black rubbish bin'});
+      }
+      if(!collections.length)continue;
+      const display=day+' · Black bin normally due '+normal;
+      const uprn='sh26-'+postcode.toUpperCase().replace(/\s/g,'')+'-'+day+'-'+parity;
+      choices.push({choice:{display,postcode,uprn},address:display,collections});
+    }
+  }
+  return choices;
+}
+export const southHamsHolidays=printedOptions(southHamsOptions);

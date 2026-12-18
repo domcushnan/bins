@@ -1,3 +1,4 @@
+import {southHamsHolidays} from './south-hams-holidays';
 import {enfieldHolidays} from './enfield-holidays';
 import {walsallHolidays} from './walsall-holidays';
 import {deanEnd,deanHolidays} from './dean-holidays';
@@ -59,6 +60,9 @@ const changes:Record<Code,Record<string,string>>={
 
 // Only use an offline picker, never a submission-capable property adapter.
 export function residentAdapter(code:string,row:unknown,postcode?:string){
+  if(code==='E07000044' && row===null && postcode && londonDateKey(new Date())<='2027-01-16'){
+    return southHamsHolidays;
+  }
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
