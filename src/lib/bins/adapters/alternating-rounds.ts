@@ -1,3 +1,4 @@
+import {northleach,northleachEnd,northleachPostcode} from './northleach';
 import {rbkcGarden} from './rbkc-garden';
 import {fylde,fyldeEnd} from './fylde';
 import {derbyshireChristmas,derbyshireEnd} from './north-east-derbyshire';
@@ -12,7 +13,7 @@ import type {BinAdapter} from './base';
 import type {BinCollection} from '../types';
 import {londonDateKey} from '../collection-time';
 
-type Code=ResidentCode|'E08000023'|'E07000090'|'E06000017';
+type Code=ResidentCode|'E08000023'|'E07000090'|'E06000017'|'E06000046';
 const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 const dayMs=86400000;
 const anchor=Date.parse('2026-12-07'); // Havant North rubbish week
@@ -30,6 +31,8 @@ const early={
   '2026-12-24':'2026-12-23','2026-12-25':'2026-12-24','2027-01-01':'2027-01-02',
 };
 const changes:Record<Code,Record<string,string>>={
+  // https://www.iow.gov.uk/article/4954/Christmas-2026-waste-and-recycling-wrapped-up
+  E06000046:{'2026-12-25':'2026-12-27','2027-01-01':'2027-01-02'},
   E07000172:early,E07000173:early,
   E07000171:{
     '2026-12-25':'2026-12-29','2026-12-28':'2026-12-30','2026-12-29':'2026-12-31',
@@ -53,6 +56,17 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
+  if(code==='E07000079'){
+    return plan.active===false && plan.adapter_type==='playwright' && plan.scrape_status==='planned' &&
+      plan.last_success===null && plan.last_scraped===null && postcode && northleachPostcode(postcode) &&
+      plan.notes==='Browser-driven enquiry flow that very likely saves a record at the council; untested from Vercel. Left off.' &&
+      londonDateKey(new Date())<=northleachEnd ? northleach:null;
+  }
+  if(code==='E06000046'){
+    return plan.active===true && plan.adapter_type==='playwright' && plan.scrape_status==='planned' &&
+      plan.last_success===null && plan.notes==='Blazor Server app (SignalR) — requires browser automation (Playwright).' &&
+      londonDateKey(new Date())<='2027-03-25' ? alternatingRounds(code):null;
+  }
   if(code==='E09000020'){
     return plan.active===true && plan.adapter_type==='custom' && plan.scrape_status==='planned' &&
       plan.last_success===null && plan.notes==='OFFLINE: Cyber-attack from November 2025 has taken all online services down. Website redirects to incident notice. Adapter returns empty results until service is restored.' &&
@@ -111,6 +125,7 @@ export function roundOptions(code:Code,postcode:string,now=new Date()){
   const week=Math.floor((Date.parse(today)-anchor)/(7*dayMs));
   const info=residentInfo(code);
   const south=code==='E08000023';
+  const island=code==='E06000046';
   const havant=code==='E07000090';
   const result=[];
   for(const [i,day] of weekdays.entries()){
@@ -120,18 +135,18 @@ export function roundOptions(code:Code,postcode:string,now=new Date()){
       let previous='';
       for(let w=week-2;w<=week+7;w++){
         const normal=new Date(anchor+(7*w+i)*dayMs).toISOString().slice(0,10);
-        if(normal>(info?'2027-03-25':'2027-12-17')) break; // Await the next festive notice.
+        if(normal>(info||island?'2027-03-25':'2027-12-17')) break; // Await the next festive notice.
         const date=changes[code][normal]??normal;
         const waste=Math.abs(w%2)===parity;
         if(date<today){
           const stamp=new Date(date).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});
-          const bin=info?(waste?info.general:info.recycling):south?(waste?'Grey household bin':'Blue recycling bin'):havant?(waste?'Rubbish':'Recycling'):(waste?'Black waste':'Grey recycling');
+          const bin=info?(waste?info.general:info.recycling):south?(waste?'Grey household bin':'Blue recycling bin'):island?(waste?'General waste':'Green recycling'):havant?(waste?'Rubbish':'Recycling'):(waste?'Black waste':'Grey recycling');
           previous=bin+' on '+stamp;
           continue;
         }
         if(visits.length===6) break;
         visits.push({date,bin_type:waste?'general':'recycling',frequency:'fortnightly',
-          colour:info?(waste?info.waste:info.mixed):south?(waste?'grey':'blue'):havant?'unknown':waste?'black':'grey',dateSource:date===normal?'estimate':'holiday'});
+          colour:info?(waste?info.waste:info.mixed):south?(waste?'grey':'blue'):island?(waste?'unknown':'green'):havant?'unknown':waste?'black':'grey',dateSource:island||date===normal?'estimate':'holiday'});
       }
       if(!previous || !visits.length) continue;
       for(const food of (info||south)?[false]:havant?[false,true]:[true]){

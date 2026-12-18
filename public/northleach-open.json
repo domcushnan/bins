@@ -1,0 +1,9 @@
+{
+  "source": "© OpenStreetMap contributors, ODbL 1.0, Gloucestershire extract. Ways 645857023–645857027, 657437008, 657437010–657437012.",
+  "license": "https://www.openstreetmap.org/copyright",
+  "postcode": "GL54 3HJ",
+  "streets": [
+    {"street":"Mill End","numbers":[1,2,3,4]},
+    {"street":"Mill View","numbers":[1,2,3,4,5]}
+  ]
+}

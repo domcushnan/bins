@@ -242,7 +242,7 @@ export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean 
   if(code==='S12000036') return dates.some(d=>!d.dateSource || d.date==='2026-12-25' || d.date==='2027-01-01');
   if(code==='E09000033') return dates.some(d=>!d.dateSource || !Array.isArray(d.collectionTimes));
   if(code==='E09000030') return dates.some(d=>d.dateSource!=='estimate' && d.dateSource!=='council');
-  if(['S12000010','S12000006','E07000208','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000017','E06000060','E07000090'].includes(code)) return dates.some(d=>!d.dateSource);
+  if(['S12000010','S12000006','E07000208','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000046','E06000017','E06000060','E07000090'].includes(code)) return dates.some(d=>!d.dateSource);
   if(code==='E06000066') return dates.some(d=>somersetEvent(d)!==d);
   if(code==='E06000033') return dates.some(southendPaused);
   if(['E07000095','E07000147','E07000132','S12000027','S12000023','E06000030','W06000024','E09000012','E06000011','E07000041','W06000014','E08000035'].includes(code)) return dates.some(d=>!d.dateSource);

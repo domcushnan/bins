@@ -93,7 +93,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if (code==='E07000173' && c.dateSource==='council' && c.notes) return c.notes;
   if (code==='E07000172' && c.dateSource==='council' && c.notes) return c.notes;
   const round=residentInfo(code);
-  if (round || ['N09000005','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000017','E07000090','E08000023'].includes(code)) {
+  if (round || ['N09000005','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000046','E06000017','E07000090','E08000023'].includes(code)) {
     const label=code==='E09000013' && c.bin_type==='garden' ? 'Garden waste (subscribers only)' : round && (c.bin_type==='general'||c.bin_type==='recycling') ? round[c.bin_type] : code==='E08000023'
       ? ({general:'Grey household bin',recycling:'Blue recycling bin'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
       : code==='N09000005'

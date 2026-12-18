@@ -45,7 +45,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
     byDay.set(c.date, list);
   }
 
-  const labelled=residentCode(code)||['N09000005','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000017','E07000090','E08000023'].includes(code);
+  const labelled=residentCode(code)||['N09000005','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000046','E06000017','E07000090','E08000023'].includes(code);
   const risk = labelled && collections.every(c=>c.dateSource && c.dateSource!=='estimate') ? null : estimateRisk(code);
   const warning = [
     stale && 'Older copy',
