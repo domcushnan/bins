@@ -1,3 +1,4 @@
+import {nottinghamDates} from '../nottingham-dates';
 import {residentCode,residentDeadline} from '../resident-rounds';
 import { createHash } from 'node:crypto';
 import type { BinCollection } from '@/lib/bins/types';
@@ -27,6 +28,7 @@ export interface CalendarInput {
  * The feed carries the council's name but not the address.
  */
 export function buildCalendar({ council, code = '', stale = false, collections, uidSeed, siteUrl, now = new Date() }: CalendarInput): string {
+  if(code==='E06000018')collections=nottinghamDates(collections,'').collections;
   const byDay = new Map<string, string[]>();
   for (const raw of collections) {
     const c = code==='E06000066' ? somersetEvent(raw) : raw;

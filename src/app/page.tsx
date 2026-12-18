@@ -702,6 +702,8 @@ export default function BinsPage() {
           const first = days[0];
           const rest = days.slice(1);
           const today = londonDateKey(now);
+          const disputed=data.gss_code==='E06000018' && today<='2027-01-02' && data.newYearConflict?.length
+            ? data.newYearConflict.map(type=>type==='general'?'General waste':'Recycling').join(' and ') : null;
           const windows = data.collectionWindows?.filter(w => w.second >= londonDateKey(now)) ?? [];
           const denbighshire=stage.weekdayOnly && data.gss_code==='W06000004';
           const northMap=data.gss_code==='S12000021' && data.uprn.startsWith('na-');
@@ -920,6 +922,10 @@ export default function BinsPage() {
               </div>
 
               {!printedRound && !data.uprn.startsWith('nl26-') && ['E07000079','E07000080','E07000181'].includes(data.gss_code) && <p className="k-hint">The council lists the weekday, day and month. We match those to the next matching date within 60 days.</p>}
+              {disputed && <section className="k-card k-message" aria-label="Conflicting collection dates">
+                <h2>Check your New Year collection</h2>
+                <p>The calendar lists {disputed.toLowerCase()} on both Friday 1 January and Saturday 2 January. We can’t confirm which date applies, so both are excluded from the schedule below.</p>
+              </section>}
               {windows.length > 0 && (
                 <section className="k-card k-message" aria-label="Holiday collection dates">
                   <h2>Holiday collections</h2>
@@ -955,7 +961,7 @@ export default function BinsPage() {
 
               {!first ? (
                 <div className="k-card k-message">
-                  <h2>Nothing on the rota</h2>
+                  <h2>{disputed?'No other dates listed':'Nothing on the rota'}</h2>
                   <CouncilLink code={data.gss_code} />
                 </div>
               ) : (
@@ -984,6 +990,8 @@ export default function BinsPage() {
                     : putOutOnly ? <p className="k-next-note">Leave bins out until collected. The pickup date is unconfirmed.</p>
                     : data.uprn.startsWith('kc27-') ? <p className="k-next-note">Leave garden bags at your property boundary by 7am.</p>
                     : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('fy26-')) ? <p className="k-next-note">Put containers out by 7am.</p>
+                    : data.gss_code==='E06000018' && data.provider==='binable'
+                    ? <p className="k-next-note">Put bins out by 7am. Communal bins may differ.</p>
                     : city ? <p className="k-next-note">{city.instructions}</p>
                     : brentwood ? <p className="k-next-note">{data.collections[0]?.notes} · Put bins out by 7:30am.</p>
                     : round ? <p className="k-next-note">{residentDeadline(data.gss_code)}</p>

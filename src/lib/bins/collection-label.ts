@@ -14,6 +14,11 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  // https://www.nottinghamcity.gov.uk/householdwaste
+  if(code==='E06000018' && c.dateSource==='calendar'){
+    if(c.bin_type==='general')return 'Green bin · General waste';
+    if(c.bin_type==='recycling')return 'Brown bin with grey lid · Recycling';
+  }
   if(code==='E09000020' && c.bin_type==='garden')return c.notes??'Garden waste (subscribers only)';
   if(code==='E07000038'||code==='E07000119')return (c.notes??BIN_LABEL[c.bin_type])+' (estimated)';
   if(code==='E06000060')return BIN_LABEL[c.bin_type]+(c.dateSource==='holiday'?' · Holiday timetable':' (estimated)');

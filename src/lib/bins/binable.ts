@@ -35,6 +35,7 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const result=reply.safeParse(raw);
   if(!result.success)return [];
   const {address,collections}=result.data;
+  const nottingham=expected.city===cities.E06000018;
   const edinburgh=expected.city==='Edinburgh';
   const eastleigh=expected.city==='Eastleigh';
   const chichester=expected.city==='Chichester';
@@ -66,6 +67,7 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
     if(!bin_type)return [];
     const colour=chichester?(bin_type==='general'?'black':bin_type==='recycling'?'burgundy':bin_type==='garden'?'green':'grey'):
       eastleigh?(bin_type==='general'?'black':bin_type==='recycling'?'green':bin_type==='food'?'brown':'unknown'):
+      nottingham?(bin_type==='general'?'green':'brown'):
       source==='Sheffield'?(key==='paper'?'blue':bin_type==='general'?'black':'brown'):
       source==='Nuneaton'?(bin_type==='garden'?'green':bin_type==='general'?'black':'brown'):'unknown';
     for(const date of new Set(group.dates)){
@@ -74,7 +76,9 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
       if(chichester && bin_type==='garden' && date>'2026-12-18' && date<'2027-01-04')continue;
       // A normal Friday cannot be treated as a firm collection over Christmas.
       if(edinburgh && (date==='2026-12-25'||date==='2027-01-01'))return [];
-      if(date>=today)events.push({...(notes?{notes}:{}),date,bin_type,colour,dateSource:'calendar',frequency:'unknown'});
+      // Keep yesterday only for determining whether today's service is disputed.
+      const paired=nottingham && today==='2027-01-02' && date==='2027-01-01' && group.dates.includes(today);
+      if(date>=today || paired)events.push({...(notes?{notes}:{}),date,bin_type,colour,dateSource:'calendar',frequency:'unknown'});
     }
   }
   return events.sort((a,b)=>a.date.localeCompare(b.date));

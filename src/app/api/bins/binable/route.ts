@@ -1,3 +1,4 @@
+import {nottinghamDates} from '@/lib/bins/nottingham-dates';
 import {createHmac,randomBytes} from 'node:crypto';
 import {binableEvents,payload,requestSchema} from '@/lib/bins/binable';
 import {storedOnly} from '@/lib/bins/stored-only';
@@ -62,8 +63,9 @@ export async function POST(req:Request){
     }
     const events=await entry.events;
     const today=londonDateKey(new Date());
-    const collections=events.filter(e=>e.date>=today);
-    if(!collections.length)return answer(404);
-    return answer(200,{collections,cached_at:new Date(entry.until-3600000).toISOString(),expires_at:new Date(entry.until).toISOString()});
+    const result=parsed.data.code==='E06000018'?nottinghamDates(events,today):
+      {collections:events.filter(e=>e.date>=today)};
+    if(!result.collections.length && !result.newYearConflict)return answer(404);
+    return answer(200,{...result,cached_at:new Date(entry.until-3600000).toISOString(),expires_at:new Date(entry.until).toISOString()});
   }catch(e){return e instanceof Error && e.message==='Cooldown'?limited(blockedUntil):answer(503);}
 }

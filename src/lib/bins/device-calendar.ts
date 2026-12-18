@@ -1,3 +1,4 @@
+import {nottinghamDates} from './nottingham-dates';
 import {hasMapLabels,numberedArea} from '@/lib/bins/map-codes';
 import {z} from 'zod';
 import {isMapArea} from './map-codes';
@@ -9,6 +10,7 @@ const copy=z.object({
   provider:z.literal('binable').optional(),gss_code:z.string(),postcode:z.string().regex(/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/),
   council:z.string().min(1).max(120),uprn:z.string().max(16),
   address:z.string().min(1).max(140),cached_at:z.iso.datetime(),expires_at:z.iso.datetime(),
+  newYearConflict:z.array(z.enum(['general','recycling'])).min(1).max(2).optional(),
   collections:z.array(z.object({
     date:z.string().refine(d=>collectionDateKey(d)===d),
     colour:z.string().max(42),notes:z.string().max(140).optional(),
@@ -30,6 +32,7 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     if(s.collections.some(c=>daysBetween(today,c.date)>1096))return null;
     const collections=s.collections.filter(c=>c.date>=today);
     if(!collections.length)return null;
+    if(s.newYearConflict && (s.provider!=='binable'||s.gss_code!=='E06000018'))return null;
     if(s.gss_code==='S12000028' && collections.some(c=>
       c.date==='2026-12-25'||c.date==='2027-01-01'||
       (c.bin_type==='food' && (c.date==='2026-12-26'||c.date==='2027-01-02') && c.dateSource!=='holiday')))return null;
@@ -47,7 +50,9 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     }
     if(!binableArea(s.gss_code,s.postcode)||
       !s.address.endsWith(', '+s.postcode)||!/^\d+[a-z]? [^,]+, /i.test(s.address))return null;
-    return {...s,collections,uprn:'',council:cities[s.gss_code]};
+    const result=s.gss_code==='E06000018'?nottinghamDates(s.collections,today,s.newYearConflict):{collections,newYearConflict:undefined};
+    if(!result.collections.length)return null;
+    return {...s,...result,newYearConflict:result.newYearConflict,uprn:'',council:cities[s.gss_code]};
   }catch{return null;}
 }
 

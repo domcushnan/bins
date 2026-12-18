@@ -41,6 +41,25 @@ it('shares concurrent calls and returns only dated events and cache times',async
   expect((await send()).status).toBe(200);
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
+it('separates Nottingham New Year clashes from API visits even across midnight',async()=>{
+  vi.useFakeTimers();
+  try{
+    vi.setSystemTime(new Date('2027-01-01T23:40Z'));
+    const fetcher=vi.fn(async()=>Response.json({...reply,address:{...address,houseNumber:'26'},
+      collections:{reusableMaterials:{dates:['2027-01-01','2027-01-02','2027-01-15']}}}));
+    vi.stubGlobal('fetch',fetcher);
+    for(const time of ['2027-01-01T23:40Z','2027-01-02T00:05Z']){
+      vi.setSystemTime(new Date(time));
+      const r=await send({houseNumber:'26'});
+      expect(r.status).toBe(200);
+      const data=await r.json();
+      expect(data.newYearConflict).toEqual(['recycling']);
+      expect(data.collections).toHaveLength(1);
+      expect(data.collections[0].date).toBe('2027-01-15');
+    }
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  }finally{vi.useRealTimers();}
+});
 it('respects provider cooldown',async()=>{
   const fetcher=vi.fn(async()=>new Response('',{status:429,headers:{'Retry-After':'300'}}));
   vi.stubGlobal('fetch',fetcher);

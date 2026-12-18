@@ -38,6 +38,7 @@ export interface CollectionWindow {
 }
 
 export interface BinSchedule {
+  newYearConflict?: import('./nottingham-dates').NewYearService[]
   provider?: 'uk-bin-day' | 'binable'
   northArea?: 'arran' | 'mainland-cumbrae'
   collectionWindows?: CollectionWindow[]
