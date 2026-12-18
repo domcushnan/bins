@@ -449,6 +449,7 @@ export default function BinsPage() {
               {(residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
                stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
+               stage.gssCode==='E07000202' && stage.addresses[0]?.uprn.includes('-part-') ? 'Which part of the street?' :
                stage.addresses[0]?.uprn.startsWith('pm-') ? 'Which address?' :
                (['E07000122','E07000125','E07000219'].includes(stage.gssCode) || stage.addresses[0]?.uprn.startsWith('nm27-')) && !privateFile ? 'Which collection calendar?' :
                ['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
@@ -499,9 +500,11 @@ export default function BinsPage() {
               </label>
             )}
             {stage.gssCode === 'N09000010' && stage.addresses[0]?.uprn.startsWith('nmd-') && <p className="k-hint">Some calendars are unavailable. Choose your address to check its calendar.</p>}
-            {numberedArea(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
+            {((numberedArea(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-')) ||
+              (stage.gssCode==='E07000202' && stage.addresses[0]?.uprn.startsWith('ip-'))) && !privateFile &&
               <p className="k-hint">Only numbered homes with a unique open-map match appear here. If yours is missing, don’t select a neighbour.
-                Choosing a home shares its number, {requiresStreet(stage.gssCode)?'street, ':''}postcode and property reference with UK Bin Day. <br/>
+                {stage.gssCode==='E07000202'?' Ipswich Borough Council receives only the street name.':
+                  <> Choosing a home shares its number, {requiresStreet(stage.gssCode)?'street, ':''}postcode and property reference with UK Bin Day.</>}<br/>
                 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
                 Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>}
             {['W06000024','E07000171','W06000004','E09000013'].includes(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
@@ -519,7 +522,8 @@ export default function BinsPage() {
                   key={addr.uprn}
                   style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}
                   className="k-address"
-                  onClick={() => handleAddressSelect(addr, stage.gssCode)}
+                  onClick={() => !privateFile && stage.gssCode==='E07000202' && /^ip-[a-f0-9]{24}$/.test(addr.uprn)
+                    ? search(addr.uprn) : handleAddressSelect(addr, stage.gssCode)}
                 >
                   <span>{addr.display}</span>
                   <span aria-hidden>→</span>
@@ -560,7 +564,9 @@ export default function BinsPage() {
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const providerPoint=data.uprn.startsWith('pm-');
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
-          const notice = gedling ? 'Gedling’s four-week collection list for your selected address.'
+          const notice = data.gss_code==='E07000202' && data.uprn.startsWith('ip-')
+            ? 'Street calendar from Ipswich Borough Council. Brown bins are for garden waste subscribers.'
+            : gedling ? 'Gedling’s four-week collection list for your selected address.'
             : broxtowe ? 'Next collection for each bin listed by Broxtowe. The council includes bank holiday changes.'
             : data.gss_code==='E07000148' && data.uprn.startsWith('nor-')
             ? 'Norwich household calendar. Food waste is collected on both weeks. The dates include bank holiday changes. Garden subscriptions are separate.'
@@ -684,7 +690,7 @@ export default function BinsPage() {
           const derry = data.gss_code === 'N09000005';
           const fulham = data.gss_code === 'E09000013';
           const sandwell = data.gss_code==='E08000028';
-          const earlyKerbside = gedling || ['E07000221','E06000037','E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
+          const earlyKerbside = gedling || ['E07000202','E07000221','E06000037','E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const putOutOnly=data.gss_code==='S12000011' && first?.collections.some(c=>c.dateSource==='holiday');
@@ -844,7 +850,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !data.uprn.startsWith('ip-') && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>

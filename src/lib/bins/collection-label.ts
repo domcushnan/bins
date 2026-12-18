@@ -15,6 +15,7 @@ export const BIN_LABEL: Record<string, string> = {
 
 export function collectionLabel(code: string, c: BinCollection): string {
   if(code==='E06000043' && c.notes)return c.notes;
+  if(code==='E07000202' && c.notes)return c.notes;
   // Torbay collects the food caddy with the recycling boxes.
   // https://www.torbay.gov.uk/recycling/what-goes-in-my-bin/food-bins/
   if(code==='E06000027' && c.bin_type==='recycling') return 'Recycling and food waste';

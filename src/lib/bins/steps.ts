@@ -5,6 +5,8 @@ export function nextStep(code: string, rows: BinAddress[]) {
   const choices = rows.filter(a => a.uprn?.trim() && a.display?.trim());
   if (choices.length) {
     const a = choices[0];
+    if(code==='E07000202' && choices.length===1 && /^ip-[a-f0-9]{24}-all-[a-f0-9]{24}$/.test(a.uprn))
+      return {kind:'direct',address:a} as const;
     const compact = (s: string) => s.replace(/\s/g, '').toUpperCase();
     if (choices.length === 1 && compact(a.display) === compact(a.postcode) &&
       compact(a.uprn) === compact(a.postcode)) {
