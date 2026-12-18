@@ -53,15 +53,6 @@ export function jointService(code: string, row: unknown) {
       plan.scrape_status==='error' && plan.last_success==='2026-12-17T03:32:14.348+00:00' &&
       plan.notes==='Drupal FMN AJAX address lookup works (returns UPRNs via insert command). Collection POST returns generic bin info page — dates are JS-rendered, AJAX collection endpoint returns server error. Requires Playwright. | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading "No addresses found".';
   }
-  // Browser replacement for the never-run East Staffordshire HTTP seed.
-  // Respect subsequent configuration, including a deliberate disable.
-  if(code==='E07000193' && row && typeof row==='object'){
-    const plan=row as Record<string,unknown>;
-    return plan.gss_code===code && plan.active===false && plan.adapter_type==='custom' &&
-      plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
-      plan.base_url==='https://www.eaststaffsbc.gov.uk' &&
-      plan.notes==='Works from a home connection but the council site does not answer Vercel; inactive, no workaround.';
-  }
   // Offline weekday calendar only. Leave the planned property integration inactive.
   if(code==='N09000005' && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;
