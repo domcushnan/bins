@@ -1,3 +1,4 @@
+import { localLookup } from './local';
 import { lincolnAdapter } from './adapters/lincoln';
 import { rotherAdapter } from './adapters/rother';
 import { storedOnly } from './stored-only';
@@ -656,6 +657,7 @@ const registry: Record<string, BinAdapter> = {
 };
 
 export function getAdapter(gss_code: string): BinAdapter | null {
+  if (gss_code === 'E07000064' && !localLookup()) return null; // Hosted requests refused
   if (storedOnly(gss_code)) return null;
   return registry[gss_code] ?? null;
 }

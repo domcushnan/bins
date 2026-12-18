@@ -8,7 +8,7 @@ it('filters the Rother select to distinct public options in the requested postco
     '<option value="12345679">2 Example Road, TN40 2RB</option>', 'TN40 2RA')).toEqual([
     {uprn:'12345678', display:'1 Example Road, TN40 2RA', postcode:'TN40 2RA'},
   ]);
-  expect(jointService('E07000064', null)).toBe(true);
+  expect(jointService('E07000064', null)).toBe(false);
   expect(jointService('E07000064', {active:false})).toBe(false);
 });
 
