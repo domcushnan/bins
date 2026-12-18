@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {roundOptions,alternatingRounds} from '../adapters/alternating-rounds';
+import {roundOptions,alternatingRounds,residentAdapter} from '../adapters/alternating-rounds';
 import {jointService} from '../shared-service';
 import {buildCalendar} from '../accounts/ics';
 
@@ -50,4 +50,33 @@ it('retains the South Tyneside fortnightly phase across both moved Fridays',()=>
   expect(after.choice.display).toContain('Blue recycling bin on 28 December');
   expect(after.collections[0].date).toBe('2027-01-04');
   expect(jointService(code,{gss_code:code,active:false,adapter_type:'custom'})).toBe(false);
+});
+
+it.each([
+  ['E08000021',8,['12-27','01-02']],
+  ['E07000171',10,['12-29','12-30','12-31','01-02','01-04','01-05','01-06','01-07','01-08','01-09','01-11','01-12','01-13','01-14','01-15','01-16']],
+  ['E07000172',10,['12-19','12-21','12-22','12-23','12-24','01-02']],
+  ['E07000173',10,['12-19','12-21','12-22','12-23','12-24','01-02']],
+] as const)('checks all published holiday moves and alternating rounds in %s',(code,count,moves)=>{
+  const rows=roundOptions(code,'TEST',today);
+  expect(rows).toHaveLength(count);
+  const dates=rows.flatMap(r=>r.collections.filter(c=>c.dateSource==='holiday').map(c=>c.date));
+  expect([...new Set(dates)].sort().map(d=>d.slice(5))).toEqual(moves);
+  for(const row of rows){
+    expect(row.collections).toHaveLength(6);
+    row.collections.forEach((c,i)=>{
+      if(i) expect(c.bin_type).not.toEqual(row.collections[i-1].bin_type);
+      expect(c.dateSource).toBe(moves.some(m=>c.date.endsWith(m))?'holiday':'estimate');
+    });
+  }
+  expect(roundOptions(code,'TEST',new Date('2027-03-26'))).toEqual([]);
+  expect(residentAdapter(code,{gss_code:code,active:false,adapter_type:'custom'})).toBeNull();
+});
+it('matches the early Saturday to the next Monday and rejects stale property choices',async()=>{
+  const code='E07000172';
+  const adapter=residentAdapter(code,{gss_code:code,active:true,adapter_type:'custom'})!;
+  expect(await adapter.lookupSelection!('NG9 7HD','123')).toBeNull();
+  const row=roundOptions(code,'NG9 7HD',new Date('2026-12-20'))[0];
+  expect(row.choice.display).toContain('Black lid (waste) on 19 December');
+  expect(row.collections[0].date).toBe('2026-12-28');
 });

@@ -1,3 +1,4 @@
+import {residentCode,residentDeadline} from '../resident-rounds';
 import { createHash } from 'node:crypto';
 import type { BinCollection } from '@/lib/bins/types';
 
@@ -43,7 +44,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
     byDay.set(c.date, list);
   }
 
-  const labelled=['N09000005','E09000011','E09000017','E09000023','E06000053','E06000017','E07000090','E08000023'].includes(code);
+  const labelled=residentCode(code)||['N09000005','E09000011','E09000017','E09000023','E06000053','E06000017','E07000090','E08000023'].includes(code);
   const risk = labelled && collections.every(c=>c.dateSource && c.dateSource!=='estimate') ? null : estimateRisk(code);
   const warning = [
     stale && 'Older copy',
@@ -84,7 +85,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
       `DTSTART;VALUE=DATE:${start}`,
       `DTEND;VALUE=DATE:${end}`,
       `SUMMARY:${escapeText(summary)}`,
-      `DESCRIPTION:${escapeText(`${bins.join(', ')}. ${(code==='S12000048'||code==='E08000023')?'Put bins out by 7:30am.':code==='E09000033'?'':code==='N09000005'?'Put bins out by 7am.':code==='E09000001'?(collections[0]?.notes??''):(code==='S12000036'||code==='E06000066')?'Put bins out by 6am.':code==='E06000017'?'Put bins out by 6:30am.':code==='E06000053'?'Put waste and recycling out by 8:30am.':'Most councils ask for bins out by 7am.'} ${source}`)}`,
+      `DESCRIPTION:${escapeText(`${bins.join(', ')}. ${residentCode(code)?residentDeadline(code):(code==='S12000048'||code==='E08000023')?'Put bins out by 7:30am.':code==='E09000033'?'':code==='N09000005'?'Put bins out by 7am.':code==='E09000001'?(collections[0]?.notes??''):(code==='S12000036'||code==='E06000066')?'Put bins out by 6am.':code==='E06000017'?'Put bins out by 6:30am.':code==='E06000053'?'Put waste and recycling out by 8:30am.':'Most councils ask for bins out by 7am.'} ${source}`)}`,
       `URL:${siteUrl}`,
       'TRANSP:TRANSPARENT',
       'BEGIN:VALARM',

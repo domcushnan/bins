@@ -1,8 +1,9 @@
+import {residentCode,residentInfo,type ResidentCode} from '../resident-rounds';
 import type {BinAdapter} from './base';
 import type {BinCollection} from '../types';
 import {londonDateKey} from '../collection-time';
 
-type Code='E08000023'|'E07000090'|'E06000017';
+type Code=ResidentCode|'E08000023'|'E07000090'|'E06000017';
 const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 const dayMs=86400000;
 const anchor=Date.parse('2026-12-07'); // Havant North rubbish week
@@ -14,7 +15,23 @@ const shared:Record<string,string>={
   '2027-01-05':'2027-01-06','2027-01-06':'2027-01-07','2027-01-07':'2027-01-08',
   '2027-01-08':'2027-01-09',
 };
+// https://westbridgfordwire.com/christmas-and-new-year-bin-collections-2026-in-nottingham-and-nottinghamshire/
+const early={
+  '2026-12-21':'2026-12-19','2026-12-22':'2026-12-21','2026-12-23':'2026-12-22',
+  '2026-12-24':'2026-12-23','2026-12-25':'2026-12-24','2027-01-01':'2027-01-02',
+};
 const changes:Record<Code,Record<string,string>>={
+  E07000172:early,E07000173:early,
+  E07000171:{
+    '2026-12-25':'2026-12-29','2026-12-28':'2026-12-30','2026-12-29':'2026-12-31',
+    '2026-12-30':'2027-01-02','2026-12-31':'2027-01-04','2027-01-01':'2027-01-05',
+    '2027-01-04':'2027-01-06','2027-01-05':'2027-01-07','2027-01-06':'2027-01-08',
+    '2027-01-07':'2027-01-09','2027-01-08':'2027-01-11','2027-01-11':'2027-01-12',
+    '2027-01-12':'2027-01-13','2027-01-13':'2027-01-14','2027-01-14':'2027-01-15',
+    '2027-01-15':'2027-01-16',
+  },
+  // https://silver-synthesizer-mkdz.squarespace.com/news/newcastle-christmas-bin-collections-2026
+  E08000021:{'2026-12-25':'2026-12-27','2027-01-01':'2027-01-02'},
   // South Tyneside council notice 32055 and matching Friday property feed.
   E08000023:{'2026-12-25':'2026-12-28','2027-01-01':'2027-01-04'},
   E07000090:{...shared,'2026-12-25':'2026-12-28'},
@@ -22,36 +39,48 @@ const changes:Record<Code,Record<string,string>>={
     '2026-12-23':'2026-12-22','2026-12-24':'2026-12-23','2026-12-25':'2026-12-24'},
 };
 
-// These councils publish the holiday moves by normal weekday. Neither
-// assigns a household to a weekday in the downloadable calendars.
+// Only use an offline picker, never a submission-capable property adapter.
+export function residentAdapter(code:string,row:unknown){
+  if(!residentCode(code)||!row||typeof row!=='object') return null;
+  const plan=row as Record<string,unknown>;
+  if(plan.gss_code!==code) return null;
+  const allowed=code==='E07000171'
+    ? plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='planned' &&
+      plan.last_success===null && plan.last_scraped===null && plan.base_url==='https://api.eu.recollect.net' &&
+      plan.notes==='ReCollect address endpoint answers 401; adapter held back pending a decision.'
+    : plan.active===true && plan.adapter_type==='custom';
+  return allowed?alternatingRounds(code):null;
+}
+
 export function roundOptions(code:Code,postcode:string,now=new Date()){
   const today=londonDateKey(now);
   const week=Math.floor((Date.parse(today)-anchor)/(7*dayMs));
+  const info=residentInfo(code);
   const south=code==='E08000023';
   const havant=code==='E07000090';
   const result=[];
   for(const [i,day] of weekdays.entries()){
-    if(south && i===0) continue; // Tuesday to Friday kerbside rounds
+    if((south || code==='E08000021') && i===0) continue; // Tuesday to Friday kerbside rounds
     for(const parity of [0,1]){
       const visits:BinCollection[]=[];
       let previous='';
       for(let w=week-2;w<=week+7;w++){
         const normal=new Date(anchor+(7*w+i)*dayMs).toISOString().slice(0,10);
-        if(normal>'2027-12-17') break; // Await the next festive notice.
+        if(normal>(info?'2027-03-25':'2027-12-17')) break; // Await the next festive notice.
         const date=changes[code][normal]??normal;
         const waste=Math.abs(w%2)===parity;
         if(date<today){
           const stamp=new Date(date).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});
-          const bin=south?(waste?'Grey household bin':'Blue recycling bin'):havant?(waste?'Rubbish':'Recycling'):(waste?'Black waste':'Grey recycling');
+          const bin=info?(waste?info.general:info.recycling):south?(waste?'Grey household bin':'Blue recycling bin'):havant?(waste?'Rubbish':'Recycling'):(waste?'Black waste':'Grey recycling');
           previous=bin+' on '+stamp;
           continue;
         }
         if(visits.length===6) break;
         visits.push({date,bin_type:waste?'general':'recycling',frequency:'fortnightly',
-          colour:south?(waste?'grey':'blue'):havant?'unknown':waste?'black':'grey',dateSource:date===normal?'estimate':'holiday'});
+          colour:info?(waste?info.waste:info.mixed):south?(waste?'grey':'blue'):havant?'unknown':waste?'black':'grey',dateSource:date===normal?'estimate':'holiday'});
       }
       if(!previous || !visits.length) continue;
-      for(const food of south?[false]:havant?[false,true]:[true]){
+      for(const food of (info||south)?[false]:havant?[false,true]:[true]){
         const collections:BinCollection[]=[];
         for(const visit of visits){
           collections.push(visit);

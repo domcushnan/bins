@@ -1,3 +1,4 @@
+import {residentCode} from './resident-rounds';
 import {castlePointAdapter} from './adapters/castle-point';
 import {hertsmereAdapter} from './adapters/hertsmere';
 import {westLancashireAdapter} from './adapters/west-lancashire';
@@ -804,6 +805,7 @@ export function getAdapter(gss_code: string): BinAdapter | null {
   if (storedOnly(gss_code)) return null;
   // The hosted RPC cannot supply property choices. Keep direct local and
   // stored lookups separate from the resident-selected estimate.
+  if (residentCode(gss_code) && !localLookup()) return null; // Only residentAdapter may serve these hosted requests.
   if (gss_code==='E08000023' && !localLookup()) return alternatingRounds(gss_code);
   return registry[gss_code] ?? null;
 }

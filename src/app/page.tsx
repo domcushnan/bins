@@ -1,5 +1,6 @@
 'use client';
 
+import {residentCode,residentDeadline,residentInfo} from '@/lib/bins/resident-rounds';
 import { CITY_CODE, cityService } from '@/lib/bins/adapters/city-of-london';
 import { BIN_LABEL, collectionLabel } from '@/lib/bins/collection-label';
 import { dateNotice } from '@/lib/bins/date-source';
@@ -397,7 +398,7 @@ export default function BinsPage() {
         {stage.name === 'addresses' && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004') || privateFile) && (
           <div>
             <h2 className="k-section-title">
-              {stage.gssCode==='E08000023' && stage.addresses[0]?.uprn.startsWith('E08000023-') ? 'Which bin was due last?' :
+              {(residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
                stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
                ['E07000122','E07000125','E07000219'].includes(stage.gssCode) && !privateFile ? 'Which collection calendar?' :
@@ -411,8 +412,8 @@ export default function BinsPage() {
                 ? 'Westminster kerbside rounds. Choose your street from the citywide list. These times may not apply to communal bins.'
                 : stage.gssCode==='S12000036' && !privateFile
                 ? 'Edinburgh lists collections by street. Check your street section and house number range before choosing.'
-                : stage.gssCode==='E08000023' && stage.addresses[0]?.uprn.startsWith('E08000023-')
-                ? 'South Tyneside · Choose your usual weekday and the bin due on the date shown. Only use this for alternating grey and blue bins. Your address has not been checked.'
+                : (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-')
+                ? <>{stage.councilName} · For alternating household and recycling bins only. Choose your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.</>
                 : ['E06000017','E07000090'].includes(stage.gssCode) && !privateFile
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
                 : stage.gssCode==='E07000122' && !privateFile
@@ -473,8 +474,9 @@ export default function BinsPage() {
           const windows = data.collectionWindows?.filter(w => w.second >= londonDateKey(now)) ?? [];
           const denbighshire=stage.weekdayOnly && data.gss_code==='W06000004';
           const northMap=data.gss_code==='S12000021' && data.uprn.startsWith('na-');
+          const round=data.uprn.startsWith(data.gss_code+'-') ? residentInfo(data.gss_code) : null;
           const southTyne=data.gss_code==='E08000023';
-          const notice = southTyne && !data.uprn.startsWith('E08000023-') ? null : northMap
+          const notice = (residentCode(data.gss_code) && !round) || southTyne && !data.uprn.startsWith('E08000023-') ? null : northMap
             ? 'North Ayrshire Council open data from '+formatCollectionDate(data.cached_at.slice(0,10))+'. Next published dates for your selected location only.'+
               (data.northArea==='arran'?' Arran uses a single blue bin for mixed recycling.':
                 today<='2027-01-10'?' Brown bins pause from 25 December 2026 through 10 January 2027.':'')
@@ -501,13 +503,13 @@ export default function BinsPage() {
           const somerset = data.gss_code === 'E06000066';
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
-          const firstStatus = first ? collectionStatus(first.dateKey, now, city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || somerset) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || somerset) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c)+(stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -589,6 +591,7 @@ export default function BinsPage() {
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {city ? <p className="k-next-note">{city.instructions}</p>
                     : brentwood ? <p className="k-next-note">{data.collections[0]?.notes} · Put bins out by 7:30am.</p>
+                    : round ? <p className="k-next-note">{residentDeadline(data.gss_code)}</p>
                     : southTyne ? <p className="k-next-note">Put bins out by 7:30am.</p>
                     : pendle ? <p className="k-next-note">Put bins out the night before collection.</p>
                     : rossendale ? <p className="k-next-note">Put bins out by 6:45am.</p>
@@ -643,7 +646,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>

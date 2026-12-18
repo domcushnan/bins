@@ -1,3 +1,5 @@
+import {residentAdapter} from '@/lib/bins/adapters/alternating-rounds';
+import {residentCode} from '@/lib/bins/resident-rounds';
 import { jointService, jointSchedule } from '@/lib/bins/shared-service';
 import { storedOnly } from '@/lib/bins/stored-only';
 import { readSnapshot } from '@/lib/bins/stored-reader';
@@ -110,7 +112,8 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if((gss_code==='E08000023' && !uprn.startsWith('E08000023-')) ||
+  if((residentCode(gss_code) && !uprn.startsWith(gss_code+'-')) ||
+     (gss_code==='E08000023' && !uprn.startsWith('E08000023-')) ||
      (gss_code==='E07000122' && !uprn.startsWith('pd27-')) ||
      (gss_code==='E07000125' && !uprn.startsWith('rs27-')) ||
      (gss_code==='E08000034' && !uprn.startsWith('kw27-')) || (gss_code==='E07000219' && !uprn.startsWith('nb27-'))){
@@ -174,8 +177,9 @@ export async function POST(req: NextRequest) {
     return fail('Database error', 'database_error', 500);
   }
 
-  if (jointService(gss_code, council)) {
-    const adapter = getAdapter(gss_code);
+  const offline = !localLookup() && residentAdapter(gss_code,council);
+  if (offline || jointService(gss_code, council)) {
+    const adapter = offline || getAdapter(gss_code);
     if (!adapter) return fail('No shared service', 'council_unsupported', 404);
     try {
       const lookup = await lookupPostcode(postcode);
