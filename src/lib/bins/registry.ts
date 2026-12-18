@@ -168,6 +168,7 @@ import { wandsworthAdapter }           from './adapters/wandsworth';
 import { westminsterAdapter }          from './adapters/westminster';
 
 import { charnwoodAdapter }            from './adapters/charnwood';
+import { eastCambsAdapter } from './adapters/east-cambridgeshire';
 import { waverleyAdapter } from './adapters/waverley';
 import { lancasterAdapter }            from './adapters/lancaster';
 import { gloucesterAdapter }           from './adapters/gloucester';
@@ -542,6 +543,7 @@ const registry: Record<string, BinAdapter> = {
   'E09000033': westminsterAdapter,        // Westminster
 
   'E07000130': charnwoodAdapter,          // Charnwood
+  'E07000009': eastCambsAdapter,
   'E07000216': waverleyAdapter,
   'E07000121': lancasterAdapter,          // Lancaster
   'E07000081': gloucesterAdapter,         // Gloucester

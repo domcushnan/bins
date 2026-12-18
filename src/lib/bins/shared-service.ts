@@ -64,6 +64,15 @@ export function jointService(code: string, row: unknown) {
       plan.base_url==='https://my.guildford.gov.uk' &&
       plan.notes==='Lookup is a Salesforce Experience Cloud component that needs a browser; no adapter yet.';
   }
+  // The June 2026 calendar runs on a separate AchieveForms service. Only
+  // replace the untouched placeholder for the old council website.
+  if (code === 'E07000009' && row && typeof row === 'object') {
+    const plan = row as Record<string,unknown>;
+    return plan.gss_code === code && plan.active === false && plan.adapter_type === 'planned' &&
+      plan.scrape_status === 'error' && plan.last_success === null && plan.last_scraped === null &&
+      plan.base_url === 'https://www.eastcambs.gov.uk' &&
+      plan.notes === 'Council site answers 403 to plain requests; no adapter.';
+  }
   return row === null && independent.has(code);
 }
 
