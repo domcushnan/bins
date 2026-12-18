@@ -20,6 +20,23 @@ const response=z.object({
   dates:z.array(z.object({date:z.string(),type:z.object({label:z.string()})})).max(500),
 });
 
+// https://www.south-ayrshire.gov.uk/article/26037/
+// Apply only to the two closed Fridays. A caddy has a presentation
+// deadline on Saturday but can be collected on either weekend day.
+function southAyrshireDate(date:string,service:string){
+  const christmas=date==='2026-12-25';
+  if(!christmas && date!=='2027-01-01')return date;
+  switch(service.trim().toLowerCase()){
+    case 'brown bin':return christmas?'2026-12-24':'2026-12-31';
+    case 'food waste caddy':
+    case 'green/green lidded bin':return christmas?'2026-12-26':'2027-01-02';
+    case 'purple lidded bin':
+    case 'blue/blue lidded bin':
+    case 'grey bin':return christmas?'2026-12-27':'2027-01-03';
+    default:return date; // Unknown services are rejected by the service parser.
+  }
+}
+
 // Colours are council-specific. In particular a grey bin is paper in
 // South Ayrshire but residual waste in East Renfrewshire.
 type ProviderArea=import('./weekday-codes').WeekdayCode|MapArea|'E09000017'|'E08000009';
@@ -314,7 +331,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     const eastRen=area==='S12000011';
     if(eastRen && type.label.trim().toLowerCase()==='brown' &&
       reported>='2026-12-25' && reported<'2027-01-08')continue;
-    const date=area==='E09000030'?towerVisit(reported,type.label,result.data.dates):
+    const date=area==='S12000028'?southAyrshireDate(reported,type.label):
+      area==='E09000030'?towerVisit(reported,type.label,result.data.dates):
       eastRen && reported==='2026-12-25'?'2026-12-26':
       eastRen && reported==='2027-01-01'?'2027-01-02':
       festive && reported==='2026-12-25'?'2026-12-27':
@@ -344,6 +362,10 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       const labels=namedServices[area];
       if(!Object.hasOwn(labels,label.toLowerCase()))return [];
       const [bin_type,colour,notes]=labels[label.toLowerCase()];
+      if(area==='S12000028' && bin_type==='food' && (date==='2026-12-26'||date==='2027-01-02')){
+        events.push({date,bin_type,colour,notes:'Food caddy · Put out by 5:45am for weekend collection',frequency:'unknown',dateSource:'holiday'});
+        continue;
+      }
       if(area==='S12000011' && (date==='2026-12-26'||date==='2027-01-02')){
         events.push({date,bin_type,colour,notes:'Put out from 7am · '+notes,frequency:'unknown',dateSource:'holiday'});
         continue;

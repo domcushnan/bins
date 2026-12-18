@@ -780,3 +780,23 @@ it('retains Stratford’s shifted Monday services without moving them twice or f
     ['2027-01-11','food','council'],['2027-01-11','general','council'],
   ]);
 });
+
+it.each([
+  ['2026-12-25','2026-12-24','2026-12-26','2026-12-27'],
+  ['2027-01-01','2026-12-31','2027-01-02','2027-01-03'],
+])('uses separate South Ayrshire dates for each service on %s',(friday,thursday,saturday,sunday)=>{
+  const council='S12000028';
+  const dates=['Green/Green Lidded Bin','Food Waste Caddy','Brown Bin','Blue/Blue Lidded Bin','Grey Bin','Purple Lidded Bin'].map(label=>row(friday,label));
+  const read=(day=now)=>mapEvents({...input,council,dates},input.uprn,day,council);
+  const visits=read();
+  expect(visits.map(c=>[c.date,c.colour])).toEqual([
+    [thursday,'brown'],[saturday,'green'],[saturday,'unknown'],[sunday,'blue'],[sunday,'grey'],[sunday,'purple'],
+  ]);
+  expect(visits.every(c=>c.dateSource==='holiday')).toBe(true);
+  expect(visits[2].notes).toContain('5:45am for weekend collection');
+  expect(read(new Date(friday+'T10:00Z'))).toEqual(visits.slice(1));
+  dates.push(row(saturday,'Food Waste Caddy'));
+  expect(read()).toEqual(visits);
+  dates.push(row('2027-01-08','Green/Green Lidded Bin'));
+  expect(read().at(-1)).toMatchObject({date:'2027-01-08',dateSource:'council'});
+});

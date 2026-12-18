@@ -90,3 +90,13 @@ it('keeps selected points separate and never reuses a calendar with an unresolve
   const zone={...point,gss_code:'E07000033'};
   expect(recentSelection(JSON.stringify(zone),zone,at)).toBeNull();
 });
+
+it('discards South Ayrshire holiday closures and superseded caddy dates on device',()=>{
+  const point={...home,cached_at:'2026-12-18T09:00:00Z',expires_at:'2026-12-18T10:00:00Z',gss_code:'S12000028',provider:undefined,uprn:'pm-123456789012',address:'12 Sample Road, KA7 4DA',postcode:'KA7 4DA'};
+  const restore=(date:string,dateSource='council')=>readCopy(JSON.stringify({...point,collections:[{...home.collections[1],date,bin_type:'food',dateSource}]}),new Date('2026-12-18T09:30:00Z'));
+  expect(restore('2026-12-25')).toBeNull();
+  expect(restore('2027-01-01')).toBeNull();
+  expect(restore('2026-12-26')).toBeNull();
+  expect(restore('2026-12-26','holiday')).toBeTruthy();
+  expect(restore('2026-12-23')).toBeTruthy();
+});

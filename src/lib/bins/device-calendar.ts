@@ -30,6 +30,9 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     if(s.collections.some(c=>daysBetween(today,c.date)>1096))return null;
     const collections=s.collections.filter(c=>c.date>=today);
     if(!collections.length)return null;
+    if(s.gss_code==='S12000028' && collections.some(c=>
+      c.date==='2026-12-25'||c.date==='2027-01-01'||
+      (c.bin_type==='food' && (c.date==='2026-12-26'||c.date==='2027-01-02') && c.dateSource!=='holiday')))return null;
     if(s.gss_code==='S12000011' && collections.some(c=>
       c.date==='2026-12-25'||c.date==='2027-01-01'||
       (c.colour==='brown' && c.date>='2026-12-25' && c.date<'2027-01-08')))return null;
