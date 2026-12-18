@@ -1,4 +1,4 @@
-import {withinCoverageWindow,checkedThrough} from '@/lib/bins/coverage-window';
+import {coverageResult,checkedThrough} from '@/lib/bins/coverage-window';
 import coverage from '@/lib/bins/coverage.json';
 import {surreyAreas,surreyStart} from '@/lib/bins/surrey';
 import {londonDateKey} from '@/lib/bins/collection-time';
@@ -76,7 +76,7 @@ export default async function BinsStatusPage() {
   const auditDate=new Date(coverage.asOf).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
   const areas=Object.entries(coverage.areas).map(([code,area])=>({
     code, name:area.name,
-    result:(withinCoverageWindow(code,today)?area.result:'unresolved') as keyof typeof RESULTS,
+    result:coverageResult(code,area.result,today) as keyof typeof RESULTS,
     country:countryOf(code), check:health.get(code),
   })).sort((a,b)=>a.name.localeCompare(b.name,'en-GB'));
   const total=areas.length;
@@ -107,7 +107,7 @@ export default async function BinsStatusPage() {
             <div className="s-bar" aria-hidden>
               {summary.map(st=><span key={st.label} className={`s-bar-seg s-dot--${st.tone}`} style={{width:st.value/total*100+'%'}} />)}
             </div>
-            <p className="s-bar-caption">{count('verified')} of {total} collection areas had dates checked against a source.</p>
+            <p className="s-bar-caption">{count('verified')} of {total} collection areas had at least one example checked against a source. Coverage varies within each area.</p>
           </div>
         </div>
         <div className="k-kerb k-kerb--wide" aria-hidden>
@@ -124,6 +124,7 @@ export default async function BinsStatusPage() {
           <p><b>Estimates</b> include dates calculated from collection patterns. <b>Unconfirmed</b> means the app displayed dates that still need a source check. <b>Some bins</b> means a known service is missing. <b>Calendar only</b> means you choose a round without an address match.</p>
           <p>Brighton (BN1 and BN2), parts of Edinburgh, Norwich, Nottingham, Newcastle upon Tyne, Sheffield and parts of Nuneaton offer a street and house number lookup via <a href="https://binable.app/en/integration/api">Binable</a>. Sheffield’s next dates matched the selected home’s council calendar. Brighton, Edinburgh and Nottingham still need an independent address check. Norwich uses the council’s address list and collection calendar for kerbside homes.</p>
           <p>Some areas use a property map and <a href="https://ukbinday.co.uk/api-docs">UK Bin Day</a>. The map includes neighbouring postcodes and omits shared points. Hull’s overlapping dates were checked against <a href="https://whenbin.co.uk/hull/hu51hu/">WhenBin</a>. The Warrington, Rother and South Holland feeds omitted food collections. Caddy reminders in Warrington, Stockton and South Holland follow council guidance. Blackpool’s short calendar ended before the next grey bin.</p>
+          {today<=checkedThrough.N09000010 && <p>Newry, Mourne and Down has 59 matched addresses in BT35 8XB on the THURS Z1 calendar through 22 April 2027. Other homes need a printed calendar reference.</p>}
           {today<=checkedThrough.E06000051 && <p>Shropshire covers only four checked homes. General waste and recycling dates end between 11 and 17 March 2027. Garden waste is separate.</p>}
           {today<=checkedThrough.E06000008 && <p>Blackburn with Darwen has only four checked homes sharing three calendars through May 2027. Other households need to match the dates and colours on their printed calendar. Garden waste is separate.</p>}
           {today<=checkedThrough.E07000202 && <p>Ipswich has five checked streets with dates ending between 8 and 14 January 2027. The <a href="https://www.ipswich.gov.uk/waste-and-recycling/household-waste-and-recycling-collections-christmas-and-new-year-202627">weekday timetable</a> ends on 2 January.</p>}

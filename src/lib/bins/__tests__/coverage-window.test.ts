@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {withinCoverageWindow} from '../coverage-window';
+import {withinCoverageWindow,coverageResult} from '../coverage-window';
 
 it.each([
   ['E06000051','2027-03-17','2027-03-18'],
@@ -9,4 +9,11 @@ it.each([
   expect(withinCoverageWindow(code,last)).toBe(true);
   expect(withinCoverageWindow(code,after)).toBe(false);
   expect(withinCoverageWindow('W06000023',after)).toBe(true);
+});
+
+it('distinguishes the last Newry household date from the last printed date',()=>{
+  const result=(d:string)=>coverageResult('N09000010','verified',d);
+  expect(result('2027-04-22')).toBe('verified');
+  expect(result('2027-04-23')).toBe('calendar');
+  expect(result('2027-04-24')).toBe('unresolved');
 });
