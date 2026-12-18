@@ -31,7 +31,7 @@ const layers={
 // Packed triples avoid retaining hundreds of thousands of nested arrays.
 // Use doubles throughout as property references can exceed 32 bits.
 const indices=new Map<MapArea,Promise<Float64Array>>();
-async function index(code:Exclude<MapArea,'E07000216'|'E07000121'>){
+async function index(code:Exclude<MapArea,NumberedArea>){
   let result=indices.get(code);
   if(!result){
     result=layers[code]().then(data=>{
@@ -54,10 +54,16 @@ import type {BinAddress} from './types';
 import type {PostcodeMatch} from './postcodes';
 
 import type {NumberedArea} from './map-codes';
+const buildingSources={
+  E07000214:()=>import('./surrey-heath-buildings.json'),
+  E07000217:()=>import('./woking-buildings.json'),
+  E07000216:()=>import('./waverley-buildings.json'),
+  E07000121:()=>import('./lancaster-buildings.json'),
+};
 const byArea:Partial<Record<NumberedArea,Record<string,[string,string,string][]>>>={};
 async function numberedHomes(code:NumberedArea,postcode:string):Promise<BinAddress[]>{
   if(!byArea[code]){
-    const source=code==='E07000216'?await import('./waverley-buildings.json'):await import('./lancaster-buildings.json');
+    const source=await buildingSources[code]();
     byArea[code]=JSON.parse(source.default.buildings);
   }
   const buildings=byArea[code];

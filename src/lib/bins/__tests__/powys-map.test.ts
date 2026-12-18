@@ -275,3 +275,14 @@ it('isolates Waverley numbered homes and recycling labels from Lancaster',async(
   expect(mapEvents(body,input.uprn,now,place.gss_code as 'E07000216')[0].notes).toBe('Recycling');
   expect(mapEvents({...body,council:'E07000121'},input.uprn,now,'E07000121')).toEqual([]);
 });
+it('keeps joint waste services distinct and garden dates specific to the observed council',async()=>{
+  for(const [area,postcode] of [['E07000214','GU15 2SL'],['E07000217','GU21 4UU']] as const){
+    const homes=await mapPoints({postcode,gss_code:area,council_name:'Test',latitude:51.3,longitude:-0.6});
+    expect(homes.length).toBeGreaterThan(1);
+    const dates=['Batteries/small electricals/textiles','Food waste','Recycling','Rubbish'].map(s=>row('2026-12-23',s));
+    const data={...input,council:area,dates};
+    expect(mapEvents(data,input.uprn,now,area).map(e=>e.bin_type)).toEqual(['other','food','recycling','general']);
+    dates.push(row('2026-12-31','Garden'));
+    expect(mapEvents(data,input.uprn,now,area).at(-1)?.bin_type).toBe(area==='E07000217'?'garden':undefined);
+  }
+});

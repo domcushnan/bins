@@ -1,11 +1,11 @@
-# Open building lookup, E07000121 or E07000216. Python 3, osmium, Shapely 2.
+# Open building lookup, Lancaster and Surrey districts. Python 3, osmium, Shapely 2.
 # © OpenStreetMap contributors https://www.openstreetmap.org/copyright
 # Contains OS data © Crown copyright and database right 2026.
 # Source: Office for National Statistics licensed under the Open Government Licence v.3.0
 # Database and derivation method under https://opendatacommons.org/licenses/odbl/1-0/
 # Inputs used, 18 December 2026:
 # https://download.geofabrik.de/europe/united-kingdom/england/lancashire.html
-# https://download.geofabrik.de/europe/united-kingdom/england/surrey.html (E07000216)
+# https://download.geofabrik.de/europe/united-kingdom/england/surrey.html (E07000214, E07000216, E07000217)
 # https://osdatahub.os.uk/downloads/open/OpenUPRN (December 2026 CSV zip)
 # https://geoportal.statistics.gov.uk/datasets/3030fda24bc34e3080d326db2942feaf
 # ONS May 2026 BFC single district GeoJSON, EPSG:27700.
@@ -21,7 +21,7 @@ p.add_argument('archive',type=Path)
 p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('pbf',type=Path)
-p.add_argument('--code',choices=['E07000121','E07000216'],default='E07000121')
+p.add_argument('--code',choices=['E07000121','E07000216','E07000214','E07000217'],default='E07000121')
 args=p.parse_args()
 source=json.loads(args.boundary.read_text())
 assert source['crs']['properties']['name']=='EPSG:27700' and len(source['features'])==1

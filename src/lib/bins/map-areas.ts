@@ -29,7 +29,10 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
-  if(code==='E07000216')return plan.active===false && plan.adapter_type==='planned' &&
+  if(code==='E07000214')return plan.active===false && plan.adapter_type==='custom' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
+    plan.notes==='Works from a home connection; from Vercel the collections API answers 403. Inactive, no workaround.';
+  if(code==='E07000216'||code==='E07000217')return plan.active===false && plan.adapter_type==='planned' &&
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Only a Whitespace portal, which refuses Vercel; no adapter.';
   if(code==='E07000121')return plan.active===false && plan.adapter_type==='whitespace' &&

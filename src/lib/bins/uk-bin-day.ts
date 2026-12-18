@@ -1,6 +1,6 @@
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
-import {numberedArea} from '@/lib/bins/map-codes';
+import {numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
 import {matchKirkleesCalendar} from './adapters/kirklees';
 import type {MapArea} from './map-areas';
 import {z} from 'zod';
@@ -18,7 +18,15 @@ const response=z.object({
 // Colours are council-specific. In particular a grey bin is paper in
 // South Ayrshire but residual waste in East Renfrewshire.
 type ProviderArea=MapArea|'E08000009';
-const namedServices:Record<'E07000216'|'E07000121'|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
+  'food waste':['food','unknown','Food waste'],
+  recycling:['recycling','unknown','Recycling'],
+  rubbish:['general','unknown','Rubbish'],
+  'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
+};
+const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E07000214:jointWaste,
+  E07000217:{...jointWaste,garden:['garden','unknown','Garden waste']},
   E07000216:{
     'domestic waste':['general','unknown','Domestic waste'],
     'food waste':['food','unknown','Food waste'],
@@ -113,7 +121,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       else return [];
     }
     else if(area!=='W06000023'){
-      const services:Record<Exclude<MapArea,'E07000216'|'E07000121'|'W06000023'|'S12000006'|'S12000028'|'S12000011'|'E07000047'|'S12000047'|'E07000134'|'E08000028'>,Record<string,BinCollection['bin_type']>>={
+      const services:Record<Exclude<MapArea,NumberedArea|'W06000023'|'S12000006'|'S12000028'|'S12000011'|'E07000047'|'S12000047'|'E07000134'|'E08000028'>,Record<string,BinCollection['bin_type']>>={
         S12000010:{'food waste':'food',recycling:'recycling','non recyclable waste':'general'},
         E06000007:{'black bin':'general','blue bin':'recycling','green bin':'garden','food waste':'food'},
         E07000139:{'orange lidded caddy':'food','black':'general','green lidded':'recycling','purple lidded':'recycling','brown':'garden'},
@@ -173,7 +181,7 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
     const url=new URL('https://ukbinday.co.uk/api/v2/'+area+'/view/'+id);
     url.searchParams.set('postcode',postcode);
     if(houseNumber)url.searchParams.set('house_number',houseNumber);
-    const r=await fetch(url,{signal:AbortSignal.timeout(24000),cache:'no-store',redirect:'error'});
+    const r=await fetch(url,{signal:AbortSignal.timeout(area==='E07000217'?45000:24000),cache:'no-store',redirect:'error'});
     if(!r.ok){
       const hint=r.headers.get('retry-after');
       const until=hint && /^\d+$/.test(hint)?Date.now()+Number(hint)*1000:Date.parse(hint??'');
