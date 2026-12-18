@@ -1,5 +1,5 @@
 import { load } from 'cheerio';
-import { parseUkDate, dedupeCollections, inferBinType, inferColour } from '../parsing';
+import { parseUkDate, parseNextWeekday, inferBinType, inferColour } from '../parsing';
 import type { BinCollection } from '../types';
 
 // Brent and Bromley publish adjusted dates under Next collection. The Last
@@ -15,11 +15,15 @@ export function wasteWorksNext(html: string, now = new Date()): BinCollection[] 
     const next = $(el).next('dd').text().replace(/\s+/g,' ');
     const raw = next.match(/\b\d{1,2}(?:st|nd|rd|th)? [A-Za-z]+(?: \d{4})?\b/i)?.[0];
     if (!raw) return;
-    const date = parseUkDate(raw, now);
+    const weekday=next.trim().match(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/i)?.[1];
+    const date = weekday && !/\d{4}$/.test(raw)
+      ? parseNextWeekday(weekday+' '+raw.replace(/(\d)(st|nd|rd|th)\b/i,'$1'),now)
+      : parseUkDate(raw, now);
     if (!date) return;
     const bin_type = /non.recycl|residual|domestic|rubbish|refuse|black bin/i.test(label)
       ? 'general' : /paper|card|plastic|mixed|recycl/i.test(label) ? 'recycling' : inferBinType(label);
     rows.push({ bin_type, date, colour: inferColour(label), frequency: 'unknown', notes: label });
   });
-  return dedupeCollections(rows);
+  // Separate recycling services can share the same day.
+  return [...new Map(rows.map(c=>[c.date+'|'+c.notes,c])).values()];
 }

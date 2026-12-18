@@ -11,6 +11,21 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if (code==='S12000041') {
+    if (c.colour==='grey') return 'Grey bin (plastics, cans and cartons)';
+    if (c.colour==='blue') return 'Blue bin (paper and card)';
+    if (c.colour==='green') return 'Green bin (garden subscribers)';
+    if (c.colour==='purple') return 'Purple bin (general waste)';
+    if (c.colour==='brown') return 'Brown bin (food waste)';
+  }
+  if (code==='E06000033' && c.bin_type==='recycling') {
+    if (c.colour==='pink') return 'Pink lid recycling';
+    if (c.colour==='blue') return 'Blue lid recycling';
+  }
+  if ((code==='E09000004'||code==='E09000006') && c.bin_type==='recycling') {
+    if (/paper|cardboard/i.test(c.notes??'')) return 'Paper and card';
+    if (/plastics|cans|glass/i.test(c.notes??'')) return 'Plastics, cans and glass';
+  }
   if (code==='E07000069') {
     if (c.bin_type==='recycling') return 'Blue and pink sacks';
     if (c.bin_type==='general') return 'Black sacks';

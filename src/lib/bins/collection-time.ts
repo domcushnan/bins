@@ -212,7 +212,14 @@ export function highlandRescheduled(day:string){
   return day==='2026-12-25' || day==='2027-01-01';
 }
 
+// The generic property feed includes visits cancelled in the festive notice.
+// https://www.southend.gov.uk/christmasbinday
+export function southendPaused(c:Pick<BinCollection,'date'|'bin_type'>) {
+  return c.bin_type==='garden' && c.date>='2026-12-22' && c.date<='2027-01-11';
+}
+
 export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean {
+  if(code==='E06000033') return dates.some(southendPaused);
   if(['E07000095','E07000147','E07000132','S12000027','S12000023','E06000030','W06000024','E09000012','E06000011','E07000041','W06000014','E08000035'].includes(code)) return dates.some(d=>!d.dateSource);
   if(code==='N09000003') return dates.some(d=>d.dateSource!=='council' && d.dateSource!=='holiday');
   if(code==='E07000126') return dates.some(d=>d.date==='2026-12-25' || d.date==='2027-01-01' ||

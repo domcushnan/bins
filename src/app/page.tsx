@@ -531,7 +531,7 @@ export default function BinsPage() {
                                 <span className="k-chip" key={idx}>
                                   <WheelieBin colour={swatchColor(c.colour, c.bin_type)} size={14} />
                                   {labelFor(c)}
-                                  {c.frequency !== 'unknown' && <em>{c.frequency}</em>}
+                                  {c.frequency !== 'unknown' && <em>{data.gss_code==='S12000041' && c.frequency==='monthly' ? 'every four weeks' : c.frequency}</em>}
                                 </span>
                               ))}
                             </div>

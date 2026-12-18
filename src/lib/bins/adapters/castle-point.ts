@@ -8,7 +8,13 @@ import type {BinAdapter} from './base';
 // Share directory pages and calendars across postcodes without storing searches.
 const base='https://apps.castlepoint.gov.uk/cpapps/index.cfm?fa=';
 async function page(query:string) {
-  const res=await fetch(base+query,{next:{revalidate:3600},signal:AbortSignal.timeout(14000)});
+  const res=await fetch(base+query,{next:{revalidate:3600},signal:AbortSignal.timeout(18000)})
+    .catch((error:unknown)=>{
+      const cause=error instanceof Error ? error.cause as {code?:string}|undefined : undefined;
+      console.warn('Castle Point transport',error instanceof Error ? error.name : 'Error',cause?.code);
+      throw new Error('Street service unavailable');
+    });
+  if(!res.ok) console.warn('Castle Point HTTP',res.status);
   const html=await res.text();
   assertNotBlocked(res,html,'Castle Point');
   if(!res.ok) throw new Error('Street service unavailable');

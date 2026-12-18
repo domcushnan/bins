@@ -28,6 +28,8 @@ import {
 } from '../parsing';
 import { londonToday } from './_localgov-strict';
 
+import {southendPaused} from '../collection-time';
+
 const GSS_CODE = 'E06000033';
 const API = 'https://apps.cloud9technologies.com/southend/citizenmobile/webapi';
 const TAG = 'Southend-on-Sea';
@@ -101,9 +103,11 @@ export function parseSouthendCollections(body: unknown, now: Date = new Date()):
     const name = str(c.containerDescription);
     const date = str(c.collectionDate).slice(0, 10);
     if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) continue;
+    const bin_type=inferBinType(name);
+    if(southendPaused({date,bin_type})) continue;
     const reason = c.dateChanged === true ? str(c.dateChangeReason) : '';
     out.push({
-      bin_type: inferBinType(name),
+      bin_type, dateSource:'council',
       date,
       colour: statedColour(name),
       frequency: 'unknown',

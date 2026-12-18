@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { BinCollection } from '@/lib/bins/types';
 
+import { southendPaused } from '../collection-time';
 import { collectionLabel } from '../collection-label';
 import { dateNotice, estimateRisk } from '../date-source';
 
@@ -26,6 +27,7 @@ export interface CalendarInput {
 export function buildCalendar({ council, code = '', stale = false, collections, uidSeed, siteUrl, now = new Date() }: CalendarInput): string {
   const byDay = new Map<string, string[]>();
   for (const c of collections) {
+    if(code==='E06000033' && southendPaused(c)) continue;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date)) continue;
     const parsed = new Date(c.date + 'T00:00:00Z');
     if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== c.date) continue;
