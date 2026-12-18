@@ -211,6 +211,7 @@ type Stage =
 
 export default function BinsPage() {
   const [streetQuery,setStreetQuery]=useState('');
+  const [fyldeSacks,setFyldeSacks]=useState(false);
   const [includeFood,setIncludeFood]=useState(false);
   const [privateFile, setPrivateFile] = useState<Snapshot | null>(null);
   const [code, setCode] = useState('');
@@ -244,6 +245,7 @@ export default function BinsPage() {
   async function search(detail?: string,propertyMap=true) {
     setWeekdayOnly(false);
     setStreetQuery('');
+    setFyldeSacks(false);
     setIncludeFood(false);
     const cleaned = postcode.toUpperCase().replace(/\s+/g, '');
     if (!cleaned) return;
@@ -495,7 +497,8 @@ export default function BinsPage() {
         {stage.name === 'addresses' && !stage.addresses[0]?.uprn.startsWith('bucks-') && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004') || privateFile) && (
           <div>
             <h2 className="k-section-title">
-              {stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? 'Which calendar and usual bin day?' :
+              {stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile ? 'What was due last time?' :
+               stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? 'Which calendar and usual bin day?' :
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.addresses[0]?.uprn.startsWith('bwd-') ? 'Which collection calendar?' :
                stage.addresses[0]?.uprn.startsWith('ip27-day-') ? 'What’s your usual bin day?' :
@@ -506,7 +509,9 @@ export default function BinsPage() {
                (['E07000122','E07000125','E07000219'].includes(stage.gssCode) || stage.addresses[0]?.uprn.startsWith('nm27-')) && !privateFile ? 'Which collection calendar?' :
                ['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
-              <small>{stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile
+              <small>{stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile
+                ? 'Fylde · Choose your usual weekday and what was due on the date shown. These are estimates. We can’t check your address. If unsure, don’t guess.'
+                : stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile
                 ? 'North East Derbyshire · Christmas week only. Choose the area on your printed calendar and your usual weekday. Only upcoming rounds are listed. We can’t check your address. If unsure, don’t guess.'
                 : stage.gssCode==='N09000005' && !privateFile
                 ? 'Derry and Strabane · Choose the normal weekday for your black and blue bins. We can’t check your address. Only choose a day you know.'
@@ -560,7 +565,11 @@ export default function BinsPage() {
               <p>Choose an address to share its property reference and postcode with <a href="https://ukbinday.co.uk/about">UK Bin Day</a> for bin colours and dates.</p>
               <label><input type="checkbox" checked={weekdayOnly} onChange={e=>setWeekdayOnly(e.target.checked)} /> Use only the council’s weekday estimates instead</label>
             </div>}
-            {stage.gssCode==='E07000090' && !privateFile && (
+            {stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile &&
+              <div className="k-hint">
+                <label><input type="checkbox" checked={fyldeSacks} onChange={e=>setFyldeSacks(e.target.checked)} /> I use weekly green refuse sacks instead of a grey bin</label>
+              </div>}
+            {(stage.gssCode==='E07000090' || stage.addresses[0]?.uprn.startsWith('fy26-')) && !privateFile && (
               <label className="k-hint">
                 <input type="checkbox" checked={includeFood} onChange={e=>setIncludeFood(e.target.checked)} /> Include weekly food waste if your household already gets it on this day
               </label>
@@ -598,6 +607,7 @@ export default function BinsPage() {
             <div className="k-card k-addresses">
               {(islandStreets??stage.addresses).filter(a=>privateFile || (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
                 (!stage.addresses[0]?.uprn.startsWith('nm27-home-') || a.uprn.startsWith('nm27-home-')) &&
+                (!a.uprn.startsWith('fy26-') || (a.uprn.includes('-sacks-')===fyldeSacks && a.uprn.endsWith('-food')===includeFood)) &&
                 (stage.gssCode!=='E07000090' || a.uprn.endsWith('-food')===includeFood)).map((addr, i) => (
                 <button
                   key={addr.uprn}
@@ -826,7 +836,7 @@ export default function BinsPage() {
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = !derbyshireEstimate && !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !data.uprn.startsWith('fy26-') && !derbyshireEstimate && !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -910,6 +920,7 @@ export default function BinsPage() {
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {derbyshireEstimate ? <p className="k-next-note">Check your printed calendar before putting bins out.</p>
                     : putOutOnly ? <p className="k-next-note">Leave bins out until collected. The pickup date is unconfirmed.</p>
+                    : data.uprn.startsWith('fy26-') ? <p className="k-next-note">Put containers out by 7am.</p>
                     : city ? <p className="k-next-note">{city.instructions}</p>
                     : brentwood ? <p className="k-next-note">{data.collections[0]?.notes} · Put bins out by 7:30am.</p>
                     : round ? <p className="k-next-note">{residentDeadline(data.gss_code)}</p>

@@ -1,3 +1,4 @@
+import {fylde,fyldeEnd} from './fylde';
 import {derbyshireChristmas,derbyshireEnd} from './north-east-derbyshire';
 import {bucksEnd,bucksFestive} from './bucks-festive';
 import {antrimChecked,antrimStored} from './antrim-checked';
@@ -51,6 +52,12 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
+  if(code==='E07000119'){
+    return plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='planned' &&
+      plan.last_success===null && plan.last_scraped===null &&
+      plan.notes==='Waste portal needs an account and registered property; no anonymous lookup.' &&
+      londonDateKey(new Date())<=fyldeEnd ? fylde:null;
+  }
   if(code==='E07000038'){
     return plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='error' &&
       plan.last_success===null && plan.last_scraped===null &&
