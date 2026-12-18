@@ -387,7 +387,7 @@
     },
     "S12000008": {
       "name": "East Ayrshire",
-      "result": "unresolved"
+      "result": "pending"
     },
     "E07000009": {
       "name": "East Cambridgeshire",
@@ -1171,7 +1171,7 @@
     },
     "S12000030": {
       "name": "Stirling",
-      "result": "unresolved"
+      "result": "pending"
     },
     "E08000007": {
       "name": "Stockport",
