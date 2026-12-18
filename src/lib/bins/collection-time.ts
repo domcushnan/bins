@@ -236,6 +236,7 @@ export function scheduleDates(code:string,rows:BinCollection[]){
 
 export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean {
   if(code==='S12000036') return dates.some(d=>!d.dateSource || d.date==='2026-12-25' || d.date==='2027-01-01');
+  if(code==='E09000033') return dates.some(d=>!d.dateSource || !Array.isArray(d.collectionTimes));
   if(code==='E09000030') return dates.some(d=>d.dateSource!=='estimate');
   if(['E09000011','E09000017','E09000023','E06000053','E06000017','E07000090'].includes(code)) return dates.some(d=>!d.dateSource);
   if(code==='E06000066') return dates.some(d=>somersetEvent(d)!==d);

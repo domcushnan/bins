@@ -37,7 +37,8 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
     const parsed = new Date(c.date + 'T00:00:00Z');
     if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== c.date) continue;
     const list = byDay.get(c.date) ?? [];
-    const label = collectionLabel(code, c);
+    if (code==='E09000033' && (!c.dateSource || !Array.isArray(c.collectionTimes))) continue;
+    const label = collectionLabel(code, c)+(code==='E09000033' && c.collectionTimes?.length?' · '+c.collectionTimes.join(', '):'');
     if (!list.includes(label)) list.push(label);
     byDay.set(c.date, list);
   }
@@ -83,13 +84,13 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
       `DTSTART;VALUE=DATE:${start}`,
       `DTEND;VALUE=DATE:${end}`,
       `SUMMARY:${escapeText(summary)}`,
-      `DESCRIPTION:${escapeText(`${bins.join(', ')}. ${code==='N09000005'?'Put bins out by 7am.':code==='E09000001'?(collections[0]?.notes??''):(code==='S12000036'||code==='E06000066')?'Put bins out by 6am.':code==='E06000017'?'Put bins out by 6:30am.':code==='E06000053'?'Put waste and recycling out by 8:30am.':'Most councils ask for bins out by 7am.'} ${source}`)}`,
+      `DESCRIPTION:${escapeText(`${bins.join(', ')}. ${code==='E09000033'?'':code==='N09000005'?'Put bins out by 7am.':code==='E09000001'?(collections[0]?.notes??''):(code==='S12000036'||code==='E06000066')?'Put bins out by 6am.':code==='E06000017'?'Put bins out by 6:30am.':code==='E06000053'?'Put waste and recycling out by 8:30am.':'Most councils ask for bins out by 7am.'} ${source}`)}`,
       `URL:${siteUrl}`,
       'TRANSP:TRANSPARENT',
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
       'TRIGGER:-PT5H',
-      `DESCRIPTION:${escapeText(`${prefix}Bins out tonight: ${bins.join(', ')}`)}`,
+      `DESCRIPTION:${escapeText(`${prefix}${code==='E09000033'?'Check tomorrow’s collection times':'Bins out tonight'}: ${bins.join(', ')}`)}`,
       'END:VALARM',
       'END:VEVENT',
     );

@@ -36,7 +36,7 @@ describe('recovered collection schedules', () => {
       <div id="pnlstreetcleaning"><table><tr><td>Street</td><td>Thu</td><td></td><td></td><td></td></tr></table></div>`;
     const dates = parseStreetReport(html,new Date('2026-12-18'));
     expect(dates.filter(d=>d.bin_type==='general')).toHaveLength(10);
-    expect(dates.filter(d=>d.bin_type==='recycling').map(d=>d.date)).toEqual(['2026-12-18']);
+    expect(dates.filter(d=>d.bin_type==='recycling').map(d=>d.date)).toEqual(['2026-12-18','2026-12-26']);
     expect(parseStreetReport('<div id="pnlrubbishcollection">No collection</div>')).toEqual([]);
   });
 });

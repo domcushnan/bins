@@ -23,6 +23,7 @@ export interface BinCollection {
   date: string           // ISO date YYYY-MM-DD
   colour: string         // e.g. "black", "blue", "green"
   frequency: 'weekly' | 'fortnightly' | 'three-weekly' | 'monthly' | 'unknown'
+  collectionTimes?: string[] // Local collection windows, not set-out times
   windowEnd?: string // last possible pickup day when the first date is a set-out day
   dateSource?: 'council' | 'holiday' | 'estimate' | 'calendar'
   notes?: string

@@ -257,9 +257,10 @@ describe('calendar accuracy', () => {
   it.each([
     ['E09000033', 'Estimated'], ['W06000014', 'May include estimates'],
   ])('qualifies both the event and alarm for %s', (code, label) => {
-    const text = buildCalendar({...input, code, stale: true}).replace(/\r\n /g, '');
+    const text = buildCalendar({...input, code, stale: true,
+      collections:input.collections.map(c=>({...c,dateSource:'estimate',collectionTimes:[]}))}).replace(/\r\n /g, '');
     expect(text).toContain(`SUMMARY:Older copy · ${label} — Bins:`);
-    expect(text).toContain(`DESCRIPTION:Older copy · ${label} — Bins out tonight:`);
+    expect(text).toContain(`DESCRIPTION:Older copy · ${label} — ${code==='E09000033'?'Check tomorrow’s collection times':'Bins out tonight'}:`);
     expect(text).toContain('latest council check failed');
     expect(text).not.toContain('Dates from');
   });

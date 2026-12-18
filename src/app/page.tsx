@@ -391,6 +391,8 @@ export default function BinsPage() {
                 ? 'Derry and Strabane · Choose the normal weekday for your black and blue bins. We can’t check your address. Only choose a day you know.'
                 : stage.gssCode===CITY_CODE && !privateFile
                 ? 'The City of London publishes timetables by service. Choose your estate, or tell us whether your private block has a bin store.'
+                : stage.gssCode==='E09000033' && !privateFile
+                ? 'Westminster kerbside rounds. Choose your street from the citywide list. These times may not apply to communal bins.'
                 : stage.gssCode==='S12000036' && !privateFile
                 ? 'Edinburgh lists collections by street. Check your street section and house number range before choosing.'
                 : ['E06000017','E07000090'].includes(stage.gssCode) && !privateFile
@@ -462,7 +464,8 @@ export default function BinsPage() {
           const firstStatus = first ? collectionStatus(first.dateKey, now, city ? (city.cutoff ?? 1440) : scilly ? 510 : (powys || dundee) ? 450 : (newry || edinburgh || somerset) ? 360 : (eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c);
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
-          const timedStreet=data.gss_code==='E09000030';
+          const westminster=data.gss_code==='E09000033';
+          const timedStreet=westminster || data.gss_code==='E09000030';
           const punchline = !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
@@ -544,6 +547,8 @@ export default function BinsPage() {
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {city ? <p className="k-next-note">{city.instructions}</p>
+                    : westminster ? <div className="k-next-note">{first.collections.map(c=>c.collectionTimes?.length
+                      ? <div key={c.bin_type}>{labelFor(c)} · {c.collectionTimes.join(', ')}</div> : null)}</div>
                     : derry ? <p className="k-next-note">Put bins at the kerbside by 7am.</p>
                     : powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
                     : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.</p>
@@ -578,7 +583,8 @@ export default function BinsPage() {
                                 <span className="k-chip" key={idx}>
                                   <WheelieBin colour={swatchColor(c.colour, c.bin_type)} size={14} />
                                   {labelFor(c)}
-                                  {c.frequency !== 'unknown' && <em>{data.gss_code==='S12000041' && c.frequency==='monthly' ? 'every four weeks' : c.frequency}</em>}
+                                  {westminster && c.collectionTimes?.length ? <em>{c.collectionTimes.join(', ')}</em> : null}
+                                  {!westminster && c.frequency !== 'unknown' && <em>{data.gss_code==='S12000041' && c.frequency==='monthly' ? 'every four weeks' : c.frequency}</em>}
                                 </span>
                               ))}
                             </div>

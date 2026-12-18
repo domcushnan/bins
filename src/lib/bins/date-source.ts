@@ -11,6 +11,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'E09000033') return 'Estimated kerbside dates from the Westminster street timetable. Check your street section. Communal bins may differ. Put bags out up to 30 minutes before a collection period starts.';
   if (code === 'N09000005') return 'Based on your usual weekday. Your address has not been checked. The council calendar and holiday notice cover black and blue bins through 2 January 2027. Later dates are estimates. Brown bins and food caddies have separate rounds.';
   if (code === 'E09000001') return 'Estimated dates from the City of London timetable for your selected service. Your address has not been checked. No collections on Sundays or bank holidays. Check local notices for temporary changes.';
   if (code === 'S12000036') return 'Edinburgh dates are estimated from the selected street’s collection pattern. Holiday changes follow the council’s 2026–27 notice. Put bins and boxes out by 6am. Two-day windows are excluded from calendar exports.';

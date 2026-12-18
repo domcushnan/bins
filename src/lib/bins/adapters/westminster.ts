@@ -44,27 +44,45 @@ export function parseStreetReport(html: string, now = new Date()): BinCollection
   const $ = load(html);
   const start = Date.parse(londonDateKey(now));
   const out = new Map<string,BinCollection>();
+  const regular = new Map<BinCollection['bin_type'],Map<number,Set<string>>>();
   for (const [panel, bin_type] of [['pnlrubbishcollection','general'],['pnlrecyclingcollections','recycling']] as const) {
     $('#' + panel + ' tr').each((_,tr) => {
       const cells = $(tr).find('td').map((_,td) => $(td).text().trim()).get();
-      if (cells.length < 5 || cells.length > 7 || /commercial only|street clean/i.test(cells.join(' '))) return;
-      const [week, , weekend] = cells.slice(-4);
-      const valid = weekdays(week + ', ' + weekend);
+      if (cells.length < 5 || cells.length > 7) return;
       const service = cells.length === 5 ? '' : cells[1];
+      // The rubbish table is shared. Business-only recycling rows are separate.
+      if (/business|commercial only|street clean/i.test(cells.join(' ')) || /commercial|trade/i.test(service)) return;
       const stream = /food/i.test(service) ? 'food' : /garden/i.test(service) ? 'garden' : bin_type;
-      for (let i=0; i<14; i++) {
-        const day = new Date(start + i * 86400000);
-        if (!valid.has(day.getUTCDay())) continue;
-        const date = day.toISOString().slice(0,10);
-        // https://www.westminster.gov.uk/recycling-and-rubbish/recycling-and-rubbish-collections/christmas-recycling
-        // The possible special Saturday visit is not confirmed per property.
-        if (date === '2026-12-25') continue;
-        out.set(date + stream, { date, bin_type: stream, frequency:'weekly', colour:'unknown',
-          notes:'Estimated from published street timetable. Check festive changes.' });
+      const schedule = regular.get(stream) ?? new Map<number,Set<string>>();
+      regular.set(stream,schedule);
+      const [week, times, weekend, weekendTimes] = cells.slice(-4);
+      for (const [dayText,timeText] of [[week,times],[weekend,weekendTimes]]) {
+        const range = timeText.match(/^([01]\d|2[0-3]):([0-5]\d)\s*[-–]\s*([01]\d|2[0-3]):([0-5]\d)$/);
+        for (const day of weekdays(dayText)) {
+          const slots = schedule.get(day) ?? new Set<string>();
+          if (range) slots.add(range[1]+':'+range[2]+'–'+range[3]+':'+range[4]);
+          schedule.set(day,slots);
+        }
       }
     });
   }
-  return Array.from(out.values()).sort((a,b) => a.date.localeCompare(b.date));
+  // https://www.westminster.gov.uk/recycling-and-rubbish/recycling-and-rubbish-collections/christmas-recycling
+  // Only apply the special kerbside recycling visit to a Friday-only service.
+  for (let i=0; i<14; i++) {
+    const day = new Date(start + i * 86400000);
+    const date = day.toISOString().slice(0,10);
+    if (date==='2026-12-25') continue;
+    for (const [stream,schedule] of regular) {
+      const slots=schedule.get(day.getUTCDay());
+      const moved=date==='2026-12-26' && schedule.has(5) && schedule.size===1 &&
+        (stream==='recycling' || stream==='food');
+      if (!slots && !moved) continue;
+      out.set(date+stream,{ date,bin_type:stream,frequency:moved?'unknown':'weekly',colour:'unknown',
+        dateSource:moved?'holiday':'estimate',collectionTimes:slots?[...slots].sort():[],
+        notes:moved?'Special kerbside collection. Time unconfirmed.':'Estimated from the residential street timetable.' });
+    }
+  }
+  return Array.from(out.values());
 }
 
 export function matchWestminster(html: string, street: string, postcode: string): BinAddress[] {
