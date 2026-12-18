@@ -5,9 +5,9 @@ import {collectionLabel} from '../collection-label';
 const council='E07000033',uprn='12345678';
 const feed=[['2026-12-23','Burgundy'],['2026-12-23','Green'],['2026-12-30','Black'],
   ['2027-01-06','Burgundy'],['2027-01-06','Green'],['2027-01-13','Black']];
-function parse(input=feed,today='2026-12-18'){
+function parse(input=feed,today='2026-12-18',zone:string='B'){
   const dates=input.map(([date,colour])=>({date,type:{label:colour+' Bin'}}));
-  return mapEvents({council,uprn,dates},uprn,new Date(today+'T10:00Z'),council);
+  return mapEvents({council,uprn,dates},uprn,new Date(today+'T10:00Z'),council,zone);
 }
 it('requires the Bolsover B sequence and labels published changes separately',()=>{
   const visits=parse();
@@ -29,4 +29,15 @@ it('avoids double shifts, expired visits and duplicate extras',()=>{
   expect(parse(feed,'2026-12-23')[0].date).toBe('2026-12-29');
   expect(parse(feed,'2027-01-07')).toHaveLength(1);
   expect(parse([['2027-02-25','Green'],['2027-03-11','Green']],'2027-02-01')).toHaveLength(1);
+});
+it('requires the calendar choice and handles northern caddy-only week',()=>{
+  const fri=[['2026-12-18','Black'],['2026-12-25','Burgundy'],['2026-12-25','Green'],
+    ['2027-01-01','Black'],['2027-01-08','Burgundy'],['2027-01-08','Green']];
+  expect(parse(fri,'2026-12-18','A').map(v=>[v.date,v.bin_type])).toEqual([
+    ['2026-12-18','general'],['2026-12-24','food'],['2026-12-31','food'],
+    ['2026-12-31','general'],['2026-12-31','recycling'],
+  ]);
+  expect(parse(feed,'2026-12-18','')).toEqual([]);
+  expect(parse(feed,'2026-12-18','A').map(v=>v.date)).toEqual(['2026-12-22','2026-12-29','2026-12-29','2026-12-29']);
+  expect(parse([...fri,['2027-01-07','Black']],'2026-12-18','A')).toEqual([]);
 });

@@ -41,7 +41,7 @@ export const maxDuration = 60;
 // POST /api/bins/schedule
 // Body: { gss_code: string, uprn: string, postcode: string, address: string }
 export async function POST(req: NextRequest) {
-  let body: { includeCalendar?: unknown; gss_code?: unknown; uprn?: unknown; postcode?: unknown; address?: unknown };
+  let body: { zone?:unknown; includeCalendar?: unknown; gss_code?: unknown; uprn?: unknown; postcode?: unknown; address?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -211,7 +211,8 @@ export async function POST(req: NextRequest) {
       const {mapLookup}=await import('@/lib/bins/uk-bin-day');
       const [number,...parts]=choice.display.split(',')[0].split(' ');
       const entry=await mapLookup(uprn.slice(3),choice.postcode,gss_code,
-        numberedArea(gss_code)?number:undefined,requiresStreet(gss_code)?parts.join(' '):undefined);
+        numberedArea(gss_code)?number:undefined,requiresStreet(gss_code)?parts.join(' '):undefined,
+        gss_code==='E07000033' && (body.zone==='A'||body.zone==='B')?body.zone:undefined);
       if(!entry?.collections.length) return fail('No calendar for this point','map_no_dates',404);
       return NextResponse.json({gss_code,uprn,council:place.match.council_name,address:choice.display,
         postcode:choice.postcode,...entry});

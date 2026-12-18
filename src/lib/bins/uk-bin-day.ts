@@ -271,7 +271,7 @@ const namedServices:Record<import('./weekday-codes').WeekdayCode|NumberedArea|'E
   },
 };
 
-export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderArea='W06000023'):BinCollection[]{
+export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderArea='W06000023',zone?:unknown):BinCollection[]{
   const result=response.safeParse(body);
   if(!result.success || result.data.council!==area || result.data.uprn!==id) return [];
   const today=londonDateKey(now);
@@ -411,17 +411,17 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
   // Two recycling containers can be due on the same day.
   const unique=new Map(events.map(e=>[[e.date,e.bin_type,e.colour,e.notes].join('|'),e]));
   const sorted=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
-  return area==='E07000033'?bolsoverVisits(sorted,today):sorted;
+  return area==='E07000033'?bolsoverVisits(sorted,today,zone):sorted;
 }
 
 let resume=0;
 type Entry={collections:BinCollection[],cached_at:string,expires_at:string};
 const memo=new Map<string,{expires:number,task:Promise<Entry|null>}>();
-export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string,street?:string){
+export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string,street?:string,zone?:'A'|'B'){
   if(!/^\d{5,12}$/.test(id)) return null;
   if(numberedArea(area)?!/^[1-9]\d{0,3}$/.test(houseNumber??''):houseNumber!==undefined)return null;
   if(requiresStreet(area)?!/^[A-Za-z .’'-]{2,75}$/.test(street??''):street!==undefined)return null;
-  const key=area+'/'+id+'/'+(street??'')+'/'+(houseNumber??'')+'/'+postcode+'/'+londonDateKey(new Date());
+  const key=area+'/'+(zone??'')+'/'+id+'/'+(street??'')+'/'+(houseNumber??'')+'/'+postcode+'/'+londonDateKey(new Date());
   const now=Date.now();
   const saved=memo.get(key);
   if(saved && saved.expires>now) return saved.task;
@@ -458,7 +458,7 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
     if(!Number.isFinite(asOf) || Date.now()>=validUntil || asOf>now+60000)
       throw new Error('Stale calendar');
     const asAt=new Date();
-    const visits=mapEvents(data,id,asAt,area);
+    const visits=mapEvents(data,id,asAt,area,zone);
     const collections=west?(await import('./westminster-check')).matchServices(west.rows,visits,asAt):
       area==='E07000122'?(await import('./adapters/pendle')).matchPendle(postcode,visits,asAt):
       area==='E07000125'?matchRossendale(postcode,visits,asAt):

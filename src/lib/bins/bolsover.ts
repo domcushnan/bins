@@ -1,6 +1,6 @@
 import type {BinCollection} from './types';
 
-// Calendar B, Christmas 2026. Columns are normal day, published replacement,
+// Calendars A and B, Christmas 2026. Columns are normal day, published replacement,
 // normal day, published replacement, first and second ordinary January rounds.
 // https://www.scrapmarket.uk/christmas-bin-collections/bolsover
 // https://binday.org.uk/in/ng20
@@ -11,10 +11,32 @@ const weeks=[
   ['2026-12-25','2026-12-24','2027-01-01','2026-12-31','2027-01-08','2027-01-15'],
 ];
 
-export function bolsoverVisits(rows:BinCollection[],today:string):BinCollection[]{
+export function bolsoverVisits(rows:BinCollection[],today:string,zone?:unknown):BinCollection[]{
   // The feed can continue the ordinary green cycle through the winter pause.
   const active=rows.filter(r=>r.bin_type!=='garden'||r.date>='2027-03-01');
   if(today>'2027-01-08' || (today>='2027-01-05' && active.every(r=>r.date>'2027-01-08')))return active;
+  if(zone!=='A' && zone!=='B')return [];
+  // The same apparent bin sequence can occur in the north and south.
+  // Use the resident's printed calendar, never infer A or B from colours.
+  if(zone==='A'){
+    const candidates=weeks.filter(([usual,early,next,moved,jan,following])=>{
+      const dates=[usual,early,next,moved,jan,following];
+      const relevant=active.filter(r=>r.date>='2026-12-21' && r.date<='2027-01-15');
+      return relevant.every(r=>dates.includes(r.date)) &&
+        relevant.some(r=>r.date===jan || r.date===following) &&
+        relevant.some(r=>r.date===next || r.date===moved);
+    });
+    if(candidates.length!==1)return [];
+    const [,early,,moved]=candidates[0];
+    // The January colour sequence conflicts with the northern timetable.
+    // Keep only the two explicit published holiday days and earlier visits.
+    const holiday:BinCollection[]=[
+      ...[early,moved].map(date=>({date,bin_type:'food',colour:'brown',notes:'Food waste caddy',frequency:'unknown',dateSource:'holiday'} as const)),
+      {date:moved,bin_type:'general',colour:'black',notes:'Extra black bin',frequency:'unknown',dateSource:'holiday'},
+      {date:moved,bin_type:'recycling',colour:'burgundy',notes:'Burgundy recycling bin',frequency:'unknown',dateSource:'holiday'},
+    ];
+    return [...active.filter(r=>r.date<'2026-12-21'),...holiday.filter(r=>r.date>=today)];
+  }
   const has=(date:string,bin:string)=>active.some(r=>r.date===date && r.bin_type===bin);
   const matches=weeks.filter(([usual,early,next,moved,jan,following])=>
     has(jan,'recycling') && has(following,'general') &&
