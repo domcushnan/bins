@@ -1,6 +1,11 @@
 import {expect,it} from 'vitest';
 import {withinCoverageWindow,coverageResult} from '../coverage-window';
 
+it('retires the Edinburgh match after the last checked glass date',()=>{
+  expect(coverageResult('S12000036','verified','2026-12-23')).toBe('verified');
+  expect(coverageResult('S12000036','verified','2026-12-24')).toBe('pending');
+});
+
 it.each([
   ['E07000228','2027-01-09','2027-01-10'],
   ['E07000145','2027-01-02','2027-01-03'],
