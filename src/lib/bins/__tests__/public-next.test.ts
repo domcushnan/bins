@@ -33,3 +33,12 @@ it('uses the explicit West Lothian date even if the usual day differs',()=>{
   ],now);
   expect(dates.map(c=>[c.date,c.bin_type])).toEqual([['2026-12-22','general']]);
 });
+
+it('keeps council descriptions for two recycling services on the same date',()=>{
+  for(const code of ['E06000063','E07000211']){
+    const row = {bin_type:'recycling',date:'2026-12-31',colour:'unknown',frequency:'unknown'} as const;
+    expect(collectionLabel(code,row)).toBe('Recycling');
+    expect(collectionLabel(code,{...row,notes:'Paper and cardboard'})).toBe('Paper and cardboard');
+    expect(collectionLabel(code,{...row,notes:'Plastic and cans'})).toBe('Plastic and cans');
+  }
+});
