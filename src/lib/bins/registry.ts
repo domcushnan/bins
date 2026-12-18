@@ -74,6 +74,11 @@ import { huntingdonshireAdapter }      from './adapters/huntingdonshire';
 import { eastHertfordshireAdapter }    from './adapters/east-hertfordshire';
 import { dacorumAdapter }              from './adapters/dacorum';
 
+import { ipswichAdapter }              from './adapters/ipswich';
+import { tendringAdapter }             from './adapters/tendring';
+import { braintreeAdapter }            from './adapters/braintree';
+import { eppingForestAdapter }         from './adapters/epping-forest';
+
 // ── English councils — London ──────────────────────────────────────────────
 import { barkingDagenhamAdapter }      from './adapters/barking-dagenham';
 import { barnetAdapter }               from './adapters/barnet';
@@ -323,6 +328,11 @@ const registry: Record<string, BinAdapter> = {
   'E07000011': huntingdonshireAdapter,    // Huntingdonshire
   'E07000242': eastHertfordshireAdapter,  // East Hertfordshire
   'E07000096': dacorumAdapter,            // Dacorum
+
+  'E07000202': ipswichAdapter,            // Ipswich
+  'E07000076': tendringAdapter,           // Tendring
+  'E07000067': braintreeAdapter,          // Braintree
+  'E07000072': eppingForestAdapter,       // Epping Forest
 
   // ── London ───────────────────────────────────────────────────────────────
   'E09000002': barkingDagenhamAdapter,    // Barking and Dagenham
