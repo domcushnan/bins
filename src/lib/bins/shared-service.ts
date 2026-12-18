@@ -25,6 +25,15 @@ const independent = new Set([
 export function jointService(code: string, row: unknown) {
   // The batch 7 seed only marked this as planned because a browser
   // adapter was missing. A configured, previously live or edited row wins.
+  // The two older eform hosts in the seed have been superseded by the
+  // shared forms.southandvale.gov.uk service linked by both councils.
+  if ((code === 'E07000179' || code === 'E07000180') && row && typeof row === 'object') {
+    const plan = row as Record<string,unknown>;
+    const oldHost = code === 'E07000179' ? 'https://eform.southoxon.gov.uk' : 'https://eform.whitehorsedc.gov.uk';
+    return plan.gss_code === code && plan.active === false && plan.adapter_type === 'planned' &&
+      plan.scrape_status === 'planned' && plan.last_success === null && plan.base_url === oldHost &&
+      plan.notes === 'Ebase form behind a gateway that filters by user agent; not built.';
+  }
   if(code==='E07000181' && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;
     return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&

@@ -38,3 +38,16 @@ it.each(['E07000046','E07000179','E07000180'])('retains explicit disables for %s
   expect(jointService(code,null)).toBe(true);
   expect(jointService(code,{active:false})).toBe(false);
 });
+
+it.each([['E07000179','southoxon'], ['E07000180','whitehorsedc']])('recognises the untouched legacy planning row for %s', (code, name) => {
+  const seed = {
+    gss_code: code, active:false, adapter_type:'planned', scrape_status:'planned', last_success:null,
+    base_url:'https://eform.'+name+'.gov.uk',
+    notes:'Ebase form behind a gateway that filters by user agent; not built.',
+  };
+  expect(jointService(code,seed)).toBe(true);
+  expect(jointService(code,{...seed,notes:'Disabled'})).toBe(false);
+  expect(jointService(code,{...seed,last_success:'2026-12-12'})).toBe(false);
+  expect(jointService(code,{...seed,base_url:'https://example.com'})).toBe(false);
+  expect(jointService(code,{...seed,adapter_type:'custom'})).toBe(false);
+});
