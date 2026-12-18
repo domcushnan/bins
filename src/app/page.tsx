@@ -277,7 +277,7 @@ export default function BinsPage() {
     setStage({ name: 'schedule-loading', address: address.display });
 
     const result = await fetchSchedule(gssCode, address, fetch,
-      stage.name==='addresses' && gssCode==='E08000009' && !weekdayOnly);
+      stage.name==='addresses' && (gssCode==='E08000009'||gssCode==='E09000017') && !weekdayOnly);
     if (result.kind === 'error') setStage({ name: 'error', error: result.error });
     else setStage({ name: 'schedule', data: result.schedule });
   }
@@ -485,6 +485,10 @@ export default function BinsPage() {
                 ? 'Council-wide results. Check your street and area.'
                 : <>{stage.councilName} · {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</>}</small>
             </h2>
+            {stage.gssCode==='E09000017' && !privateFile && <div className="k-hint">
+              <p>Choosing an address shares its property reference and postcode with UK Bin Day to check the next date for each service.</p>
+              <label><input type="checkbox" checked={weekdayOnly} onChange={e=>setWeekdayOnly(e.target.checked)} /> Use only the council timetable</label>
+            </div>}
             {stage.gssCode==='E08000009' && !privateFile && <div className="k-hint">
               <p>Choose an address to share its property reference and postcode with <a href="https://ukbinday.co.uk/about">UK Bin Day</a> for bin colours and dates.</p>
               <label><input type="checkbox" checked={weekdayOnly} onChange={e=>setWeekdayOnly(e.target.checked)} /> Use only the council’s weekday estimates instead</label>
@@ -564,6 +568,8 @@ export default function BinsPage() {
             ? (data.gss_code==='E08000039'?'Next date for each bin via Binable. More dates may be available from Sheffield.':
               (['E06000018','E08000021'].includes(data.gss_code)?'Dates from ReCollect via Binable.':'Dates via Binable.')+
               ' Check the address carefully. The council has not independently confirmed the match. Extra services may be missing.')
+            : data.provider==='uk-bin-day' && data.gss_code==='E09000017'
+            ? 'The next dates match UK Bin Day and the council timetable. Later weekly dates are estimates. Flats and businesses may have different arrangements.'
             : data.provider==='uk-bin-day'
             ? 'Partial calendar via UK Bin Day. Green bin and food caddy dates are missing. Bin colours have not been independently checked for this property.'
             : matchedCalendar
@@ -671,7 +677,9 @@ export default function BinsPage() {
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const putOutOnly=data.gss_code==='S12000011' && first?.collections.some(c=>c.dateSource==='holiday');
           const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly ? 1440 : sandwell || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
-          const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +((providerPoint || data.provider==='uk-bin-day') && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
+          const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +(data.gss_code==='E09000017' && data.provider==='uk-bin-day'
+            ? (c.dateSource==='calendar'?' · Matched date':c.dateSource==='holiday'?' · Holiday timetable':' (estimated)')
+            : (providerPoint || data.provider==='uk-bin-day') && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';

@@ -28,7 +28,7 @@ export default function PrivacyPage() {
             Property maps use OpenStreetMap tiles. For maps using UK Bin Day we also show numbered addresses where open building data matches a single property point. Selecting a listed home sends the property reference and postcode to UK Bin Day. When you request dates for a map point labelled UK Bin Day we send its property reference and your search postcode to <a href="https://ukbinday.co.uk/about">UK Bin Day</a>.
             For Lancaster, Mid Sussex, Surrey Heath, Waverley and Woking, choosing a numbered home matched from OpenStreetMap and OS Open UPRN shares its house number, postcode and property reference with UK Bin Day.
             For Bassetlaw, Boston, Breckland, Caerphilly, Canterbury, Castle Point, Dartford, Denbighshire, East Ayrshire, Gateshead, Gosport, Hammersmith and Fulham, Harborough, Hart, Northumberland, Oadby and Wigston, Rossendale, Stirling, Sunderland, Swale, Tonbridge and Malling, Westminster and Wigan, choosing a listed home sends its number, street, postcode and property reference to UK Bin Day. In Westminster we also send the street reference from the council directory. In Rossendale, choosing a calendar manually keeps your street and house number private.
-            For Trafford, choosing an address also shares its property reference and postcode with UK Bin Day unless you choose weekday estimates.
+            For Hillingdon and Trafford, choosing an address also shares its property reference and postcode with UK Bin Day unless you choose weekday estimates.
             Where offered, weekday estimates do not require a property reference.
           </p>
           <p>

@@ -20,14 +20,20 @@ const response=z.object({
 
 // Colours are council-specific. In particular a grey bin is paper in
 // South Ayrshire but residual waste in East Renfrewshire.
-type ProviderArea=MapArea|'E08000009';
+type ProviderArea=MapArea|'E09000017'|'E08000009';
 const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'food waste':['food','unknown','Food waste'],
   recycling:['recycling','unknown','Recycling'],
   rubbish:['general','unknown','Rubbish'],
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
-const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+const namedServices:Record<NumberedArea|'E09000017'|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E09000017:{
+    'dry mixed recycling':['recycling','unknown','Recycling'],
+    'food waste':['food','unknown','Food waste'],
+    'garden waste':['garden','unknown','Garden waste'],
+    'household waste':['general','unknown','Household waste'],
+  },
   E07000171:{
     'blue recycling bin':['recycling','blue','Blue recycling bin'],
     'green household waste bin':['general','green','Green household waste bin'],
@@ -248,7 +254,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       const [colour,notes]=service;
       events.push({date,colour,notes,bin_type:colour==='grey'?'general':'recycling',frequency:'unknown',dateSource:'council'});
     }
-    else if(area==='S12000028'||area==='S12000011'||area==='S12000047'||area==='E07000134'||area==='E08000028'||area==='E08000009'||numberedArea(area)){
+    else if(area==='E09000017'||area==='S12000028'||area==='S12000011'||area==='S12000047'||area==='E07000134'||area==='E08000028'||area==='E08000009'||numberedArea(area)){
       if(area==='S12000008' && label.toLowerCase()==='transition week')continue;
       if(area==='E07000089' && label.toLowerCase()==='christmas collection dates')continue;
       const labels=namedServices[area];

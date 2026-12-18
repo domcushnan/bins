@@ -138,7 +138,7 @@ export async function fetchSchedule(
         uprn: address.uprn,
         postcode: address.postcode,
         address: address.display,
-        ...(includeCalendar && gssCode==='E08000009'?{includeCalendar:true}:{}),
+        ...(includeCalendar && (gssCode==='E08000009'||gssCode==='E09000017')?{includeCalendar:true}:{}),
       }),
     });
   } catch {

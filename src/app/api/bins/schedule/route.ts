@@ -170,6 +170,10 @@ export async function POST(req: NextRequest) {
   // Only enrich a council-matched selection after the resident opts in.
   // Keep the normal council cache independent of third-party results.
   async function respond(schedule:BinSchedule){
+    if(gss_code==='E09000017' && body.includeCalendar===true){
+      const {withHillingdonDates}=await import('@/lib/bins/hillingdon-calendar');
+      return NextResponse.json(await withHillingdonDates(schedule,postcode));
+    }
     if(gss_code==='E08000009' && body.includeCalendar===true){
       const {withTraffordCalendar}=await import('@/lib/bins/trafford-calendar');
       return NextResponse.json(await withTraffordCalendar(schedule,postcode));
