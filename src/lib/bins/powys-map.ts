@@ -55,6 +55,7 @@ import type {PostcodeMatch} from './postcodes';
 
 import type {NumberedArea} from './map-codes';
 const buildingSources={
+  E07000115:()=>import('./tonbridge-malling-buildings.json'),
   E08000010:()=>import('./wigan-buildings.json'),
   E07000125:()=>import('./rossendale-buildings.json'),
   E07000228:()=>import('./mid-sussex-buildings.json'),

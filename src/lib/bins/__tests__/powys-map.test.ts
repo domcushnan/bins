@@ -326,3 +326,16 @@ it('requires four distinct Wigan streams and never projects same-day visits from
   expect(events[0].date).toBe('2026-12-24');
   expect(mapEvents({...data,dates:[...dates.slice(1),dates[1]]},input.uprn,now,area)).toEqual([]);
 });
+
+it('matches Tonbridge and Malling dated services without moving the Saturday holiday visit',async()=>{
+  const area='E07000115';
+  const place={gss_code:area,postcode:'TN10 4NR',council_name:'Tonbridge and Malling',latitude:51.2,longitude:0.28};
+  expect((await mapPoints(place)).length).toBeGreaterThan(1);
+  expect(await mapPoints({...place,postcode:'TN15 8JD'})).toEqual([]);
+  const data={...input,council:area,dates:[row('2026-12-23','Black domestic waste'),row('2027-01-02','Food waste'),
+    row('2027-01-02','Green recycling'),row('2027-01-04','Brown garden waste')]};
+  const events=mapEvents(data,input.uprn,now,area);
+  expect(events.map(e=>e.bin_type)).toEqual(['general','food','recycling','garden']);
+  expect(events.filter(e=>e.date==='2027-01-02')).toHaveLength(2);
+  expect(events.every(e=>e.dateSource==='council')).toBe(true);
+});

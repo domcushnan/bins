@@ -1,6 +1,6 @@
 'use client';
 
-import {numberedArea} from '@/lib/bins/map-codes';
+import {requiresStreet,numberedArea} from '@/lib/bins/map-codes';
 import {surreyLabel} from '@/lib/bins/surrey';
 import {residentCode,residentDeadline,residentInfo} from '@/lib/bins/resident-rounds';
 import { CITY_CODE, cityService } from '@/lib/bins/adapters/city-of-london';
@@ -497,7 +497,7 @@ export default function BinsPage() {
             {stage.gssCode === 'N09000010' && stage.addresses[0]?.uprn.startsWith('nmd-') && <p className="k-hint">Some calendars are unavailable. Choose your address to check its calendar.</p>}
             {numberedArea(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <p className="k-hint">Only numbered homes with a unique open-map match appear here. If yours is missing, don’t select a neighbour.
-                Choosing a home shares its number, {(stage.gssCode==='E07000125'||stage.gssCode==='E08000010')?'street, ':''}postcode and property reference with UK Bin Day. <br/>
+                Choosing a home shares its number, {requiresStreet(stage.gssCode)?'street, ':''}postcode and property reference with UK Bin Day. <br/>
                 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
                 Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>}
             {stage.gssCode==='E07000125' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
@@ -714,7 +714,7 @@ export default function BinsPage() {
                     : southTyne ? <p className="k-next-note">Put bins out by 7:30am.</p>
                     : pendle ? <p className="k-next-note">Put bins out the night before collection.</p>
                     : rossendale ? <p className="k-next-note">Put bins out by 6:45am.</p>
-                    : (northMap || data.gss_code==='E09000016' || (providerPoint && ['W06000013','S12000047'].includes(data.gss_code))) ? <p className="k-next-note">Put bins out by 7am.</p>
+                    : (northMap || data.gss_code==='E09000016' || (providerPoint && ['W06000013','S12000047','E07000115'].includes(data.gss_code))) ? <p className="k-next-note">Put bins out by 7am.</p>
                     : stage.weekdayOnly && !powys ? <p className="k-next-note">{denbighshire?'Put containers out by 6:30am and leave them until 5pm.':'Put bags out from 7pm the night before and before 7am on collection day.'}</p>
                     : westminster ? <div className="k-next-note">{first.collections.map(c=>c.collectionTimes?.length
                       ? <div key={c.bin_type}>{labelFor(c)} · {c.collectionTimes.join(', ')}</div> : null)}</div>

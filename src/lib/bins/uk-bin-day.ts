@@ -1,6 +1,6 @@
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
-import {numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
+import {requiresStreet,numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
 import {matchRossendale} from './adapters/rossendale';
 import {matchKirkleesCalendar} from './adapters/kirklees';
 import type {MapArea} from './map-areas';
@@ -26,6 +26,12 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
 const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E07000115:{
+    'black domestic waste':['general','black','Black bin · General waste'],
+    'green recycling':['recycling','green','Green recycling'],
+    'food waste':['food','unknown','Food waste'],
+    'brown garden waste':['garden','brown','Brown bin · Garden waste (subscribers)'],
+  },
   E08000010:{
     'black bin':['general','black','Black bin · General waste'],
     'brown bin':['recycling','brown','Brown bin · Mixed recycling'],
@@ -193,7 +199,7 @@ const memo=new Map<string,{expires:number,task:Promise<Entry|null>}>();
 export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string,street?:string){
   if(!/^\d{5,12}$/.test(id)) return null;
   if(numberedArea(area)?!/^[1-9]\d{0,3}$/.test(houseNumber??''):houseNumber!==undefined)return null;
-  if((area==='E07000125'||area==='E08000010')?!/^[A-Za-z .’'-]{2,75}$/.test(street??''):street!==undefined)return null;
+  if(requiresStreet(area)?!/^[A-Za-z .’'-]{2,75}$/.test(street??''):street!==undefined)return null;
   const key=area+'/'+id+'/'+(street??'')+'/'+(houseNumber??'')+'/'+postcode+'/'+londonDateKey(new Date());
   const now=Date.now();
   const saved=memo.get(key);
