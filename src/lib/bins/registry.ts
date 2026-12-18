@@ -118,6 +118,11 @@ import { lancasterAdapter }            from './adapters/lancaster';
 import { gloucesterAdapter }           from './adapters/gloucester';
 import { wealdenAdapter }              from './adapters/wealden';
 
+import { horshamAdapter }              from './adapters/horsham';
+import { reigateBansteadAdapter }      from './adapters/reigate-banstead';
+import { elmbridgeAdapter }            from './adapters/elmbridge';
+import { tonbridgeMallingAdapter }     from './adapters/tonbridge-malling';
+
 // ── English councils — Greater Manchester ──────────────────────────────────
 import { boltonAdapter }               from './adapters/bolton';
 import { buryAdapter }                 from './adapters/bury';
@@ -372,6 +377,11 @@ const registry: Record<string, BinAdapter> = {
   'E07000121': lancasterAdapter,          // Lancaster
   'E07000081': gloucesterAdapter,         // Gloucester
   'E07000065': wealdenAdapter,            // Wealden
+
+  'E07000227': horshamAdapter,            // Horsham
+  'E07000211': reigateBansteadAdapter,    // Reigate and Banstead
+  'E07000207': elmbridgeAdapter,          // Elmbridge
+  'E07000115': tonbridgeMallingAdapter,   // Tonbridge and Malling
 
   // ── Greater Manchester ────────────────────────────────────────────────────
   'E08000001': boltonAdapter,             // Bolton
