@@ -1,3 +1,4 @@
+import {teignbridgeRounds} from './teignbridge-rounds';
 import {uplands,uplandsHomes} from './uplands';
 import {northleach,northleachEnd,northleachPostcode} from './northleach';
 import {rbkcGarden} from './rbkc-garden';
@@ -57,6 +58,12 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
+  if(code==='E07000045'){
+    return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='error' &&
+      plan.last_scraped===null && plan.last_success===null &&
+      plan.notes==='Works from a home connection but the council site returns 403 to Vercel; inactive, no workaround.' &&
+      londonDateKey(new Date())<='2027-03-31' ? teignbridgeRounds:null;
+  }
   if(code==='W06000011'){
     return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='error' &&
       typeof plan.notes==='string' && plan.notes.startsWith('Blocked (Dec 2026): the old www1 recycling search is gone;') &&

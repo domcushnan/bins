@@ -501,6 +501,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile ? 'What was due last time?' :
                stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? 'Which calendar and usual bin day?' :
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
+               stage.addresses[0]?.uprn.startsWith('tdc26-') ? 'Which Teignbridge calendar?' :
                stage.addresses[0]?.uprn.startsWith('bwd-') ? 'Which collection calendar?' :
                stage.addresses[0]?.uprn.startsWith('ip27-day-') ? 'What’s your usual bin day?' :
                stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
@@ -546,6 +547,8 @@ export default function BinsPage() {
                 ? 'Norwich · Choose your home for kerbside waste, recycling and food collections. Communal bins and garden subscriptions have separate arrangements.'
                 : stage.addresses[0]?.uprn.startsWith('shr-home-')
                 ? 'Shropshire · Only one checked home is listed here. Choose it only if it is your exact address.'
+                : stage.addresses[0]?.uprn.startsWith('tdc26-')
+                ? 'Match the usual weekday and wk1 or wk2 printed at the bottom of your calendar. You can also match your last scheduled black bin day before today. Your address has not been checked. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('bwd-')
                 ? 'Blackburn with Darwen · Only a few calendars are available. Choose your exact address if listed. Otherwise use a calendar only if every date and colour matches your council schedule.'
                 : stage.addresses[0]?.uprn.startsWith('ip27-home-')
@@ -834,7 +837,7 @@ export default function BinsPage() {
           const derry = data.gss_code === 'N09000005';
           const fulham = data.gss_code === 'E09000013';
           const sandwell = data.gss_code==='E08000028';
-          const earlyKerbside = data.uprn.startsWith('sw26-') || gedling || data.uprn.startsWith('ip27-') || ['E07000033','E07000221','E06000037','E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
+          const earlyKerbside = data.uprn.startsWith('tdc26-') || data.uprn.startsWith('sw26-') || gedling || data.uprn.startsWith('ip27-') || ['E07000033','E07000221','E06000037','E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const putOutOnly=data.gss_code==='S12000011' && first?.collections.some(c=>c.dateSource==='holiday');
@@ -1003,7 +1006,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !stage.street && !data.uprn.startsWith('shr-home-') && !data.uprn.startsWith('bwd-') && !data.uprn.startsWith('ip27-') && !data.uprn.startsWith('fen-') && !bucks && !data.uprn.startsWith('mea-home-') && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !stage.street && !data.uprn.startsWith('tdc26-') && !data.uprn.startsWith('shr-home-') && !data.uprn.startsWith('bwd-') && !data.uprn.startsWith('ip27-') && !data.uprn.startsWith('fen-') && !bucks && !data.uprn.startsWith('mea-home-') && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>

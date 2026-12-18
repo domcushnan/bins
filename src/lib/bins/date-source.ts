@@ -13,6 +13,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if(code==='E07000045')return 'Teignbridge calendar chosen by you. Your address has not been checked. Food goes out with recycling. Garden waste requires a subscription. Only dates printed through March 2027 are shown.';
   if(code==='W06000011')return 'Uplands Christmas food waste only. Wednesday 30 December moves to Thursday 31 December. Based on the local Wednesday round. Your individual round and bag colours are unconfirmed. Put food out before 6am.';
   if(code==='E07000079')return 'Northleach town Christmas timetable only. No individual round check. Garden waste requires a subscription. Other January dates are unavailable.';
   if(code==='E06000046')return 'Estimated from your usual weekday and previous bin. Your address has not been checked. Christmas Day moves to 27 December and New Year’s Day to 2 January. Put bins out before 7am. Excludes garden and communal bins.';
