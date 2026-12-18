@@ -108,3 +108,7 @@ The open building method found 3,898 numbered candidates in 290 postcodes. DH3 1
 ### Westminster, 18 December 2026
 
 2,419 open candidates across 379 postcodes. The [provider](https://ukbinday.co.uk/api-docs) requires a street reference (USRN) as well as a property reference. Resolve a single exact [council directory](https://transact.westminster.gov.uk/env/streetsearch.aspx) match, share its timetable in memory for an hour and check all provider events for the next 14 London calendar days against the residential street timetable. Retain time windows and reject partial or conflicting matches. No business-only services. A separate street search still provides estimates. The council publishes weekly patterns so even an exact provider comparison does not independently establish household dates.
+
+### Boston, 18 December 2026
+
+335 open building candidates in 37 postcodes. PE21 7LU returned one UK Bin Day visit per container, including two distinct recycling streams. No projections between visits. Brown bins require a [subscription](https://www.boston.gov.uk/article/21021/Garden-Waste-Service-2026-27-Terms-and-Conditions). Use the [published 5.30am time](https://www.boston.gov.uk/media/28693/Bin-collection-calendar-2026-27/pdf/Bin_collection_calendar_2026-27.pdf?m=1770819901043). Household dates are unconfirmed.

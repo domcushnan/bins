@@ -444,3 +444,17 @@ it('requires complete agreement with the Westminster street schedule and carries
   expect(matchServices(expected,[events[0],events[0],events[2]],now)).toEqual([]);
   expect(matchServices(expected,events.concat({...events[0],date:'2026-12-25'}),now)).toEqual([]);
 });
+
+it('keeps Boston paper and mixed recycling separate without inferring missing weeks',async()=>{
+  const council='E07000136';
+  const dates=[row('2026-12-24','Green Refuse Bin'),row('2026-12-24','Outdoor Food Waste Caddy'),
+    row('2026-12-31','Purple/Purple-Lidded Paper/Card Bin'),row('2027-01-14','Blue Recycling Bin'),
+    row('2027-01-14','Brown Garden Waste Bin')];
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(events).toHaveLength(5);
+  expect(events.filter(e=>e.bin_type==='recycling').map(e=>e.colour)).toEqual(['purple','blue']);
+  const {requiresStreet}=await import('../map-codes');
+  expect(requiresStreet(council)).toBe(true);
+  for(const id of ['E07000228','E07000214','E07000217','E07000216','E07000121','W06000023'])
+    expect(requiresStreet(id)).toBe(false);
+});
