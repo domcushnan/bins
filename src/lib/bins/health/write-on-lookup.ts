@@ -20,6 +20,12 @@ export const WRITES_ON_LOOKUP: Record<string, string> = {
   // Ebase form shows a "saved" notice on each lookup; probably session state
   // only, but listed to be safe (added with the batch 8 East adapters).
   E07000107: 'Dartford',
+  // Salesforce screen flow ("waste collection enquiry"): the dates step asks
+  // the server to commit pending database work and the flow declares case and
+  // contact outputs, so it very likely saves a record. Same flow for all three.
+  E07000079: 'Cotswold',
+  E07000080: 'Forest of Dean',
+  E07000181: 'West Oxfordshire',
 };
 
 export const WRITE_ON_LOOKUP_MIN_INTERVAL_MS = 24 * 3600 * 1000;
