@@ -27,3 +27,12 @@ it('detects changes only at the same home and ignores elapsed visits and order',
   expect(compareVisits(home,{...home,address:'13 Sample Road, NG7 1NW'},now)).toBeNull();
   expect(compareVisits(home,{...home,collections:[{...home.collections[1],bin_type:'recycling'}]},now)).toEqual({added:1,missing:2});
 });
+it('distinguishes selected map points even when their postcode and label match',()=>{
+  const point={...home,provider:undefined,uprn:'pm-123456789012',council:'Powys',gss_code:'W06000023',
+    address:'Selected property near SY22 6FG',postcode:'SY22 6FG'};
+  const restored=readCopy(JSON.stringify(point),now);
+  expect(restored?.uprn).toBe(point.uprn);
+  expect(compareVisits(point,{...point,uprn:'pm-123456789013'},now)).toBeNull();
+  for(const override of [{gss_code:'E06000018'},{uprn:'12345'},{postcode:'SY22 6AF'}])
+    expect(readCopy(JSON.stringify({...point,...override}),now)).toBeNull();
+});

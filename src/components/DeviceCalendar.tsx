@@ -32,7 +32,9 @@ export default function DeviceCalendar({current,open,refresh}:Props){
   const same=saved && current && sameHome(saved,current);
   const changes=saved && current && Date.parse(current.cached_at)>Date.parse(saved.cached_at)
     ?compareVisits(saved,current):null;
-  const canSave=current && (!same||changes);
+  const eligible=current && readCopy(JSON.stringify(current));
+  const canSave=eligible && (!same||changes);
+  if(!eligible && current && !same)return null;
   function write(value:BinSchedule|null){
     try{
       if(!value)localStorage.removeItem(DEVICE_KEY);
@@ -47,21 +49,22 @@ export default function DeviceCalendar({current,open,refresh}:Props){
   }
   return <section className="k-card" style={{marginBlock:16}}>
     {saved && (!current||same) && <>
-      <h2 className="k-section-title">Saved on this device<small>{saved.address}</small></h2>
+      <h2 className="k-section-title">Saved on this device<small>{saved.address}{saved.uprn && ' · UPRN '+saved.uprn.slice(3)}</small></h2>
       <p className="k-hint">Checked {new Date(saved.cached_at).toLocaleString('en-GB',{timeZone:'Europe/London',dateStyle:'medium',timeStyle:'short'})} UK time. Dates may have changed.</p>
       {open && <button type="button" className="k-btn" onClick={()=>{
         const latest=load();
         if(latest && sameHome(saved,latest))open(latest);
         else setSaved(latest);
       }}>View saved dates</button>}
+      {saved.uprn && <p className="k-hint">Checking for changes sends the saved property reference and postcode to UK Bin Day. A cached calendar may be returned.</p>}
       <p><button type="button" className="k-link" onClick={()=>refresh(saved)}>Check for changes</button></p>
       <button type="button" className="k-link" onClick={()=>write(null)}>Forget this home</button>
     </>}
     {changes && <p role="status">{changes.added===0&&changes.missing===0?'Upcoming visits are unchanged.':
-      changes.added+' new visits, '+changes.missing+' no longer listed. The calendar may cover a different period.'}</p>}
+      changes.added+(changes.added===1?' new visit, ':' new visits, ')+changes.missing+' no longer listed. The calendar may cover a different period.'}</p>}
     {canSave && <>
-      <p className="k-hint">Keep one address and its dates in this browser for 24 hours from lookup. Anyone using this browser can see them. Expired copies are removed when you next open Bins.</p>
-      <button className="k-link" type="button" onClick={()=>write(current)}>{saved?'Replace saved home and dates':'Save dates on this device'}</button>
+      <p className="k-hint">Keep one {current.uprn?'property reference and postcode':'address'} and its dates in this browser for 24 hours from lookup. Anyone using this browser can see them. Expired copies are removed when you next open Bins.</p>
+      <button className="k-link" type="button" onClick={()=>write(eligible)}>{saved?'Replace saved home and dates':'Save dates on this device'}</button>
     </>}
     {message && <p role="status">{message}</p>}
   </section>;

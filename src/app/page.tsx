@@ -294,6 +294,10 @@ export default function BinsPage() {
   function refreshCopy(data:BinSchedule){
     setCode(data.gss_code);
     setPostcode(data.postcode);
+    if(data.uprn.startsWith('pm-')){
+      void handleAddressSelect({uprn:data.uprn,postcode:data.postcode,display:data.address},data.gss_code);
+      return;
+    }
     setStage({name:'refresh-copy',data});
   }
   const showSteps = stage.name === 'input';
@@ -632,7 +636,7 @@ export default function BinsPage() {
                   <p>{notice}</p>
                 </div>
               )}
-              {data.provider==='binable' && <DeviceCalendar current={data} refresh={refreshCopy}/>}
+              {!privateFile && (providerPoint||data.provider==='binable') && <DeviceCalendar current={data} refresh={refreshCopy}/>}
               {/* Stale fallback: council failed, showing an older copy */}
               {data.stored && <p className="k-hint" role="status">
                 {privateFile ? 'From your private file' : 'From the scheduled refresh'} · Checked {relativeTime(data.cached_at, now)}.
