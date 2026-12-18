@@ -544,6 +544,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('sh26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('en26-') ? 'Which order matches your bins?' :
                stage.addresses[0]?.uprn.startsWith('wal26-') ? 'Which Friday is your normal bin day?' :
+               stage.addresses[0]?.uprn.startsWith('cd26-') ? 'Which dates normally match your bins?' :
                stage.addresses[0]?.uprn.startsWith('fd26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('wo26-') ? 'Which West Oxfordshire calendar?' :
                stage.addresses[0]?.uprn.startsWith('tdc26-') ? 'Which Teignbridge calendar?' :
@@ -616,6 +617,8 @@ export default function BinsPage() {
                 ? 'Enfield · Match the normal dates and bins in order before holiday changes. Only for homes with weekly food on the same day. Your address has not been checked. Skip if unsure or using shared bins.'
                 : stage.addresses[0]?.uprn.startsWith('wal26-')
                 ? 'Walsall · Friday rounds only. Choose the usual date for your grey and green bins before holiday changes. Your address has not been checked. If you use another day or are unsure, don’t choose either round.'
+                : stage.addresses[0]?.uprn.startsWith('cd26-')
+                ? 'Cotswold · Choose your usual weekday and the dates before holiday changes. Only for weekly food collections. Choose rubbish and recycling only if both are due together on the dates shown. Otherwise choose food only. Your address has not been checked.'
                 : stage.addresses[0]?.uprn.startsWith('fd26-')
                 ? 'Forest of Dean · Choose your usual weekday and black bin date before holiday changes. Christmas and New Year rubbish and recycling only. Your address has not been checked. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('wo26-')
@@ -695,6 +698,7 @@ export default function BinsPage() {
             <div className="k-card k-addresses">
               {(islandStreets??stage.addresses).filter(a=>privateFile || (!cityBlock || a.uprn.startsWith('city-block-')) &&
                 (!havant || havantChoice(a.uprn,havant)) &&
+                (!stage.addresses[0]?.uprn.startsWith('nl26-') || !a.uprn.startsWith('cd26-')) &&
                 (!southHamsHome || a.uprn.startsWith('sh26-home-')) && (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
                 (!stage.addresses[0]?.uprn.startsWith('nm27-home-') || a.uprn.startsWith('nm27-home-')) &&
                 (!a.uprn.startsWith('kc27-area-') || !stage.addresses[0]?.uprn.startsWith('kc27-home-')) &&
@@ -711,6 +715,8 @@ export default function BinsPage() {
                 </button>
               ))}
             </div>
+            {!privateFile && stage.addresses[0]?.uprn.startsWith('nl26-') && stage.addresses.some(a=>a.uprn.startsWith('cd26-')) &&
+              <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>a.uprn.startsWith('cd26-'))})}>Use my usual collection dates instead</button>}
             {havant && <button className="k-link" onClick={()=>setShowBothAreas(true)}>Show both North and South calendars</button>}
             {southHamsHome && <>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('sh26-home-'))})}>Use my usual black bin dates instead</button>
@@ -782,6 +788,8 @@ export default function BinsPage() {
           const notice = data.gss_code==='E06000043' && !data.provider && !privateFile
             ? 'Next collections from Brighton & Hove City Council. Garden waste is for subscribers only.'
             : stage.street ? <>Council calendar {stage.street.name} for <a href={stage.street.url}>your street</a>. Put bins out by 7am. Green bins are for subscribers only. Shared bins may differ.</>
+            : data.uprn.startsWith('cd26-')
+            ? <>Cotswold · <a href="https://moretoninmarshtowncouncil.gov.uk/news/reminder-cotswold-district-council-christmas-waste-collection-dates">Holiday dates through 8 January</a> follow your selection. Your address has not been checked. Garden waste is excluded. {data.uprn.endsWith('-2') && 'Only food dates are shown.'}</>
             : data.uprn.startsWith('bucks-')
             ? <>Buckinghamshire · The <a href="https://www.buckinghamshire.gov.uk/waste/christmas-collections/">festive timetable</a> gives revised dates through 16 January. Bin types follow your selection. Household dates are unverified. Garden collections are paused until 25 January.</>
             : data.uprn.startsWith('mea-home-')
@@ -957,7 +965,7 @@ export default function BinsPage() {
           const fulham = data.gss_code === 'E09000013';
           const sandwell = data.gss_code==='E08000028';
           const halfSixRound=data.uprn.startsWith('gy26-') || data.uprn.startsWith('wal26-');
-          const printedRound=['gy26-','sh26-','en26-','wal26-','fd26-','wo26-'].some(prefix=>data.uprn.startsWith(prefix));
+          const printedRound=['cd26-','gy26-','sh26-','en26-','wal26-','fd26-','wo26-'].some(prefix=>data.uprn.startsWith(prefix));
           const earlyKerbside = data.gss_code==='E07000225' || data.uprn.startsWith('wo26-') || data.uprn.startsWith('tdc26-') || data.uprn.startsWith('sw26-') || gedling || data.uprn.startsWith('ip27-') || ['E07000033','E07000221','E06000037','E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));

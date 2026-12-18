@@ -6,7 +6,8 @@ import {deanEnd,deanHolidays} from './dean-holidays';
 import {westOxfordshireRounds} from './west-oxfordshire-rounds';
 import {teignbridgeRounds} from './teignbridge-rounds';
 import {uplands,uplandsHomes} from './uplands';
-import {northleach,northleachEnd,northleachPostcode} from './northleach';
+import {cotswoldHolidays,cotswoldEnd} from './cotswold-holidays';
+import {northleachEnd,northleachPostcode} from './northleach';
 import {rbkcGarden} from './rbkc-garden';
 import {standardAdapter,lastStandardDay} from './standard-weeks';
 import {preston,prestonEnd} from './preston';
@@ -111,9 +112,9 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
   }
   if(code==='E07000079'){
     return plan.active===false && plan.adapter_type==='playwright' && plan.scrape_status==='planned' &&
-      plan.last_success===null && plan.last_scraped===null && postcode && northleachPostcode(postcode) &&
+      plan.last_success===null && plan.last_scraped===null && postcode &&
       plan.notes==='Browser-driven enquiry flow that very likely saves a record at the council; untested from Vercel. Left off.' &&
-      londonDateKey(new Date())<=northleachEnd ? northleach:null;
+      londonDateKey(new Date())<=(northleachPostcode(postcode)?northleachEnd:cotswoldEnd) ? cotswoldHolidays:null;
   }
   if(code==='E06000046'){
     return plan.active===true && plan.adapter_type==='playwright' && plan.scrape_status==='planned' &&
