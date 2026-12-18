@@ -107,7 +107,7 @@ export default async function BinsStatusPage() {
             <div className="s-bar" aria-hidden>
               {summary.map(st=><span key={st.label} className={`s-bar-seg s-dot--${st.tone}`} style={{width:st.value/total*100+'%'}} />)}
             </div>
-            <p className="s-bar-caption">{count('verified')} of {total} collection areas had at least one example checked against a source. Coverage varies within each area.</p>
+            <p className="s-bar-caption">{count('verified')} of {total} collection areas had at least one example checked against a source. Coverage varies within each area. Estimates may require your usual bin day or a previous collection date. They do not confirm your household’s schedule.</p>
           </div>
         </div>
         <div className="k-kerb k-kerb--wide" aria-hidden>
