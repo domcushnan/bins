@@ -387,7 +387,7 @@
     },
     "S12000008": {
       "name": "East Ayrshire",
-      "result": "pending"
+      "result": "verified"
     },
     "E07000009": {
       "name": "East Cambridgeshire",
@@ -1171,7 +1171,7 @@
     },
     "S12000030": {
       "name": "Stirling",
-      "result": "pending"
+      "result": "verified"
     },
     "E08000007": {
       "name": "Stockport",
@@ -1207,7 +1207,7 @@
     },
     "E07000113": {
       "name": "Swale",
-      "result": "pending"
+      "result": "verified"
     },
     "W06000011": {
       "name": "Swansea",
