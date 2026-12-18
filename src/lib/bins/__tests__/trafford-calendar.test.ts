@@ -1,0 +1,57 @@
+import {it,afterEach,expect,vi} from 'vitest';
+import {traffordDates,withTraffordCalendar} from '../trafford-calendar';
+import {mapEvents} from '../uk-bin-day';
+import {fetchSchedule} from '../client';
+import type {BinCollection,BinSchedule} from '../types';
+
+const now=new Date('2026-12-18T11:00Z');
+const code='E08000009';
+const uprn='12345678';
+const row=(date:string,colour:string)=>({date,type:{label:colour+' bin'}});
+function visits(...dates:ReturnType<typeof row>[]){
+  return mapEvents({council:code,uprn,dates},uprn,now,code);
+}
+const weekday=(date:string):BinCollection=>({date,frequency:'weekly',colour:'unknown',bin_type:'other'});
+const schedule:BinSchedule={gss_code:code,postcode:'M33 2TG',uprn,address:'Test',council:'Trafford',
+  cached_at:now.toISOString(),expires_at:now.toISOString(),collections:[weekday('2026-12-23')]};
+
+afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();});
+it('distinguishes mixed recycling from paper and refuses off-round dates',()=>{
+  const rows=visits(row('2026-12-23','Grey'),row('2026-12-30','Blue'),row('2027-01-13','Black'));
+  expect(traffordDates(schedule.collections,rows,now).map(c=>[c.bin_type,c.colour])).toEqual([
+    ['general','grey'],['recycling','blue'],['recycling','black']]);
+  expect(traffordDates([weekday('2026-12-24')],rows,now)).toEqual([]);
+  expect(traffordDates([...schedule.collections,weekday('2026-12-24')],rows,now)).toEqual([]);
+  expect(visits(row('2026-12-23','Purple'))).toEqual([]);
+});
+it('handles original and already adjusted Friday events exactly once, including after Christmas',()=>{
+  const friday=[weekday('2026-12-25')];
+  const rows=visits(row('2026-12-25','Grey'),row('2026-12-29','Grey'),row('2027-01-01','Blue'));
+  expect(traffordDates(friday,rows,new Date('2026-12-27T11:00Z')).map(c=>c.date))
+    .toEqual(['2026-12-29','2027-01-03']);
+  expect(traffordDates(friday,visits(row('2026-12-25','Black')),now)).toEqual([]);
+});
+it('retains weekday estimates on mismatch or outage without sending address labels',async()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const call=vi.fn().mockRejectedValueOnce(new Error('unavailable')).mockResolvedValueOnce(Response.json({
+    council:code,uprn,dates:[row('2026-12-23','Grey')],
+  }));
+  vi.stubGlobal('fetch',call);
+  expect(await withTraffordCalendar(schedule,'M33 2AR')).toBe(schedule);
+  expect(call).not.toHaveBeenCalled();
+  expect(await withTraffordCalendar(schedule,'M332TG')).toBe(schedule);
+  const calendar=await withTraffordCalendar(schedule,'M332TG');
+  expect(calendar.provider).toBe('uk-bin-day');
+  expect(calendar.collections[0].dateSource).toBe('calendar');
+  expect(JSON.stringify(call.mock.calls)).not.toContain('Test');
+  expect(await withTraffordCalendar(schedule,'M332TG')).toEqual(calendar);
+  expect(call).toHaveBeenCalledTimes(2);
+});
+it('sends the calendar flag only for an explicit Trafford request',async()=>{
+  const call=vi.fn().mockImplementation(async()=>Response.json(schedule));
+  const address={display:'Test',uprn,postcode:schedule.postcode};
+  await fetchSchedule(code,address,call);
+  await fetchSchedule('E08000028',address,call,true);
+  await fetchSchedule(code,address,call,true);
+  expect(call.mock.calls.map(c=>JSON.parse(c[1].body).includeCalendar)).toEqual([undefined,undefined,true]);
+});

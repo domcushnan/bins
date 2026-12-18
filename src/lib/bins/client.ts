@@ -124,6 +124,7 @@ export async function fetchSchedule(
   gssCode: string,
   address: BinAddress,
   fetchImpl: FetchLike = fetch,
+  includeCalendar = false,
 ): Promise<ScheduleLookup> {
   let res: Response;
   try {
@@ -135,6 +136,7 @@ export async function fetchSchedule(
         uprn: address.uprn,
         postcode: address.postcode,
         address: address.display,
+        ...(includeCalendar && gssCode==='E08000009'?{includeCalendar:true}:{}),
       }),
     });
   } catch {

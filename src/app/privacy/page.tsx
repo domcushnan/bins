@@ -26,6 +26,7 @@ export default function PrivacyPage() {
             To find your bin days, your postcode goes to postcodes.io to find your council, and
             usually to the council’s website. We cache dates to reduce repeated requests.
             Property maps use OpenStreetMap tiles. When you request dates for a map point labelled UK Bin Day we send its property reference and your search postcode to <a href="https://ukbinday.co.uk/about">UK Bin Day</a>.
+            For Trafford, choosing an address also shares its property reference and postcode with UK Bin Day unless you choose weekday estimates.
             Where offered, weekday estimates do not require a property reference.
           </p>
           <p>

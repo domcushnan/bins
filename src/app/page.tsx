@@ -205,6 +205,7 @@ export default function BinsPage() {
   const [code, setCode] = useState('');
   const [previous, setPrevious] = useState<Stage | null>(null);
   const [stage, setStage] = useState<Stage>({ name: 'input' });
+  const [weekdayOnly,setWeekdayOnly]=useState(false);
   const [useSaved, setUseSaved] = useState(false);
   const [postcode, setPostcode] = useState('');
   const now = useNow();
@@ -227,6 +228,7 @@ export default function BinsPage() {
   }
 
   async function search(detail?: string,propertyMap=true) {
+    setWeekdayOnly(false);
     setIncludeFood(false);
     const cleaned = postcode.toUpperCase().replace(/\s+/g, '');
     if (!cleaned) return;
@@ -267,7 +269,8 @@ export default function BinsPage() {
     }
     setStage({ name: 'schedule-loading', address: address.display });
 
-    const result = await fetchSchedule(gssCode, address);
+    const result = await fetchSchedule(gssCode, address, fetch,
+      stage.name==='addresses' && gssCode==='E08000009' && !weekdayOnly);
     if (result.kind === 'error') setStage({ name: 'error', error: result.error });
     else setStage({ name: 'schedule', data: result.schedule });
   }
@@ -444,6 +447,10 @@ export default function BinsPage() {
                 ? 'Council-wide results. Check your street and area.'
                 : <>{stage.councilName} · {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</>}</small>
             </h2>
+            {stage.gssCode==='E08000009' && !privateFile && <div className="k-hint">
+              <p>Choose an address to share its property reference and postcode with <a href="https://ukbinday.co.uk/about">UK Bin Day</a> for bin colours and dates.</p>
+              <label><input type="checkbox" checked={weekdayOnly} onChange={e=>setWeekdayOnly(e.target.checked)} /> Use only the council’s weekday estimates instead</label>
+            </div>}
             {stage.gssCode==='E07000090' && !privateFile && (
               <label className="k-hint">
                 <input type="checkbox" checked={includeFood} onChange={e=>setIncludeFood(e.target.checked)} /> Include weekly food waste if your household already gets it on this day
@@ -494,7 +501,9 @@ export default function BinsPage() {
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const providerPoint=data.uprn.startsWith('pm-');
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
-          const notice = matchedCalendar
+          const notice = data.provider==='uk-bin-day'
+            ? 'Partial calendar via UK Bin Day. Green bin and food caddy dates are missing. Bin colours have not been independently checked for this property.'
+            : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
             ? data.gss_code==='E07000134'
@@ -548,7 +557,7 @@ export default function BinsPage() {
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const firstStatus = first ? collectionStatus(first.dateKey, now, sandwell ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
-          const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c)+(providerPoint && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
+          const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +((providerPoint || data.provider==='uk-bin-day') && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
@@ -692,7 +701,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !providerPoint && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !data.provider && !providerPoint && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>

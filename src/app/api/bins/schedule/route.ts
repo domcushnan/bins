@@ -38,7 +38,7 @@ export const maxDuration = 60;
 // POST /api/bins/schedule
 // Body: { gss_code: string, uprn: string, postcode: string, address: string }
 export async function POST(req: NextRequest) {
-  let body: { gss_code?: unknown; uprn?: unknown; postcode?: unknown; address?: unknown };
+  let body: { includeCalendar?: unknown; gss_code?: unknown; uprn?: unknown; postcode?: unknown; address?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -162,8 +162,17 @@ export async function POST(req: NextRequest) {
     ...(stale ? { stale: true } : {}),
   });
 
+  // Only enrich a council-matched selection after the resident opts in.
+  // Keep the normal council cache independent of third-party results.
+  async function respond(schedule:BinSchedule){
+    if(gss_code==='E08000009' && body.includeCalendar===true){
+      const {withTraffordCalendar}=await import('@/lib/bins/trafford-calendar');
+      return NextResponse.json(await withTraffordCalendar(schedule,postcode));
+    }
+    return NextResponse.json(schedule);
+  }
   if (cachedRow && isCacheFresh(cachedRow, now)) {
-    return NextResponse.json(fromCache(cachedRow, false));
+    return respond(fromCache(cachedRow, false));
   }
 
   // 2. Council must be active
@@ -294,5 +303,5 @@ export async function POST(req: NextRequest) {
     expires_at: expiresAt,
   };
 
-  return NextResponse.json(schedule);
+  return respond(schedule);
 }
