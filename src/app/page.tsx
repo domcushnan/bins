@@ -3,6 +3,7 @@
 import {somersetChanges} from '@/lib/bins/somerset-notice';
 import BucksPicker from '@/components/BucksPicker';
 import {nuneatonStreet} from '@/lib/bins/nuneaton-streets';
+import {traffordFood} from '@/lib/bins/trafford-food';
 import {islandService} from '@/lib/bins/scilly-islands';
 import {binableHorizon,serviceHorizon} from '@/lib/bins/service-horizon';
 import {weekdayCalendar} from '@/lib/bins/weekday-codes';
@@ -207,7 +208,7 @@ type Stage =
   | { name: 'addresses'; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; greenReminder?:boolean; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -698,7 +699,9 @@ export default function BinsPage() {
           const { data } = stage;
           // Only today-and-later London days: a cached schedule must never
           // lead with a collection that has already happened.
-          const days = upcomingCollectionDays(data.collections, now);
+          const trafford=data.gss_code==='E08000009' && !privateFile && !data.stale;
+          const green=trafford?traffordFood(data.collections,londonDateKey(now)):[];
+          const days = upcomingCollectionDays(stage.greenReminder ? [...data.collections,...green] : data.collections, now);
           const first = days[0];
           const rest = days.slice(1);
           const today = londonDateKey(now);
@@ -751,7 +754,7 @@ export default function BinsPage() {
             : data.provider==='uk-bin-day' && data.gss_code==='E09000017'
             ? 'The next dates match UK Bin Day and the council timetable. Later weekly dates are estimates. Flats and businesses may have different arrangements.'
             : data.provider==='uk-bin-day'
-            ? 'Partial calendar via UK Bin Day. Green bin and food caddy dates are missing. Bin colours have not been independently checked for this property.'
+            ? 'Partial calendar via UK Bin Day. Green bin and food caddy dates are missing from the feed. Bin colours have not been independently checked for this property.'
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
@@ -886,7 +889,7 @@ export default function BinsPage() {
           const southAyr=data.gss_code==='S12000028';
           const caddyReminder=southAyr && first?.collections.some(c=>c.bin_type==='food' && c.dateSource==='holiday');
           const putOutOnly=data.gss_code==='S12000011' && first?.collections.some(c=>c.dateSource==='holiday');
-          const reminderOnly=putOutOnly || (caddyReminder && first?.collections.length===1);
+          const reminderOnly=(trafford && first?.collections.length===1 && first.collections[0].bin_type==='food') || putOutOnly || (caddyReminder && first?.collections.length===1);
           const derbyshireEstimate=data.uprn.startsWith('ned26-');
           const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : southAyr ? 345 : sandwell || data.uprn.startsWith('en26-') || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +(weekdayCalendar(data.gss_code) && data.provider==='uk-bin-day'
@@ -898,7 +901,7 @@ export default function BinsPage() {
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = !southAyr && data.gss_code!=='E07000086' && !printedRound && !data.uprn.startsWith('nl26-') && data.gss_code!=='E06000046' && !data.uprn.startsWith('kc27-') && !data.uprn.startsWith('fy26-') && !derbyshireEstimate && !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !trafford && !southAyr && data.gss_code!=='E07000086' && !printedRound && !data.uprn.startsWith('nl26-') && data.gss_code!=='E06000046' && !data.uprn.startsWith('kc27-') && !data.uprn.startsWith('fy26-') && !derbyshireEstimate && !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -943,6 +946,16 @@ export default function BinsPage() {
                   <p>{notice}</p>
                   {horizon && <p>{horizon}</p>}
                 </div>
+              )}
+              {trafford && (green.length>0 || today<'2027-01-04') && (
+                <section className="k-card k-message" aria-label="Trafford green bin">
+                  {green.length>0 && <label>
+                    <input type="checkbox" checked={!!stage.greenReminder}
+                      onChange={e=>setStage({...stage,greenReminder:e.target.checked})} /> My green bin or food caddy goes out weekly on this round
+                  </label>}
+                  {today<'2027-01-04' && <p>Regular green collections pause from 28 December to 3 January. Only green bins due on Christmas Day move to Monday 28 December.</p>}
+                  {stage.greenReminder && <p>Reminders use your answer and listed bin days. Garden waste requires a permit.</p>}
+                </section>
               )}
               {stage.fromDevice && <p role="status" className="k-hint">Saved copy from {relativeTime(data.cached_at,now)}. Dates may have changed.</p>}
               {/* Stale fallback: council failed, showing an older copy */}

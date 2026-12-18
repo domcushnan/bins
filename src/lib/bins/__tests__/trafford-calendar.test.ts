@@ -1,3 +1,4 @@
+import {traffordFood} from '../trafford-food';
 import {it,afterEach,expect,vi} from 'vitest';
 import {traffordDates,withTraffordCalendar} from '../trafford-calendar';
 import {mapEvents} from '../uk-bin-day';
@@ -64,4 +65,22 @@ it('omits closed days when the council supplies a weekday without a bin type',as
   const rows=scheduleDates(code,['2026-12-25','2027-01-01','2027-01-08'].map(weekday)).collections;
   expect(rows.map(c=>c.date)).toEqual(['2027-01-08']);
   expect(collectionLabel(code,rows[0])).toBe('Bin type unknown (estimated)');
+});
+
+it('keeps the holiday green reminder separate from shifted grey or blue collections',()=>{
+  const dates=traffordDates([weekday('2027-01-08')],visits(
+    row('2026-12-25','Grey'),row('2027-01-01','Blue'),row('2027-01-08','Grey')),now);
+  expect(traffordFood(dates,'2026-12-26').map(r=>[r.date,r.dateSource])).toEqual([
+    ['2026-12-28','holiday'],['2027-01-08','estimate']]);
+  expect(traffordFood(dates,'2026-12-29').map(r=>r.date)).toEqual(['2027-01-08']);
+  expect(dates.map(c=>c.date)).toEqual(['2026-12-29','2027-01-03','2027-01-08']);
+});
+
+it('uses only listed weekly days for green reminders, excluding the pause and ambiguous rounds',()=>{
+  const rows=['2026-12-23','2026-12-23','2026-12-30','2027-01-06'].map(weekday);
+  expect(traffordFood(rows,'2026-12-18').map(r=>r.date)).toEqual(['2026-12-23','2027-01-06']);
+  expect(traffordFood([weekday('2026-12-28')],'2026-12-18')).toEqual([]);
+  expect(traffordFood([...rows,weekday('2027-01-08')],'2026-12-18')).toEqual([]);
+  expect(traffordFood([...rows,{...rows[0],bin_type:'food'}],'2026-12-18')).toEqual([]);
+  expect(traffordFood([{...weekday('2026-12-29'),dateSource:'holiday'}],'2026-12-18')).toEqual([]);
 });
