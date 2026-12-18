@@ -1,5 +1,6 @@
 'use client';
 
+import {serviceHorizon} from '@/lib/bins/service-horizon';
 import {weekdayCalendar} from '@/lib/bins/weekday-codes';
 import {requiresStreet,numberedArea} from '@/lib/bins/map-codes';
 import {surreyLabel} from '@/lib/bins/surrey';
@@ -585,6 +586,7 @@ export default function BinsPage() {
           const wolvesHoliday=wolves && today<='2026-12-31' && data.collections.some(c=>
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const providerPoint=data.uprn.startsWith('pm-');
+          const horizon=providerPoint && serviceHorizon(data.gss_code,data.collections,today);
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
           const notice = gedling ? 'Gedling’s four-week collection list for your selected address.'
             : broxtowe ? 'Next collection for each bin listed by Broxtowe. The council includes bank holiday changes.'
@@ -674,7 +676,7 @@ export default function BinsPage() {
                 (data.collections.some(c=>c.dateSource==='holiday')?'Holiday dates follow your chosen calendar. Later dates may be missing. ':'') +
                 'Food and garden dates may be missing.'
               : data.gss_code==='E08000028'
-              ? 'Dates via UK Bin Day. These dates have not been independently confirmed for this property. Weekly food waste dates may stop before the other services.'
+              ? 'Dates via UK Bin Day. These dates have not been independently confirmed for this property.'
               : data.gss_code==='E07000040'
               ? 'Next collections via UK Bin Day. Each service shows its own next date. Later recycling and food collections may fall before the refuse date.'
               : data.gss_code==='W06000013'
@@ -776,6 +778,7 @@ export default function BinsPage() {
               {notice && (
                 <div className="k-card k-message">
                   <p>{notice}</p>
+                  {horizon && <p>{horizon}</p>}
                 </div>
               )}
               {stage.fromDevice && <p role="status" className="k-hint">Saved copy from {relativeTime(data.cached_at,now)}. Dates may have changed.</p>}
