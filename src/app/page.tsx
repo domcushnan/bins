@@ -196,7 +196,7 @@ type Stage =
   | { name: 'input' }
   | { name: 'loading' }
   | { name: 'unsupported'; councilName: string }
-  | { name: 'no-addresses'; councilName: string; postcode: string }
+  | { name: 'no-addresses'; suggestions?:string[]; councilName: string; postcode: string }
   | { name: 'addresses'; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name: 'schedule-loading'; address: string }
   | { name: 'schedule'; data: BinSchedule; weekdayOnly?: boolean; fromDevice?:boolean }
@@ -244,7 +244,7 @@ export default function BinsPage() {
     const result = await findAddresses(cleaned, fetch, detail, setCode,propertyMap);
     if (result.kind === 'error') setStage({ name: 'error', error: result.error });
     else if (result.kind === 'unsupported') setStage({ name: 'unsupported', councilName: result.councilName });
-    else if (result.kind === 'no-addresses') setStage({ name: 'no-addresses', councilName: result.councilName, postcode: cleaned });
+    else if (result.kind === 'no-addresses') setStage({ name: 'no-addresses', suggestions:result.suggestions, councilName: result.councilName, postcode: cleaned });
     else {
       const { gssCode, councilName: council, addresses } = result;
       if(result.stored)setSkipBinable(true);
@@ -335,7 +335,7 @@ export default function BinsPage() {
           ((code==='E07000148' && stage.name==='error' && !previous) ||
             (['detail','addresses','unsupported','no-addresses'].includes(stage.name) &&
               !(code==='E07000148' && stage.name==='addresses'))) ?
-          <BinableLookup suggestions={stage.name==='detail'||stage.name==='addresses'?stage.suggestions:undefined}
+          <BinableLookup suggestions={stage.name==='detail'||stage.name==='addresses'||stage.name==='no-addresses'?stage.suggestions:undefined}
             key={code+postcode} code={code} postcode={postcode} reset={reset}
             fallback={()=>setSkipBinable(true)} onResult={data=>setStage({name:'schedule',data})}/>
           : useSaved ? <>
@@ -565,7 +565,8 @@ export default function BinsPage() {
             : data.gss_code==='E07000148' && data.uprn.startsWith('nor-')
             ? 'Norwich household calendar. Food waste is collected on both weeks. The dates include bank holiday changes. Garden subscriptions are separate.'
             : data.provider==='binable'
-            ? (data.gss_code==='E08000039'?'Next date for each bin via Binable. More dates may be available from Sheffield.':
+            ? (data.gss_code==='E06000043'?'Dates via Binable. Organic waste may mean food or garden waste. Confirm the service before putting it out.':
+              data.gss_code==='E08000039'?'Next date for each bin via Binable. More dates may be available from Sheffield.':
               (['E06000018','E08000021'].includes(data.gss_code)?'Dates from ReCollect via Binable.':'Dates via Binable.')+
               ' Check the address carefully. The council has not independently confirmed the match. Extra services may be missing.')
             : data.provider==='uk-bin-day' && data.gss_code==='E09000017'

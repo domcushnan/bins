@@ -16,7 +16,7 @@
 # https://download.geofabrik.de/europe/united-kingdom/england/east-yorkshire-with-hull.html (E06000010)
 # https://download.geofabrik.de/europe/united-kingdom/england/west-yorkshire.html (E08000034)
 # https://download.geofabrik.de/europe/united-kingdom/england/somerset.html (E06000024)
-# https://download.geofabrik.de/europe/united-kingdom/england/east-sussex.html (E07000064, E07000065)
+# https://download.geofabrik.de/europe/united-kingdom/england/east-sussex.html (E06000043, E07000064, E07000065)
 # https://download.geofabrik.de/europe/united-kingdom/england/dorset.html (E06000059)
 # https://download.geofabrik.de/europe/united-kingdom/england/gloucestershire.html (E06000025)
 # https://download.geofabrik.de/europe/united-kingdom/england/northumberland.html (E06000057)
@@ -51,7 +51,7 @@ p.add_argument('archive',type=Path)
 p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('pbf',type=Path)
-p.add_argument('--code',choices=['E07000221','E06000037','W06000024','E07000171','W06000004','E09000013','E08000023', 'E07000134', 'E08000025', 'E08000028', 'E07000040', 'E07000041', 'E07000047', 'E07000139', 'E07000140', 'E06000009', 'S12000011', 'S12000028', 'S12000006', 'S12000010', 'E06000010', 'E08000034', 'E06000024', 'E07000064', 'E07000065', 'E06000059', 'E06000025','W06000023','W06000013','S12000047','E06000057','E07000143','E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
+p.add_argument('--code',choices=['E06000043','E07000221','E06000037','W06000024','E07000171','W06000004','E09000013','E08000023', 'E07000134', 'E08000025', 'E08000028', 'E07000040', 'E07000041', 'E07000047', 'E07000139', 'E07000140', 'E06000009', 'S12000011', 'S12000028', 'S12000006', 'S12000010', 'E06000010', 'E08000034', 'E06000024', 'E07000064', 'E07000065', 'E06000059', 'E06000025','W06000023','W06000013','S12000047','E06000057','E07000143','E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
 args=p.parse_args()
 source=json.loads(args.boundary.read_text())
 assert source['crs']['properties']['name']=='EPSG:27700' and len(source['features'])==1
@@ -101,6 +101,6 @@ def join(pbf,rows):
   if addresses:out[pc]=sorted(addresses,key=lambda row:(row[1],int(row[0])))
  return out
 result=join(args.pbf,rows)
-if args.code in ('E06000018','E08000021'):
+if args.code in ('E06000043','E06000018','E08000021'):
     result={k:[n+' '+s for n,s,_ in v] for k,v in result.items()}
 args.output.write_text(json.dumps({'buildings':json.dumps(result,separators=(',',':'))})+'\n')

@@ -193,3 +193,11 @@ reference and authority. There is no independent council confirmation of each ho
 * West Berkshire has 1,789 candidates across 203 postcodes. RG14 2BB returned
   one visit each for food, recycling and rubbish. The [rubbish timetable](https://www.westberks.gov.uk/rubbishcollection)
   describes a three-week cycle. Do not infer further dates from it.
+
+Brighton BN1 and BN2 use the consent-based Binable form. The East Sussex
+extract yielded 36 numbered suggestions in eight BN2 postcodes. Only number
+and street labels are stored against the postcode. There are no references
+in that file. BN2 8RB returned general, recycling, paper and organic entries.
+Binable's bio label leaves food versus garden service unclear. Show this
+uncertainty and keep the dates separate. Provider address echoes do not
+independently confirm a property match.

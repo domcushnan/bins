@@ -15,7 +15,7 @@ export interface FriendlyError {
 export type AddressLookup =
   | { kind: 'unsupported'; councilName: string }
   | { kind: 'addresses'; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; stored?:boolean }
-  | { kind: 'no-addresses'; councilName: string }
+  | { kind: 'no-addresses'; suggestions?:string[]; councilName: string }
   | { kind: 'error'; error: FriendlyError };
 
 export type ScheduleLookup =
@@ -118,7 +118,7 @@ export async function findAddresses(postcode: string, fetchImpl: FetchLike = fet
   const councilName = data.council_name ?? 'This council';
   if (!data.supported) return { kind: 'unsupported', councilName };
   const addresses = data.addresses ?? [];
-  if (addresses.length === 0) return { kind: 'no-addresses', councilName };
+  if (addresses.length === 0) return { kind: 'no-addresses', ...(data.suggestions?.length?{suggestions:data.suggestions}:{}), councilName };
   return { kind: 'addresses', ...(data.suggestions?.length?{suggestions:data.suggestions}:{}), ...(data.stored===true?{stored:true}:{}), gssCode: data.gss_code ?? '', councilName, addresses };
 }
 

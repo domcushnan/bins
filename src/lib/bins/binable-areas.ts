@@ -1,10 +1,12 @@
-export const codes=['E06000018','E08000021','E08000039','E07000219','E07000148'] as const;
+export const codes=['E06000043','E06000018','E08000021','E08000039','E07000219','E07000148'] as const;
 export type BinableArea=typeof codes[number];
 export const cities:Record<BinableArea,string>={
+  E06000043:'Brighton',
   E06000018:'Nottingham', E08000021:'Newcastle upon Tyne',
   E08000039:'Sheffield', E07000219:'Nuneaton', E07000148:'Norwich',
 };
 export function binableArea(code:string,postcode:string):code is BinableArea{
+  if(code==='E06000043')return /^BN[12]\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
   // Bedworth also falls in the district but has a different postal town.
   return Object.hasOwn(cities,code) && (code!=='E07000219'||/^CV1[01]\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,'')));
 }

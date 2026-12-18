@@ -69,3 +69,16 @@ it('checks local provider, town and service mappings',()=>{
     expect(binableEvents({...data,provider},home,now)).toEqual([]);
   }
 });
+
+it('keeps Brighton paper separate and does not guess what bio collects',()=>{
+  const home={...input,code:'E06000043',postcode:'bn2 8rb'};
+  expect(requestSchema.safeParse({...home,postcode:'BN3 1AA'}).success).toBe(false);
+  const expected=payload(requestSchema.parse(home));
+  const day={dates:['2026-12-24']};
+  const raw={address:expected,provider:{name:'Brighton & Hove City Council'},
+    collections:{residualWaste:day,reusableMaterials:day,paper:day,bio:day}};
+  expect(binableEvents(raw,expected,now).map(x=>[x.bin_type,x.notes])).toEqual([
+    ['general',undefined],['recycling',undefined],['recycling','Paper recycling'],
+    ['other','Organic waste (type unconfirmed)']]);
+  expect(binableEvents({...raw,provider},expected,now)).toEqual([]);
+});
