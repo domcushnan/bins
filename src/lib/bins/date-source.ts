@@ -3,7 +3,7 @@ const projected = new Set([
   'N09000004',
   'E09000033', 'S12000036', 'W06000024', 'E08000009', 'E09000030',
   'E07000071', 'E09000011', 'E09000013', 'E09000017', 'E09000019',
-  'E09000023', 'S12000023', 'S12000027', 'E06000030',
+  'E09000023', 'S12000023', 'S12000027',
 ]);
 
 export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
@@ -12,6 +12,8 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'E06000030') return 'Swindon lists the next and following collections separately for each service. Later dates may cover only some bins.';
+  if (code === 'W06000024') return 'These dates are estimated from your postcode’s collection week. The Christmas 2026 changes are included. Garden waste pauses from 28 November 2026 through 28 March 2027.';
   if (code === 'E09000012') return 'Hackney lists upcoming collections by property. Communal bin results may only include food and recycling.';
   if (code === 'E07000061' || code === 'E07000063') return 'Dates marked Calendar come from your council’s calendar, including its repeat rules. Other dates come directly from the property lookup.';
   if (code === 'E07000209') return 'Guildford publishes the next date per bin. We match the weekday, day and month within the next 60 days.';
