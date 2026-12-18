@@ -198,6 +198,7 @@ import { maidstoneAdapter }            from './adapters/maidstone';
 
 import { warwickAdapter }              from './adapters/warwick';
 import { newarkSherwoodAdapter }       from './adapters/newark-sherwood';
+import { norfolkJointAdapter } from './adapters/norfolk-joint';
 import { lichfieldAdapter }            from './adapters/lichfield';
 
 import { southKestevenAdapter }        from './adapters/south-kesteven';
@@ -477,6 +478,8 @@ const registry: Record<string, BinAdapter> = {
 
   'E07000222': warwickAdapter,            // Warwick
   'E07000175': newarkSherwoodAdapter,     // Newark and Sherwood
+  'E07000144': norfolkJointAdapter,       // Broadland
+  'E07000149': norfolkJointAdapter,       // South Norfolk
   'E07000199': lichfieldAdapter,          // Tamworth shares Lichfield's Bartec service
   'E07000194': lichfieldAdapter,          // Lichfield
 
