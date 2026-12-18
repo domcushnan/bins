@@ -1,6 +1,6 @@
 import {WRITES_ON_LOOKUP} from './health/write-on-lookup';
 import type { BinAdapter } from './adapters/base';
-import type { BinAddress, BinCollection } from './types';
+import type { BinAddress, BinCollection, CollectionWindow } from './types';
 
 // Serve reviewed read-only integrations during rollout without creating a
 // council record. Retain administrative disables and existing configured integrations.
@@ -48,6 +48,14 @@ export function jointService(code: string, row: unknown) {
       plan.scrape_status === 'planned' && plan.last_success === null && plan.base_url === oldHost &&
       plan.notes === 'Ebase form behind a gateway that filters by user agent; not built.';
   }
+  // Only the unchanged placeholder predating the council calendar adapter.
+  if(code==='E07000098' && row && typeof row==='object'){
+    const plan=row as Record<string,unknown>;
+    return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&
+      plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped===null &&
+      plan.base_url==='https://hertsmere-services.onmats.com' &&
+      plan.notes==='Lookup gives weekday and calendar letter only; dates are in PDFs. No adapter.';
+  }
   if(code==='E07000209' && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;
     return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&
@@ -80,7 +88,7 @@ function memo<T>(ttl: number, keep:(rows:T[])=>boolean = rows=>!!rows.length) {
 }
 
 const addresses = memo<BinAddress>(3600000);
-const selections = memo<{address:string,collections:BinCollection[]}>(3600000,rows=>!!rows[0]?.collections.length);
+const selections = memo<{address:string,collections:BinCollection[],collectionWindows?:CollectionWindow[]}>(3600000,rows=>!!rows[0]?.collections.length);
 const dates = memo<BinCollection>(3600000);
 export async function jointAddresses(adapter:BinAdapter, code:string, postcode:string) {
   return (await addresses(code+'/'+postcode,()=>adapter.lookupAddresses(postcode))).rows;

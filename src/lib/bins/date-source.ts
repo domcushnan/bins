@@ -12,6 +12,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'E07000098') return 'Hertsmere calendars run through June 2027. Only single dates appear in calendar exports. Green bins are for subscribers. Good Friday is unconfirmed.';
   if (code === 'E07000095' || code === 'E07000147') return 'The council gives the next day and month per bin. Only dates with a matching weekday in the next 60 days are shown.';
   if (code === 'E07000132') return 'Dates come from the property calendar. Brown bin collections are for garden waste subscribers.';
   if (code === 'E07000074' || code === 'E07000042') return 'The council lists the next collection for each service. Garden waste is for subscribers.';

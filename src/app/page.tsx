@@ -412,6 +412,7 @@ export default function BinsPage() {
           const first = days[0];
           const rest = days.slice(1);
           const today = londonDateKey(now);
+          const windows = data.collectionWindows?.filter(w => w.second >= londonDateKey(now)) ?? [];
           const notice = data.gss_code === 'S12000017' && londonDateKey(now)<='2027-01-01'
             ? 'Highland Christmas changes for 2026. Collections due on 25 December move to 21–24 December. Those due on 1 January move to 29–31 December. The council gives no exact day for these collections.'
             : dateNotice(data.gss_code);
@@ -419,7 +420,7 @@ export default function BinsPage() {
           const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c);
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
-          const punchline = !powys && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !powys && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -443,6 +444,18 @@ export default function BinsPage() {
               </div>
 
               {['E07000079','E07000080','E07000181'].includes(data.gss_code) && <p className="k-hint">The council lists the weekday, day and month. We match those to the next matching date within 60 days.</p>}
+              {windows.length > 0 && (
+                <section className="k-card k-message" aria-label="Holiday collection dates">
+                  <h2>Holiday collections</h2>
+                  <p>Put bins out on the first day and leave them out until collected.</p>
+                  {windows.map(w => (
+                    <p key={w.first}>
+                      <strong>{formatCollectionDate(w.first)} or {formatCollectionDate(w.second)}</strong>
+                      <br />{w.services.join(' · ')}
+                    </p>
+                  ))}
+                </section>
+              )}
               {notice && (
                 <div className="k-card k-message">
                   <p>{notice}</p>
@@ -472,7 +485,7 @@ export default function BinsPage() {
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {windows.length && first.dateKey > windows[0].first ? 'Next confirmed date' : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>

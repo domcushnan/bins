@@ -82,6 +82,13 @@ export async function POST(req: NextRequest) {
     if (location.status !== 'found' || location.match.gss_code !== gss_code || !adapter)
       return fail('Unsupported council', 'council_unsupported', 404);
     try {
+      if (gss_code==='E07000098' && adapter.lookupSelection) {
+        const result=await adapter.lookupSelection(location.match.postcode,uprn);
+        if (!result?.collections.length) return fail('No dates','empty_schedule',404);
+        const now=new Date().toISOString();
+        return NextResponse.json({council:location.match.council_name,gss_code,uprn,postcode,
+          ...result,cached_at:now,expires_at:now});
+      }
       const collections = await adapter.getCollections({ uprn, postcode, display: address });
       if (!collections.length) return fail('No dates', 'empty_schedule', 404);
       const now = new Date().toISOString();

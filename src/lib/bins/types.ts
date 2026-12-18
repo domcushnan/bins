@@ -27,7 +27,15 @@ export interface BinCollection {
   notes?: string
 }
 
+// Two alternative dates supplied by a council, never two confirmed visits.
+export interface CollectionWindow {
+  first: string
+  second: string
+  services: string[]
+}
+
 export interface BinSchedule {
+  collectionWindows?: CollectionWindow[]
   council: string
   gss_code: string
   address: string
