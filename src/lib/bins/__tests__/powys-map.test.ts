@@ -167,3 +167,43 @@ it('limits repeated unsuccessful map lookups for five minutes and never tries an
   expect(call).toHaveBeenCalledTimes(2);
   expect(String(call.mock.calls[0][0])).toEqual(String(call.mock.calls[1][0]));
 });
+
+it('does not cache a provider handoff, mismatched property or undated cached result as a household miss',async()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const call=vi.fn().mockResolvedValueOnce(Response.json({...input,deeplink:{blocker:'site_down'}}))
+    .mockResolvedValueOnce(Response.json({...input,uprn:'12345679'}))
+    .mockResolvedValueOnce(Response.json({...input,cached:true,cached_at:null}))
+    .mockResolvedValueOnce(Response.json(input));
+  vi.stubGlobal('fetch',call);
+  const lookup=()=>mapLookup(input.uprn,'ZZ2 8XY');
+  await expect(lookup()).rejects.toThrow('Unverified calendar');
+  await expect(lookup()).rejects.toThrow('Unverified calendar');
+  await expect(lookup()).rejects.toThrow('Stale calendar');
+  expect((await lookup())?.collections).toHaveLength(3);
+  expect(call).toHaveBeenCalledTimes(4);
+});
+it('expires a positive result at the seven day source limit even during the local cache hour',async()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const call=vi.fn().mockResolvedValueOnce(Response.json({...input,cached:true,cached_at:'2026-12-11T08:01:00Z'}))
+    .mockResolvedValueOnce(Response.json(input));
+  vi.stubGlobal('fetch',call);
+  const lookup=()=>mapLookup(input.uprn,'ZZ3 8XY');
+  expect((await lookup())?.expires_at).toBe('2026-12-18T08:01:00.000Z');
+  vi.advanceTimersByTime(60000);
+  expect((await lookup())?.cached_at).toBe('2026-12-18T08:01:00.000Z');
+  expect(call).toHaveBeenCalledTimes(2);
+});
+it('shows only the supplied East Devon next visit per service across New Year',async()=>{
+  const {allowsMap}=await import('../map-areas');
+  const {collectionLabel}=await import('../collection-label');
+  const council='E07000040';
+  expect(allowsMap(council,null)).toBe(true);
+  expect(allowsMap(council,{gss_code:council,active:false,notes:'Disabled for review'})).toBe(false);
+  const dates=[row('2026-12-18','Food Caddies'),row('2026-12-18','Recycling Box and Sack'),row('2027-01-05','Refuse')];
+  const body={...input,council,dates};
+  const visits=mapEvents(body,input.uprn,now,council);
+  expect(visits.map(v=>[v.date,collectionLabel(council,v)])).toEqual([
+    ['2026-12-18','Food waste'],['2026-12-18','Recycling box and sack'],['2027-01-05','General waste'],
+  ]);
+  expect(mapEvents(body,input.uprn,new Date('2026-12-19T07:00Z'),council)).toEqual(visits.slice(2));
+});

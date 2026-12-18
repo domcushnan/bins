@@ -486,7 +486,9 @@ export default function BinsPage() {
           const notice = matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? data.gss_code==='W06000013'
+            ? data.gss_code==='E07000040'
+              ? 'Next collections via UK Bin Day. Each service shows its own next date. Later recycling and food collections may fall before the refuse date.'
+              : data.gss_code==='W06000013'
               ? 'Next dates via UK Bin Day. Food waste is part of kerbside recycling. Communal collections can differ.'
               : data.gss_code==='E08000025'
               ? 'Dates via UK Bin Day. Some services may be missing. Check for disruption before putting your bins out.'

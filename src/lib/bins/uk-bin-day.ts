@@ -90,6 +90,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
         E07000065:{rubbish:'general',recycling:'recycling',food:'food','garden waste':'garden'},
         E06000059:{rubbish:'general',recycling:'recycling','food waste':'food','garden waste':'garden'},
         E08000034:{'green wheelie bin':'recycling','grey wheelie bin':'general','brown wheelie bin':'garden'},
+        E07000040:{'food caddies':'food','recycling box and sack':'recycling',refuse:'general','garden waste':'garden'},
         W06000013:{recycling:'recycling',refuse:'general','garden waste':'garden','food waste':'food'},
         E07000140:{refuse:'general',recycling:'recycling',garden:'garden','food waste':'food'},
         E08000025:{rubbish:'general',recycling:'recycling','garden waste':'garden','food waste':'food'},
@@ -146,15 +147,21 @@ export async function mapLookup(id:string,postcode:string,area:MapArea='W0600002
       if(r.status===404||r.status===422)return null;
       throw new Error('Schedule unavailable');
     }
-    const data=await r.json();
-    const asOf=data.cached && typeof data.cached_at==='string' ? Date.parse(data.cached_at) : now;
-    if(!Number.isFinite(asOf) || now-asOf>7*86400000 || asOf>now+60000)
+    // A provider handoff or wrong-property response is not evidence that
+    // this home has no dates. Do not store either as a negative match.
+    const parsed=response.safeParse(await r.json());
+    if(!parsed.success || parsed.data.council!==area || parsed.data.uprn!==id)
+      throw new Error('Unverified calendar');
+    const data=parsed.data;
+    const asOf=data.cached ? Date.parse(data.cached_at??'') : now;
+    const validUntil=asOf+7*86400000;
+    if(!Number.isFinite(asOf) || Date.now()>=validUntil || asOf>now+60000)
       throw new Error('Stale calendar');
     const asAt=new Date();
     const visits=mapEvents(data,id,asAt,area);
     const collections=area==='E08000034'?matchKirkleesCalendar(postcode,visits,asAt):visits;
     if(!collections.length)return null;
-    return {collections,cached_at:new Date(asOf).toISOString(),expires_at:new Date(now+3600000).toISOString()};
+    return {collections,cached_at:new Date(asOf).toISOString(),expires_at:new Date(Math.min(now+3600000,validUntil)).toISOString()};
   })();
   if(memo.size>=128) memo.delete(memo.keys().next().value!);
   memo.set(key,{expires:now+3600000,task});
@@ -162,7 +169,8 @@ export async function mapLookup(id:string,postcode:string,area:MapArea='W0600002
     const rows=await task;
     // Briefly remember a point with no usable dates. Never substitute a
     // nearby calendar or keep a rejected network promise in the cache.
-    if(!rows && memo.get(key)?.task===task) memo.set(key,{task,expires:Date.now()+300000});
+    if(memo.get(key)?.task===task)
+      memo.set(key,{task,expires:rows?Date.parse(rows.expires_at):Date.now()+300000});
     return rows;
   }catch(error){
     if(memo.get(key)?.task===task)memo.delete(key);

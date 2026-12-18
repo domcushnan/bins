@@ -41,6 +41,7 @@ Use the same inputs, licence notices and build command for each area. Replace th
 | East Renfrewshire | S12000011.json | 47,862 |
 | Bridgend | W06000013.json | 72,639 |
 | Fife | S12000047.json | 189,971 |
+| East Devon | E07000040.json | 96,267 |
 | Hull | E06000010.json | 140,042 |
 | North Somerset | E06000024.json | 106,922 |
 
