@@ -6,7 +6,7 @@ import {cities,codes,binableArea} from './binable-areas';
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
 export const requestSchema = z.object({
   consent:z.literal(true), code:z.enum(codes),
-  postcode:z.string().trim().toUpperCase().regex(/^(NG|NE|S|NR|CV|BN|EH|SO)\d{1,2} ?\d[A-Z]{2}$/),
+  postcode:z.string().trim().toUpperCase().regex(/^(NG|NE|S|NR|CV|BN|EH|SO|PO)\d{1,2} ?\d[A-Z]{2}$/),
   street:field.max(90).regex(/\p{L}/u),houseNumber:field.max(15).regex(/^\d+[a-zA-Z]?$/),
 }).strict().refine(v=>binableArea(v.code,v.postcode));
 
@@ -26,7 +26,8 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const {address,collections}=result.data;
   const edinburgh=expected.city==='Edinburgh';
   const eastleigh=expected.city==='Eastleigh';
-  const source=eastleigh?'Eastleigh Borough Council':edinburgh?'The City of Edinburgh Council':expected.city==='Brighton'?'Brighton & Hove City Council':expected.city==='Sheffield'?'Sheffield':expected.city==='Norwich'?'Norwich':
+  const chichester=expected.city==='Chichester';
+  const source=chichester?'Chichester District Council':eastleigh?'Eastleigh Borough Council':edinburgh?'The City of Edinburgh Council':expected.city==='Brighton'?'Brighton & Hove City Council':expected.city==='Sheffield'?'Sheffield':expected.city==='Norwich'?'Norwich':
     expected.city==='Nuneaton'?'Nuneaton':'ReCollect';
   if(!result.data.provider.name.startsWith(source+' ') && result.data.provider.name!==source)return [];
   for(const k of Object.keys(expected) as (keyof typeof expected)[]){
@@ -34,23 +35,36 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   }
   const today=londonDateKey(now);
   const events:BinCollection[]=[];
+  // Chichester uses one burgundy recycling bin. Only fold a paper entry into
+  // mixed recycling when the source lists both on the same day.
+  if(chichester){
+    const recycling=new Set(collections.reusableMaterials?.dates);
+    if(collections.paper?.dates.some(d=>!recycling.has(d)))return [];
+  }
   for(const [key,group] of Object.entries(collections)){
     if(!group.dates.length)continue;
+    if(chichester && key==='paper')continue;
     const brighton=source==='Brighton & Hove City Council';
     const eastleighNotes:Record<string,string>={
       bio:'Food waste',residualWaste:'Black household bin',
       reusableMaterials:'Green recycling bin and black glass box',
       hedgeTreeTrimming:'Garden waste (subscribers only)',
     };
-    const notes=eastleigh?eastleighNotes[key]:(edinburgh || brighton) && key==='bio'?'Organic waste (type unconfirmed)':
+    const chichesterNotes:Record<string,string>={
+      bio:'Food waste',residualWaste:'Black general waste bin',
+      reusableMaterials:'Burgundy recycling bin',
+      hedgeTreeTrimming:'Garden waste (subscribers only)',
+    };
+    const notes=chichester?chichesterNotes[key]:eastleigh?eastleighNotes[key]:(edinburgh || brighton) && key==='bio'?'Organic waste (type unconfirmed)':
       brighton && key==='paper'?'Paper recycling':undefined;
     const bin_type=(edinburgh || brighton) && key==='bio'?'other':brighton && key==='paper'?'recycling':key==='residualWaste'?'general':key==='reusableMaterials'?'recycling':
-      key==='hedgeTreeTrimming' && (eastleigh||source==='Nuneaton'||expected.city===cities.E08000021)?'garden':
-      key==='bio' && (eastleigh||source==='Norwich')?'food':
+      key==='hedgeTreeTrimming' && (chichester||eastleigh||source==='Nuneaton'||expected.city===cities.E08000021)?'garden':
+      key==='bio' && (chichester||eastleigh||source==='Norwich')?'food':
       key==='paper' && source==='Sheffield'?'recycling':null;
     // Do not silently discard another active stream we haven't mapped.
     if(!bin_type)return [];
-    const colour=eastleigh?(bin_type==='general'?'black':bin_type==='recycling'?'green':bin_type==='food'?'brown':'unknown'):
+    const colour=chichester?(bin_type==='general'?'black':bin_type==='recycling'?'burgundy':bin_type==='garden'?'green':'grey'):
+      eastleigh?(bin_type==='general'?'black':bin_type==='recycling'?'green':bin_type==='food'?'brown':'unknown'):
       source==='Sheffield'?(key==='paper'?'blue':bin_type==='general'?'black':'brown'):
       source==='Nuneaton'?(bin_type==='garden'?'green':bin_type==='general'?'black':'brown'):'unknown';
     for(const date of new Set(group.dates)){

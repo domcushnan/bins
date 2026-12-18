@@ -115,3 +115,22 @@ it('restricts Eastleigh town lookups and preserves the glass box and garden cond
   expect(binableEvents({...result,provider},addr,now)).toEqual([]);
   expect(binableEvents({...result,address:{...addr,zip:'SO532FT'}},addr,now)).toEqual([]);
 });
+
+it('keeps Chichester food and garden separate and matches paper to the same burgundy bin',()=>{
+  const data={...input,code:'E07000225',postcode:'PO19 3FP'};
+  expect(requestSchema.safeParse({...data,postcode:'PO20 8EF'}).success).toBe(false);
+  const addr=payload(requestSchema.parse(data));
+  expect(addr.city).toBe('Chichester');
+  const mixed={dates:['2026-12-29']};
+  const result={provider:{name:'Chichester District Council'},address:addr,collections:{
+    bio:{dates:['2026-12-18']},residualWaste:{dates:['2026-12-21']},
+    reusableMaterials:mixed,paper:mixed,hedgeTreeTrimming:{dates:['2026-12-18']},
+  }};
+  expect(binableEvents(result,addr,now).map(c=>[c.date,c.bin_type,c.notes])).toEqual([
+    ['2026-12-18','food','Food waste'],['2026-12-18','garden','Garden waste (subscribers only)'],
+    ['2026-12-21','general','Black general waste bin'],['2026-12-29','recycling','Burgundy recycling bin'],
+  ]);
+  expect(binableEvents({...result,collections:{...result.collections,paper:{dates:['2026-12-30']}}},addr,now)).toEqual([]);
+  expect(binableEvents({...result,provider},addr,now)).toEqual([]);
+  expect(binableEvents({...result,address:{...addr,houseNumber:'99'}},addr,now)).toEqual([]);
+});
