@@ -1,3 +1,4 @@
+import { northDevonAdapter, watfordAdapter } from './adapters/property-calendar';
 import { torridgeAdapter } from './adapters/torridge';
 import { southValeAdapter } from './adapters/south-vale';
 import { localLookup } from './local';
@@ -490,6 +491,8 @@ const registry: Record<string, BinAdapter> = {
   'E07000083': tewkesburyAdapter,         // Tewkesbury
   'E07000239': wyreForestAdapter,         // Wyre Forest
 
+  'E07000043': northDevonAdapter,         // North Devon
+  'E07000103': watfordAdapter,            // Watford
   'E07000046': torridgeAdapter,           // Torridge
   'E07000179': southValeAdapter,          // South Oxfordshire
   'E07000180': southValeAdapter,          // Vale of White Horse
