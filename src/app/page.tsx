@@ -422,6 +422,11 @@ export default function BinsPage() {
           const powys = data.gss_code === 'W06000023';
           const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : undefined) : null;
           const labelFor = (c: BinCollection) => {
+            if (data.gss_code === 'S12000038') {
+              if (c.colour === 'blue') return 'Paper and cardboard';
+              if (c.colour === 'green' && c.bin_type === 'recycling') return 'Plastics, cans and glass';
+              if (c.colour === 'brown') return 'Food and permitted garden waste';
+            }
             if (data.gss_code === 'N09000001') {
               if (/^brown bins?$/i.test(c.notes ?? '')) return 'Garden and food waste';
               if (/^wheelie boxes$/i.test(c.notes ?? '')) return 'Recycling boxes';

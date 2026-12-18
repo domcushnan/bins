@@ -33,6 +33,9 @@ const BROWSER_UA =
 interface RenfrewSession { formBuildId: string; formId: string }
 
 const BIN_TYPE_MAP: Array<[RegExp, BinCollection['bin_type']]> = [
+  // https://www.renfrewshire.gov.uk/bins-and-recycling/bin-collection/what-goes-your-bins-and-rubbish-sacks
+  [/brown\s+bin/i, 'food'],
+  [/(blue|green)\s+bin/i, 'recycling'],
   [/food/i,               'food'],
   [/green\s*sack/i,       'garden'],
   [/garden/i,             'garden'],
@@ -56,7 +59,7 @@ function namedColour(
     if (s === 'blue')  return 'blue';
     if (s === 'green') return 'green';
     if (s === 'grey')  return 'grey';
-    if (s === 'food')  return 'brown';
+    if (s === 'food' || s === 'brown')  return 'brown';
   }
   if (hexColour) {
     const h = hexColour.toLowerCase();
@@ -168,14 +171,15 @@ const collectionImpl = htmlScrapeAdapter({
         if (!entry) continue;
         const name = entry.Name ?? serviceName;
         const bin_type = inferBinType(name);
-        const key = `${dateStr}:${bin_type}`;
+        const colour = namedColour(bin_type, entry.Colour, entry.ShortName);
+        const key = `${dateStr}:${bin_type}:${colour}`;
         if (seen.has(key)) continue;
         seen.add(key);
 
         out.push({
           bin_type,
           date: dateStr,
-          colour: namedColour(bin_type, entry.Colour, entry.ShortName),
+          colour,
           frequency: 'unknown',
           notes: entry.ShortName ?? entry.Name,
         });
