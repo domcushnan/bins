@@ -34,11 +34,26 @@ import {
 import { decodeHtmlText, londonToday } from './_localgov-strict';
 
 export const WYCHAVON_GSS_CODE = 'E07000238';
-const BASE = 'https://selfservice.wychavon.gov.uk';
-const ADDRESS_URL = `${BASE}/sw2AddressLookupWS/jaxrs/PostCode`;
-const SEARCH_URL = `${BASE}/wdcroundlookup/HandleSearchScreen`;
-const TAG = 'wychavon';
-const NAME = 'Wychavon';
+type Authority = 'WDC' | 'MHDC' | 'WCC';
+const hosts = {
+  WDC: 'selfservice.wychavon.gov.uk',
+  MHDC: 'swict.malvernhills.gov.uk',
+  WCC: 'selfserve.worcester.gov.uk',
+};
+
+// These property dashboards can still display the normal Friday over Christmas.
+// https://www.malvernhills.gov.uk/component/fileman/?container=fileman-files&folder=&itemless=1&name=Christmas+Domestic+Collection+2026.pdf&routed=1&view=file
+// https://www.worcester.gov.uk/news/when-to-put-your-bins-out-this-christmas-3
+export function holidayDate(authority: Authority, type: BinCollection['bin_type'], date: string) {
+  if (authority === 'WDC') return date;
+  const food = authority === 'MHDC' && type === 'food';
+  if (date === '2026-12-25' && (food || type === 'recycling')) return '2026-12-28';
+  if (date === '2026-12-28' && authority === 'MHDC' && (food || type === 'general')) return '2026-12-27';
+  if (date === '2027-01-01' && (food || type === 'general')) {
+    return authority === 'MHDC' ? '2027-01-03' : '2027-01-04';
+  }
+  return date;
+}
 
 interface WychavonAddressRow {
   UPRN?: string | number;
@@ -83,13 +98,13 @@ function colourFrom(alt: string, type: BinCollection['bin_type']): string {
   }
 }
 
-export function parseWychavonCollections(html: string, now: Date = new Date()): BinCollection[] {
-  const tableStart = html.search(/Upcoming collections/i);
+export function parseWychavonCollections(html: string, now: Date = new Date(), authority: Authority = 'WDC'): BinCollection[] {
+  const tableStart = html.search(/(?:Upcoming|Next) collections?/i);
   if (tableStart < 0) {
     if (/id="errstatus"[^>]*value="TRUE"/i.test(html)) {
       throw new Error('Wychavon: round lookup service is unavailable');
     }
-    if (/sw2WDCBinLookupFrm/i.test(html)) return [];
+    if (/sw2(?:WDC|MHDC|WCC)BinLookupFrm|name="alAddrsel"/i.test(html)) return [];
     throw new Error('Wychavon: unexpected collections page');
   }
   const today = londonToday(now);
@@ -104,13 +119,14 @@ export function parseWychavonCollections(html: string, now: Date = new Date()): 
     const name = decodeHtmlText(cells[1].split(/<div\b/i)[0]);
     const type = binType(name);
     for (const d of cells[2].matchAll(/(\d{1,2}\/\d{1,2}\/\d{4})/g)) {
-      const date = parseUkDate(d[1]);
+      const scheduled = parseUkDate(d[1]);
+      const date = scheduled && holidayDate(authority, type, scheduled);
       if (!date || date < today) continue;
       out.push({
         bin_type: type,
         date,
-        colour: colourFrom(alt, type),
-        frequency: 'fortnightly',
+        colour: colourFrom(authority === 'WDC' ? alt : '', type),
+        frequency: authority === 'WDC' ? 'fortnightly' : 'unknown',
         notes: name.replace(/\s+collection$/i, '') || undefined,
       });
     }
@@ -120,47 +136,58 @@ export function parseWychavonCollections(html: string, now: Date = new Date()): 
 
 // ── Adapter ───────────────────────────────────────────────────────────────────
 
-export const wychavonAdapter: BinAdapter = {
-  async lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
-    const postcode = normalisePostcode(rawPostcode);
-    const qs = new URLSearchParams({ simple: 'T', pcode: postcode, authority: 'WDC', historical: '' });
-    const res = await safeFetch(`${ADDRESS_URL}?${qs}`, {
-      headers: { Accept: 'application/json' },
-      tag: TAG,
-    });
-    const body = res ? await res.text() : null;
-    assertNotBlocked(res, body, NAME);
-    if (!res!.ok) throw new Error(`Wychavon address lookup HTTP ${res!.status} (${redactUrl(ADDRESS_URL)})`);
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(body ?? '');
-    } catch {
-      throw new Error('Wychavon: address lookup did not return JSON');
-    }
-    return parseWychavonAddresses(parsed, postcode);
-  },
+function roundAdapter(authority: Authority): BinAdapter {
+  const base = 'https://' + hosts[authority];
+  const ADDRESS_URL = base + '/sw2AddressLookupWS/jaxrs/PostCode';
+  const SEARCH_URL = base + '/' + authority.toLowerCase() + 'roundlookup/HandleSearchScreen';
+  const TAG = authority === 'WDC' ? 'wychavon' : authority.toLowerCase();
+  const NAME = hosts[authority];
+  return {
+    async lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
+      const postcode = normalisePostcode(rawPostcode);
+      const qs = new URLSearchParams({ simple: 'T', pcode: postcode, authority, historical: '' });
+      const res = await safeFetch(`${ADDRESS_URL}?${qs}`, {
+        headers: { Accept: 'application/json' },
+        tag: TAG,
+      });
+      const body = res ? await res.text() : null;
+      assertNotBlocked(res, body, NAME);
+      if (!res!.ok) throw new Error(`Wychavon address lookup HTTP ${res!.status} (${redactUrl(ADDRESS_URL)})`);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(body ?? '');
+      } catch {
+        throw new Error('Wychavon: address lookup did not return JSON');
+      }
+      return parseWychavonAddresses(parsed, postcode);
+    },
 
-  async getCollections(address: BinAddress): Promise<BinCollection[]> {
-    if (!/^\d+$/.test(address.uprn)) throw new Error('Wychavon: invalid UPRN');
-    const form = new URLSearchParams({
-      nmalAddrtxt: normalisePostcode(address.postcode ?? ''),
-      alAddrsel: address.uprn,
-      txtPage: 'std',
-      txtSearchPerformedFlag: 'false',
-      futuredate: '',
-      errstatus: '',
-      address: '',
-      btnSubmit: 'Next',
-    });
-    const res = await safeFetch(SEARCH_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: form.toString(),
-      tag: TAG,
-    });
-    const body = res ? await res.text() : null;
-    assertNotBlocked(res, body, NAME);
-    if (!res!.ok) throw new Error(`Wychavon round lookup HTTP ${res!.status} (${redactUrl(SEARCH_URL)})`);
-    return parseWychavonCollections(body ?? '');
-  },
-};
+    async getCollections(address: BinAddress): Promise<BinCollection[]> {
+      if (!/^\d+$/.test(address.uprn)) throw new Error('Wychavon: invalid UPRN');
+      const form = new URLSearchParams({
+        nmalAddrtxt: normalisePostcode(address.postcode ?? ''),
+        alAddrsel: address.uprn,
+        txtPage: 'std',
+        txtSearchPerformedFlag: 'false',
+        futuredate: '',
+        ...(authority === 'WDC' ? {errstatus: ''} : {}),
+        address: '',
+        btnSubmit: 'Next',
+      });
+      const res = await safeFetch(SEARCH_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString(),
+        tag: TAG,
+      });
+      const body = res ? await res.text() : null;
+      assertNotBlocked(res, body, NAME);
+      if (!res!.ok) throw new Error(`Wychavon round lookup HTTP ${res!.status} (${redactUrl(SEARCH_URL)})`);
+      return parseWychavonCollections(body ?? '', new Date(), authority);
+    },
+  };
+}
+
+export const wychavonAdapter = roundAdapter('WDC');
+export const worcesterAdapter = roundAdapter('WCC');
+export const malvernHillsAdapter = roundAdapter('MHDC');

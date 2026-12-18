@@ -204,7 +204,7 @@ import { lichfieldAdapter }            from './adapters/lichfield';
 import { southKestevenAdapter }        from './adapters/south-kesteven';
 import { staffordAdapter }             from './adapters/stafford';
 import { northHertfordshireAdapter }   from './adapters/north-hertfordshire';
-import { wychavonAdapter }             from './adapters/wychavon';
+import { wychavonAdapter, malvernHillsAdapter, worcesterAdapter }             from './adapters/wychavon';
 
 // ── English councils — South Yorkshire ────────────────────────────────────
 import { barnsleyAdapter }             from './adapters/barnsley';
@@ -486,6 +486,8 @@ const registry: Record<string, BinAdapter> = {
   'E07000141': southKestevenAdapter,      // South Kesteven
   'E07000197': staffordAdapter,           // Stafford
   'E07000099': northHertfordshireAdapter, // North Hertfordshire
+  'E07000235': malvernHillsAdapter,       // Malvern Hills
+  'E07000237': worcesterAdapter,          // Worcester
   'E07000238': wychavonAdapter,           // Wychavon
 
   // ── South Yorkshire ───────────────────────────────────────────────────────
