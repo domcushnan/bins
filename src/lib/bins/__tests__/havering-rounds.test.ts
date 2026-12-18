@@ -23,3 +23,10 @@ it('keeps separate services and leaves uncertain intervals unclassified',()=>{
   expect(haveringRounds(visits).map(v=>v.frequency)).toEqual(['fortnightly','fortnightly','fortnightly','unknown']);
   expect(haveringRounds([...visits,row('2027-01-13')])[0].frequency).toBe('unknown');
 });
+
+it('uses orange for legacy recycling entries without touching another authority or bin',()=>{
+  const old=[{...row('2026-12-22','recycling'),colour:'blue'},{...row('2026-12-22'),colour:'black'}];
+  expect(scheduleDates('E09000016',old).collections.map(c=>c.colour)).toEqual(['orange','black']);
+  expect(scheduleDates('E09000017',old).collections[0].colour).toBe('blue');
+  expect(old[0].colour).toBe('blue');
+});

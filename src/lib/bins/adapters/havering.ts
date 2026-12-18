@@ -64,7 +64,7 @@ const BIN_TYPE_PATTERNS: ReadonlyArray<readonly [RegExp, BinCollection['bin_type
 const COLOUR_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
   [/garden/i, 'green'],
   [/glass/i, 'clear'],
-  [/recycl/i, 'blue'],
+  [/recycl/i, 'orange'],
   [/food/i, 'brown'],
   [/domestic|household/i, 'black'],
 ];

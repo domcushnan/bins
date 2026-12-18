@@ -27,5 +27,11 @@ export function haveringRounds(rows: BinCollection[]): BinCollection[] {
     frequency.set(type, gaps.size !== 1 ? 'unknown' :
       gaps.has(7) ? 'weekly' : gaps.has(14) ? 'fortnightly' : 'unknown');
   }
-  return rows.map(row => ({...row,frequency:frequency.get(row.bin_type) ?? row.frequency}));
+  // Correct the old blue recycling swatch on read, including cached rows.
+  // https://www.havering.gov.uk/rubbish-recycling/recycling-collections-orange-sacks
+  return rows.map(row => ({
+    ...row,
+    colour:row.bin_type==='recycling' && row.colour==='blue'?'orange':row.colour,
+    frequency:frequency.get(row.bin_type) ?? row.frequency,
+  }));
 }

@@ -862,6 +862,8 @@ export default function BinsPage() {
               (data.collections.some(c=>c.bin_type==='general')?'Refuse dates depend on the cycle you chose.':'Refuse dates are not included.')
             : data.gss_code === 'S12000017' && londonDateKey(now)<='2027-01-01'
             ? 'Highland Christmas changes for 2026. Collections due on 25 December move to 21–24 December. Those due on 1 January move to 29–31 December. The council gives no exact day for these collections.'
+            : data.gss_code==='E09000016'
+            ? 'For kerbside collections, use orange sacks for recycling and black sacks for rubbish. Communal bins may differ.'
             : data.gss_code==='E07000208' && today<='2027-01-03'
             ? 'Holiday dates follow the Epsom and Ewell timetable. Garden waste collections pause from 21 December to 3 January.'
             : dateNotice(data.gss_code);
@@ -1014,7 +1016,8 @@ export default function BinsPage() {
                     : (southTyne || data.gss_code==='E08000024') ? <p className="k-next-note">Put bins out by 7:30am.</p>
                     : pendle ? <p className="k-next-note">Put bins out the night before collection.</p>
                     : rossendale ? <p className="k-next-note">Put bins out by 6:45am.</p>
-                    : (northMap || data.gss_code==='E09000016' || (providerPoint && ['W06000024','E06000057','E07000131','E07000088','S12000030','E07000069','W06000013','S12000047','E07000115'].includes(data.gss_code))) ? <p className="k-next-note">Put bins out by 7am.</p>
+                    : data.gss_code==='E09000016' ? <p className="k-next-note">Put sacks just inside your property boundary by 7am.</p>
+                    : (northMap || (providerPoint && ['W06000024','E06000057','E07000131','E07000088','S12000030','E07000069','W06000013','S12000047','E07000115'].includes(data.gss_code))) ? <p className="k-next-note">Put bins out by 7am.</p>
                     : providerPoint && data.gss_code==='E07000193' ? <p className="k-next-note">Put bins and your food caddy out by 6:30am.</p>
                     : providerPoint && data.gss_code==='E06000004' ? <p className="k-next-note">Put bins out by 7am, or 5am for farms and hard-to-reach homes.</p>
                     : providerPoint && data.gss_code==='W06000004' ? <p className="k-next-note">Put containers out by 6:30am and leave them until 5pm.</p>

@@ -89,11 +89,6 @@ export function friendlyError(code: unknown): FriendlyError {
   return typeof code === 'string' && code in MESSAGES ? MESSAGES[code as BinsErrorCode] : FALLBACK;
 }
 
-async function readError(res: Response): Promise<FriendlyError> {
-  const body = (await res.json().catch(() => null)) as { code?: unknown } | null;
-  return friendlyError(body?.code);
-}
-
 export async function findAddresses(postcode: string, fetchImpl: FetchLike = fetch, detail?: string, onCouncil?: (code: string) => void, propertyMap?:boolean): Promise<AddressLookup> {
   let res: Response;
   try {
@@ -147,7 +142,15 @@ export async function fetchSchedule(
   } catch {
     return { kind: 'error', error: { title: 'We couldn’t connect.', detail: 'Check your connection and try again.' } };
   }
-  if (!res.ok) return { kind: 'error', error: await readError(res) };
+  if (!res.ok) {
+    const body=(await res.json().catch(()=>null)) as {code?:unknown}|null;
+    const error=friendlyError(body?.code);
+    if(gssCode==='E09000016' && body?.code==='empty_schedule'){
+      return {kind:'error',error:{...error,
+        detail:'Havering returned no dates for this selection. If your flat or house is listed separately, select that exact address. Another home may have different collections.'}};
+    }
+    return {kind:'error',error};
+  }
   const schedule = await res.json().catch(() => null);
   if (!Array.isArray(schedule?.collections)) return { kind: 'error', error: FALLBACK };
   return { kind: 'schedule', schedule };

@@ -73,3 +73,11 @@ it('does not send a numbered household to a non-existent map or a neighbouring a
   }
   expect(request).toHaveBeenCalledTimes(1);
 });
+
+it('helps residents choose a specific Havering address only after an empty lookup',async()=>{
+  const address={display:'Example',uprn:'10000',postcode:'RM2 5QB'};
+  const run=(code:string,error:string)=>fetchSchedule(code,address,async()=>json(404,{code:error}));
+  expect(await run('E09000016','empty_schedule')).toMatchObject({kind:'error',error:{detail:expect.stringContaining('exact address')}});
+  expect(await run('E09000016','adapter_failed')).toMatchObject({kind:'error',error:friendlyError('adapter_failed')});
+  expect(await run('E09000017','empty_schedule')).toMatchObject({kind:'error',error:friendlyError('empty_schedule')});
+});
