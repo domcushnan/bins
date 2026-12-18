@@ -74,3 +74,10 @@ Wigan E08000010 uses the Greater Manchester extract under the same terms (32,071
 Tonbridge and Malling E07000115 uses the Kent extract under the same terms (326 unique numbered candidates in 41 postcodes). The selected address is reconstructed server-side and the house number, street, formatted address, postcode and UPRN go to UK Bin Day. No projection beyond the returned events. The [council guide](https://www.tmbc.gov.uk/recycleforall) specifies 7am.
 
 Canterbury E07000106 uses the same Kent extract and terms. The open index contains 22,819 candidates in 1,566 postcodes. The council picker offered the selected address, then displayed an application error. Dates from UK Bin Day are explicitly unconfirmed. The app sends the same address fields as for Tonbridge and Malling.
+
+### Sunderland and Swale, 18 December 2026
+
+Numbered building matches from the same open-data method cover 13,258 candidates in 921 postcodes in Sunderland and 6,313 in 664 postcodes in Swale. Coverage is partial. UK Bin Day supplied the next two visits for each sample. Neither authority has independent address-level date confirmation.
+
+* Sunderland SR3 2DD returned blue recycling on 28 December and green household waste on 4 January. Both Mondays appear in the [holiday notice](https://www.sunderland.gov.uk/article/14902/Christmas-bin-days). Follow the [7.30am guidance](https://www.sunderland.gov.uk/householdwaste).
+* Swale ME13 7EG returned recycling on 23 December and refuse on 2 January. Preserve the [Saturday exception](https://news.swale.gov.uk/news/changes-for-christmas-and-new-year-20262027). [Food guidance](https://swale.gov.uk/bins-littering-and-the-environment/bins/guidance-on-putting-your-bins-out) adds a labelled food reminder on those dates only. Use the earlier 5.30am time from the [route notice](https://news.swale.gov.uk/news/bin-day-changes).

@@ -347,3 +347,26 @@ it('keeps Canterbury garden subscription, food and recycling entries on the same
   expect(visits.map(v=>v.notes)).toEqual(['Food waste','Garden waste (subscribers)','Recycling']);
   expect(mapEvents({...input,council:area,dates:[...dates,row('2027-01-22','Blue Bin')]},input.uprn,now,area)).toEqual([]);
 });
+
+it('keeps Sunderland festive Mondays and rejects cross-authority labels',()=>{
+  const council='E08000024';
+  const dates=[row('2026-12-28','Blue Recycling Bin'),row('2027-01-04','Household Green Bin')];
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(events.map(e=>[e.date,e.bin_type,e.colour,e.dateSource])).toEqual([
+    ['2026-12-28','recycling','blue','council'],['2027-01-04','general','green','council'],
+  ]);
+  expect(mapEvents({...input,council:'E07000113',dates},input.uprn,now,'E07000113')).toEqual([]);
+});
+
+it('attaches Swale food guidance only to explicit visits including holiday Saturdays',()=>{
+  const council='E07000113';
+  const dates=[row('2026-12-23','Recycling'),row('2027-01-02','Refuse')];
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(events.filter(e=>e.dateSource==='council').map(e=>[e.date,e.bin_type])).toEqual([
+    ['2026-12-23','recycling'],['2027-01-02','general'],
+  ]);
+  expect(events.filter(e=>e.dateSource==='calendar').map(e=>[e.date,e.bin_type])).toEqual([
+    ['2026-12-23','food'],['2027-01-02','food'],
+  ]);
+  expect(mapEvents({...input,council,dates:[...dates,row('2026-12-23','unknown')]},input.uprn,now,council)).toEqual([]);
+});

@@ -55,6 +55,8 @@ import type {PostcodeMatch} from './postcodes';
 
 import type {NumberedArea} from './map-codes';
 const buildingSources={
+  E08000024:()=>import('./sunderland-buildings.json'),
+  E07000113:()=>import('./swale-buildings.json'),
   E07000106:()=>import('./canterbury-buildings.json'),
   E07000115:()=>import('./tonbridge-malling-buildings.json'),
   E08000010:()=>import('./wigan-buildings.json'),

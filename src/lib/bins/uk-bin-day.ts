@@ -26,6 +26,14 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
 const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E08000024:{
+    'blue recycling bin':['recycling','blue','Blue bin · Recycling'],
+    'household green bin':['general','green','Green bin · Household waste'],
+  },
+  E07000113:{
+    recycling:['recycling','unknown','Recycling'],
+    refuse:['general','unknown','Refuse'],
+  },
   E07000106:{
     general:['general','unknown','General waste'],
     recycling:['recycling','unknown','Recycling'],
@@ -191,6 +199,14 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     else if(/^Purple Bags?$/i.test(label)) events.push({date,bin_type:'other',frequency:'unknown',
       colour:'purple',dateSource:'council',notes:'Purple bags'});
     else return []; // Never silently omit an unfamiliar service.
+  }
+  // Swale instructs households to put food out beside refuse or recycling.
+  // Only attach it to explicitly dated visits. Never extend the calendar.
+  if(area==='E07000113'){
+    for(const date of new Set(events.map(e=>e.date))){
+      events.push({date,colour:'unknown',bin_type:'food',frequency:'weekly',
+        notes:'Food waste (council guidance)',dateSource:'calendar'});
+    }
   }
   // Do not treat a partial response as the four next visits.
   if(area==='E08000010' && new Set(events.map(e=>e.colour)).size!==4)return [];
