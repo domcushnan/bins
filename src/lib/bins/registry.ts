@@ -193,6 +193,11 @@ import { runnymedeAdapter }            from './adapters/runnymede';
 import { spelthorneAdapter }           from './adapters/spelthorne';
 import { tandridgeAdapter }            from './adapters/tandridge';
 
+import { midDevonAdapter }             from './adapters/mid-devon';
+import { threeRiversAdapter }          from './adapters/three-rivers';
+import { epsomAndEwellAdapter }        from './adapters/epsom-and-ewell';
+import { surreyHeathAdapter }          from './adapters/surrey-heath';
+
 // ── English councils — Greater Manchester ──────────────────────────────────
 import { boltonAdapter }               from './adapters/bolton';
 import { buryAdapter }                 from './adapters/bury';
@@ -563,6 +568,11 @@ const registry: Record<string, BinAdapter> = {
   'E07000212': runnymedeAdapter,          // Runnymede
   'E07000213': spelthorneAdapter,         // Spelthorne
   'E07000215': tandridgeAdapter,          // Tandridge
+
+  'E07000042': midDevonAdapter,           // Mid Devon
+  'E07000102': threeRiversAdapter,        // Three Rivers
+  'E07000208': epsomAndEwellAdapter,      // Epsom and Ewell
+  'E07000214': surreyHeathAdapter,        // Surrey Heath
 
   // ── Greater Manchester ────────────────────────────────────────────────────
   'E08000001': boltonAdapter,             // Bolton
