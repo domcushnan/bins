@@ -1,5 +1,7 @@
 import type {BinAdapter} from './base';
 import type {BinAddress,BinCollection} from '../types';
+import {localLookup} from '../local';
+import {plannedAdapter} from '../factories/planned';
 import {publicForm} from './_public-form';
 import {parseNextWeekday} from '../parsing';
 
@@ -83,7 +85,11 @@ async function read(postcode:string,id?:string){
     return {offers,dates:southGlosDates(dates)};
   });
 }
-export const southGloucestershireAdapter:BinAdapter={
+const localAdapter:BinAdapter={
   async lookupAddresses(pc){return (await read(pc)).offers;},
   async getCollections({postcode,uprn}){return (await read(postcode,uprn)).dates;},
 };
+
+// Hosted lookup timed out on the council form. Keep local functionality.
+export const southGloucestershireAdapter=localLookup()?localAdapter:
+  plannedAdapter(SOUTH_GLOUCESTERSHIRE_GSS_CODE,'Hosted South Gloucestershire form unavailable');

@@ -21,8 +21,7 @@ export async function publicForm<T>(url:string, readForm:(page:Page)=>Promise<T>
         void page.close().catch(()=>{});
       }
     });
-    const timeout=new URL(url).hostname==='apps.southglos.gov.uk'?24000:17000;
-    const res = await page.goto(url,{waitUntil:'domcontentloaded',timeout});
+    const res = await page.goto(url,{waitUntil:'domcontentloaded',timeout:17000});
     if (!res?.ok() || !origins.includes(new URL(res.url()).origin)) throw new Error('Form unavailable');
     return await readForm(page);
   } catch (error) {
