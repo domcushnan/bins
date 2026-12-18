@@ -48,3 +48,10 @@ describe('private council snapshots',()=>{
     expect(storedOnly('E07000115')).toBe(false);
   });
 });
+
+it('preserves a South Tyneside address code only for its issuing authority',()=>{
+  const properties=[{...saved,uprn:'X000000000001'}];
+  expect(snapshot.safeParse({...record,properties}).success).toBe(false);
+  const parsed=snapshot.parse({...record,gss_code:'E08000023',properties});
+  expect(fromSnapshot(parsed,properties[0].uprn,now)?.uprn).toBe(properties[0].uprn);
+});

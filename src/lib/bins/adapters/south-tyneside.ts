@@ -8,8 +8,7 @@
  *   Address: method=stc.common.snippets.getAddressList
  *            params: { postcode, localonly:"true" }
  *            → { result: { ReturnedList: [{ UPRN, Address }] } }.
- *            Falls back to UPRN placeholder when the API needs a same-origin
- *            session cookie (HTTP 403).
+ *            Only a council-offered address code and label form a valid pair.
  *   Collection: method=stc.waste.collections.getDates
  *               params: { addresscode: "{UPRN}|{Address}" }
  *               → { result: { SortedCollections: [{ Collections: [{ Type, DateString }] }] } }.
@@ -174,13 +173,7 @@ export const southTynesideAdapter: BinAdapter = {
   async lookupAddresses(postcode: string): Promise<BinAddress[]> {
     const pc = postcode.trim().toUpperCase();
     const list = await tryAddressLookup(pc);
-    if (list === null) {
-      return [{
-        uprn: '',
-        display: `${pc.replace(/\s+/, ' ')} — enter your UPRN (find at https://uprn.uk)`,
-        postcode: pc.replace(/\s+/, ' '),
-      }];
-    }
+    if (list === null) throw new Error('South Tyneside address search unavailable');
     return list;
   },
   async getCollections(address: BinAddress): Promise<BinCollection[]> {

@@ -8,7 +8,7 @@ import { southTynesideAdapter } from '../src/lib/bins/adapters/south-tyneside';
 import { southamptonAdapter } from '../src/lib/bins/adapters/southampton';
 import { tonbridgeMallingAdapter } from '../src/lib/bins/adapters/tonbridge-malling';
 import { lookupPostcode } from '../src/lib/bins/postcodes';
-import { snapshot, updateProperty, type Snapshot } from '../src/lib/bins/snapshot';
+import { snapshot, updateProperty, validStoredId, type Snapshot } from '../src/lib/bins/snapshot';
 import { localLookup } from '../src/lib/bins/local';
 import type { BinAdapter } from '../src/lib/bins/adapters/base';
 
@@ -71,7 +71,7 @@ async function run() {
       return;
     }
     const selected=await read(profile);
-    if (!selected || !adapters[selected.gss_code] || !/^\d{1,12}$/.test(selected.uprn) ||
+    if (!selected || !adapters[selected.gss_code] || !validStoredId(selected.gss_code,selected.uprn) ||
       !/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/.test(selected.postcode)) throw new Error('Invalid selection');
     const {postcode,gss_code,council,uprn,display}=selected;
     const path=file(gss_code,postcode);

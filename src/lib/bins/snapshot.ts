@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { collectionDateKey, londonDateKey, MAX_STALE_FALLBACK_MS } from './collection-time';
 import type { BinCollection, BinSchedule } from './types';
 
-const id = z.string().regex(/^\d{1,12}$/);
+// South Tyneside uses a prefixed address code. Preserve the offered value.
+const id = z.string().regex(/^(?:\d{1,12}|[A-Za-z]\d{12})$/);
+export function validStoredId(code:string,value:unknown){
+  return typeof value==='string' && (/^\d{1,12}$/.test(value) ||
+    (code==='E08000023' && /^[A-Za-z]\d{12}$/.test(value)));
+}
 const label = z.string().trim().min(1).max(300);
 const event = z.object({
   date: z.string().length(10).refine(d => collectionDateKey(d) === d),
@@ -21,7 +26,7 @@ export const snapshot = z.object({
   version: z.literal(1), council: label, gss_code: z.string().regex(/^[ENSW]\d{8}$/),
   postcode: z.string().regex(/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/),
   properties: z.array(property).min(1).max(1000),
-}).refine(s => new Set(s.properties.map(p=>p.uprn)).size === s.properties.length);
+}).refine(s => s.properties.every(p=>validStoredId(s.gss_code,p.uprn))).refine(s => new Set(s.properties.map(p=>p.uprn)).size === s.properties.length);
 export type Snapshot = z.infer<typeof snapshot>;
 
 export function updateProperty(old: StoredProperty | undefined, address: {uprn:string;display:string},
