@@ -254,6 +254,9 @@ import { northWestLeicestershireAdapter }from './adapters/north-west-leicestersh
 import { chesterfieldAdapter }         from './adapters/chesterfield';
 import { rugbyAdapter }                from './adapters/rugby';
 
+import { westLindseyAdapter }          from './adapters/west-lindsey';
+import { meltonAdapter }               from './adapters/melton';
+
 // ── English councils — South Yorkshire ────────────────────────────────────
 import { barnsleyAdapter }             from './adapters/barnsley';
 import { doncasterAdapter }            from './adapters/doncaster';
@@ -592,6 +595,9 @@ const registry: Record<string, BinAdapter> = {
   'E07000134': northWestLeicestershireAdapter,// North West Leicestershire
   'E07000034': chesterfieldAdapter,       // Chesterfield
   'E07000220': rugbyAdapter,              // Rugby
+
+  'E07000142': westLindseyAdapter,        // West Lindsey
+  'E07000133': meltonAdapter,             // Melton
 
   // ── South Yorkshire ───────────────────────────────────────────────────────
   'E08000038': barnsleyAdapter,           // Barnsley (new GSS post-2019 boundary review)
