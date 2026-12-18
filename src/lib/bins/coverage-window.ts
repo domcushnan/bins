@@ -1,6 +1,7 @@
 // Last published day across the checked samples in each time-limited area.
 // Individual lookups can run out earlier and filter their dates separately.
 export const checkedThrough:Record<string,string>={
+    E07000123:'2027-03-25',
     E07000064:'2026-12-23', // last sample with all three household services still upcoming
     E06000053:'2027-01-04',
     S12000036:'2026-12-23',

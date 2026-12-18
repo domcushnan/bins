@@ -8,6 +8,7 @@ import {teignbridgeRounds} from './teignbridge-rounds';
 import {uplands,uplandsHomes} from './uplands';
 import {northleach,northleachEnd,northleachPostcode} from './northleach';
 import {rbkcGarden} from './rbkc-garden';
+import {preston,prestonEnd} from './preston';
 import {fylde,fyldeEnd} from './fylde';
 import {derbyshireChristmas,derbyshireEnd} from './north-east-derbyshire';
 import {bucksEnd,bucksFestive} from './bucks-festive';
@@ -121,6 +122,11 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
     return plan.active===true && plan.adapter_type==='custom' && plan.scrape_status==='planned' &&
       plan.last_success===null && plan.notes==='OFFLINE: Cyber-attack from November 2025 has taken all online services down. Website redirects to incident notice. Adapter returns empty results until service is restored.' &&
       londonDateKey(new Date())<='2027-03-31' ? rbkcGarden:null;
+  }
+  if(code==='E07000123'){
+    return plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='error' &&
+      plan.last_success===null && plan.base_url==='https://selfservice.preston.gov.uk' &&
+      londonDateKey(new Date())<=prestonEnd ? preston:null;
   }
   if(code==='E07000119'){
     return plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='planned' &&

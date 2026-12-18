@@ -1,7 +1,7 @@
 import {residentCode} from './resident-rounds';
 // Also applies to old cache rows which predate any event-level metadata.
 const projected = new Set([
-  'E07000038','E07000119','E06000046',
+  'E07000123','E07000038','E07000119','E06000046',
   'E09000001','N09000004',
   'E09000033', 'W06000024', 'E08000009', 'E09000030',
 ]);
@@ -27,6 +27,7 @@ export function dateNotice(code: string): string | null {
   if(code==='E07000079')return 'Northleach town Christmas timetable only. No individual round check. Garden waste requires a subscription. Other January dates are unavailable.';
   if(code==='E06000046')return 'Estimated from your usual weekday and previous bin. Your address has not been checked. Christmas Day moves to 27 December and New Year’s Day to 2 January. Put bins out before 7am. Excludes garden and communal bins.';
   if(code==='E09000020')return 'Kensington and Chelsea garden waste calendar through March 2027. Subscribers only. Subscription not checked. Rubbish and recycling dates are unavailable.';
+  if(code==='E07000123')return 'Estimated from the round you chose. Your address has not been checked. We leave out 25 and 28 December and 1 January. Check your bin or caddy sticker for changes. Garden waste is excluded. Put bins out by 7am.';
   if(code==='E07000119')return 'Estimated from your weekday and last collection. Your address has not been checked. Fylde’s Christmas changes are included. Garden waste is excluded. Food is shown only if selected. Put containers out by 7am.';
   if(code==='E07000038')return 'Christmas week only. Estimated from your chosen area and weekday. Your address has not been checked. Friday 25 December moves to Tuesday 29 December. Garden bins are excluded.';
   if(code==='E07000131')return 'Next collections from Harborough’s FCC calendar. Put bins out before 7am. Garden collections require a subscription.';

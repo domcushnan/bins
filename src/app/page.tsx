@@ -532,6 +532,7 @@ export default function BinsPage() {
           <div>
             <h2 className="k-section-title">
               {stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile ? 'Garden waste subscribers only' :
+               stage.addresses[0]?.uprn.startsWith('pr26-') && !privateFile ? 'Which collection matches your home?' :
                stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile ? 'What was due last time?' :
                stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? 'Which calendar and usual bin day?' :
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
@@ -561,6 +562,8 @@ export default function BinsPage() {
                 ? <>Northleach · Choose your exact address only if you use the Thursday household round. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/northleach-open.json">Open address data (ODbL)</a></>
                 : stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile
                 ? <>Kensington and Chelsea · No rubbish or recycling dates. Choose your exact address or the area in your <a href="https://www.rbkc.gov.uk/sites/default/files/media/documents/Waste%20Garden%20Calendar%202026%20to%202027.pdf">printed garden guide</a>. We can’t check your subscription.</>
+                : stage.addresses[0]?.uprn.startsWith('pr26-') && !privateFile
+                ? 'Preston · Choose your current weekday and what was due on the date shown. Estimates only for homes with a weekly food caddy and a black bin alternating with both recycling bins. Excludes pink bags and shared bins. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile
                 ? 'Fylde · Choose your usual weekday and what was due on the date shown. These are estimates. We can’t check your address. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile
@@ -962,7 +965,7 @@ export default function BinsPage() {
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = !brighton && !trafford && !southAyr && data.gss_code!=='E07000086' && !printedRound && !data.uprn.startsWith('nl26-') && data.gss_code!=='E06000046' && !data.uprn.startsWith('kc27-') && !data.uprn.startsWith('fy26-') && !derbyshireEstimate && !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !brighton && !trafford && !southAyr && data.gss_code!=='E07000086' && !printedRound && !data.uprn.startsWith('nl26-') && data.gss_code!=='E06000046' && !data.uprn.startsWith('kc27-') && !data.uprn.startsWith('pr26-') && !data.uprn.startsWith('fy26-') && !derbyshireEstimate && !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -1078,7 +1081,7 @@ export default function BinsPage() {
                     : southAyr ? <p className="k-next-note">Put containers out before 5:45am, ideally the night before.</p>
                     : putOutOnly ? <p className="k-next-note">Leave bins out until collected. The pickup date is unconfirmed.</p>
                     : data.uprn.startsWith('kc27-') ? <p className="k-next-note">Leave garden bags at your property boundary by 7am.</p>
-                    : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('fy26-')) ? <p className="k-next-note">Put containers out by 7am.</p>
+                    : (data.uprn.startsWith('pr26-') || data.uprn.startsWith('sh26-') || data.uprn.startsWith('fy26-')) ? <p className="k-next-note">Put containers out by 7am.</p>
                     : data.gss_code==='E06000018' && data.provider==='binable'
                     ? <p className="k-next-note">Put bins out by 7am. Communal bins may differ.</p>
                     : city ? <p className="k-next-note">{city.instructions}</p>
