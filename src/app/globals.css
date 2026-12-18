@@ -1107,3 +1107,8 @@ body {
 .s-guide p + p { margin-top: .65rem; }
 .s-guide a { text-decoration: underline; }
 .s-country .s-name { min-width: 0; overflow-wrap: anywhere; }
+
+.k-somerset summary { cursor: pointer; font-weight: 700; }
+.k-somerset table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 1rem 0; font-size: .94rem; }
+.k-somerset th, .k-somerset td { overflow-wrap: anywhere; text-align: left; vertical-align: top; padding: .5rem .25rem; border-bottom: 1px solid currentColor; }
+.k-somerset td:last-child { font-weight: 600; }

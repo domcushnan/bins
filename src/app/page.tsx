@@ -1,5 +1,6 @@
 'use client';
 
+import {somersetChanges} from '@/lib/bins/somerset-notice';
 import BucksPicker from '@/components/BucksPicker';
 import {nuneatonStreet} from '@/lib/bins/nuneaton-streets';
 import {serviceHorizon} from '@/lib/bins/service-horizon';
@@ -1008,6 +1009,25 @@ export default function BinsPage() {
                 </section>
               )}
 
+              {isToday && !rest.length && !windows.length && !stage.weekdayOnly && (
+                <p className="k-hint">No dates after today are listed. Check again for later collections.</p>
+              )}
+              {data.gss_code==='E06000066' && today<='2027-01-09' && (
+                <details className="k-card k-message k-somerset">
+                  <summary>Check Somerset holiday changes</summary>
+                  <p>Use the usual date for your rubbish, recycling or food waste. If your date has already changed, keep the revised date.</p>
+                  <table>
+                    <thead><tr><th scope="col">Usual date</th><th scope="col">Put out by 6am</th></tr></thead>
+                    <tbody>{somersetChanges(today).map(([usual,revised])=>(
+                      <tr key={usual}>
+                        <td><time dateTime={usual}>{formatCollectionDate(usual)}</time></td>
+                        <td><time dateTime={revised}>{formatCollectionDate(revised)}</time></td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                  <p>Garden waste collections pause from 25 December to 8 January inclusive.</p>
+                </details>
+              )}
               {!privateFile && (providerPoint||data.provider==='binable') && <DeviceCalendar current={data} refresh={refreshCopy}/>}
               {rest.length > 0 && (
                 <>
