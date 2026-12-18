@@ -137,7 +137,10 @@ export function collectionLabel(code: string, c: BinCollection): string {
     if (c.bin_type==='recycling' && /recycling and food|dmrfood/i.test(c.notes??'')) return 'Recycling and food';
     if (c.bin_type==='general' && /refuse and glass|refuseglass/i.test(c.notes??'')) return 'Refuse and glass';
   }
+  if (code==='E07000120' && c.bin_type==='general' && c.colour==='grey') return 'Grey bin · General waste';
   if (code==='E07000120' && c.bin_type==='recycling') {
+    if (c.colour==='brown') return 'Brown bin · Paper and cardboard';
+    if (c.colour==='blue') return 'Blue bin · Plastics, cans and glass';
     if (/paper and cardboard/i.test(c.notes??'')) return 'Paper and cardboard';
     if (/plastics\/cans and glass/i.test(c.notes??'')) return 'Plastics, cans and glass';
   }

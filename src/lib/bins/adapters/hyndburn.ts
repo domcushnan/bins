@@ -20,7 +20,7 @@
 
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
-import { assertNotBlocked, dedupeCollections, redactUrl, safeFetch } from '../parsing';
+import { assertNotBlocked, redactUrl, safeFetch } from '../parsing';
 import { londonToday } from './_localgov-strict';
 import { aesDecrypt, aesEncrypt } from './_itouchvision';
 import { spacedPostcode } from './_renderform-lookup';
@@ -108,7 +108,7 @@ function frequency(dates: string[]): BinCollection['frequency'] {
   const days = (Date.parse(dates[1]) - Date.parse(dates[0])) / 86_400_000;
   if (days === 7) return 'weekly';
   if (days === 14) return 'fortnightly';
-  if (days >= 28 && days <= 31) return 'monthly';
+  if (days === 28) return 'four-weekly';
   return 'unknown';
 }
 
@@ -136,7 +136,9 @@ export function parseHyndburnCollections(data: unknown, now: Date = new Date()):
       });
     }
   }
-  return dedupeCollections(out).sort((a, b) => a.date.localeCompare(b.date));
+  // A holiday can bring both recycling streams onto one day.
+  const unique = new Map(out.map(c => [c.date + ':' + c.bin_type + ':' + c.colour, c]));
+  return [...unique.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export const hyndburnAdapter: BinAdapter = {

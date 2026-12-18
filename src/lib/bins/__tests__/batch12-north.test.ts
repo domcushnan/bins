@@ -209,13 +209,20 @@ const HY_COLLECTIONS = {
 };
 
 describe('Hyndburn', () => {
+  it('keeps one visit per colour and leaves irregular gaps unspecified',()=>{
+    const shifted={binType:'RECYCLING - BROWN',collectionDay:'24-12-2026',followingDay:'22-01-2027'};
+    const out=parseHyndburnCollections({collectionDay:[shifted,shifted,{...shifted,binType:'RECYCLING - BLUE'}]},NOW);
+    expect(out.map(c=>c.colour)).toEqual(['brown','blue','brown','blue']);
+    expect(out.every(c=>c.frequency==='unknown')).toBe(true);
+  });
   it('parses collection days', () => {
     const out = parseHyndburnCollections(HY_COLLECTIONS, NOW);
     expect(out.map((c) => [c.date, c.bin_type, c.colour, c.frequency])).toEqual([
       ['2026-12-21', 'general', 'black', 'fortnightly'],
       ['2027-01-04', 'general', 'black', 'fortnightly'],
-      ['2027-01-11', 'recycling', 'blue', 'monthly'],
-      ['2027-02-08', 'recycling', 'blue', 'monthly'],
+      ['2027-01-11', 'recycling', 'blue', 'four-weekly'],
+      ['2027-01-11', 'recycling', 'brown', 'four-weekly'],
+      ['2027-02-08', 'recycling', 'blue', 'four-weekly'],
     ]);
   });
 

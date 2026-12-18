@@ -15,7 +15,7 @@ const event = z.object({
   date: z.string().length(10).refine(d => collectionDateKey(d) === d),
   bin_type: z.enum(['general','recycling','garden','food','glass','clinical','other']),
   colour: z.string().max(40),
-  frequency: z.enum(['weekly','fortnightly','three-weekly','monthly','unknown']),
+  frequency: z.enum(['weekly','fortnightly','three-weekly','four-weekly','monthly','unknown']),
   dateSource: z.enum(['council','calendar','estimate','holiday']).optional(),
   notes: z.string().max(300).optional(),
 });

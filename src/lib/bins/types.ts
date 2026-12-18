@@ -23,7 +23,7 @@ export interface BinCollection {
   bin_type: 'general' | 'recycling' | 'garden' | 'food' | 'glass' | 'clinical' | 'other'
   date: string           // ISO date YYYY-MM-DD
   colour: string         // e.g. "black", "blue", "green"
-  frequency: 'weekly' | 'fortnightly' | 'three-weekly' | 'monthly' | 'unknown'
+  frequency: 'weekly' | 'fortnightly' | 'three-weekly' | 'four-weekly' | 'monthly' | 'unknown'
   collectionTimes?: string[] // Local collection windows, not set-out times
   windowEnd?: string // last possible pickup day when the first date is a set-out day
   dateSource?: 'council' | 'holiday' | 'estimate' | 'calendar'
