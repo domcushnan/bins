@@ -510,7 +510,9 @@ export default function BinsPage() {
                (['E07000122','E07000125','E07000219'].includes(stage.gssCode) || stage.addresses[0]?.uprn.startsWith('nm27-')) && !privateFile ? 'Which collection calendar?' :
                ['E08000034','E06000046','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
-              <small>{stage.addresses[0]?.uprn.startsWith('nl26-') && !privateFile
+              <small>{stage.addresses[0]?.uprn.startsWith('sw26-') && !privateFile
+                ? <>Uplands · Food waste only. Select your exact address if you normally put bags out for Wednesday. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/uplands-open.json">Open address data (ODbL)</a>. Contains OS data © Crown copyright and database right 2026.</>
+                : stage.addresses[0]?.uprn.startsWith('nl26-') && !privateFile
                 ? <>Northleach · Choose your exact address only if you use the Thursday household round. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/northleach-open.json">Open address data (ODbL)</a></>
                 : stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile
                 ? <>Kensington and Chelsea · No rubbish or recycling dates. Choose your exact address or the area in your <a href="https://www.rbkc.gov.uk/sites/default/files/media/documents/Waste%20Garden%20Calendar%202026%20to%202027.pdf">printed garden guide</a>. We can’t check your subscription.</>
@@ -831,7 +833,7 @@ export default function BinsPage() {
           const derry = data.gss_code === 'N09000005';
           const fulham = data.gss_code === 'E09000013';
           const sandwell = data.gss_code==='E08000028';
-          const earlyKerbside = gedling || data.uprn.startsWith('ip27-') || ['E07000033','E07000221','E06000037','E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
+          const earlyKerbside = data.uprn.startsWith('sw26-') || gedling || data.uprn.startsWith('ip27-') || ['E07000033','E07000221','E06000037','E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const putOutOnly=data.gss_code==='S12000011' && first?.collections.some(c=>c.dateSource==='holiday');

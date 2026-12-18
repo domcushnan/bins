@@ -1,0 +1,122 @@
+{
+  "source": "© OpenStreetMap contributors, ODbL 1.0. Contains OS data © Crown copyright and database right 2026. Source Office for National Statistics licensed under the Open Government Licence v.3.0.",
+  "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "streets": {
+    "SA2 0AB": [
+      "16 Gwydr Crescent",
+      "22 Gwydr Crescent",
+      "32 Gwydr Crescent",
+      "34 Gwydr Crescent",
+      "36 Gwydr Crescent",
+      "38 Gwydr Crescent"
+    ],
+    "SA2 0AH": [
+      "0 Finsbury Terrace",
+      "1 Finsbury Terrace",
+      "13 Finsbury Terrace",
+      "15 Finsbury Terrace",
+      "16 Finsbury Terrace",
+      "17 Finsbury Terrace",
+      "18 Finsbury Terrace",
+      "19 Finsbury Terrace",
+      "20 Finsbury Terrace",
+      "7 Finsbury Terrace"
+    ],
+    "SA2 0AL": [
+      "18 Brynmill Crescent",
+      "20 Brynmill Crescent"
+    ],
+    "SA2 0AP": [
+      "39 Bryn Road",
+      "46 Bryn Road"
+    ],
+    "SA2 0AR": [
+      "12 Bryn Road",
+      "13 Bryn Road",
+      "18 Bryn Road",
+      "2 Bryn Road",
+      "28 Bryn Road",
+      "34 Bryn Road",
+      "38 Bryn Road"
+    ],
+    "SA2 0AS": [
+      "48 Bryn Road",
+      "52 Bryn Road"
+    ],
+    "SA2 0AT": [
+      "142 Bryn Road"
+    ],
+    "SA2 0AU": [
+      "139 Bryn Road"
+    ],
+    "SA2 0EN": [
+      "41 Sketty Road",
+      "65 Sketty Road",
+      "67 Sketty Road",
+      "69 Sketty Road",
+      "71 Sketty Road"
+    ],
+    "SA2 0HX": [
+      "33 Glanbrydan Avenue",
+      "35 Glanbrydan Avenue",
+      "39 Glanbrydan Avenue",
+      "41 Glanbrydan Avenue",
+      "43 Glanbrydan Avenue",
+      "45 Glanbrydan Avenue",
+      "49 Glanbrydan Avenue",
+      "51 Glanbrydan Avenue",
+      "53 Glanbrydan Avenue"
+    ],
+    "SA2 0HY": [
+      "61 Glanbrydan Avenue",
+      "65 Glanbrydan Avenue"
+    ],
+    "SA2 0JX": [
+      "104 Sketty Road",
+      "112 Sketty Road",
+      "114 Sketty Road"
+    ],
+    "SA2 0JZ": [
+      "62 Sketty Road",
+      "86 Sketty Road",
+      "90 Sketty Road",
+      "94 Sketty Road",
+      "96 Sketty Road",
+      "98 Sketty Road"
+    ],
+    "SA2 0LG": [
+      "56 Sketty Road",
+      "58 Sketty Road"
+    ],
+    "SA2 0RA": [
+      "1 Cwmdonkin Drive",
+      "2 Cwmdonkin Drive",
+      "3 Cwmdonkin Drive",
+      "4 Cwmdonkin Drive",
+      "6 Cwmdonkin Drive"
+    ],
+    "SA2 0RQ": [
+      "1 Cwmdonkin Terrace",
+      "10 Cwmdonkin Terrace",
+      "11 Cwmdonkin Terrace",
+      "12 Cwmdonkin Terrace",
+      "13 Cwmdonkin Terrace",
+      "15 Cwmdonkin Terrace",
+      "16 Cwmdonkin Terrace",
+      "17 Cwmdonkin Terrace",
+      "18 Cwmdonkin Terrace",
+      "19 Cwmdonkin Terrace",
+      "2 Cwmdonkin Terrace",
+      "20 Cwmdonkin Terrace",
+      "21 Cwmdonkin Terrace",
+      "23 Cwmdonkin Terrace",
+      "24 Cwmdonkin Terrace",
+      "3 Cwmdonkin Terrace",
+      "4 Cwmdonkin Terrace",
+      "5 Cwmdonkin Terrace",
+      "6 Cwmdonkin Terrace",
+      "8 Cwmdonkin Terrace",
+      "9 Cwmdonkin Terrace"
+    ]
+  }
+}

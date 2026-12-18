@@ -1,3 +1,4 @@
+import {uplands,uplandsHomes} from './uplands';
 import {northleach,northleachEnd,northleachPostcode} from './northleach';
 import {rbkcGarden} from './rbkc-garden';
 import {fylde,fyldeEnd} from './fylde';
@@ -56,6 +57,11 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
+  if(code==='W06000011'){
+    return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='error' &&
+      typeof plan.notes==='string' && plan.notes.startsWith('Blocked (Dec 2026): the old www1 recycling search is gone;') &&
+      postcode && uplandsHomes(postcode).length ? uplands:null;
+  }
   if(code==='E07000079'){
     return plan.active===false && plan.adapter_type==='playwright' && plan.scrape_status==='planned' &&
       plan.last_success===null && plan.last_scraped===null && postcode && northleachPostcode(postcode) &&
