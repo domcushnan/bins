@@ -492,7 +492,9 @@ export default function BinsPage() {
               </label>
             )}
             {stage.gssCode === 'N09000010' && stage.addresses[0]?.uprn.startsWith('nmd-') && <p className="k-hint">Some calendars are unavailable. Choose your address to check its calendar.</p>}
-            {stage.gssCode==='E07000172' && stage.addresses[0]?.uprn.startsWith('bx-') && !privateFile &&
+            {stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-') && !privateFile &&
+              <p className="k-hint">Choose your home to request a four-week calendar. Gedling records this lookup.</p>}
+            {((stage.gssCode==='E07000172' && stage.addresses[0]?.uprn.startsWith('bx-')) || (stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-'))) && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Address missing? Estimate from your usual bin day</button>}
             <div className="k-card k-addresses">
               {stage.addresses.filter(a=>privateFile || stage.gssCode!=='E07000090' ||
@@ -533,13 +535,15 @@ export default function BinsPage() {
           const round=data.uprn.startsWith(data.gss_code+'-') ? residentInfo(data.gss_code) : null;
           const southTyne=data.gss_code==='E08000023';
           const wolves=data.gss_code==='E08000031';
+          const gedling=data.gss_code==='E07000173' && data.uprn.startsWith('gd-');
           const broxtowe=data.gss_code==='E07000172' && data.uprn.startsWith('bx-');
           const regionalPicker=broxtowe||data.gss_code==='E07000193'||data.gss_code==='E06000024'||data.gss_code==='E08000010';
           const wolvesHoliday=wolves && today<='2026-12-31' && data.collections.some(c=>
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const providerPoint=data.uprn.startsWith('pm-');
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
-          const notice = broxtowe ? 'Next collection for each bin listed by Broxtowe. The council includes bank holiday changes.'
+          const notice = gedling ? 'Gedling’s four-week collection list for your selected address.'
+            : broxtowe ? 'Next collection for each bin listed by Broxtowe. The council includes bank holiday changes.'
             : data.gss_code==='E07000148' && data.uprn.startsWith('nor-')
             ? 'Norwich household calendar. Food waste is collected on both weeks. The dates include bank holiday changes. Garden subscriptions are separate.'
             : data.provider==='binable'
@@ -598,7 +602,7 @@ export default function BinsPage() {
           const derry = data.gss_code === 'N09000005';
           const fulham = data.gss_code === 'E09000013';
           const sandwell = data.gss_code==='E08000028';
-          const earlyKerbside = ['E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
+          const earlyKerbside = gedling || ['E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const firstStatus = first ? collectionStatus(first.dateKey, now, sandwell ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
@@ -748,7 +752,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>
@@ -766,7 +770,7 @@ export default function BinsPage() {
             {previous?.name==='addresses' && previous.gssCode==='E07000148' &&
               <p>The council’s standard calendar may not apply to communal bins. No dates have been inferred.</p>}
             <p>{stage.error.detail}</p>
-            {previous?.name==='addresses' && previous.gssCode==='E07000172' && previous.addresses[0]?.uprn.startsWith('bx-') && !privateFile &&
+            {previous?.name==='addresses' && ((previous.gssCode==='E07000172' && previous.addresses[0]?.uprn.startsWith('bx-')) || (previous.gssCode==='E07000173' && previous.addresses[0]?.uprn.startsWith('gd-'))) && !privateFile &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Estimate from your usual bin day instead</button></p>}
             {previous?.name==='addresses' && previous.gssCode==='E08000034' && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Choose your day and bin instead</button></p>}

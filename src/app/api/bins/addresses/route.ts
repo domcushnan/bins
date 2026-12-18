@@ -95,10 +95,11 @@ export async function POST(req: NextRequest) {
     if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
   }
   const offline = !localLookup() && residentAdapter(gss_code,council);
-  if (offline && gss_code==='E07000172' && body.propertyMap!==false) {
+  if (offline && (gss_code==='E07000172'||gss_code==='E07000173') && body.propertyMap!==false) {
     try {
-      const {broxtoweAddresses}=await import('@/lib/bins/adapters/broxtowe');
-      const addresses=await broxtoweAddresses(postcode);
+      const addresses=gss_code==='E07000173'
+        ? await (await import('@/lib/bins/adapters/gedling-picker')).gedlingAddresses(postcode)
+        : await (await import('@/lib/bins/adapters/broxtowe')).broxtoweAddresses(postcode);
       if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
     } catch {
       // Preserve the explicitly labelled weekday estimates if the picker fails.

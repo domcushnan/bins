@@ -243,6 +243,15 @@ const G_DETAILS =
   '</tbody></table>';
 
 describe('Gedling', () => {
+  it('keeps different streams on the same holiday collection day and ignores the undated header',()=>{
+    const rows=parseGedlingCollections('<tr class="page_fragment_collection"><th>Next collections</th></tr>'
+      +gRow('Glass Collection Service','24/12/2026')+gRow('General Collection Service','24/12/2026')
+      +gRow('General Collection Service','24/12/2026')+gRow('Recycling Collection Service','05/01/2027'),NOW);
+    expect(rows.map(c=>[c.date,c.bin_type,c.dateSource])).toEqual([
+      ['2026-12-24','glass','council'],['2026-12-24','general','council'],['2027-01-05','recycling','council'],
+    ]);
+  });
+
   it('flags that schedule lookups write on the council side', () => {
     expect(GEDLING_WRITES).toBe(true);
   });

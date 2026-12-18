@@ -142,8 +142,8 @@ function binType(service: string): BinCollection['bin_type'] {
   if (/glass/i.test(service)) return 'glass';
   if (/garden/i.test(service)) return 'garden';
   if (/food/i.test(service)) return 'food';
-  if (/recycl/i.test(service)) return 'recycling';
-  if (/domestic|refuse|residual|general/i.test(service)) return 'general';
+  if (/recycl|green bin/i.test(service)) return 'recycling';
+  if (/domestic|refuse|residual|general|black bin/i.test(service)) return 'general';
   return 'other';
 }
 
@@ -170,6 +170,7 @@ export function parseGedlingCollections(html: string, now: Date = new Date()): B
       date,
       colour: 'unknown',
       frequency: 'unknown',
+      dateSource:'council',
       notes: service.replace(/\s+Collection Service$/i, '') || undefined,
     });
   }
