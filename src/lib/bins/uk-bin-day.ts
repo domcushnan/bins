@@ -1,6 +1,7 @@
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
 import {numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
+import {matchRossendale} from './adapters/rossendale';
 import {matchKirkleesCalendar} from './adapters/kirklees';
 import type {MapArea} from './map-areas';
 import {z} from 'zod';
@@ -25,6 +26,10 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
 const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E07000125:{
+    'general waste':['general','green','General waste'],
+    recycling:['recycling','unknown','Recycling'],
+  },
   E07000228:{
     'domestic food waste service':['food','unknown','Food waste'],
     'domestic recycling waste collection service':['recycling','unknown','Recycling'],
@@ -177,10 +182,11 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
 let resume=0;
 type Entry={collections:BinCollection[],cached_at:string,expires_at:string};
 const memo=new Map<string,{expires:number,task:Promise<Entry|null>}>();
-export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string){
+export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string,street?:string){
   if(!/^\d{5,12}$/.test(id)) return null;
   if(numberedArea(area)?!/^[1-9]\d{0,3}$/.test(houseNumber??''):houseNumber!==undefined)return null;
-  const key=area+'/'+id+'/'+(houseNumber??'')+'/'+postcode+'/'+londonDateKey(new Date());
+  if(area==='E07000125'?!/^[A-Za-z .’'-]{2,75}$/.test(street??''):street!==undefined)return null;
+  const key=area+'/'+id+'/'+(street??'')+'/'+(houseNumber??'')+'/'+postcode+'/'+londonDateKey(new Date());
   const now=Date.now();
   const saved=memo.get(key);
   if(saved && saved.expires>now) return saved.task;
@@ -189,6 +195,10 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
     const url=new URL('https://ukbinday.co.uk/api/v2/'+area+'/view/'+id);
     url.searchParams.set('postcode',postcode);
     if(houseNumber)url.searchParams.set('house_number',houseNumber);
+    if(street){
+      url.searchParams.set('street',street);
+      url.searchParams.set('address',houseNumber+' '+street);
+    }
     const r=await fetch(url,{signal:AbortSignal.timeout(area==='E07000217'||area==='E07000228'?45000:24000),cache:'no-store',redirect:'error'});
     if(!r.ok){
       const hint=r.headers.get('retry-after');
@@ -210,7 +220,8 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
       throw new Error('Stale calendar');
     const asAt=new Date();
     const visits=mapEvents(data,id,asAt,area);
-    const collections=area==='E08000034'?matchKirkleesCalendar(postcode,visits,asAt):visits;
+    const collections=area==='E07000125'?matchRossendale(postcode,visits,asAt):
+      area==='E08000034'?matchKirkleesCalendar(postcode,visits,asAt):visits;
     if(!collections.length)return null;
     return {collections,cached_at:new Date(asOf).toISOString(),expires_at:new Date(Math.min(now+3600000,validUntil)).toISOString()};
   })();

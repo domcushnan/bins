@@ -301,3 +301,18 @@ it('preserves coincident Mid Sussex refuse and recycling and the separate garden
 it('rejects provider calendars with sentinel years instead of displaying centuries-away visits',()=>{
   expect(mapEvents({...input,dates:[...input.dates,row('2650-01-16','Garden Waste')]},input.uprn,now)).toEqual([]);
 });
+it('requests only the selected Rossendale street and returns matching council food dates',async()=>{
+  vi.useFakeTimers().setSystemTime(now);
+  const dates='1218 1229 0105 0109 0115 0122 0129 0205 0212 0219 0226 0305 0312 0319 0326'.split(' ').map((cell,i)=>
+    row((cell.startsWith('12')?'2026':'2027')+'-'+cell.slice(0,2)+'-'+cell.slice(2),i%2?'Recycling':'General Waste'));
+  const area='E07000125';
+  const fetcher=vi.fn(async(url:URL)=>{
+    expect(url.searchParams.get('address')).toBe('99 Example Road');
+    expect(url.searchParams.get('street')).toBe('Example Road');
+    return Response.json({...input,council:area,dates});
+  });
+  vi.stubGlobal('fetch',fetcher);
+  expect(await mapLookup(input.uprn,'BB4 6NT',area,'99')).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
+  expect((await mapLookup(input.uprn,'BB4 6NT',area,'99','Example Road'))?.collections).toHaveLength(30);
+});

@@ -29,6 +29,9 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='E07000125')return plan.active===false && plan.adapter_type==='planned' &&
+    plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped===null &&
+    plan.notes==='Directory search links to zone PDF calendars only.';
   if(code==='E07000214')return plan.active===false && plan.adapter_type==='custom' &&
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Works from a home connection; from Vercel the collections API answers 403. Inactive, no workaround.';

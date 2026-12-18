@@ -449,6 +449,7 @@ export default function BinsPage() {
               {(residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
                stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
+               stage.addresses[0]?.uprn.startsWith('pm-') ? 'Which address?' :
                (['E07000122','E07000125','E07000219'].includes(stage.gssCode) || stage.addresses[0]?.uprn.startsWith('nm27-')) && !privateFile ? 'Which collection calendar?' :
                ['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
@@ -468,7 +469,7 @@ export default function BinsPage() {
                 ? 'Pendle · Choose your zone, or match your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.'
                 : stage.gssCode==='N09000010' && stage.addresses[0]?.uprn.startsWith('nm27-')
                 ? 'Match the REF at the top left of your 2026–27 council calendar. These are district options. Your address has not been checked. If your code is missing or unknown, don’t guess.'
-                : stage.gssCode==='E07000125' && !privateFile
+                : stage.gssCode==='E07000125' && stage.addresses[0]?.uprn.startsWith('rs27-') && !privateFile
                 ? 'Rossendale · Match your council calendar heading. Zone means fortnightly general waste. Weekly means weekly general waste. Choose separate weeks only if your paper and containers alternate. Your address has not been checked. If unsure, don’t guess.'
                 : stage.gssCode==='E07000148' && stage.addresses[0]?.uprn.startsWith('nor-')
                 ? 'Norwich · Choose your home for kerbside waste, recycling and food collections. Communal bins and garden subscriptions have separate arrangements.'
@@ -496,9 +497,11 @@ export default function BinsPage() {
             {stage.gssCode === 'N09000010' && stage.addresses[0]?.uprn.startsWith('nmd-') && <p className="k-hint">Some calendars are unavailable. Choose your address to check its calendar.</p>}
             {numberedArea(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <p className="k-hint">Only numbered homes with a unique open-map match appear here. If yours is missing, don’t select a neighbour.
-                Choosing a home shares its number, postcode and property reference with UK Bin Day. <br/>
+                Choosing a home shares its number, {stage.gssCode==='E07000125'?'street, ':''}postcode and property reference with UK Bin Day. <br/>
                 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
                 Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>}
+            {stage.gssCode==='E07000125' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
+              <button className="k-link" onClick={()=>search(undefined,false)}>Choose my council calendar instead</button>}
             {stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-') && !privateFile &&
               <p className="k-hint">Choose your home to request a four-week calendar. Gedling records this lookup. Trade collections are excluded.</p>}
             {((stage.gssCode==='E07000172' && stage.addresses[0]?.uprn.startsWith('bx-')) || (stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-'))) && !privateFile &&
@@ -562,7 +565,9 @@ export default function BinsPage() {
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? numberedArea(data.gss_code)
+            ? data.gss_code==='E07000125'
+              ? 'Refuse and recycling via UK Bin Day match the council timetable. Food caddy dates follow the council calendar. Check your own calendar for separate paper and container weeks. Garden waste is separate.'
+              : numberedArea(data.gss_code)
               ? 'Dates via UK Bin Day for a home matched using open mapping. Check your address carefully. Later dates may be missing.'
               : data.gss_code==='E07000134'
               ? 'Next visits via UK Bin Day. Several recycling containers can be due together. Later collections may be missing.'
@@ -781,6 +786,8 @@ export default function BinsPage() {
             <p>{stage.error.detail}</p>
             {previous?.name==='addresses' && ((previous.gssCode==='E07000172' && previous.addresses[0]?.uprn.startsWith('bx-')) || (previous.gssCode==='E07000173' && previous.addresses[0]?.uprn.startsWith('gd-'))) && !privateFile &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Estimate from your usual bin day instead</button></p>}
+            {previous?.name==='addresses' && previous.gssCode==='E07000125' && previous.addresses[0]?.uprn.startsWith('pm-') &&
+              <p><button className="k-link" onClick={()=>search(undefined,false)}>Choose my council calendar instead</button></p>}
             {previous?.name==='addresses' && previous.gssCode==='E08000034' && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Choose your day and bin instead</button></p>}
             {previous?.name==='addresses' && ['W06000023','W06000013'].includes(previous.gssCode) && weeklyRounds(previous.gssCode,0,now).length>0 && previous.addresses[0]?.uprn.startsWith('pm-') &&

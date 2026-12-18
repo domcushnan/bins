@@ -56,3 +56,17 @@ export const rossendaleAdapter:BinAdapter={
     return rossendaleOptions(postcode).find(row=>row.choice.uprn===uprn)?.collections??[];
   },
 };
+
+// Several calendars share dates but specify different containers. Require
+// the entire remaining published sequence and only add common food dates.
+export function matchRossendale(postcode:string,visits:BinCollection[],now:Date):BinCollection[]{
+  if(!visits.length)return [];
+  const signature=(events:BinCollection[])=>events.map(e=>e.date+'/'+e.bin_type).sort().join('|');
+  const expected=signature(visits);
+  const matches=rossendaleOptions(postcode,now).filter(row=>
+    signature(row.collections.filter(e=>e.bin_type!=='food'))===expected);
+  if(!matches.length)return [];
+  const food=matches[0].collections.filter(e=>e.bin_type==='food');
+  if(matches.some(m=>signature(m.collections.filter(e=>e.bin_type==='food'))!==signature(food)))return [];
+  return [...visits,...food].sort((a,b)=>a.date.localeCompare(b.date));
+}
