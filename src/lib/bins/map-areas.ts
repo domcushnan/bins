@@ -1,4 +1,4 @@
-export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007','E07000139','E07000064','E06000009','E07000041','E07000065','E06000059','E08000034'] as const;
+export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007','E07000139','E07000064','E06000009','E07000041','E07000065','E06000059','E08000034','E07000047','E07000140','S12000028','S12000011','E08000025'] as const;
 export type MapArea=typeof mapAreas[number];
 export function isMapArea(code:string):code is MapArea {
   return mapAreas.some(area=>area===code);
@@ -26,7 +26,7 @@ const retired:Record<string,string>={
   E06000059:'the council site returns 403 to Vercel',
 };
 export function allowsMap(code:string,row:unknown):boolean{
-  if(code==='E07000064' && row===null)return true;
+  if((code==='E07000064'||code==='E07000047') && row===null)return true;
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
@@ -34,6 +34,13 @@ export function allowsMap(code:string,row:unknown):boolean{
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Works from a home connection but '+retired[code]+'; inactive, no workaround.';
   if(code==='E08000034')return plan.active===true && plan.adapter_type==='custom';
+  if(code==='S12000028')return plan.active===false && plan.adapter_type==='playwright' &&
+    plan.scrape_status==='error' && plan.last_success===null &&
+    plan.last_scraped==='2026-12-18T03:30:42.614+00:00' &&
+    plan.notes==='GIS-backed custom form — Playwright likely needed | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading "No addresses found".';
+  if(code==='E07000140')return plan.active===false && plan.adapter_type==='planned' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
+    plan.notes==='Address lookup is behind a Cloudflare challenge; no adapter.';
   if(plan.active===true)return true;
   if (code === 'E06000007' && row && typeof row === 'object') {
     const plan = row as Record<string,unknown>;

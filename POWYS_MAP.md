@@ -34,6 +34,11 @@ Use the same inputs, licence notices and build command for each area. Replace th
 | Exeter | E07000041.json | 52,611 |
 | Wealden | E07000065.json | 88,574 |
 | Kirklees | E08000034.json | 206,328 |
+| Birmingham | E08000025.json | 375,196 |
+| West Devon | E07000047.json | 37,499 |
+| South Holland | E07000140.json | 54,627 |
+| South Ayrshire | S12000028.json | 52,801 |
+| East Renfrewshire | S12000011.json | 47,862 |
 | Hull | E06000010.json | 140,042 |
 | North Somerset | E06000024.json | 106,922 |
 

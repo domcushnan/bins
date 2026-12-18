@@ -1,6 +1,11 @@
 import type {MapArea} from './map-areas';
 import {isMapArea} from './map-areas';
 const layers={
+  E08000025:()=>import('./E08000025.json'),
+  S12000011:()=>import('./S12000011.json'),
+  S12000028:()=>import('./S12000028.json'),
+  E07000140:()=>import('./E07000140.json'),
+  E07000047:()=>import('./E07000047.json'),
   E08000034:()=>import('./E08000034.json'),
   E06000059:()=>import('./E06000059.json'),
   E07000065:()=>import('./E07000065.json'),

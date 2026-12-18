@@ -113,3 +113,23 @@ it('extends only a unique, uninterrupted two-colour Kirklees match',async()=>{
   for(const partial of [direct.slice(0,1),[direct[0],{...direct[1],date:'2027-01-18'}],direct.slice().reverse()])
     expect(matchKirkleesCalendar('HD9 7HA',partial,now)).toEqual(partial);
 });
+
+it('keeps grey bins and combined services specific to each council',()=>{
+  for(const [council,label,expected] of [
+    ['S12000028','Grey Bin',['recycling']],['S12000011','Grey',['general']],
+    ['S12000028','Purple Lidded Bin',['glass']],['S12000011','Brown',['food']],
+    ['E07000047','Recycling and Food Collection Service',['recycling','food']],
+    ['E07000140','Refuse',['general']],['E08000025','Rubbish',['general']],
+  ] as const){
+    const body={...input,council,dates:[row('2026-12-29',label)]};
+    expect(mapEvents(body,input.uprn,now,council).map(v=>v.bin_type)).toEqual(expected);
+    expect(mapEvents(body,input.uprn,now,'E08000034')).toEqual([]);
+  }
+});
+it('retains deliberate administrative disables',async()=>{
+  const {allowsMap}=await import('../map-areas');
+  expect(allowsMap('E07000047',null)).toBe(true);
+  for(const gss_code of ['E07000047','S12000028','E07000140','E08000025','S12000011']){
+    expect(allowsMap(gss_code,{gss_code,active:false,notes:'Disabled for review'})).toBe(false);
+  }
+});

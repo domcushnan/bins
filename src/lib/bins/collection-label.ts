@@ -13,6 +13,8 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if((code==='S12000011'||code==='S12000028') && c.notes)return c.notes;
+  if((code==='E07000140'||code==='E07000047') && c.bin_type==='garden')return 'Garden waste (subscribers only)';
   if(code==='E07000139' && c.bin_type==='food') return 'Food waste caddy';
   if(code==='E07000139' && c.bin_type==='general' && c.colour==='black') return 'Black bin (general waste)';
   if(code==='E06000007') return ({general:'Black bin (general waste)',recycling:'Blue bin (recycling)',garden:'Green bin (subscribers)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type];
