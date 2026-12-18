@@ -1,39 +1,16 @@
-/**
- * Colchester City Council bin day adapter.
- * GSS: E07000071
- *
- * The council's "your recycling calendar" page (colchester.gov.uk, a Power
- * Pages portal) runs a small Vue app that makes two anonymous JSON calls:
- *
- *   1. GET https://www.colchester.gov.uk/_api/new_llpgs
- *          ?$select=new_llpgid,new_saon,new_paon,new_street,new_postcoide,new_name
- *          &$filter=(new_postcoide eq '{postcode}')
- *        → { value: [{ new_llpgid (GUID), new_name, new_saon, new_paon, … }] }
- *   2. GET https://new-llpg-app.azurewebsites.net/api/calendar/{llpgid}
- *        → { Weeks: [{ Rows: { Tuesday: [{ Name }], … } }, …],
- *            DatesOfFirstCollectionDays: { Tuesday: "2026-12-15T00:00:00", … } }
- *
- * The calendar is a repeating pattern, not a list of dates: week n uses
- * Weeks[n % Weeks.length], and each weekday's date is that weekday's first
- * collection date plus n weeks (2n weeks when the pattern has a single week,
- * which means a fortnightly cycle). We project the pattern the same way the
- * council's page does. The id we store is the LLPG record's GUID; the
- * council's address records don't expose a UPRN.
- */
-
+// Colchester's calendar API supplies cycle anchors, not the dated visits.
+// Read the public address options and open only an offered property using
+// the same calendar link as Continue. Dates come from the displayed rows.
+import {publicForm} from './_public-form';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { londonDateKey } from '../collection-time';
-import { dedupeCollections, inferBinTypeWith, normalisePostcode, redactUrl, safeFetch } from '../parsing';
+import { dedupeCollections, parseUkDate, normalisePostcode, redactUrl, safeFetch } from '../parsing';
 
 const GSS_CODE = 'E07000071';
 const ADDRESS_URL = 'https://www.colchester.gov.uk/_api/new_llpgs';
-const CALENDAR_URL = 'https://new-llpg-app.azurewebsites.net/api/calendar/';
+const CALENDAR_URL = 'https://www.colchester.gov.uk/your-recycling-calendar/?start=true';
 const TAG = 'colchester';
-
-/** How many weeks of the pattern to project. */
-const HORIZON_WEEKS = 8;
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const POSTCODE_RE = /^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/;
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,29 +22,6 @@ export interface ColchesterLlpg {
   new_paon?: string | null;
   new_street?: string | null;
   new_postcoide?: string | null;
-}
-
-export interface ColchesterWeek {
-  Rows?: Record<string, Array<{ Name?: string }> | null>;
-  WeekOne?: boolean;
-}
-
-export interface ColchesterCalendar {
-  Weeks?: ColchesterWeek[] | null;
-  DatesOfFirstCollectionDays?: Record<string, string | null> | null;
-}
-
-const EXTRA_TYPES: ReadonlyArray<readonly [RegExp, BinCollection['bin_type']]> = [
-  [/non-?recyclable/i, 'general'],
-  [/glass/i, 'glass'],
-  [/garden/i, 'garden'],
-];
-
-const COLOUR_WORDS = ['black', 'blue', 'green', 'brown', 'grey', 'purple', 'red', 'white', 'clear', 'orange', 'yellow'];
-
-function colourFor(name: string): string {
-  const lower = name.toLowerCase();
-  return COLOUR_WORDS.find(c => new RegExp(`\\b${c}\\b`).test(lower)) ?? 'unknown';
 }
 
 /** `logUrl` is what errors name: the endpoint without the address id. */
@@ -99,58 +53,94 @@ export function llpgsToAddresses(rows: ColchesterLlpg[], postcode: string): BinA
         postcode: (r.new_postcoide ?? '').trim().toUpperCase() || postcode,
       };
     })
-    .filter(a => a.display);
+    .filter(a => a.display && a.postcode.replace(/\s/g,'')===postcode.replace(/\s/g,''));
 }
 
-export function calendarToCollections(cal: ColchesterCalendar, now: Date = new Date()): BinCollection[] {
-  const weeks = Array.isArray(cal.Weeks) ? cal.Weeks : [];
-  const firsts = cal.DatesOfFirstCollectionDays ?? {};
-  if (weeks.length === 0) return [];
-  const today = londonDateKey(now);
-  const stride = weeks.length === 1 ? 2 : 1;
+const labels: [RegExp,BinCollection['bin_type']][] = [
+  [/^non[ -]?recyclable rubbish\b/i,'general'],
+  [/^mixed recycling\b/i,'recycling'],
+  [/^glass\b/i,'glass'],
+  [/^food waste\b/i,'food'],
+  [/^garden waste\b/i,'garden'],
+];
 
-  // How often each stream turns up across one cycle, for the frequency label.
-  const appearances = new Map<string, number>();
-  for (const w of weeks) {
-    const names = new Set<string>();
-    for (const items of Object.values(w.Rows ?? {})) for (const it of items ?? []) if (it?.Name) names.add(it.Name.trim());
-    for (const n of names) appearances.set(n, (appearances.get(n) ?? 0) + 1);
-  }
-  const frequencyOf = (name: string): BinCollection['frequency'] => {
-    const seen = appearances.get(name) ?? 0;
-    if (stride === 1 && seen === weeks.length) return 'weekly';
-    if ((stride === 2 && seen === 1) || (stride === 1 && weeks.length === 2 && seen === 1)) return 'fortnightly';
-    return 'unknown';
-  };
-
-  const out: BinCollection[] = [];
-  // First dates can sit up to a cycle in the past, so run a cycle past the
-  // horizon and trim afterwards.
-  for (let n = 0; n < HORIZON_WEEKS + weeks.length; n++) {
-    const week = weeks[n % weeks.length];
-    for (const [day, items] of Object.entries(week.Rows ?? {})) {
-      const first = firsts[day];
-      if (!first || !/^\d{4}-\d{2}-\d{2}/.test(first)) continue;
-      const [y, m, d] = first.slice(0, 10).split('-').map(Number);
-      const date = new Date(Date.UTC(y, m - 1, d) + n * stride * WEEK_MS).toISOString().slice(0, 10);
-      if (date < today) continue;
-      for (const it of items ?? []) {
-        const name = (it?.Name ?? '').trim();
-        if (!name) continue;
-        out.push({
-          bin_type: inferBinTypeWith(EXTRA_TYPES, name),
-          date,
-          colour: colourFor(name),
-          frequency: frequencyOf(name),
-          notes: name,
-        });
-      }
+export function colchesterCards(cards:string[],now=new Date()):BinCollection[]{
+  const today=londonDateKey(now);
+  const dates:BinCollection[]=[];
+  for(const card of cards){
+    const [printed,weekday,...services]=card.split(/\n/).map(v=>v.trim()).filter(Boolean);
+    if(!/^\d{1,2} [a-z]+ \d{4}$/i.test(printed)) continue;
+    const date=parseUkDate(printed);
+    if(!date || date<today || new Date(date).toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'})!==weekday) continue;
+    for(const service of services){
+      const bin_type=labels.find(([match])=>match.test(service))?.[1];
+      if(!bin_type) continue;
+      dates.push({date,bin_type,frequency:'unknown',colour:'unknown',dateSource:'calendar'});
     }
   }
-  const horizon = new Date(Date.parse(`${today}T00:00:00Z`) + HORIZON_WEEKS * WEEK_MS).toISOString().slice(0, 10);
-  return dedupeCollections(out.filter(c => c.date <= horizon)).sort(
-    (a, b) => a.date.localeCompare(b.date) || a.bin_type.localeCompare(b.bin_type),
-  );
+  return dedupeCollections(dates).sort((a,b)=>a.date.localeCompare(b.date)||a.bin_type.localeCompare(b.bin_type));
+}
+
+async function readCards(pc:string,id:string){
+  return publicForm(CALENDAR_URL,async (page,step)=>{
+    step('postcode');
+    await page.waitForSelector('#ccc-notify-reject',{visible:true,timeout:2200}).catch(()=>{});
+    const reject=await page.$('#ccc-notify-reject');
+    if(reject && await reject.isVisible()) await page.locator('#ccc-notify-reject').click();
+    const field='input[autocomplete=postal-code]';
+    await page.waitForSelector(field,{visible:true});
+    await page.type(field,pc);
+    step('search');
+    const [result]=await Promise.all([
+      page.waitForResponse(r=>r.url().startsWith(ADDRESS_URL+'?')),
+      page.locator('::-p-text(Find address)').click(),
+    ]);
+    if(!result.ok()) throw new Error('Addresses unavailable');
+    const rows:ColchesterLlpg[]=(await result.json()).value;
+    const chosen=llpgsToAddresses(rows,pc).find(a=>a.uprn===id);
+    if(!chosen) return [];
+    step('addresses');
+    await page.waitForSelector('select option:nth-child(2)');
+    const options=await page.$$eval('select option',els=>els.map(o=>({label:o.text.trim(),value:o.value})));
+    const key=(title:string)=>title.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const matches=options.filter(o=>o.value && key(o.label)===key(chosen.display));
+    if(matches.length!==1){
+      console.warn('Colchester option mismatch',matches.length,options.length);
+      return [];
+    }
+    const selected=await page.select('select',matches[0].value);
+    if(selected.length!==1 || selected[0]!==matches[0].value) return [];
+    step('calendar');
+    const [calendar]=await Promise.all([
+      page.waitForResponse(r=>r.url().startsWith('https://new-llpg-app.azurewebsites.net/api/calendar/')),
+      page.locator('::-p-text(Continue)').click(),
+    ]);
+    if(!calendar.ok()||new URL(calendar.url()).pathname.toLowerCase()!=='/api/calendar/'+id) return [];
+    const {PostCode}=await calendar.json();
+    if(!PostCode || key(PostCode)!==key(pc)) return [];
+    // Read only the visible dated rows. Show more expands the page locally.
+    const selector='.recycling-calendar-column strong';
+    await page.waitForSelector(selector,{visible:true});
+    for(let i=0;i<4;i++){
+      const more=await page.$$('button');
+      let clicked=false;
+      const count=(await page.$$(selector)).length;
+      for(const button of more){
+        if(!await button.evaluate(e=>e.offsetWidth>0 && e.innerText.trim()==='Show more collection dates')) continue;
+        await button.click();
+        clicked=true;
+        break;
+      }
+      if(!clicked) break;
+      await page.waitForFunction((s,n)=>document.querySelectorAll(s).length>n,{timeout:3000},selector,count);
+    }
+    const url=new URL(page.url());
+    if(url.searchParams.get('llpgid')?.toLowerCase()!==id) throw new Error('Wrong calendar');
+    const cards=await page.$$eval('.recycling-calendar-column',els=>els
+      .filter(e=>e.querySelector('strong') && /^\d/.test((e as HTMLElement).innerText))
+      .map(e=>e.parentElement?.innerText??''));
+    return colchesterCards(cards);
+  },{width:1280,height:960});
 }
 
 export const colchesterAdapter: BinAdapter = {
@@ -168,11 +158,9 @@ export const colchesterAdapter: BinAdapter = {
   async getCollections(address: BinAddress): Promise<BinCollection[]> {
     const id = String(address.uprn).trim();
     if (!GUID_RE.test(id)) throw new Error('Colchester: invalid address id');
-    const cal = await getJson<ColchesterCalendar>(`${CALENDAR_URL}${encodeURIComponent(id)}`, CALENDAR_URL);
-    if (!cal || typeof cal !== 'object' || !('Weeks' in cal)) {
-      throw new Error('Colchester calendar: unexpected response');
-    }
-    return calendarToCollections(cal);
+    const pc=normalisePostcode(address.postcode);
+    if(!POSTCODE_RE.test(pc)) return [];
+    return readCards(pc,id.toLowerCase());
   },
 };
 

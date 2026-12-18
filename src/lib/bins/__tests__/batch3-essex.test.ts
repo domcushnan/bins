@@ -1,5 +1,6 @@
 // Synthetic tests for the Basildon, Chelmsford and Colchester adapters. fetch
 // is faked; nothing leaves the process. Postcodes, ids and addresses are made up.
+import { obsoleteSchedule } from '../collection-time';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   basildonAdapter,
@@ -13,7 +14,7 @@ import {
   parseSearchResults,
 } from '../adapters/chelmsford';
 import {
-  calendarToCollections,
+  colchesterCards,
   colchesterAdapter,
   llpgsToAddresses,
 } from '../adapters/colchester';
@@ -244,26 +245,6 @@ describe('Chelmsford', () => {
 const GUID_A = '0000aaaa-1111-2222-3333-444455556666';
 const GUID_B = '0000bbbb-1111-2222-3333-444455556666';
 
-const COLCHESTER_CAL = {
-  Weeks: [
-    {
-      Rows: {
-        Tuesday: [{ Name: 'Non-recyclable rubbish' }, { Name: 'Food waste' }],
-        Thursday: [{ Name: 'Glass' }, { Name: 'Mixed recycling' }],
-      },
-      WeekOne: true,
-    },
-    {
-      Rows: {
-        Tuesday: [{ Name: 'Food waste' }],
-        Thursday: [{ Name: 'Garden waste' }],
-      },
-      WeekOne: false,
-    },
-  ],
-  DatesOfFirstCollectionDays: { Tuesday: '2026-12-15T00:00:00', Thursday: '2026-12-17T00:00:00' },
-};
-
 describe('Colchester', () => {
   it('sorts addresses by house number and keeps the GUID as the id', () => {
     const out = llpgsToAddresses(
@@ -280,31 +261,34 @@ describe('Colchester', () => {
     ]);
   });
 
-  it('projects the two-week pattern forward from the first collection dates', () => {
-    const out = calendarToCollections(COLCHESTER_CAL, NOW);
-    const firstWeeks = out.filter(c => c.date <= '2026-12-31').map(c => [c.date, c.bin_type, c.frequency]);
-    expect(firstWeeks).toEqual([
-      ['2026-12-17', 'glass', 'fortnightly'],
-      ['2026-12-17', 'recycling', 'fortnightly'],
-      ['2026-12-22', 'food', 'weekly'],
-      ['2026-12-24', 'garden', 'fortnightly'],
-      ['2026-12-29', 'food', 'weekly'],
-      ['2026-12-29', 'general', 'fortnightly'],
-      ['2026-12-31', 'glass', 'fortnightly'],
-      ['2026-12-31', 'recycling', 'fortnightly'],
+  it('reads only displayed dates, preserving distinct streams and holiday moves',()=>{
+    const out=colchesterCards([
+      '16 December 2026\nWednesday\nGlass',
+      '23 December 2026\nWednesday\nNon-recyclable rubbish\nGlass\nMixed recycling (paper/card/plastics/tins/cans)',
+      '24 December 2026\nThursday\nFood waste',
+      '28 December 2026\nMonday\nGarden waste',
+      '2 January 2027\nSaturday\nGlass',
+      '2 January 2027\nSaturday\nGlass',
+    ],NOW);
+    expect(out.map(c=>[c.date,c.bin_type])).toEqual([
+      ['2026-12-23','general'],['2026-12-23','glass'],['2026-12-23','recycling'],
+      ['2026-12-24','food'],['2026-12-28','garden'],['2027-01-02','glass'],
     ]);
-    expect(out.every(c => c.date >= '2026-12-17' && c.date <= '2027-02-11')).toBe(true);
+    expect(obsoleteSchedule('E07000071',out)).toBe(false);
+    expect(obsoleteSchedule('E07000071',[{...out[0],dateSource:undefined}])).toBe(true);
+    expect(out.every(c=>c.dateSource==='calendar' && c.frequency==='unknown')).toBe(true);
   });
 
-  it('steps a single-week pattern fortnightly', () => {
-    const out = calendarToCollections(
-      { Weeks: [{ Rows: { Monday: [{ Name: 'Non-recyclable rubbish' }] } }], DatesOfFirstCollectionDays: { Monday: '2026-12-21T00:00:00' } },
-      NOW,
-    );
-    expect(out.slice(0, 3).map(c => c.date)).toEqual(['2026-12-21', '2027-01-04', '2027-01-18']);
+  it('does not extrapolate a pattern or accept inconsistent rows',()=>{
+    expect(colchesterCards(['1 January 2027\nSaturday\nFood waste','30 February 2027\nTuesday\nGlass',
+      '1 January\nFriday\nGlass','2 January 2027\nSaturday\nMore information'],NOW)).toEqual([]);
   });
 
-  it('queries the address table by postcode and fetches the calendar by GUID', async () => {
+  it('rejects options associated with a different postcode',()=>{
+    expect(llpgsToAddresses([{new_llpgid:GUID_A,new_name:'Example',new_postcoide:'ZZ2 2ZZ'}],PC)).toEqual([]);
+  });
+
+  it('queries the address table by postcode and retains the offered calendar GUID', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     const urls: string[] = [];
@@ -316,15 +300,13 @@ describe('Colchester', () => {
         if (url.startsWith('https://www.colchester.gov.uk/_api/new_llpgs?')) {
           return json({ value: [{ new_llpgid: GUID_A, new_name: '1 Example Road', new_paon: '1' }] });
         }
-        if (url === `https://new-llpg-app.azurewebsites.net/api/calendar/${GUID_A}`) return json(COLCHESTER_CAL);
         return new Response('not found', { status: 404 });
       }),
     );
     const addresses = await colchesterAdapter.lookupAddresses('zz1 1zz');
     expect(addresses).toHaveLength(1);
     expect(decodeURIComponent(urls[0])).toContain(`(new_postcoide eq '${PC}')`);
-    const out = await colchesterAdapter.getCollections(addresses[0]);
-    expect(out.length).toBeGreaterThan(5);
+    expect(addresses[0].uprn).toBe(GUID_A);
   });
 
   it('refuses malformed postcodes and ids, and throws on HTTP failure', async () => {

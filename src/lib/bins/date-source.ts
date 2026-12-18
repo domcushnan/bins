@@ -3,7 +3,7 @@ import {residentCode} from './resident-rounds';
 const projected = new Set([
   'E09000001','N09000004',
   'E09000033', 'W06000024', 'E08000009', 'E09000030',
-  'E07000071', 'E09000013',
+  'E09000013',
 ]);
 
 export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
@@ -31,6 +31,7 @@ export function dateNotice(code: string): string | null {
   if (code === 'E06000053') return 'St Mary’s household street rounds only. Weekly dates are estimates. The council moved the Friday rounds on 25 December 2026 and 1 January 2027 to 29 December and 4 January respectively.';
   if (code === 'E09000030') return 'Estimated daily collections for signed time-banded streets only. Use black sacks for rubbish and clear sacks for recycling. Put them out only during the two times shown on your street signs. Check holiday arrangements locally.';
   if (code === 'E09000011') return 'Blue and green bins are weekly. For fortnightly black bins the published A and B calendars cover regular dates through 1 January 2027. Later black bin dates await a new calendar. Holiday changes are included.';
+  if (code === 'E07000071') return "Dates from the council’s property calendar. Garden waste is a subscription service and pauses from 29 December 2026 to 8 January 2027.";
   if (code === 'E09000019') return 'Estimated dates use the weekly rounds listed for your address. The holiday timetable covers 24 December 2026 to 17 January 2027. Cancelled rounds are omitted.';
   if (code === 'E09000017') return 'Holiday changes follow the standard household timetable. Flats and businesses have separate arrangements. Other weekly dates are estimated. Garden waste is shown only when the council gives a date.';
   if (code === 'E09000023') return 'The Christmas timetable covers 21 December 2026 to 1 January 2027. Dates marked estimated follow the usual collection pattern.';
