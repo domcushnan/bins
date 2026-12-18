@@ -9,7 +9,7 @@
 
 import type { BinAdapter } from '../adapters/base';
 import type { BinAddress, BinCollection } from '../types';
-import { safeFetch, normalisePostcode } from '../parsing';
+import { safeFetch, normalisePostcode, assertNotBlocked } from '../parsing';
 
 export interface JsonApiAdapterConfig {
   gss_code: string;
@@ -78,11 +78,24 @@ export function jsonApiAdapter(config: JsonApiAdapterConfig): BinAdapter {
       });
     });
 
-  async function fetchJson(url: string, init?: RequestInit): Promise<unknown | null> {
+  // strict (address lookups): a refusal, challenge page or no answer throws,
+  // so the user sees "lookup failed" rather than "no addresses".
+  async function fetchJson(url: string, init?: RequestInit, strict = false): Promise<unknown | null> {
     const res = await fetcher(url, init);
+    const tag = `JsonApiAdapter:${config.gss_code}`;
+    if (strict) {
+      assertNotBlocked(res, null, tag);
+      if (!res!.ok) assertNotBlocked(res, await res!.text().catch(() => ''), tag);
+    }
     if (!res || !res.ok) return null;
+    let text: string;
     try {
-      const text = await res.text();
+      text = await res.text();
+    } catch {
+      return null;
+    }
+    if (strict) assertNotBlocked(res, text, tag);
+    try {
       const unwrapped = config.unwrapResponse ? config.unwrapResponse(text) : text;
       return JSON.parse(unwrapped) as unknown;
     } catch {
@@ -94,7 +107,7 @@ export function jsonApiAdapter(config: JsonApiAdapterConfig): BinAdapter {
     async lookupAddresses(postcode: string): Promise<BinAddress[]> {
       const normalised = normalisePostcode(postcode);
       const url = config.addressUrl(normalised);
-      const json = await fetchJson(url, config.addressRequestInit?.(normalised));
+      const json = await fetchJson(url, config.addressRequestInit?.(normalised), true);
       if (json === null) return [];
       try {
         return await config.parseAddresses(json, normalised);
