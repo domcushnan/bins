@@ -220,7 +220,7 @@ export async function POST(req: NextRequest) {
       return fail('Calendar unavailable','map_unavailable',502);
     }
   }
-  const offline = !localLookup() && residentAdapter(gss_code,council);
+  const offline = !localLookup() && residentAdapter(gss_code,council,postcode);
   if (offline || jointService(gss_code, council)) {
     const adapter = norwichMap(gss_code,council)
       ? (await import('@/lib/bins/adapters/norwich-map')).norwichMapAdapter

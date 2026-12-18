@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
     ((gss_code==='S12000036' && council.scrape_status==='live') ||
      ((gss_code==='E06000043'||gss_code==='E08000039') && council.scrape_status==='planned')))
     return NextResponse.json({supported:true,gss_code,council_name,addresses:[],suggestions,next_step:'choose'});
-  const offline = !localLookup() && residentAdapter(gss_code,council);
+  const offline = !localLookup() && residentAdapter(gss_code,council,postcode);
   if (offline && (gss_code==='E07000172'||gss_code==='E07000173') && body.propertyMap!==false) {
     try {
       const addresses=gss_code==='E07000173'

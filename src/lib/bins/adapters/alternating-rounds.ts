@@ -1,3 +1,4 @@
+import {shropshireChecked,shropshireStored} from './shropshire-checked';
 import {blackburnStored} from './blackburn-rounds';
 import {ipswichFestive,ipswichPlan} from './ipswich-festive';
 import {newryPrintedAdapter} from './newry-calendars';
@@ -43,10 +44,13 @@ const changes:Record<Code,Record<string,string>>={
 };
 
 // Only use an offline picker, never a submission-capable property adapter.
-export function residentAdapter(code:string,row:unknown){
+export function residentAdapter(code:string,row:unknown,postcode?:string){
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
+  if(code==='E06000051'){
+    return plan.active===true && postcode && shropshireChecked(postcode).length ? shropshireStored:null;
+  }
   if(code==='E06000008'){
     return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='error' &&
       plan.last_success===null && plan.last_scraped===null && londonDateKey(new Date())<='2027-05-31' &&
