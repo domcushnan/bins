@@ -2,18 +2,12 @@
  * London Borough of Tower Hamlets bin day adapter.
  * GSS: E09000030
  *
- * Sack-based street-level service (no per-UPRN bins):
- *   Address: postcodes.io for BNG coords + admin_district guard; chained
- *            ArcGIS spatial query (Waste_RoadTimebanding FeatureServer)
- *            returns matching streets. Wrapped via jsonApiAdapter where
- *            the postcodes.io call is the primary; async parseAddresses
- *            chains the ArcGIS query and maps features → BinAddress.
- *   Collection: NO remote fetch — Tower Hamlets publishes no per-address
- *               schedule. We synthesise the next 6 weekdays (Mon–Sat) for
- *               general sacks and the next Monday for recycling. Stays
- *               hand-rolled because the factory model requires a URL.
+ * Postcode centre → nearby residential time bands from the council map.
+ * A postcode alone does not establish coverage. Match the signed street
+ * section and property range. Both sack types are collected twice daily.
+ * https://www.towerhamlets.gov.uk/lgnl/environment_and_waste/recycling_and_waste/Waste-services/Household-waste-and-recycling/Time-banding/Timed-waste-collections.aspx
  */
-
+import {londonDateKey} from '../collection-time';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { jsonApiAdapter } from '../factories/json-api';
@@ -41,29 +35,52 @@ interface ArcGISAttribute {
   OBJECTID: number;
   Street_Name: string;
   Property_Numbers: string | null;
+  Time_Band_AM?:string;
+  Time_Band_PM?:string;
 }
 
 interface ArcGISResponse {
   features?: Array<{ attributes: ArcGISAttribute }>;
 }
 
-function nextWeekdays(count: number): string[] {
-  const dates: string[] = [];
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  while (dates.length < count) {
-    if (d.getDay() !== 0) dates.push(d.toISOString().slice(0, 10));
-    d.setDate(d.getDate() + 1);
-  }
-  return dates;
+function band(raw?:string){
+  const m=raw?.trim().match(/^([01]?\d|2[0-3])[:.]([0-5]\d)\s*[-–]\s*([01]?\d|2[0-3])[:.]([0-5]\d)$/);
+  if(!m) return null;
+  const start=m[1].padStart(2,'0')+':'+m[2];
+  const end=m[3].padStart(2,'0')+':'+m[4];
+  return start<end ? start+'–'+end : null;
 }
 
-function nextMonday(): string {
-  const d = new Date();
-  const dow = d.getDay();
-  const daysUntilMonday = dow === 0 ? 1 : (8 - dow) % 7 || 7;
-  d.setDate(d.getDate() + daysUntilMonday);
-  return d.toISOString().slice(0, 10);
+export function towerChoices(streets:ArcGISAttribute[],postcode:string){
+  const offers=new Map<string,BinAddress>();
+  for(const row of streets){
+    const am=band(row.Time_Band_AM);
+    const pm=band(row.Time_Band_PM);
+    const street=row.Street_Name?.trim();
+    if(!street||!am||!pm||!Number.isInteger(row.OBJECTID)) continue;
+    const range=row.Property_Numbers?.trim();
+    const display=street+(range?' (properties '+range+')':'')+' · '+am+' and '+pm;
+    if(offers.has(display)) continue;
+    offers.set(display,{uprn:'th-'+postcode.replace(/\s/g,'')+'-'+row.OBJECTID,display,postcode});
+  }
+  return [...offers.values()];
+}
+
+export function towerDates(offer:BinAddress,now=new Date()){
+  const times=offer.display.split(' · ').at(-1);
+  if(!times || !/^\d\d:\d\d–\d\d:\d\d and \d\d:\d\d–\d\d:\d\d$/.test(times)) return [];
+  const rows:BinCollection[]=[];
+  const start=Date.parse(londonDateKey(now));
+  for(let i=0;i<7;i++){
+    const date=new Date(start+i*86400000).toISOString().slice(0,10);
+    // No confirmed high street timetable for these holidays.
+    if(date==='2026-12-25'||date==='2027-01-01') continue;
+    for(const bin_type of ['general','recycling'] as const){
+      rows.push({date,bin_type,frequency:'unknown',colour:bin_type==='general'?'black':'clear',
+        dateSource:'estimate',notes:times});
+    }
+  }
+  return rows;
 }
 
 const addressImpl = jsonApiAdapter({
@@ -93,7 +110,8 @@ const addressImpl = jsonApiAdapter({
       outFields:
         'OBJECTID,Street_Name,Property_Numbers,Time_Band_AM,Time_Band_PM,Collection_AM,Collection_PM,Residents,Business',
       returnDistinctValues: 'false',
-      resultRecordCount: '10',
+      resultRecordCount: '100',
+      returnGeometry: 'false',
       f: 'json',
     });
 
@@ -107,30 +125,7 @@ const addressImpl = jsonApiAdapter({
 
     const streets = arcData.features?.map(f => f.attributes) ?? [];
 
-    if (streets.length === 0) {
-      return [{
-        uprn: `${postcode.replace(/\s+/g, '_')}_general`,
-        display: `${postcode} (daily sack collection)`,
-        postcode,
-      }];
-    }
-
-    const seen = new Set<string>();
-    const out: BinAddress[] = [];
-    for (const s of streets) {
-      if (seen.has(s.Street_Name)) continue;
-      seen.add(s.Street_Name);
-      const propNumbers = s.Property_Numbers?.trim();
-      const display = propNumbers
-        ? `${s.Street_Name} (properties ${propNumbers})`
-        : s.Street_Name;
-      out.push({
-        uprn: `${postcode.replace(/\s+/g, '_')}_${s.OBJECTID}`,
-        display,
-        postcode,
-      });
-    }
-    return out;
+    return towerChoices(streets,postcode);
   },
 
   // collectionUrl/parseCollections are unused — getCollections is overridden
@@ -141,25 +136,10 @@ const addressImpl = jsonApiAdapter({
 
 export const towerHamletsAdapter: BinAdapter = {
   lookupAddresses: addressImpl.lookupAddresses,
-  async getCollections(_address): Promise<BinCollection[]> {
-    const out: BinCollection[] = [];
-    for (const date of nextWeekdays(6)) {
-      out.push({
-        bin_type: 'general',
-        date,
-        colour: 'black',
-        frequency: 'weekly',
-        notes: 'Black sack — daily collection (Mon–Sat)',
-      });
-    }
-    out.push({
-      bin_type: 'recycling',
-      date: nextMonday(),
-      colour: 'clear',
-      frequency: 'weekly',
-      notes: 'Clear sack — weekly recycling collection',
-    });
-    return out;
+  async getCollections(address){
+    const choices=await addressImpl.lookupAddresses(address.postcode);
+    const offer=choices.find(a=>a.uprn===address.uprn);
+    return offer ? towerDates(offer) : [];
   },
 };
 

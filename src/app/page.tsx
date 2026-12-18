@@ -379,7 +379,9 @@ export default function BinsPage() {
           <div>
             <h2 className="k-section-title">
               {['S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
-              <small>{stage.gssCode === 'E07000069'
+              <small>{stage.gssCode === 'E09000030'
+                ? 'Nearby timed streets only. Choose your exact road section and property range. If yours is missing, do not choose a neighbouring street.'
+                : stage.gssCode === 'E07000069'
                 ? 'Council-wide results. Check your street and area.'
                 : <>{stage.councilName} · {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</>}</small>
             </h2>
@@ -423,7 +425,8 @@ export default function BinsPage() {
           const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c);
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
-          const punchline = !powys && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const timedStreet=data.gss_code==='E09000030';
+          const punchline = !timedStreet && !powys && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -484,7 +487,7 @@ export default function BinsPage() {
                   <CouncilLink code={data.gss_code} />
                 </div>
               ) : (
-                <section className="k-next" data-tone={tone} aria-label="Next collection">
+                <section className="k-next" data-tone={timedStreet && isToday ? 'today' : tone} aria-label="Next collection">
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
@@ -504,7 +507,7 @@ export default function BinsPage() {
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
-                    : (isToday || firstStatus === 'tomorrow') && <p className="k-next-note">{CUTOFF_NOTE}</p>}
+                    : !timedStreet && (isToday || firstStatus === 'tomorrow') && <p className="k-next-note">{CUTOFF_NOTE}</p>}
                   {data.gss_code === 'W06000024' && <p className="k-next-note">Dates calculated from the council’s weekly pattern. Check holiday changes with the council.</p>}
                 </section>
               )}

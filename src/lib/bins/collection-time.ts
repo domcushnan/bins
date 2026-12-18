@@ -219,6 +219,7 @@ export function southendPaused(c:Pick<BinCollection,'date'|'bin_type'>) {
 }
 
 export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean {
+  if(code==='E09000030') return dates.some(d=>d.dateSource!=='estimate');
   if(['E09000011','E09000017','E09000023'].includes(code)) return dates.some(d=>!d.dateSource);
   if(code==='E06000033') return dates.some(southendPaused);
   if(['E07000095','E07000147','E07000132','S12000027','S12000023','E06000030','W06000024','E09000012','E06000011','E07000041','W06000014','E08000035'].includes(code)) return dates.some(d=>!d.dateSource);

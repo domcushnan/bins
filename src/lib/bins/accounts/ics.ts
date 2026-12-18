@@ -28,6 +28,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
   const byDay = new Map<string, string[]>();
   for (const c of collections) {
     if(code==='E06000033' && southendPaused(c)) continue;
+    if(code==='E09000030' && c.dateSource!=='estimate') continue;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date)) continue;
     const parsed = new Date(c.date + 'T00:00:00Z');
     if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== c.date) continue;
@@ -48,6 +49,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
   const source = [
     council,
     dateNotice(code),
+    code==='E09000030' && collections[0]?.notes?.match(/^\d\d:\d\d–\d\d:\d\d and \d\d:\d\d–\d\d:\d\d$/)?.[0],
     stale && 'The latest council check failed. Dates may have changed.',
     siteUrl,
   ].filter(Boolean).join(' ');
