@@ -205,6 +205,11 @@ import { staffordAdapter }             from './adapters/stafford';
 import { northHertfordshireAdapter }   from './adapters/north-hertfordshire';
 import { wychavonAdapter }             from './adapters/wychavon';
 
+import { amberValleyAdapter }          from './adapters/amber-valley';
+import { rushcliffeAdapter }           from './adapters/rushcliffe';
+import { newcastleUnderLymeAdapter }   from './adapters/newcastle-under-lyme';
+import { eastStaffordshireAdapter }    from './adapters/east-staffordshire';
+
 // ── English councils — South Yorkshire ────────────────────────────────────
 import { barnsleyAdapter }             from './adapters/barnsley';
 import { doncasterAdapter }            from './adapters/doncaster';
@@ -483,6 +488,11 @@ const registry: Record<string, BinAdapter> = {
   'E07000197': staffordAdapter,           // Stafford
   'E07000099': northHertfordshireAdapter, // North Hertfordshire
   'E07000238': wychavonAdapter,           // Wychavon
+
+  'E07000032': amberValleyAdapter,        // Amber Valley
+  'E07000176': rushcliffeAdapter,         // Rushcliffe
+  'E07000195': newcastleUnderLymeAdapter, // Newcastle-under-Lyme
+  'E07000193': eastStaffordshireAdapter,  // East Staffordshire
 
   // ── South Yorkshire ───────────────────────────────────────────────────────
   'E08000038': barnsleyAdapter,           // Barnsley (new GSS post-2019 boundary review)
