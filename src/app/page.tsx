@@ -193,6 +193,7 @@ type Stage =
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function BinsPage() {
+  const [includeFood,setIncludeFood]=useState(false);
   const [privateFile, setPrivateFile] = useState<Snapshot | null>(null);
   const [code, setCode] = useState('');
   const [previous, setPrevious] = useState<Stage | null>(null);
@@ -218,6 +219,7 @@ export default function BinsPage() {
   }
 
   async function search(detail?: string) {
+    setIncludeFood(false);
     const cleaned = postcode.toUpperCase().replace(/\s+/g, '');
     if (!cleaned) return;
 
@@ -380,9 +382,11 @@ export default function BinsPage() {
         {stage.name === 'addresses' && (stage.gssCode !== 'N09000004' || privateFile) && (
           <div>
             <h2 className="k-section-title">
-              {stage.gssCode==='E08000034' && !privateFile ? 'Which bin was due last?' :
+              {['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
-              <small>{stage.gssCode==='E08000034' && !privateFile
+              <small>{['E06000017','E07000090'].includes(stage.gssCode) && !privateFile
+                ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
+                : stage.gssCode==='E08000034' && !privateFile
                 ? 'Kirklees · Choose your usual collection day and the bin due on the date shown. Bins uses your choice to match a council calendar. No address has been checked. If you’re unsure, don’t guess.'
                 : stage.gssCode === 'E06000053'
                 ? 'St Mary’s island-wide matches. Choose your exact street or road section. The council publishes rounds by area.'
@@ -392,9 +396,15 @@ export default function BinsPage() {
                 ? 'Council-wide results. Check your street and area.'
                 : <>{stage.councilName} · {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</>}</small>
             </h2>
+            {stage.gssCode==='E07000090' && !privateFile && (
+              <label className="k-hint">
+                <input type="checkbox" checked={includeFood} onChange={e=>setIncludeFood(e.target.checked)} /> Include weekly food waste if your household already gets it on this day
+              </label>
+            )}
             {stage.gssCode === 'N09000010' && <p className="k-hint">Dates are currently available for Thursday Zone 1 only. Choose your address to check its calendar.</p>}
             <div className="k-card k-addresses">
-              {stage.addresses.map((addr, i) => (
+              {stage.addresses.filter(a=>privateFile || stage.gssCode!=='E07000090' ||
+                a.uprn.endsWith('-food')===includeFood).map((addr, i) => (
                 <button
                   key={addr.uprn}
                   style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}
@@ -432,14 +442,15 @@ export default function BinsPage() {
           const dundee = data.gss_code === 'S12000042';
           const midlothian = data.gss_code === 'S12000019';
           const powys = data.gss_code === 'W06000023';
+          const rutland = data.gss_code==='E06000017';
           const scilly = data.gss_code==='E06000053';
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
-          const firstStatus = first ? collectionStatus(first.dateKey, now, scilly ? 510 : (powys || dundee) ? 450 : newry ? 360 : (eastCambsBags || midlothian) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, scilly ? 510 : (powys || dundee) ? 450 : newry ? 360 : (eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c);
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const timedStreet=data.gss_code==='E09000030';
-          const punchline = !timedStreet && !scilly && !powys && !dundee && !midlothian && !newry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !timedStreet && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -522,7 +533,7 @@ export default function BinsPage() {
                   {powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
                     : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.</p>
                     : dundee ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
-                    : midlothian ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
+                    : (midlothian || rutland) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
                     : newry ? <p className="k-next-note">Put bins at the kerbside by 6am on collection day.</p>
                     : eastCambsBags ? <p className="k-next-note">Put bags and caddies out between 6pm the evening before and 6:30am on collection day.</p>
                     : !timedStreet && (isToday || firstStatus === 'tomorrow') && <p className="k-next-note">{CUTOFF_NOTE}</p>}

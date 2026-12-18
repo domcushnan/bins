@@ -7,10 +7,12 @@ const projected = new Set([
 
 export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
   if (projected.has(code)) return 'estimated';
-  return ['W06000014','E09000011','E09000017','E09000023','E06000053'].includes(code) ? 'mixed' : null;
+  return ['W06000014','E09000011','E09000017','E09000023','E06000053','E06000017','E07000090'].includes(code) ? 'mixed' : null;
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'E06000017') return 'Rutland rounds use the usual weekday and previous bin you chose. Your address has not been checked. Regular dates are estimated. The council’s Christmas timetable includes food caddies. Put bins out by 6:30am. Green bins are separate.';
+  if (code === 'E07000090') return 'Havant rounds use the usual weekday and previous bin you chose. Your address has not been checked. Regular dates are estimated from the council’s collection weeks. Holiday changes use the council timetable. Food waste is optional here. Garden bins are separate.';
   if (code === 'E08000034') return 'Kirklees calendar matched to your chosen day and bin colour. Your address has not been checked. Put bins out before 7am. No collections from 28 to 31 December 2026. Brown bins have a separate schedule.';
   if (code === 'E06000053') return 'St Mary’s household street rounds only. Weekly dates are estimates. The council moved the Friday rounds on 25 December 2026 and 1 January 2027 to 29 December and 4 January respectively.';
   if (code === 'E09000030') return 'Estimated daily collections for signed time-banded streets only. Use black sacks for rubbish and clear sacks for recycling. Put them out only during the two times shown on your street signs. Check holiday arrangements locally.';
