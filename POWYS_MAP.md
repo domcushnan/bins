@@ -162,3 +162,7 @@ These layers use the same build method on the district's existing OS point tripl
 | Wealden | E07000065 | 596 | 8,438 |
 | Dorset | E06000059 | 894 | 9,773 |
 | South Gloucestershire | E06000025 | 3,732 | 61,546 |
+
+### East Renfrewshire festive exceptions
+
+The G76 7JD provider sample included Christmas Day and New Year's Day visits. [Bin Day](https://binday.org.uk/council/east-renfrewshire) and [Bin Collection Days](https://bincollectiondays.co.uk/east-renfrewshire) report an interruption to brown collections from 25 December 2026 through 7 January 2027. Friday households should present other bins from 7am on 26 December and 2 January. These are reminders with uncertain pickup dates. The [council notice](https://www.eastrenfrewshire.gov.uk/article/8230/Festive-arrangements-2026-27) could not be independently read. Household confirmation remains outstanding.

@@ -209,7 +209,13 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     // These authorities explicitly move these two Fridays to Sundays.
     // Apply the move before filtering so Saturday still shows Sunday's visit.
     const festive=area==='S12000008'||area==='E08000028'||area==='W06000013'||area==='S12000047';
-    const date=festive && reported==='2026-12-25'?'2026-12-27':
+    // East Renfrewshire publishes presentation days, not guaranteed pickup dates.
+    const eastRen=area==='S12000011';
+    if(eastRen && type.label.trim().toLowerCase()==='brown' &&
+      reported>='2026-12-25' && reported<'2027-01-08')continue;
+    const date=eastRen && reported==='2026-12-25'?'2026-12-26':
+      eastRen && reported==='2027-01-01'?'2027-01-02':
+      festive && reported==='2026-12-25'?'2026-12-27':
       festive && reported==='2027-01-01'?'2027-01-03':reported;
     const dateSource=date===reported?'council':'holiday';
     if(date<today && !(area==='E08000009' && (date==='2026-12-25'||date==='2027-01-01')))continue;
@@ -233,6 +239,10 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       const labels=namedServices[area];
       if(!Object.hasOwn(labels,label.toLowerCase()))return [];
       const [bin_type,colour,notes]=labels[label.toLowerCase()];
+      if(area==='S12000011' && (date==='2026-12-26'||date==='2027-01-02')){
+        events.push({date,bin_type,colour,notes:'Put out from 7am · '+notes,frequency:'unknown',dateSource:'holiday'});
+        continue;
+      }
       if(area==='S12000030'){
         // The council suspends brown collections. No universal replacement day.
         if(colour==='brown' && date>='2026-12-21' && date<='2027-01-03')continue;

@@ -121,7 +121,7 @@ it('keeps grey bins and combined services specific to each council',()=>{
     ['E07000047','Recycling and Food Collection Service',['recycling','food']],
     ['E07000140','Refuse',['general']],['E08000025','Rubbish',['general']],
   ] as const){
-    const body={...input,council,dates:[row('2026-12-29',label)]};
+    const body={...input,council,dates:[row('2026-12-22',label)]};
     expect(mapEvents(body,input.uprn,now,council).map(v=>v.bin_type)).toEqual(expected);
     expect(mapEvents(body,input.uprn,now,'E08000034')).toEqual([]);
   }
@@ -565,4 +565,17 @@ it('omits specialist Bridgend entries without losing household dates or acceptin
   expect(read().map(e=>e.bin_type)).toEqual(['recycling','general']);
   dates.push(row('2027-01-04','Unknown'));
   expect(read()).toEqual([]);
+});
+
+it('keeps East Renfrewshire put-out days separate from a confirmed visit and pauses brown bins',()=>{
+  const council='S12000011';
+  const dates=[row('2026-12-24','Brown'),row('2026-12-25','Brown'),row('2026-12-25','Blue'),
+    row('2026-12-26','Blue'),row('2027-01-01','Grey'),row('2027-01-07','Brown'),row('2027-01-08','Brown')];
+  const visit=(at:Date)=>mapEvents({...input,council,dates},input.uprn,at,council);
+  expect(visit(now).map(v=>[v.date,v.colour,v.dateSource])).toEqual([
+    ['2026-12-24','brown','council'],['2026-12-26','blue','holiday'],
+    ['2027-01-02','grey','holiday'],['2027-01-08','brown','council'],
+  ]);
+  expect(visit(new Date('2026-12-26T11:00Z'))[0].notes).toContain('Put out from 7am');
+  expect(visit(new Date('2027-01-03T11:00Z'))[0].date).toBe('2027-01-08');
 });

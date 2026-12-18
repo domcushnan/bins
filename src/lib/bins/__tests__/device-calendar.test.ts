@@ -58,3 +58,12 @@ it.each(['W06000023','W06000013','S12000047'])('restores a numbered map choice f
   expect(readCopy(JSON.stringify(point),now)?.address).toBe(point.address);
   expect(readCopy(JSON.stringify({...point,postcode:'SY21 7TL'}),now)).toBeNull();
 });
+
+it('rejects saved East Renfrewshire visits superseded by the festive notice',()=>{
+  const point={...home,cached_at:'2026-12-18T09:00:00Z',expires_at:'2026-12-18T10:00:00Z',gss_code:'S12000011',provider:undefined,uprn:'pm-123456789012',address:'12 Sample Road, G76 7JD',postcode:'G76 7JD'};
+  const restore=(date:string,colour:string)=>readCopy(JSON.stringify({...point,collections:[{...home.collections[1],date,colour}]}),new Date('2026-12-18T09:30:00Z'));
+  expect(restore('2026-12-25','blue')).toBeNull();
+  expect(restore('2027-01-01','grey')).toBeNull();
+  expect(restore('2027-01-06','brown')).toBeNull();
+  expect(restore('2027-01-08','brown')).toBeTruthy();
+});
