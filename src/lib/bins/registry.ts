@@ -134,6 +134,11 @@ import { cherwellAdapter }             from './adapters/cherwell';
 import { eastDevonAdapter }            from './adapters/east-devon';
 import { teignbridgeAdapter }          from './adapters/teignbridge';
 
+import { testValleyAdapter }           from './adapters/test-valley';
+import { winchesterAdapter }           from './adapters/winchester';
+import { eastHampshireAdapter }        from './adapters/east-hampshire';
+import { crawleyAdapter }              from './adapters/crawley';
+
 // ── English councils — Greater Manchester ──────────────────────────────────
 import { boltonAdapter }               from './adapters/bolton';
 import { buryAdapter }                 from './adapters/bury';
@@ -414,6 +419,11 @@ const registry: Record<string, BinAdapter> = {
   'E07000177': cherwellAdapter,           // Cherwell
   'E07000040': eastDevonAdapter,          // East Devon
   'E07000045': teignbridgeAdapter,        // Teignbridge
+
+  'E07000093': testValleyAdapter,         // Test Valley
+  'E07000094': winchesterAdapter,         // Winchester
+  'E07000085': eastHampshireAdapter,      // East Hampshire
+  'E07000226': crawleyAdapter,            // Crawley
 
   // ── Greater Manchester ────────────────────────────────────────────────────
   'E08000001': boltonAdapter,             // Bolton
