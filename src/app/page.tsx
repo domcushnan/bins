@@ -349,6 +349,7 @@ export default function BinsPage() {
   const havant=suggestedArea && stage.name==='addresses' &&
     stage.addresses.some(a=>havantChoice(a.uprn,suggestedArea) && a.uprn.endsWith('-food')===includeFood)
     ? suggestedArea:null;
+  const teignHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('tdc26-home-');
   const southHamsHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('sh26-home-');
   const cityBlock=stage.name==='addresses' && !privateFile && stage.gssCode===CITY_CODE &&
     stage.addresses[0]?.uprn.startsWith('city-block-');
@@ -541,7 +542,7 @@ export default function BinsPage() {
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.addresses[0]?.uprn.startsWith('gy26-') ? 'Which dates normally match your bins?' :
                havant ? 'What’s your usual bin day?' :
-               southHamsHome ? 'Is this your address?' :
+               (southHamsHome || teignHome) ? 'Is this your address?' :
                stage.addresses[0]?.uprn.startsWith('sh26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('en26-') ? 'Which order matches your bins?' :
                stage.addresses[0]?.uprn.startsWith('wal26-') ? 'Which Friday is your normal bin day?' :
@@ -624,6 +625,8 @@ export default function BinsPage() {
                 ? 'Forest of Dean · Choose your usual weekday and black bin date before holiday changes. Christmas and New Year rubbish and recycling only. Your address has not been checked. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('wo26-')
                 ? 'Match the weekday and reference number on your council calendar, or your usual weekday and last scheduled grey bin date before today. Your address has not been checked. If unsure, don’t guess.'
+                : teignHome
+                ? 'Teignbridge · Select only your exact address. One home here matched a published calendar.'
                 : stage.addresses[0]?.uprn.startsWith('tdc26-')
                 ? 'Match the usual weekday and wk1 or wk2 printed at the bottom of your calendar. You can also match your last scheduled black bin day before today. Your address has not been checked. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('bwd-')
@@ -700,6 +703,7 @@ export default function BinsPage() {
               {(islandStreets??stage.addresses).filter(a=>privateFile || (!cityBlock || a.uprn.startsWith('city-block-')) &&
                 (!havant || havantChoice(a.uprn,havant)) &&
                 (!stage.addresses[0]?.uprn.startsWith('nl26-') || !a.uprn.startsWith('cd26-')) &&
+                (!teignHome || a.uprn.startsWith('tdc26-home-')) &&
                 (!southHamsHome || a.uprn.startsWith('sh26-home-')) && (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
                 (!stage.addresses[0]?.uprn.startsWith('nm27-home-') || a.uprn.startsWith('nm27-home-')) &&
                 (!a.uprn.startsWith('kc27-area-') || !stage.addresses[0]?.uprn.startsWith('kc27-home-')) &&
@@ -719,6 +723,10 @@ export default function BinsPage() {
             {!privateFile && stage.addresses[0]?.uprn.startsWith('nl26-') && stage.addresses.some(a=>a.uprn.startsWith('cd26-')) &&
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>a.uprn.startsWith('cd26-'))})}>Use my usual collection dates instead</button>}
             {havant && <button className="k-link" onClick={()=>setShowBothAreas(true)}>Show both North and South calendars</button>}
+            {teignHome && <>
+              <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('tdc26-home-'))})}>Choose my Teignbridge calendar instead</button>
+              <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/teignbridge-open.json">Building data</a> · <a download href="/numbered-buildings.py">Method</a>. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
+            </>}
             {southHamsHome && <>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('sh26-home-'))})}>Use my usual black bin dates instead</button>
               <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/south-hams-open.json">Building data</a> · Contains OS data © Crown copyright and database right 2026 and National Statistics data © Crown copyright and database right 2026 · <a download href="/numbered-buildings.py">Method</a></p>
@@ -791,6 +799,8 @@ export default function BinsPage() {
           const notice = data.gss_code==='E06000043' && !data.provider && !privateFile
             ? 'Next collections from Brighton & Hove City Council. Garden waste is for subscribers only.'
             : stage.street ? <>Council calendar {stage.street.name} for <a href={stage.street.url}>your street</a>. Put bins out by 7am. Green bins are for subscribers only. Shared bins may differ.</>
+            : data.uprn.startsWith('tdc26-home-')
+            ? <>Teignbridge · The next food, paper and refuse dates checked on 18 December matched one council calendar. Dates through March follow that calendar. Garden waste is for subscribers only. Put bins out by 6am.</>
             : data.uprn.startsWith('cd26-')
             ? <>Cotswold · <a href="https://moretoninmarshtowncouncil.gov.uk/news/reminder-cotswold-district-council-christmas-waste-collection-dates">Holiday dates through 8 January</a> follow your selection. Your address has not been checked. Garden waste is excluded. {data.uprn.endsWith('-2') && 'Only food dates are shown.'}</>
             : data.uprn.startsWith('bucks-')

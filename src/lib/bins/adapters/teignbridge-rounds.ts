@@ -1,3 +1,6 @@
+import {createHash} from 'node:crypto';
+import homes from '../../../../public/teignbridge-open.json';
+import checked from '../teignbridge-checked.json';
 import dates from '../teignbridge-rounds.json';
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
@@ -34,4 +37,19 @@ export function teignbridgeOptions(postcode:string,now=new Date()){
   }
   return choices;
 }
-export const teignbridgeRounds=printedOptions(teignbridgeOptions);
+// A calendar match is specific to a single open address. Never infer a
+// neighbour's collection from a shared postcode, weekday or street.
+export function teignbridgeChoices(postcode:string,now=new Date()){
+  const choices=teignbridgeOptions(postcode,now);
+  if(!Object.hasOwn(checked,postcode))return choices;
+  const pc=postcode as keyof typeof checked;
+  const {key,round}=checked[pc];
+  const labels=homes[pc].filter(label=>
+    createHash('sha256').update(pc+'/'+label).digest('hex').slice(0,24)===key);
+  const match=choices.find(o=>o.choice.uprn.endsWith('-'+round));
+  if(labels.length!==1 || !match)return choices;
+  const display=labels[0]+', '+pc;
+  const choice={postcode,display,uprn:'tdc26-home-'+key};
+  return [{choice,address:display,collections:match.collections},...choices];
+}
+export const teignbridgeRounds=printedOptions(teignbridgeChoices);

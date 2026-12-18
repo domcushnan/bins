@@ -64,3 +64,11 @@ it('retires full sample coverage after the last Larne recycling date',()=>{
   expect(result('15')).toBe('partial');
   expect(result('16')).toBe('unresolved');
 });
+
+it('downgrades Teignbridge after its checked household rounds end',()=>{
+  const result=(date:string)=>coverageResult('E07000045','verified',date);
+  expect(result('2027-03-23')).toBe('verified');
+  expect(result('2027-03-24')).toBe('partial');
+  expect(result('2027-03-25')).toBe('calendar');
+  expect(result('2027-04-01')).toBe('unresolved');
+});

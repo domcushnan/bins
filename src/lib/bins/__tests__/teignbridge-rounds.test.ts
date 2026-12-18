@@ -38,3 +38,23 @@ it('removes expired options and rejects an unrelated postcode or provider',async
   vi.setSystemTime(new Date('2027-03-31T23:00Z'));
   expect(await teignbridgeRounds.lookupAddresses(pc)).toEqual([]);
 });
+
+it.each([
+  ['EX6 8UA','Wednesday2','2026-12-23','2027-01-02','2027-03-24'],
+  ['TQ12 5JG','Tuesday1','2026-12-31','2027-01-07','2027-03-23'],
+])('binds one checked home in %s to the matching calendar',async(postcode,round,refuse,pause,last)=>{
+  vi.useFakeTimers({now});
+  const [home,...manual]=await teignbridgeRounds.lookupAddresses(postcode);
+  expect(home.uprn).toMatch(/^tdc26-home-[0-9a-f]{24}$/);
+  expect(manual).toHaveLength(10);
+  const result=await teignbridgeRounds.lookupSelection!(postcode,home.uprn);
+  const match=manual.find(m=>m.uprn.endsWith('-'+round))!;
+  expect(result?.address).toBe(home.display);
+  expect(result?.collections).toEqual(await teignbridgeRounds.getCollections(match));
+  expect(result?.collections.find(e=>e.bin_type==='general')?.date).toBe(refuse);
+  expect(result?.collections.filter(e=>e.date===pause).map(e=>e.bin_type)).toEqual(['recycling','food']);
+  expect(result?.collections.at(-1)?.date).toBe(last);
+  expect(await teignbridgeRounds.lookupSelection!(postcode===pc?'EX6 8UA':pc,home.uprn)).toBeNull();
+  vi.setSystemTime(new Date('2027-03-25T12:00Z'));
+  expect(await teignbridgeRounds.lookupSelection!(postcode,home.uprn)).toBeNull();
+});
