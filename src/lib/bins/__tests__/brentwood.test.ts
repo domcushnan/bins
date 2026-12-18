@@ -1,3 +1,4 @@
+import {jointService} from '../shared-service';
 import {it,expect,vi} from 'vitest';
 import {brentwoodAdapter,brentwoodDates} from '../adapters/brentwood';
 
@@ -30,4 +31,13 @@ it('filters postcode substring collisions, never asks about an unoffered propert
     expect(await brentwoodAdapter.getCollections({...choices[0],uprn:'234'})).toEqual([]);
     expect(fetcher).toHaveBeenCalledTimes(1);
   }finally{vi.unstubAllGlobals();}
+});
+it('recognises only the original Brentwood placeholder or missing record',()=>{
+  const code='E07000068';
+  const plan={gss_code:code,active:false,adapter_type:'planned',scrape_status:'planned',last_success:null,last_scraped:null,
+    base_url:'https://www.brentwood.gov.uk',notes:'Map gives a usual weekday and a route PDF only; no dated lookup.'};
+  expect(jointService(code,plan)).toBe(true);
+  expect(jointService(code,null)).toBe(true);
+  expect(jointService(code,{...plan,notes:'Disabled'})).toBe(false);
+  expect(jointService(code,{...plan,active:true})).toBe(false);
 });
