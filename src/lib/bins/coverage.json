@@ -375,7 +375,7 @@
     },
     "S12000006": {
       "name": "Dumfries and Galloway",
-      "result": "unresolved"
+      "result": "verified"
     },
     "S12000042": {
       "name": "Dundee City",
@@ -415,7 +415,7 @@
     },
     "S12000010": {
       "name": "East Lothian",
-      "result": "unresolved"
+      "result": "verified"
     },
     "S12000011": {
       "name": "East Renfrewshire",
@@ -663,7 +663,7 @@
     },
     "E06000010": {
       "name": "Kingston upon Hull, City of",
-      "result": "unresolved"
+      "result": "verified"
     },
     "E09000021": {
       "name": "Kingston upon Thames",
@@ -879,7 +879,7 @@
     },
     "E06000024": {
       "name": "North Somerset",
-      "result": "unresolved"
+      "result": "verified"
     },
     "E08000022": {
       "name": "North Tyneside",
@@ -1095,7 +1095,7 @@
     },
     "E06000025": {
       "name": "South Gloucestershire",
-      "result": "unresolved"
+      "result": "verified"
     },
     "E07000044": {
       "name": "South Hams",
@@ -1131,7 +1131,7 @@
     },
     "E08000023": {
       "name": "South Tyneside",
-      "result": "estimates"
+      "result": "verified"
     },
     "E06000045": {
       "name": "Southampton",
@@ -1319,7 +1319,7 @@
     },
     "E06000007": {
       "name": "Warrington",
-      "result": "unresolved"
+      "result": "partial"
     },
     "E07000222": {
       "name": "Warwick",

@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 statuses = {
+    'Partial services': 'partial',
     'Live browser and dated source checked': 'verified',
     'Estimate or mixed dates': 'estimates',
     'Live browser, source provenance pending': 'pending',

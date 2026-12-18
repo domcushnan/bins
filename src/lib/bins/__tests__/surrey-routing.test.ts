@@ -50,7 +50,7 @@ describe('Surrey collection areas',()=>{
    expect(Object.keys(coverage.areas)).toHaveLength(361);
    for(const area of Object.values(coverage.areas)){
      expect(Object.keys(area).sort()).toEqual(['name','result']);
-     expect(['verified','pending','estimates','unresolved','calendar']).toContain(area.result);
+     expect(['verified','partial','pending','estimates','unresolved','calendar']).toContain(area.result);
    }
  });
 });
