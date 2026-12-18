@@ -10,64 +10,41 @@
  * rather than specific dates — we compute the next occurrence per day.
  */
 
+import { load } from 'cheerio';
+import { londonDateKey } from '../collection-time';
 import type { BinAddress, BinCollection } from '../types';
 import { htmlScrapeAdapter } from '../factories/html-scrape';
-import { dedupeCollections } from '../parsing';
+import { dedupeCollections, safeFetch } from '../parsing';
 
 const GSS_CODE = 'E09000019';
 const BASE_URL = 'https://www.islington.gov.uk';
 
-const BIN_TYPE_PATTERNS: ReadonlyArray<readonly [RegExp, BinCollection['bin_type']]> = [
-  [/food\s+waste|food/i, 'food'],
-  [/mixed\s+recycl|recycl/i, 'recycling'],
-  [/garden|green\s+waste/i, 'garden'],
+const services: [RegExp,BinCollection['bin_type']][] = [
+  [/non[ -]?recycl|rubbish|domestic|general|residual|refuse/i, 'general'],
+  [/food/i, 'food'],
+  [/garden|green waste/i, 'garden'],
   [/glass/i, 'glass'],
-  [/clinical|medical/i, 'clinical'],
-  [/non.recycl|rubbish|domestic|general|residual|black/i, 'general'],
+  [/recycl/i, 'recycling'],
 ];
 
-const COLOUR_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/black|rubbish|non.recycl/i, 'black'],
-  [/blue|recycl/i, 'blue'],
-  [/green|garden/i, 'green'],
-  [/brown|food/i, 'brown'],
-  [/glass/i, 'clear'],
-  [/purple/i, 'purple'],
-];
-
-function inferBinType(text: string): BinCollection['bin_type'] {
-  for (const [re, t] of BIN_TYPE_PATTERNS) if (re.test(text)) return t;
-  return 'other';
-}
-function inferColour(text: string): string {
-  for (const [re, c] of COLOUR_PATTERNS) if (re.test(text)) return c;
-  return 'unknown';
-}
-
-const DAYS_OF_WEEK: Record<string, number> = {
-  monday: 0, tuesday: 1, wednesday: 2, thursday: 3,
-  friday: 4, saturday: 5, sunday: 6,
+const weekdays = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+// https://www.islington.gov.uk/contact-us/christmas-opening-times
+// Apply once to the usual day. For example the 31 December round still
+// runs on 2 January even though the normal Saturday round is cancelled.
+const changes: Record<string,string|null> = {
+  '2026-12-24':'2026-12-24',
+  '2026-12-25':null, '2026-12-26':null, '2026-12-27':null,
+  '2026-12-28':'2026-12-29', '2026-12-29':'2026-12-30',
+  '2026-12-30':'2026-12-31', '2026-12-31':'2027-01-02',
+  '2027-01-01':'2027-01-04', '2027-01-02':null, '2027-01-03':null,
+  '2027-01-04':'2027-01-05', '2027-01-05':'2027-01-06',
+  '2027-01-06':'2027-01-07', '2027-01-07':'2027-01-08',
+  '2027-01-08':'2027-01-09', '2027-01-09':'2027-01-10',
+  '2027-01-10':'2027-01-11', '2027-01-11':'2027-01-12',
+  '2027-01-12':'2027-01-13', '2027-01-13':'2027-01-14',
+  '2027-01-14':'2027-01-15', '2027-01-15':'2027-01-16',
+  '2027-01-16':null, '2027-01-17':null,
 };
-
-function nextOccurrence(dayName: string): string {
-  const dayIdx = DAYS_OF_WEEK[dayName.toLowerCase()];
-  if (dayIdx === undefined) return '';
-  const now = new Date();
-  const todayIdx = (now.getDay() + 6) % 7;
-  const daysUntil = (dayIdx - todayIdx + 7) % 7;
-  const target = new Date(now);
-  target.setDate(now.getDate() + daysUntil);
-  return target.toISOString().slice(0, 10);
-}
-
-function stripTags(html: string): string {
-  return html
-    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&#39;/g, "'")
-    .replace(/\s+/g, ' ').trim();
-}
 
 function parseAddresses(html: string, postcode: string): BinAddress[] {
   const selectMatch = html.match(/<select[^>]*id="Uprn"[^>]*>([\s\S]*?)<\/select>/i);
@@ -84,58 +61,43 @@ function parseAddresses(html: string, postcode: string): BinAddress[] {
   return out;
 }
 
-function parseCollections(html: string): BinCollection[] {
-  const text = stripTags(html);
-  const wasteIdx = text.indexOf('Waste and recycling collections');
-  if (wasteIdx === -1) return [];
-
-  const nextSection = text.indexOf('Mixed recycling points', wasteIdx);
-  const section = nextSection > -1 ? text.slice(wasteIdx, nextSection) : text.slice(wasteIdx, wasteIdx + 2000);
-
-  const ITEM_RE =
-    /([^,]+?)(?:\s*-\s*[^,]+?)?,\s*collected\s+(every\s+week|every\s+two\s+weeks?|fortnightly)\s+on\s+([\w,\s]+?)(?:\s*(?=\w.*?(?:,\s*collected|Find\s+out|We\s+are|$)))/gi;
-
+export function islingtonDates(html: string, now = new Date(), expected?: string): BinCollection[] {
+  const $ = load(html);
+  if (expected!==undefined) {
+    const selected = $('#Uprn option[selected]');
+    if (!/^\d+$/.test(expected) || selected.length!==1 || selected.attr('value')!==expected) return [];
+  }
+  const today = londonDateKey(now);
+  const midnight = Date.parse(today);
   const out: BinCollection[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = ITEM_RE.exec(section)) !== null) {
-    const serviceDesc = m[1].trim();
-    const freqWord = m[2].trim().toLowerCase();
-    const daysRaw = m[3].trim();
-
-    const bin_type = inferBinType(serviceDesc);
-    const colour = inferColour(serviceDesc);
-    const frequency: BinCollection['frequency'] =
-      /fortnightly|two\s+weeks?/i.test(freqWord) ? 'fortnightly' : 'weekly';
-
-    const days = daysRaw.split(/,\s*|\s+and\s+/).map(d => d.trim().toLowerCase());
-    for (const day of days) {
-      if (DAYS_OF_WEEK[day] === undefined) continue;
-      const date = nextOccurrence(day);
-      if (!date) continue;
-      out.push({ bin_type, date, colour, frequency });
-      if (frequency === 'fortnightly') break;
+  let waste = false;
+  $('h2, li').each((_,el)=>{
+    const text = $(el).text().replace(/\s+/g,' ').trim();
+    if ($(el).is('h2')) {
+      waste = /^Waste and recycling collections$/i.test(text);
+      return;
     }
-  }
-
-  // Fallback simple pattern
-  if (out.length === 0) {
-    const SIMPLE_RE =
-      /([^.]+?),\s*collected\s+every\s+week\s+on\s+(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)/gi;
-    let sm: RegExpExecArray | null;
-    while ((sm = SIMPLE_RE.exec(section)) !== null) {
-      const serviceDesc = sm[1].trim();
-      const date = nextOccurrence(sm[2].toLowerCase());
-      if (!date) continue;
-      out.push({
-        bin_type: inferBinType(serviceDesc),
-        date,
-        colour: inferColour(serviceDesc),
-        frequency: 'weekly',
-      });
+    if (!waste || $(el).find('li').length) return;
+    // A fortnightly weekday without a starting week is ambiguous.
+    const match = /^(.+?), collected every week on (.+?)\.?$/i.exec(text);
+    if (!match) return;
+    const label = match[1].split(' - ')[0];
+    const bin_type = services.find(([re])=>re.test(label))?.[1];
+    if (!bin_type) return;
+    const days = match[2].toLowerCase().split(/,\s*(?:and )?| and /).map(day=>weekdays.indexOf(day));
+    if (days.includes(-1)) return;
+    // Look back far enough to include a delayed visit still to come.
+    for (let offset=-3;offset<42;offset++) {
+      const day = new Date(midnight+offset*86400000);
+      if (!days.includes(day.getUTCDay())) continue;
+      const usual = day.toISOString().slice(0,10);
+      const holiday = bin_type!=='glass' && Object.hasOwn(changes,usual);
+      const date = holiday ? changes[usual] : usual;
+      if (!date || date<today) continue;
+      out.push({bin_type,date,colour:'unknown',frequency:'weekly',dateSource:holiday?'holiday':'estimate'});
     }
-  }
-
-  return dedupeCollections(out);
+  });
+  return dedupeCollections(out).sort((a,b)=>a.date.localeCompare(b.date));
 }
 
 export const islingtonAdapter = htmlScrapeAdapter({
@@ -144,7 +106,9 @@ export const islingtonAdapter = htmlScrapeAdapter({
   parseAddresses,
   collectionUrl: (address) =>
     `${BASE_URL}/your-area?Postcode=${encodeURIComponent(address.postcode)}&Uprn=${encodeURIComponent(address.uprn)}`,
-  parseCollections,
+  // Property pages sometimes take longer than the default 20 seconds.
+  fetcher: (url,init) => safeFetch(url,{...init,timeoutMs:40000,tag:'Islington'}),
+  parseCollections: (html,address) => islingtonDates(html,new Date(),address.uprn),
   dedupe: false,
 });
 
