@@ -198,7 +198,7 @@ type Stage =
   | { name: 'no-addresses'; councilName: string; postcode: string }
   | { name: 'addresses'; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; weekdayOnly?: boolean }
+  | { name: 'schedule'; data: BinSchedule; weekdayOnly?: boolean; fromDevice?:boolean }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -328,7 +328,7 @@ export default function BinsPage() {
 
         {stage.name==='refresh-copy' && binableArea(code,postcode) ?
           <BinableLookup code={code} postcode={postcode} reset={reset} saved={stage.data}
-            fallback={()=>setStage({name:'schedule',data:stage.data})}
+            fallback={()=>setStage({name:'schedule',data:stage.data,fromDevice:true})}
             onResult={data=>setStage({name:'schedule',data})}/>
           : !privateFile && !skipBinable && binableArea(code,postcode) &&
           ['detail','addresses','unsupported','no-addresses'].includes(stage.name) ?
@@ -370,7 +370,7 @@ export default function BinsPage() {
         {showSteps && <DeviceCalendar refresh={refreshCopy} open={data=>{
           setCode(data.gss_code);
           setPostcode(data.postcode);
-          setStage({name:'schedule',data});
+          setStage({name:'schedule',data,fromDevice:true});
         }}/>}
         {(showSteps || stage.name === 'unsupported' || stage.name === 'no-addresses' || stage.name === 'error') &&
           <SnapshotPicker onOpen={openFile} />}
@@ -636,7 +636,7 @@ export default function BinsPage() {
                   <p>{notice}</p>
                 </div>
               )}
-              {!privateFile && (providerPoint||data.provider==='binable') && <DeviceCalendar current={data} refresh={refreshCopy}/>}
+              {stage.fromDevice && <p role="status" className="k-hint">Saved copy from {relativeTime(data.cached_at,now)}. Dates may have changed.</p>}
               {/* Stale fallback: council failed, showing an older copy */}
               {data.stored && <p className="k-hint" role="status">
                 {privateFile ? 'From your private file' : 'From the scheduled refresh'} · Checked {relativeTime(data.cached_at, now)}.
@@ -687,7 +687,7 @@ export default function BinsPage() {
                     : westminster ? <div className="k-next-note">{first.collections.map(c=>c.collectionTimes?.length
                       ? <div key={c.bin_type}>{labelFor(c)} · {c.collectionTimes.join(', ')}</div> : null)}</div>
                     : derry ? <p className="k-next-note">Put bins at the kerbside by 7am.</p>
-                    : powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
+                    : powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Powys council checker</a></p>
                     : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.</p>
                     : (perth || dundee) ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
                     : (midlothian || rutland || wolves || regionalPicker) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
@@ -700,6 +700,7 @@ export default function BinsPage() {
                 </section>
               )}
 
+              {!privateFile && (providerPoint||data.provider==='binable') && <DeviceCalendar current={data} refresh={refreshCopy}/>}
               {rest.length > 0 && (
                 <>
                   <h2 className="k-section-title">Coming up</h2>
