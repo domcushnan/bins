@@ -95,7 +95,7 @@
     },
     "E08000025": {
       "name": "Birmingham",
-      "result": "unresolved"
+      "result": "pending"
     },
     "E07000129": {
       "name": "Blaby",
@@ -419,7 +419,7 @@
     },
     "S12000011": {
       "name": "East Renfrewshire",
-      "result": "unresolved"
+      "result": "pending"
     },
     "E06000011": {
       "name": "East Riding of Yorkshire",
@@ -1083,7 +1083,7 @@
     },
     "S12000028": {
       "name": "South Ayrshire",
-      "result": "unresolved"
+      "result": "pending"
     },
     "E07000012": {
       "name": "South Cambridgeshire",
@@ -1103,7 +1103,7 @@
     },
     "E07000140": {
       "name": "South Holland",
-      "result": "unresolved"
+      "result": "partial"
     },
     "E07000141": {
       "name": "South Kesteven",
@@ -1347,7 +1347,7 @@
     },
     "E07000047": {
       "name": "West Devon",
-      "result": "unresolved"
+      "result": "verified"
     },
     "S12000039": {
       "name": "West Dunbartonshire",
