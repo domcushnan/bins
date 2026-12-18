@@ -477,7 +477,7 @@ export default function BinsPage() {
           const round=data.uprn.startsWith(data.gss_code+'-') ? residentInfo(data.gss_code) : null;
           const southTyne=data.gss_code==='E08000023';
           const wolves=data.gss_code==='E08000031';
-          const regionalPicker=data.gss_code==='E06000024'||data.gss_code==='E08000010';
+          const regionalPicker=data.gss_code==='E07000193'||data.gss_code==='E06000024'||data.gss_code==='E08000010';
           const wolvesHoliday=wolves && today<='2026-12-31' && data.collections.some(c=>
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const notice = wolvesHoliday

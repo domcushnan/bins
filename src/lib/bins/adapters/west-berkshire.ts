@@ -15,6 +15,8 @@
  */
 
 import type { BinAddress, BinCollection } from '../types';
+import { londonDateKey } from '../collection-time';
+import { parseUkDate } from '../parsing';
 import { jsonApiAdapter } from '../factories/json-api';
 
 export const GSS_CODE = 'E06000037';
@@ -54,37 +56,18 @@ interface WbSchedule {
   foodscheduleDescription?: string;
 }
 
-const MONTHS: Record<string, number> = {
-  january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
-  july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
-};
-
-function parseDateText(text: string, subText?: string): string | null {
-  const today = new Date();
-  if ((text ?? '').trim().toLowerCase() === 'today') {
-    return today.toISOString().slice(0, 10);
-  }
-
-  const raw = (subText && subText.trim() ? subText : text).trim();
-  const m = raw.match(/(\d{1,2})\s+([A-Za-z]+)/);
-  if (!m) return null;
-
-  const day = parseInt(m[1], 10);
-  const monthNum = MONTHS[m[2].toLowerCase()];
-  if (!monthNum) return null;
-
-  let year = today.getFullYear();
-  const candidate = new Date(year, monthNum - 1, day);
-  const twoWeeksAgo = new Date(today.getTime() - 14 * 86400000);
-  if (candidate < twoWeeksAgo) year += 1;
-
-  return `${year}-${String(monthNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+export function parseDateText(text: string, subText?: string, now=new Date()): string | null {
+  const today=londonDateKey(now);
+  if(text.trim().toLowerCase()==='today') return today;
+  const match=(subText?.trim()||text).match(/\b\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+(?:\s+\d{4})?\b/i);
+  const date=match && parseUkDate(match[0],now);
+  return date && date>=today && Date.parse(date)-Date.parse(today)<=60*86400000 ? date : null;
 }
 
-function inferFrequency(desc: string): BinCollection['frequency'] {
-  if (/every week\b|every 1 week|weekly/i.test(desc)) return 'weekly';
-  if (/every other week|fortnightly|every 2 week/i.test(desc)) return 'fortnightly';
-  if (/every 3rd week|every 3 week/i.test(desc)) return 'fortnightly';
+export function inferFrequency(desc: string): BinCollection['frequency'] {
+  if (/every (?:3(?:rd)?|three|third) week|(?:3|three)[ -]weekly/i.test(desc)) return 'three-weekly';
+  if (/every (?:other|2(?:nd)?|two|second) week|fortnightly|(?:2|two)[ -]weekly/i.test(desc)) return 'fortnightly';
+  if (/every (?:1 )?week\b|\bweekly\b/i.test(desc)) return 'weekly';
   return 'unknown';
 }
 

@@ -297,7 +297,7 @@ import { wychavonAdapter, malvernHillsAdapter, worcesterAdapter }             fr
 import { amberValleyAdapter }          from './adapters/amber-valley';
 import { rushcliffeAdapter }           from './adapters/rushcliffe';
 import { newcastleUnderLymeAdapter }   from './adapters/newcastle-under-lyme';
-import { eastStaffordshireAdapter }    from './adapters/east-staffordshire';
+import { eastStaffsPicker }    from './adapters/east-staffs-picker';
 
 import { ashfieldAdapter }             from './adapters/ashfield';
 import { mansfieldAdapter }            from './adapters/mansfield';
@@ -702,7 +702,7 @@ const registry: Record<string, BinAdapter> = {
   'E07000032': amberValleyAdapter,        // Amber Valley
   'E07000176': rushcliffeAdapter,         // Rushcliffe
   'E07000195': newcastleUnderLymeAdapter, // Newcastle-under-Lyme
-  'E07000193': eastStaffordshireAdapter,  // East Staffordshire
+  'E07000193': eastStaffsPicker,  // East Staffordshire
 
   'E07000170': ashfieldAdapter,           // Ashfield
   'E07000174': mansfieldAdapter,          // Mansfield
