@@ -74,6 +74,15 @@ export function jointService(code: string, row: unknown) {
       plan.base_url === 'https://www.eastcambs.gov.uk' &&
       plan.notes === 'Council site answers 403 to plain requests; no adapter.';
   }
+  // Only replace the untouched batch 13 plan. This integration explicitly
+  // asks for a street section and never infers one from a postcode.
+  if (code === 'E06000053' && row && typeof row === 'object') {
+    const plan = row as Record<string,unknown>;
+    return plan.gss_code === code && plan.active === false && plan.adapter_type === 'planned' &&
+      plan.scrape_status === 'planned' && plan.last_success === null && plan.last_scraped === null &&
+      plan.base_url === 'https://www.scilly.gov.uk' &&
+      plan.notes === 'No address lookup; street-to-weekday table only.';
+  }
   // The public Plymouth form now offers a picker and dated results.
   if (code === 'E06000026' && row && typeof row === 'object') {
     const plan = row as Record<string,unknown>;

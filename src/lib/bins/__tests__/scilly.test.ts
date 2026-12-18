@@ -43,3 +43,12 @@ it('keeps the revised visit after its original day and labels unconfirmed weeks'
   expect(feed).not.toContain('7am');
   expect(feed).not.toContain('DTSTART;VALUE=DATE:20270101');
 });
+
+it('recognises the original Scilly plan and respects subsequent administrative changes',()=>{
+  const plan={gss_code:code,adapter_type:'planned',active:false,scrape_status:'planned',
+    last_success:null,last_scraped:null,base_url:'https://www.scilly.gov.uk',
+    notes:'No address lookup; street-to-weekday table only.'};
+  expect(jointService(code,plan)).toBe(true);
+  expect(jointService(code,{...plan,notes:'Disabled'})).toBe(false);
+  expect(jointService(code,{...plan,scrape_status:'error'})).toBe(false);
+});
