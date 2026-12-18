@@ -22,6 +22,7 @@
  */
 
 import { load } from 'cheerio';
+import {collectionDateKey} from '../collection-time';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import {
@@ -117,7 +118,7 @@ export function parseRochfordSchedule(fragment: string, now: Date = new Date()):
   const out: BinCollection[] = [];
   rows.each((_, tr) => {
     const date = ($(tr).find('time[datetime]').first().attr('datetime') ?? '').slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) return;
+    if (!collectionDateKey(date) || date < today) return;
     const type = clean($(tr).find('.waste-collection__day--type').text());
     const badge = clean($(tr).find('.waste-collection__day--colour').text());
     if (!type) return;
@@ -126,7 +127,8 @@ export function parseRochfordSchedule(fragment: string, now: Date = new Date()):
       bin_type,
       date,
       colour: colourFor(bin_type, badge),
-      frequency: bin_type === 'food' ? 'weekly' : 'fortnightly',
+      frequency: 'unknown',
+      dateSource: 'council',
       notes: badge ? `${type} (${badge})` : type,
     });
   });

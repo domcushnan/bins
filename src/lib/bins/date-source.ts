@@ -12,6 +12,8 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'E07000095' || code === 'E07000147') return 'The council gives the next day and month per bin. Only dates with a matching weekday in the next 60 days are shown.';
+  if (code === 'E07000132') return 'Dates come from the property calendar. Brown bin collections are for garden waste subscribers.';
   if (code === 'E07000074' || code === 'E07000042') return 'The council lists the next collection for each service. Garden waste is for subscribers.';
   if (code === 'E07000102') return 'Three Rivers lists collections for the next two weeks.';
   if (code === 'S12000039') return 'The brown bin takes food waste. Garden waste requires a permit and is seasonal.';

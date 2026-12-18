@@ -10,6 +10,7 @@
  *   - pass a council-specific extension map to the `extend*` variants below.
  */
 
+import {londonDateKey} from './collection-time';
 import type { BinCollection } from './types';
 import { fetchWithIntermediates, needsIntermediateCerts } from './tls';
 
@@ -156,6 +157,18 @@ export function parseUkDate(raw: string, now: Date = new Date()): string | null 
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// A "next collection" heading may omit the year. A stale date must not
+// become a pickup many months away. Check the weekday across New Year.
+export function parseNextWeekday(raw:string,now=new Date()):string|null {
+  const m=/^(Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?),? (\d{1,2} [a-z]+(?: \d{4})?)$/i.exec(raw.trim());
+  if(!m) return null;
+  const today=londonDateKey(now);
+  const date=parseUkDate(m[2],now);
+  if(!date || date<today || Date.parse(date)>Date.parse(today)+60*DAY_MS) return null;
+  const weekday=new Date(date).toUTCString().slice(0,3);
+  return weekday.toLowerCase()===m[1].slice(0,3).toLowerCase()?date:null;
+}
+
 const NO_YEAR_LOOKBACK_DAYS = 90;
 const NO_YEAR_LOOKAHEAD_DAYS = 275;
 

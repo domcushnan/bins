@@ -78,7 +78,7 @@ export function parseRunnymedeCollections(html: string, now: Date = new Date()):
     const date = parseUkDate(when, now);
     if (!service || !date || date < today) continue;
     const bin_type = /caddy/i.test(service) ? 'food' : inferBinType(service);
-    out.push({ bin_type, date, colour: inferColour(service), frequency: 'unknown', notes: service });
+    out.push({ bin_type, date, colour: inferColour(service), frequency: 'unknown', dateSource: 'council', notes: service });
   }
   return dedupeCollections(out).sort((a, b) => a.date.localeCompare(b.date));
 }

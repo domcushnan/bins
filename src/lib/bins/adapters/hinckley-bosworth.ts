@@ -13,6 +13,7 @@
  * The property id the site uses is what we store as the address's UPRN.
  */
 
+import {collectionDateKey} from '../collection-time';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import {
@@ -94,13 +95,14 @@ export function parseHinckleyIcs(ics: string, now: Date = new Date()): BinCollec
     const summary = /^SUMMARY[^:\n]*:(.*)$/m.exec(body)?.[1]?.trim() ?? '';
     if (!start || !summary) continue;
     const date = `${start[1]}-${start[2]}-${start[3]}`;
-    if (date < today) continue;
+    if (!collectionDateKey(date) || date < today || /^STATUS:CANCELLED\s*$/im.test(body)) continue;
     const { bin_type, colour } = classify(summary);
     out.push({
       bin_type,
       date,
       colour,
-      frequency: bin_type === 'food' ? 'weekly' : 'fortnightly',
+      frequency: 'unknown',
+      dateSource: 'council',
       notes: summary.replace(/\\,/g, ',').replace(/\s+collection$/i, ''),
     });
   }

@@ -11,6 +11,15 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if (code==='E07000208') {
+    if (c.bin_type==='recycling' && /recycling and food|dmrfood/i.test(c.notes??'')) return 'Recycling and food';
+    if (c.bin_type==='general' && /refuse and glass|refuseglass/i.test(c.notes??'')) return 'Refuse and glass';
+  }
+  if (code==='E07000120' && c.bin_type==='recycling') {
+    if (/paper and cardboard/i.test(c.notes??'')) return 'Paper and cardboard';
+    if (/plastics\/cans and glass/i.test(c.notes??'')) return 'Plastics, cans and glass';
+  }
+  if (code==='E07000075' && c.notes && c.bin_type!=='garden') return c.notes;
   if (code==='S12000039' && c.colour==='brown') return 'Brown bin (food waste)';
   if (code==='S12000039' && c.bin_type==='other' && c.notes) return c.notes;
   if (code==='N09000008' && c.notes) return c.notes;
@@ -27,7 +36,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
   }
   if (code==='E07000118' && c.bin_type==='recycling' && c.colour==='brown') return 'Paper and card';
   if (['E07000112','E07000124','E07000142','E07000139','E09000008','E06000063','E07000211'].includes(code) && c.bin_type === 'recycling' && c.notes) return c.notes;
-  if (['E07000074','E07000042','E07000127','E07000061','E07000063','E07000200','E07000203','E07000209','E07000196','E07000118','E07000126','E07000092','E08000032','E08000027','E09000031','W06000006','E07000043','E07000103','E07000046','E07000179','E07000180'].includes(code) && c.bin_type === 'garden') return 'Garden waste (subscribers)';
+  if (['E07000132','E07000208','E07000074','E07000042','E07000127','E07000061','E07000063','E07000200','E07000203','E07000209','E07000196','E07000118','E07000126','E07000092','E08000032','E08000027','E09000031','W06000006','E07000043','E07000103','E07000046','E07000179','E07000180'].includes(code) && c.bin_type === 'garden') return 'Garden waste (subscribers)';
   if ((code === 'S12000023' || code === 'S12000027') && c.notes) return c.notes;
   if (code === 'S12000013' && c.bin_type === 'food') return 'Organic waste';
   if (['S12000048','S12000040'].includes(code) && c.notes) return c.notes;

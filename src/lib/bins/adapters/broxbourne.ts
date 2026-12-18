@@ -32,7 +32,7 @@ import {
   assertNotBlocked,
   dedupeCollections,
   normalisePostcode,
-  parseUkDate,
+  parseNextWeekday,
   redactUrl,
 } from '../parsing';
 import { londonToday } from './_localgov-strict';
@@ -123,14 +123,15 @@ export function parseBroxCollections(html: string, now: Date = new Date()): BinC
     const raw = clean(cells.eq(0).text());
     const service = clean(cells.eq(1).text());
     if (!raw || !service || /collection date/i.test(raw)) return;
-    const date = parseUkDate(raw, now);
+    const date = parseNextWeekday(raw, now);
     if (!date || date < today) return;
     const bin_type = binTypeFor(service);
     out.push({
       bin_type,
       date,
       colour: colourFor(bin_type),
-      frequency: bin_type === 'food' ? 'weekly' : 'fortnightly',
+      frequency: 'unknown',
+      dateSource: 'council',
       notes: service,
     });
   });

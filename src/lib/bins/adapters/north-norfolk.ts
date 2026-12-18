@@ -32,7 +32,7 @@ import {
   assertNotBlocked,
   dedupeCollections,
   normalisePostcode,
-  parseUkDate,
+  parseNextWeekday,
   redactUrl,
 } from '../parsing';
 import { londonToday } from './_localgov-strict';
@@ -120,14 +120,15 @@ export function parseNnBinDays(html: string, now: Date = new Date()): BinCollect
     const name = clean($(li).find('span').first().text()) || m[1];
     const strongs = $(li).find('strong');
     const raw = clean(strongs.last().text()) || m[2];
-    const date = parseUkDate(raw, now);
+    const date = parseNextWeekday(raw, now);
     if (!date || date < today) return;
     const bin_type = binTypeFor(`${name} ${text}`);
     out.push({
       bin_type,
       date,
       colour: colourFor(name),
-      frequency: bin_type === 'food' ? 'weekly' : 'fortnightly',
+      frequency: 'unknown',
+      dateSource: 'council',
       notes: name,
     });
   });
