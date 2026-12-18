@@ -115,6 +115,14 @@ export async function probeAdapter(
     };
   }
 
+  // The user has to identify a calendar. Probing an arbitrary colour
+  // would give a false positive for a verified property lookup.
+  if (gss_code === 'E08000034') {
+    return {gss_code,postcode:test.postcode,outcome:{
+      kind:'addresses_only',addresses:0,durationMs:Date.now()-started,
+      note:'Resident must match their weekday and previous bin to a calendar',
+    }};
+  }
   // Skip placeholder-UX addresses (no UPRN) — they're working-as-designed
   // and don't have a usable UPRN to feed getCollections.
   const candidate = addresses.find(a => a.uprn && a.uprn.length > 2) ?? addresses[0];

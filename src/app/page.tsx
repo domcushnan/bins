@@ -380,8 +380,11 @@ export default function BinsPage() {
         {stage.name === 'addresses' && (stage.gssCode !== 'N09000004' || privateFile) && (
           <div>
             <h2 className="k-section-title">
-              {['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
-              <small>{stage.gssCode === 'E06000053'
+              {stage.gssCode==='E08000034' && !privateFile ? 'Which bin was due last?' :
+               ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
+              <small>{stage.gssCode==='E08000034' && !privateFile
+                ? 'Kirklees · Choose your usual collection day and the bin due on the date shown. Bins uses your choice to match a council calendar. No address has been checked. If you’re unsure, don’t guess.'
+                : stage.gssCode === 'E06000053'
                 ? 'St Mary’s island-wide matches. Choose your exact street or road section. The council publishes rounds by area.'
                 : stage.gssCode === 'E09000030'
                 ? 'Nearby timed streets only. Choose your exact road section and property range. If yours is missing, do not choose a neighbouring street.'

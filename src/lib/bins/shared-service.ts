@@ -39,6 +39,11 @@ const independent = new Set([
 ]);
 export function jointService(code: string, row: unknown) {
   if(Object.hasOwn(WRITES_ON_LOOKUP,code)) return false;
+  // Kirklees uses resident-selected printed calendars, never the property cache.
+  if(code==='E08000034' && row && typeof row==='object'){
+    const entry=row as Record<string,unknown>;
+    return entry.gss_code===code && entry.active===true && entry.adapter_type==='custom';
+  }
   // The batch 7 seed only marked this as planned because a browser
   // adapter was missing. A configured, previously live or edited row wins.
   // The two older eform hosts in the seed have been superseded by the

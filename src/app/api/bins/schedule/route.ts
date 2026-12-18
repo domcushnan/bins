@@ -99,6 +99,10 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  if(gss_code==='E08000034' && !uprn.startsWith('kw27-')){
+    return fail('Choose the day and bin on your last collection', 'invalid_request',400);
+  }
+
   // Allow cache bypass for debugging (?force=true) — gated by BINS_DEBUG_TOKEN
   const force = req.nextUrl.searchParams.get('force') === 'true' && hasDebugToken(req.headers);
 
