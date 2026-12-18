@@ -228,3 +228,22 @@ Day visits. The sample at EH13 0RQ had two identically named street options
 and no independently verified assignment. Sheffield S10 1SN returned only
 one visit per service. The CV10 9EA sample matched all 61 Monday A events
 in the published Nuneaton calendar, including the January garden break.
+
+### Pendle and weekday checks, 18 December 2026
+
+The Pendle open map covers 2,488 numbered matches across 122 postcodes.
+For a selected home, require grey, blue and brown visits and a single
+[printed calendar](https://www.pendle.gov.uk/downloads/download/3061/recycling_calendars)
+consistent with every supplied visit, allowing the published festive moves.
+BB9 8AZ returned 56 choices. The tested match gives Friday Zone 10 and 120
+entries through November 2027. This infers a zone from the pattern. The council
+address mapping remains unverified. Keep manual zone selection available.
+
+For the Vale of Glamorgan, Islington and Lewisham, residents can decline the
+additional UK Bin Day check. It uses the selected council reference and postcode.
+Keep dated council entries and holiday overrides. Only upgrade estimates for
+matching services and dates within the council timetable. At CF62 9EW both
+black bag dates matched the council and 16 weekly entries matched the provider.
+At N7 0EY only general waste was supplied, with two regular dates and three
+holiday dates. SE12 9TA returned eight food and recycling entries. A fresh
+Lewisham holiday comparison was blocked, so leave that sample unconfirmed.

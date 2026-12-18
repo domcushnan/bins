@@ -61,5 +61,7 @@ export function matchPendle(postcode:string,visits:BinCollection[],now:Date){
   const options=pendleOptions(postcode,now).filter(o=>visits.every(v=>
     o.collections.some(r=>r.colour===v.colour && r.bin_type===v.bin_type &&
       (r.date===v.date || (Object.hasOwn(moved,v.date)&&r.date===moved[v.date])))));
-  return options.length===1?options[0].collections:[];
+  if(options.length!==1)return [];
+  const [zone]=options;
+  return zone.collections.map(row=>row.bin_type==='general'?{...row,notes:zone.address}:row);
 }

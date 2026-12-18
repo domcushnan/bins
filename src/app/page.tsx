@@ -644,7 +644,7 @@ export default function BinsPage() {
               : data.gss_code==='E08000010'
               ? 'Next visit for each bin via UK Bin Day. Today’s collections may be missing. Check your address carefully.'
               : data.gss_code==='E07000122'
-              ? 'The bin sequence from UK Bin Day matches one Pendle calendar. Dates follow the printed council calendar, including Christmas changes. Check your zone if unsure.'
+              ? 'UK Bin Day’s bin sequence matches the Pendle '+(data.collections.find(c=>c.bin_type==='general')?.notes ?? 'calendar')+'. Check your zone. Dates include the council’s Christmas changes.'
               : data.gss_code==='E07000125'
               ? 'Refuse and recycling via UK Bin Day match the council timetable. Food caddy dates follow the council calendar. Check your own calendar for separate paper and container weeks. Garden waste is separate.'
               : numberedArea(data.gss_code)

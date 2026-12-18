@@ -28,6 +28,7 @@ it('uses only the unique Pendle zone consistent with all three bin colours',()=>
   expect(get(visits.slice(0,3))).toEqual([]);
   expect(get([...visits,event('2027-01-08')])).toEqual([]);
   const calendar=get(visits);
+  expect(calendar.find(x=>x.bin_type==='general')?.notes).toBe('Friday · Zone 10 calendar');
   expect(calendar.filter(x=>x.date==='2026-12-24').map(x=>x.colour)).toEqual(['brown','unknown']);
   expect(calendar.find(x=>x.date==='2027-01-02')?.colour).toBe('grey');
   expect(calendar.every(x=>x.dateSource==='calendar'&&x.date!=='2026-12-25'&&x.date!=='2027-01-01')).toBe(true);

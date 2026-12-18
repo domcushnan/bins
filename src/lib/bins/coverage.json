@@ -651,7 +651,7 @@
     },
     "E09000019": {
       "name": "Islington",
-      "result": "estimates"
+      "result": "verified"
     },
     "E09000020": {
       "name": "Kensington and Chelsea",
@@ -699,7 +699,7 @@
     },
     "E09000023": {
       "name": "Lewisham",
-      "result": "estimates"
+      "result": "pending"
     },
     "E07000194": {
       "name": "Lichfield",
@@ -935,7 +935,7 @@
     },
     "E07000122": {
       "name": "Pendle",
-      "result": "calendar"
+      "result": "pending"
     },
     "S12000048": {
       "name": "Perth and Kinross",
@@ -1295,7 +1295,7 @@
     },
     "W06000014": {
       "name": "Vale of Glamorgan",
-      "result": "estimates"
+      "result": "verified"
     },
     "E07000180": {
       "name": "Vale of White Horse",
