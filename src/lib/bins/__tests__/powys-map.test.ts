@@ -641,14 +641,19 @@ it('preserves separate blue bag and bin entries and leaves missing services out'
   expect(events('E06000004',['Waste','Recycling']).map(x=>x.bin_type).sort()).toEqual(['general','recycling']);
 });
 
-it('retains numbered Welshpool matches beyond the nearest 250 without replacing existing pins',async()=>{
+it('excludes the isolated Welshpool tag absent from the council picker',async()=>{
   const place={postcode:'SY21 7TG',gss_code:'W06000023',council_name:'Powys',latitude:52.666433,longitude:-3.143798};
   const homes=await mapPoints(place);
   const nearby=await mapPoints({...place,postcode:'ZZ1 1ZZ'});
   expect(nearby).toHaveLength(250);
   expect(homes.slice(0,250).map(h=>h.uprn)).toEqual(nearby.map(h=>h.uprn));
-  expect(homes.filter(h=>h.display.endsWith(', '+place.postcode))).toHaveLength(32);
-  expect(homes).toHaveLength(251);
+  expect(homes.filter(h=>h.display.endsWith(', '+place.postcode))).toHaveLength(31);
+  expect(homes).toHaveLength(250);
   expect(new Set(homes.map(h=>h.uprn)).size).toBe(homes.length);
-  expect(homes[250].display.endsWith(', '+place.postcode)).toBe(true);
+});
+
+it('keeps corroborating same-street labels outside the nearest 250 in Hull',async()=>{
+  const points=await mapPoints({postcode:'HU3 6QU',gss_code:'E06000010',council_name:'Hull',latitude:53.745869,longitude:-0.381257});
+  expect(points).toHaveLength(267);
+  expect(points.slice(250).every(p=>p.display.endsWith(', HU3 6QU'))).toBe(true);
 });
