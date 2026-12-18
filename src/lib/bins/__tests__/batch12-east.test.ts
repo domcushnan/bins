@@ -74,6 +74,11 @@ describe('maldon', () => {
     expect(() => parseMaldonAddresses('<html><p>Oops</p></html>', PC)).toThrow();
   });
 
+  it('recognises the standalone Green garden subscription panel',()=>{
+    const summary=MALDON_SUMMARY.replace('Refuse Collection','Green');
+    expect(parseMaldonSummary(summary,NOW).at(-1)?.bin_type).toBe('garden');
+  });
+
   it('reads next collections and drops past dates', () => {
     const out = parseMaldonSummary(MALDON_SUMMARY, NOW);
     expect(out.map(c => [c.date, c.bin_type, c.colour])).toEqual([

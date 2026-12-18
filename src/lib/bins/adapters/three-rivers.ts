@@ -18,6 +18,7 @@
  * nothing is submitted.
  */
 
+import { collectionDateKey } from '../collection-time';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { dedupeCollections, inferBinType, normalisePostcode } from '../parsing';
@@ -49,8 +50,10 @@ export function parseThreeRiversAddresses(body: AchieveLookupResponse, postcode:
     const uprn = achieveStr(row.uprn);
     const display = achieveStr(row.display).replace(/\s+/g, ' ');
     if (!/^\d+$/.test(uprn) || !display || seen.has(uprn)) continue;
+    const returned=achieveStr(row.postcode);
+    if (returned && normalisePostcode(returned)!==normalisePostcode(postcode)) continue;
     seen.add(uprn);
-    out.push({ uprn, display, postcode: achieveStr(row.postcode) || postcode });
+    out.push({ uprn, display, postcode });
   }
   return out;
 }
@@ -75,12 +78,13 @@ export function parseThreeRiversJobs(body: AchieveLookupResponse, now: Date = ne
   for (const row of achieveRows(body)) {
     const job = achieveStr(row.JobName);
     const date = parseJobDate(achieveStr(row.Date));
-    if (!job || !date || date < today) continue;
+    if (!job || !date || !collectionDateKey(date) || date < today) continue;
     out.push({
       bin_type: inferBinType(job),
       date,
       colour: 'unknown',
       frequency: 'unknown',
+      dateSource: 'council',
       notes: describeJob(job),
     });
   }

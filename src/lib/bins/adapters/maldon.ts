@@ -62,7 +62,7 @@ export function parseMaldonAddresses(html: string, postcode: string): BinAddress
 
 function binTypeFor(service: string): BinCollection['bin_type'] {
   if (/food/i.test(service)) return 'food';
-  if (/garden|green waste/i.test(service)) return 'garden';
+  if (/garden|green waste|^green$/i.test(service)) return 'garden';
   if (/recycl/i.test(service)) return 'recycling';
   if (/glass/i.test(service)) return 'glass';
   if (/clinical/i.test(service)) return 'clinical';
@@ -97,7 +97,8 @@ export function parseMaldonSummary(html: string, now: Date = new Date()): BinCol
         bin_type,
         date,
         colour: colourFor(bin_type, service),
-        frequency: bin_type === 'food' ? 'weekly' : 'fortnightly',
+        frequency: 'unknown',
+        dateSource: 'council',
         notes: service,
       });
     });

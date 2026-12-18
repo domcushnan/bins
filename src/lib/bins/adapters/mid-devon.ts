@@ -21,6 +21,7 @@
  * definition. Only lookups are run; nothing is submitted.
  */
 
+import { collectionDateKey } from '../collection-time';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { dedupeCollections, normalisePostcode } from '../parsing';
@@ -81,8 +82,10 @@ export function parseMidDevonAddresses(body: AchieveLookupResponse, postcode: st
     const uprn = achieveStr(row.uprn);
     const display = achieveStr(row.display).replace(/\s+/g, ' ');
     if (!/^\d+$/.test(uprn) || !display || seen.has(uprn)) continue;
+    const returned=achieveStr(row.postcode);
+    if (returned && normalisePostcode(returned)!==normalisePostcode(postcode)) continue;
     seen.add(uprn);
-    out.push({ uprn, display, postcode: achieveStr(row.postcode) || postcode });
+    out.push({ uprn, display, postcode });
   }
   return out;
 }
@@ -97,14 +100,20 @@ export function parseMidDevonStream(
   const out: BinCollection[] = [];
   for (const row of achieveRows(body)) {
     const date = parseMidDevonDate(achieveStr(row.display));
-    if (!date || date < today) continue;
+    if (!date || !collectionDateKey(date) || date < today) continue;
     const items = achieveStr(row.CollectionItems);
     const extra = achieveStr(row.Collection_Notes);
+    // A combined round can explicitly list food on a later garden day.
+    // The adapter removes overlap with the separate food result by day.
+    if (stream.bin_type!=='food' && /^Blue Food Caddy and /i.test(items)) {
+      out.push({date,bin_type:'food',colour:'blue',frequency:'unknown',dateSource:'council',notes:'Blue Food Caddy'});
+    }
     out.push({
       bin_type: stream.bin_type,
       date,
       colour: stream.colour,
       frequency: 'unknown',
+      dateSource: 'council',
       notes: [items, extra].filter(Boolean).join(' - ') || undefined,
     });
   }

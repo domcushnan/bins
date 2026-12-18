@@ -71,6 +71,12 @@ describe('Mid Devon', () => {
     expect(parseMidDevonAddresses(body, PC)).toEqual([{ uprn: '900000001', display: '1 Example Road', postcode: PC }]);
   });
 
+  it('keeps the food caddy explicitly included on a combined garden day',()=>{
+    const body=lookupBody([{display:'04-Jan-27',CollectionItems:'Blue Food Caddy and Chargeable Garden Waste'}]);
+    const events=parseMidDevonStream(body,{bin_type:'garden',colour:'brown'},NOW);
+    expect(events.map(c=>c.bin_type)).toEqual(['food','garden']);
+  });
+
   it('drops past dates from a stream', () => {
     const body = lookupBody([
       { display: '17-Dec-26', CollectionItems: 'Old' },
@@ -83,6 +89,7 @@ describe('Mid Devon', () => {
         date: '2027-01-04',
         colour: 'unknown',
         frequency: 'unknown',
+        dateSource: 'council',
         notes: 'Recycling Boxes - Moved for the bank holiday',
       },
     ]);
@@ -177,7 +184,7 @@ describe('Three Rivers', () => {
     expect(addrs).toHaveLength(1);
     const out = await threeRiversAdapter.getCollections(addrs[0]);
     expect(out).toEqual([
-      { bin_type: 'general', date: '2026-12-22', colour: 'unknown', frequency: 'unknown', notes: 'Refuse (140L)' },
+      { dateSource: 'council', bin_type: 'general', date: '2026-12-22', colour: 'unknown', frequency: 'unknown', notes: 'Refuse (140L)' },
     ]);
   });
 
