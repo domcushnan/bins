@@ -247,3 +247,12 @@ black bag dates matched the council and 16 weekly entries matched the provider.
 At N7 0EY only general waste was supplied, with two regular dates and three
 holiday dates. SE12 9TA returned eight food and recycling entries. A fresh
 Lewisham holiday comparison was blocked, so leave that sample unconfirmed.
+
+### Tower Hamlets, 18 December 2026
+
+4,943 open numbered matches across 502 postcodes. The E14 3AB sample
+returned 68 choices. For the tested home the [council checker](https://towerhamlets-self.achieveservice.com/service/Check_your_waste_and_recycling_collection_days)
+and UK Bin Day agree on all three services for 30 December, 7 and 14 January.
+The checker pairs Wednesday with 24 December, a Thursday. The [holiday notice](https://www.towerhamlets.gov.uk/News_events/2026/December/Service-updates-between-Christmas-and-the-new-year.aspx)
+moves Thursday to 23 December. Omit 20–27 December 2026 and flag the gap.
+Signed street time bands remain a separate estimated timetable.
