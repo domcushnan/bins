@@ -83,6 +83,7 @@ const namedServices:Record<import('./weekday-codes').WeekdayCode|NumberedArea|Ad
     'brown bin':['garden','brown','Brown bin (subscribers)'],
   },
   E06000004:{
+    'food waste':['food','unknown','Food waste'],
     'recycling':['recycling','unknown','Recycling'],
     'waste':['general','unknown','General waste'],
   },
@@ -402,12 +403,15 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     else return []; // Never silently omit an unfamiliar service.
   }
   if(area==='E06000007')events.push(...warringtonFood(events));
-  // Swale instructs households to put food out beside refuse or recycling.
-  // Only attach it to explicitly dated visits. Never extend the calendar.
-  if(area==='E07000113'){
-    for(const date of new Set(events.map(e=>e.date))){
+  // South Holland and Swale put the caddy beside the main bin. Stockton
+  // includes it with recycling. Never extrapolate or override a food feed.
+  // https://www.sholland.gov.uk/article/31081/New-waste-and-recycling-collections-to-begin-across-South-Holland
+  // https://www.stockton.gov.uk/what-can-I-recycle
+  if((area==='E07000113'||area==='E07000140'||area==='E06000004') && !events.some(e=>e.bin_type==='food')){
+    const paired=events.filter(e=>e.bin_type==='recycling'||(area!=='E06000004' && e.bin_type==='general'));
+    for(const date of new Set(paired.map(e=>e.date))){
       events.push({date,colour:'unknown',bin_type:'food',frequency:'weekly',
-        notes:'Food waste (council guidance)',dateSource:'calendar'});
+        notes:area==='E07000140'?'Orange-lidded food caddy (reminder)':area==='E06000004'?'Food caddy (reminder)':'Food waste (council guidance)',dateSource:'calendar'});
     }
   }
   // Do not treat a partial response as the four next visits.

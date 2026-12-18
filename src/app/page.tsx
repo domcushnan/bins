@@ -209,6 +209,7 @@ type Stage =
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function BinsPage() {
+  const [streetQuery,setStreetQuery]=useState('');
   const [includeFood,setIncludeFood]=useState(false);
   const [privateFile, setPrivateFile] = useState<Snapshot | null>(null);
   const [code, setCode] = useState('');
@@ -241,6 +242,7 @@ export default function BinsPage() {
 
   async function search(detail?: string,propertyMap=true) {
     setWeekdayOnly(false);
+    setStreetQuery('');
     setIncludeFood(false);
     const cleaned = postcode.toUpperCase().replace(/\s+/g, '');
     if (!cleaned) return;
@@ -318,6 +320,9 @@ export default function BinsPage() {
   }
   const street=stage.name==='addresses' && stage.gssCode==='E07000219' && !skipStreet && !privateFile
     ? nuneatonStreet(stage.postcode,stage.suggestions,stage.addresses):null;
+  const streetKey=(v:string)=>v.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const islandStreets=stage.name==='addresses' && stage.gssCode==='E06000053' && !privateFile
+    ? stage.addresses.filter(a=>streetKey(a.display).includes(streetKey(streetQuery))) : null;
   const showSteps = stage.name === 'input';
 
   return (
@@ -519,7 +524,7 @@ export default function BinsPage() {
                 : stage.gssCode==='E08000034' && !privateFile
                 ? 'Kirklees · Choose your usual collection day and the bin due on the date shown. Bins uses your choice to match a council calendar. No address has been checked. If you’re unsure, don’t guess.'
                 : stage.gssCode === 'E06000053'
-                ? 'St Mary’s island-wide matches. Choose your exact street or road section. The council publishes rounds by area.'
+                ? 'St Mary’s household rounds cover the whole island. Choose your exact street or road section.'
                 : stage.gssCode === 'E09000030' && !stage.addresses[0]?.uprn.startsWith('pm-')
                 ? 'Nearby timed streets only. Choose your exact road section and property range. If yours is missing, do not choose a neighbouring street.'
                 : stage.gssCode === 'E07000069' && !stage.addresses[0]?.uprn.startsWith('pm-')
@@ -555,8 +560,16 @@ export default function BinsPage() {
               <p className="k-hint">Choose your home to request a four-week calendar. Gedling records this lookup. Trade collections are excluded.</p>}
             {((stage.gssCode==='E07000172' && stage.addresses[0]?.uprn.startsWith('bx-')) || (stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-'))) && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Address missing? Estimate from your usual bin day</button>}
+            {islandStreets && <>
+              <label htmlFor="street-filter">Filter streets and areas (optional)</label>
+              <input className="k-input" id="street-filter" type="search" value={streetQuery}
+                onChange={e=>setStreetQuery(e.target.value)} />
+              <p className="k-hint" role="status">{islandStreets.length
+                ? islandStreets.length+' of '+stage.addresses.length+' streets and areas'
+                : 'No matches. Try another spelling or clear the filter.'}</p>
+            </>}
             <div className="k-card k-addresses">
-              {stage.addresses.filter(a=>privateFile || stage.gssCode!=='E07000090' ||
+              {(islandStreets??stage.addresses).filter(a=>privateFile || stage.gssCode!=='E07000090' ||
                 a.uprn.endsWith('-food')===includeFood).map((addr, i) => (
                 <button
                   key={addr.uprn}
@@ -571,7 +584,7 @@ export default function BinsPage() {
             </div>
             {stage.gssCode==='E09000033' && !privateFile && stage.addresses[0]?.uprn.startsWith('pm-') &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Search by street name instead</button>}
-            {['E06000053','S12000036','E07000069'].includes(stage.gssCode) && !stage.addresses[0]?.uprn.startsWith('pm-') && (
+            {['S12000036','E07000069'].includes(stage.gssCode) && !stage.addresses[0]?.uprn.startsWith('pm-') && (
               <button className="k-link" onClick={() => setStage({name:'detail', kind:'street', council:stage.councilName, postcode:stage.postcode, gssCode:stage.gssCode})}>Search by street name</button>
             )}
             <button onClick={reset} className="k-link">← Try another postcode</button>
@@ -635,7 +648,7 @@ export default function BinsPage() {
             ? data.gss_code==='E07000193'
               ? 'Dates via UK Bin Day. Blue bags and bins are listed separately. Later dates may be missing.'
               : data.gss_code==='E06000004'
-              ? 'Dates via UK Bin Day. Food waste is missing. Check your council timetable for additional services.'
+              ? 'Partial dates via UK Bin Day. Stockton asks you to put your weekly food caddy out with recycling. Caddy reminders follow listed recycling dates only.'
               : data.gss_code==='E07000221'
               ? 'Dates via UK Bin Day. Garden waste needs a permit and may be missing from this calendar.'
               : data.gss_code==='E06000037'
@@ -709,7 +722,7 @@ export default function BinsPage() {
               : data.gss_code==='E08000025'
               ? 'Dates via UK Bin Day. Some services may be missing. Check for disruption before putting your bins out.'
               : data.gss_code==='E07000140'
-              ? 'Partial dates via UK Bin Day. Weekly food waste and separate recycling collections may be missing.'
+              ? 'Partial dates via UK Bin Day. South Holland asks you to put your weekly food caddy beside your main bin. Reminders cover listed refuse and recycling dates only. Separate recycling dates may be missing.'
               : data.gss_code==='S12000011' && today<'2027-01-08'
               ? 'UK Bin Day dates are unconfirmed. Brown bins pause from 25 December through 7 January. For the two holiday Fridays, put bins out from 7am on the following Saturday. Pickup may be later.'
               : ['S12000028','S12000011','S12000047'].includes(data.gss_code)

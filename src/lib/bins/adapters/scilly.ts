@@ -66,10 +66,10 @@ async function selection(pc:string,id:string){
 export const scillyAdapter:BinAdapter={
   async lookupAddresses(postcode,detail){
     if(!stMarys(postcode)) return [];
-    if(!detail) return [{postcode,uprn:'',display:'Street or area'}];
-    const q=normal(detail);
-    if(q.length<2) return [];
+    const q=normal(detail??'');
+    if(detail && q.length<2) return [];
     return (await choices(postcode)).filter(c=>normal(c.display).includes(q))
+      .sort((a,b)=>a.display.localeCompare(b.display,'en-GB',{numeric:true}))
       .map(({display,uprn})=>({display,uprn,postcode}));
   },
   lookupSelection:selection,

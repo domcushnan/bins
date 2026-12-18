@@ -15,13 +15,15 @@ it('keeps two sections of a street separate and verifies the selection',async()=
   const request=vi.fn(async()=>new Response(table));
   vi.stubGlobal('fetch',request);
   try {
-    expect(nextStep(code,await scillyAdapter.lookupAddresses(pc)).kind).toBe('street');
     expect(await scillyAdapter.lookupAddresses('TR22 0AA','test')).toEqual([]);
     expect(request).not.toHaveBeenCalled();
+    const directory=await scillyAdapter.lookupAddresses(pc);
+    expect(nextStep(code,directory).kind).toBe('choose');
+    expect(directory.map(a=>a.display)).toEqual(['Sample Lane','Test Road (east)','Test Road (west)']);
     const matches=await scillyAdapter.lookupAddresses(pc,'test road');
-    expect(matches).toHaveLength(2);
+    expect(matches).toEqual(directory.slice(1));
     expect(matches[0].uprn).not.toBe(matches[1].uprn);
-    const chosen=await scillyAdapter.lookupSelection!(pc,matches[0].uprn);
+    const chosen=await scillyAdapter.lookupSelection!(pc,matches[1].uprn);
     expect(chosen?.collections.every(c=>new Date(c.date).getUTCDay()===3)).toBe(true);
     expect(await scillyAdapter.lookupSelection!('TR21 0PS',matches[0].uprn)).toBeNull();
     expect(()=>scillyRounds(table.replace('Tuesday','Monday'))).toThrow();

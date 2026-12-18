@@ -119,7 +119,7 @@ it('keeps grey bins and combined services specific to each council',()=>{
     ['S12000028','Grey Bin',['recycling']],['S12000011','Grey',['general']],
     ['S12000028','Purple Lidded Bin',['glass']],['S12000011','Brown',['food']],
     ['E07000047','Recycling and Food Collection Service',['recycling','food']],
-    ['E07000140','Refuse',['general']],['E08000025','Rubbish',['general']],
+    ['E07000140','Refuse',['general','food']],['E08000025','Rubbish',['general']],
   ] as const){
     const body={...input,council,dates:[row('2026-12-22',label)]};
     expect(mapEvents(body,input.uprn,now,council).map(v=>v.bin_type)).toEqual(expected);
@@ -369,6 +369,17 @@ it('attaches Swale food guidance only to explicit visits including holiday Satur
     ['2026-12-23','food'],['2027-01-02','food'],
   ]);
   expect(mapEvents({...input,council,dates:[...dates,row('2026-12-23','unknown')]},input.uprn,now,council)).toEqual([]);
+});
+
+it.each(['E07000140','E06000004'] as const)('keeps %s caddy reminders separate from dated visits',council=>{
+  const primary=council==='E07000140'?'Refuse':'Waste';
+  const dates=[row('2026-12-22',primary),row('2026-12-30','Recycling'),row('2026-12-30','Recycling')];
+  if(council==='E07000140')dates.push(row('2027-01-22','Garden'));
+  const get=()=>mapEvents({...input,council,dates},input.uprn,now,council).filter(e=>e.bin_type==='food');
+  expect(get().map(e=>e.date)).toEqual(council==='E07000140'?['2026-12-22','2026-12-30']:['2026-12-30']);
+  expect(get().every(e=>e.dateSource==='calendar' && e.notes?.includes('reminder'))).toBe(true);
+  dates.push(row('2026-12-23','Food waste'));
+  expect(get()).toMatchObject([{date:'2026-12-23',dateSource:'council'}]);
 });
 
 it('preserves Dartford three-service days and irregular holiday gaps',()=>{
@@ -656,7 +667,7 @@ it('preserves separate blue bag and bin entries and leaves missing services out'
   },input.uprn,now,council);
   expect(events('E07000193',['Blue Bag','Blue Bin','Weekly Food Waste','Blue Bag'])
     .map(x=>x.notes).sort()).toEqual(['Blue bag','Blue bin','Food waste']);
-  expect(events('E06000004',['Waste','Recycling']).map(x=>x.bin_type).sort()).toEqual(['general','recycling']);
+  expect(events('E06000004',['Waste','Recycling']).filter(e=>e.dateSource==='council').map(x=>x.bin_type).sort()).toEqual(['general','recycling']);
 });
 
 it('excludes the isolated Welshpool tag absent from the council picker',async()=>{
