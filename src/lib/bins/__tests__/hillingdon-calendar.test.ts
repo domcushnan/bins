@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest';
-import {matchHillingdonDates} from '../hillingdon-calendar';
+import {matchHillingdonDates,hillingdonSchedule} from '../hillingdon-calendar';
 import {mapEvents} from '../uk-bin-day';
 import type {BinCollection} from '../types';
 
@@ -21,4 +21,11 @@ it('rejects partial, duplicate, shifted or conflicting calendars',()=>{
     [{...provider[0],date:'2026-12-30'},...provider.slice(1)],
     [{...provider[0],dateSource:'holiday' as const},...provider.slice(1)]])
     expect(matchHillingdonDates(rows,v,now)).toBeNull();
+});
+it('keeps future holiday dates and weekly estimates separate from next visits',()=>{
+  const schedule=hillingdonSchedule(rows,provider,now);
+  expect(schedule?.collections.map(row=>row.dateSource)).toEqual(Array(4).fill('calendar'));
+  expect(schedule?.laterTimetable.map(row=>row.dateSource)).toEqual(['holiday','estimate']);
+  expect(hillingdonSchedule(rows.slice(1),provider.slice(1),now)).toBeNull();
+  expect(hillingdonSchedule([...rows,rows[2]],provider,now)).toBeNull();
 });

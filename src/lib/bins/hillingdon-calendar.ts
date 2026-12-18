@@ -17,6 +17,15 @@ export function matchHillingdonDates(rows:BinCollection[],visits:BinCollection[]
     ? {...row,dateSource:'calendar' as const} : row);
 }
 
+export function hillingdonSchedule(rows:BinCollection[],visits:BinCollection[],now:Date){
+  const matched=matchHillingdonDates(rows,visits,now);
+  if(!matched)return null;
+  const collections=matched.filter(row=>row.dateSource==='calendar');
+  if(collections.length!==visits.length)return null;
+  const laterTimetable=matched.filter(row=>row.dateSource!=='calendar' && row.date>=londonDateKey(now));
+  return {collections,laterTimetable};
+}
+
 export async function withHillingdonDates(schedule:BinSchedule,postcode:string):Promise<BinSchedule>{
   if(schedule.gss_code!=='E09000017'||schedule.stale||schedule.postcode!==postcode||
      !/^\d{5,12}$/.test(schedule.uprn))return schedule;
@@ -27,9 +36,9 @@ export async function withHillingdonDates(schedule:BinSchedule,postcode:string):
     const {mapLookup}=await import('./uk-bin-day');
     const result=await mapLookup(schedule.uprn,postcode,'E09000017');
     if(!result)return schedule;
-    const collections=matchHillingdonDates(schedule.collections,result.collections,new Date());
-    if(!collections)return schedule;
-    return {...schedule,collections,provider:'uk-bin-day',
+    const checked=hillingdonSchedule(schedule.collections,result.collections,new Date());
+    if(!checked)return schedule;
+    return {...schedule,...checked,provider:'uk-bin-day',
       cached_at:[schedule.cached_at,result.cached_at].sort()[0],
       expires_at:[schedule.expires_at,result.expires_at].sort()[0]};
   }catch{return schedule;}

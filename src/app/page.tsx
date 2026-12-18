@@ -707,6 +707,8 @@ export default function BinsPage() {
           const trafford=data.gss_code==='E08000009' && !privateFile && !data.stale;
           const green=trafford?traffordFood(data.collections,londonDateKey(now)):[];
           const days = upcomingCollectionDays(stage.greenReminder ? [...data.collections,...green] : data.collections, now);
+          const later=data.gss_code==='E09000017' && data.provider==='uk-bin-day'
+            ? upcomingCollectionDays(data.laterTimetable??[],now) : [];
           const first = days[0];
           const rest = days.slice(1);
           const today = londonDateKey(now);
@@ -911,7 +913,7 @@ export default function BinsPage() {
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +(weekdayCalendar(data.gss_code) && data.provider==='uk-bin-day'
             ? (c.dateSource==='calendar'?' · Matched date':'')
             : data.gss_code==='E09000017' && data.provider==='uk-bin-day'
-            ? (c.dateSource==='calendar'?' · Matched date':c.dateSource==='holiday'?' · Holiday timetable':' (estimated)')
+            ? (c.dateSource==='calendar'?' · Matched date':'')
             : (providerPoint || data.provider==='uk-bin-day' || data.gss_code==='E07000208') && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
@@ -1111,6 +1113,15 @@ export default function BinsPage() {
                   </ul>
                 </>
               )}
+
+              {later.length>0 && <details className="k-card k-message k-somerset">
+                <summary>Later holiday dates and weekly estimates</summary>
+                <p>These dates use your usual collection day and the council’s holiday timetable. UK Bin Day only confirmed the next visit for each bin. Check again nearer the time.</p>
+                {later.map(day=><p key={day.dateKey}>
+                  <strong><time dateTime={day.dateKey}>{formatCollectionDate(day.dateKey)}</time></strong>
+                  {day.collections.map(c=><span key={c.bin_type}><br/>{collectionLabel(data.gss_code,c)}</span>)}
+                </p>)}
+              </details>}
 
               {!privateFile && !brighton && !stage.street && !printedRound && !data.uprn.startsWith('tdc26-') && !data.uprn.startsWith('shr-home-') && !data.uprn.startsWith('bwd-') && !data.uprn.startsWith('ip27-') && !data.uprn.startsWith('fen-') && !bucks && !data.uprn.startsWith('mea-home-') && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
