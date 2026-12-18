@@ -61,3 +61,15 @@ it('tracks the exact edition and rejects an ambiguous household or unknown link'
     expect(newryPicker(postcode,[link,{...link,href}],id).offers).toEqual([]);
   }
 });
+
+it('offers only checked Newry labels before the printed choices and expires them with THU-Z1',()=>{
+  const homes=(pc:string,at=now)=>newryOptions(pc,at).filter(x=>x.choice.uprn.startsWith('nm27-home-'));
+  const matched=homes('BT35 8XB');
+  expect(matched).toHaveLength(59);
+  expect(new Set(matched.map(x=>x.choice.uprn)).size).toBe(59);
+  expect(matched.every(x=>x.collections===matched[0].collections)).toBe(true);
+  expect(matched[0].collections).toEqual(newryDates(path,digest,now));
+  expect(homes('BT35 8LA')).toEqual([]);
+  expect(homes('BT35 8XB',new Date('2027-04-23'))).toEqual([]);
+  expect(newryOptions('BT35 8XB',now).slice(59)).toHaveLength(7);
+});

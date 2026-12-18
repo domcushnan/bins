@@ -497,6 +497,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('ip27-day-') ? 'What’s your usual bin day?' :
                stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
                stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
+               stage.addresses[0]?.uprn.startsWith('nm27-home-') ? 'Which address?' :
                stage.addresses[0]?.uprn.startsWith('pm-') ? 'Which address?' :
                (['E07000122','E07000125','E07000219'].includes(stage.gssCode) || stage.addresses[0]?.uprn.startsWith('nm27-')) && !privateFile ? 'Which collection calendar?' :
                ['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
@@ -515,6 +516,8 @@ export default function BinsPage() {
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
                 : stage.gssCode==='E07000122' && !stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile
                 ? 'Pendle · Choose your zone, or match your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.'
+                : stage.addresses[0]?.uprn.startsWith('nm27-home-')
+                ? 'Choose your exact address. Some homes are missing. If yours is missing, use the reference printed on your council calendar.'
                 : stage.gssCode==='N09000010' && stage.addresses[0]?.uprn.startsWith('nm27-')
                 ? 'Match the REF at the top left of your 2026–27 council calendar. These are district options. Your address has not been checked. If your code is missing or unknown, don’t guess.'
                 : stage.gssCode==='E07000125' && stage.addresses[0]?.uprn.startsWith('rs27-') && !privateFile
@@ -578,8 +581,13 @@ export default function BinsPage() {
                 ? islandStreets.length+' of '+stage.addresses.length+' streets and areas'
                 : 'No matches. Try another spelling or clear the filter.'}</p>
             </>}
+            {!privateFile && stage.addresses[0]?.uprn.startsWith('nm27-home-') && <>
+              <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/newry-open.json">Open address data</a></p>
+              <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('nm27-home-'))})}>Use my printed calendar instead</button>
+            </>}
             <div className="k-card k-addresses">
               {(islandStreets??stage.addresses).filter(a=>privateFile || (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
+                (!stage.addresses[0]?.uprn.startsWith('nm27-home-') || a.uprn.startsWith('nm27-home-')) &&
                 (stage.gssCode!=='E07000090' || a.uprn.endsWith('-food')===includeFood)).map((addr, i) => (
                 <button
                   key={addr.uprn}
@@ -641,6 +649,8 @@ export default function BinsPage() {
           const horizon=providerPoint && serviceHorizon(data.gss_code,data.collections,today);
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
           const notice = stage.street ? <>Council calendar {stage.street.name} for <a href={stage.street.url}>your street</a>. Put bins out by 7am. Green bins are for subscribers only. Shared bins may differ.</>
+            : data.uprn.startsWith('nm27-home-')
+            ? 'Matched to a checked home. THURS Z1 council calendar checked 18 December 2026, through 22 April 2027. Brown bins take food and garden waste.'
             : data.uprn.startsWith('shr-home-')
             ? <>Shropshire household calendar checked 18 December 2026. General waste and recycling only, through {formatCollectionDate(data.collections[data.collections.length-1].date)}. Put bins out by 7am. Check garden waste separately.</>
             : data.uprn.startsWith('bwd-')

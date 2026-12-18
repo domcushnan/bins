@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import openHomes from '../../../../public/newry-open.json';
 import { londonDateKey } from '../collection-time';
 import type { BinCollection } from '../types';
 import type { BinAdapter } from './base';
@@ -64,13 +66,24 @@ export function newryDates(path:string,digest:string,now=new Date()) {
 export function newryOptions(postcode:string,now=new Date()){
   const pc=postcode.toUpperCase().replace(/\s/g,'');
   if(!/^BT\d{3}[A-Z]{2}$/.test(pc)) return [];
-  return Array.from(calendars).flatMap(([path,grid])=>{
+  const printed=Array.from(calendars).flatMap(([path,grid])=>{
     const collections=newryDates(path,grid.digest,now);
     if(!collections.length) return [];
     const display=grid.label+' · '+grid.day+' · Brown with '+grid.brown;
     const uprn='nm27-'+pc+'-'+path.split('/').pop()!.slice(0,-4);
     return [{choice:{display,postcode,uprn},collections}];
   });
+  // Each of these 59 numbered OSM labels matched one distinct council option
+  // linking THU-Z1 on 18 Dec. No rule for other homes or the entire postcode.
+  if(pc!=='BT358XB')return printed;
+  const path='/bin-collections/THU-Z1.pdf';
+  const collections=newryDates(path,'28e82b15cd420b66171ca3ee9851f630550a904c9949666afaec34823a79758a',now);
+  if(!collections.length)return printed;
+  const homes=openHomes['BT35 8XB'].map(name=>{
+    const key=createHash('sha256').update(pc+'/'+name).digest('hex').slice(0,24);
+    return {choice:{postcode,display:name+', BT35 8XB',uprn:'nm27-home-'+key},collections};
+  }).sort((a,b)=>a.choice.display.localeCompare(b.choice.display,'en-GB',{numeric:true}));
+  return [...homes,...printed];
 }
 
 export const newryPrintedAdapter:BinAdapter={
