@@ -507,6 +507,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile ? 'What was due last time?' :
                stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? 'Which calendar and usual bin day?' :
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
+               stage.addresses[0]?.uprn.startsWith('fd26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('wo26-') ? 'Which West Oxfordshire calendar?' :
                stage.addresses[0]?.uprn.startsWith('tdc26-') ? 'Which Teignbridge calendar?' :
                stage.addresses[0]?.uprn.startsWith('bwd-') ? 'Which collection calendar?' :
@@ -554,6 +555,8 @@ export default function BinsPage() {
                 ? 'Norwich · Choose your home for kerbside waste, recycling and food collections. Communal bins and garden subscriptions have separate arrangements.'
                 : stage.addresses[0]?.uprn.startsWith('shr-home-')
                 ? 'Shropshire · Only one checked home is listed here. Choose it only if it is your exact address.'
+                : stage.addresses[0]?.uprn.startsWith('fd26-')
+                ? 'Forest of Dean · Choose your usual weekday and black bin date before holiday changes. Christmas and New Year rubbish and recycling only. Your address has not been checked. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('wo26-')
                 ? 'Match the weekday and reference number on your council calendar, or your usual weekday and last scheduled grey bin date before today. Your address has not been checked. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('tdc26-')
@@ -862,7 +865,7 @@ export default function BinsPage() {
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = data.gss_code!=='E07000086' && !data.uprn.startsWith('wo26-') && !data.uprn.startsWith('nl26-') && data.gss_code!=='E06000046' && !data.uprn.startsWith('kc27-') && !data.uprn.startsWith('fy26-') && !derbyshireEstimate && !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = data.gss_code!=='E07000086' && !data.uprn.startsWith('fd26-') && !data.uprn.startsWith('wo26-') && !data.uprn.startsWith('nl26-') && data.gss_code!=='E06000046' && !data.uprn.startsWith('kc27-') && !data.uprn.startsWith('fy26-') && !derbyshireEstimate && !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -885,7 +888,7 @@ export default function BinsPage() {
                 </div>
               </div>
 
-              {!data.uprn.startsWith('wo26-') && !data.uprn.startsWith('nl26-') && ['E07000079','E07000080','E07000181'].includes(data.gss_code) && <p className="k-hint">The council lists the weekday, day and month. We match those to the next matching date within 60 days.</p>}
+              {!data.uprn.startsWith('fd26-') && !data.uprn.startsWith('wo26-') && !data.uprn.startsWith('nl26-') && ['E07000079','E07000080','E07000181'].includes(data.gss_code) && <p className="k-hint">The council lists the weekday, day and month. We match those to the next matching date within 60 days.</p>}
               {windows.length > 0 && (
                 <section className="k-card k-message" aria-label="Holiday collection dates">
                   <h2>Holiday collections</h2>
@@ -1018,7 +1021,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !stage.street && !data.uprn.startsWith('wo26-') && !data.uprn.startsWith('tdc26-') && !data.uprn.startsWith('shr-home-') && !data.uprn.startsWith('bwd-') && !data.uprn.startsWith('ip27-') && !data.uprn.startsWith('fen-') && !bucks && !data.uprn.startsWith('mea-home-') && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !stage.street && !data.uprn.startsWith('fd26-') && !data.uprn.startsWith('wo26-') && !data.uprn.startsWith('tdc26-') && !data.uprn.startsWith('shr-home-') && !data.uprn.startsWith('bwd-') && !data.uprn.startsWith('ip27-') && !data.uprn.startsWith('fen-') && !bucks && !data.uprn.startsWith('mea-home-') && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>

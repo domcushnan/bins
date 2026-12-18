@@ -1,3 +1,4 @@
+import {deanEnd,deanHolidays} from './dean-holidays';
 import {westOxfordshireRounds} from './west-oxfordshire-rounds';
 import {teignbridgeRounds} from './teignbridge-rounds';
 import {uplands,uplandsHomes} from './uplands';
@@ -75,6 +76,12 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
     return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='error' &&
       typeof plan.notes==='string' && plan.notes.startsWith('Blocked (Dec 2026): the old www1 recycling search is gone;') &&
       postcode && uplandsHomes(postcode).length ? uplands:null;
+  }
+  if(code==='E07000080'){
+    return plan.active===false && plan.adapter_type==='playwright' && plan.scrape_status==='planned' &&
+      plan.last_success===null && plan.last_scraped===null &&
+      plan.notes==='Browser-driven enquiry flow that very likely saves a record at the council; untested from Vercel. Left off.' &&
+      londonDateKey(new Date())<=deanEnd ? deanHolidays:null;
   }
   if(code==='E07000079'){
     return plan.active===false && plan.adapter_type==='playwright' && plan.scrape_status==='planned' &&
