@@ -421,7 +421,7 @@ export default function BinsPage() {
                 </div>
               </div>
 
-              {['S12000036','W06000024','E08000009','E09000030'].includes(data.gss_code) && (
+              {['E09000033','S12000036','W06000024','E08000009','E09000030'].includes(data.gss_code) && (
                 <div className="k-card k-message">
                   <p>These dates are estimated from regular collection patterns. Check holiday changes with the council.</p>
                   <CouncilLink code={data.gss_code} />

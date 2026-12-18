@@ -5,10 +5,11 @@
  * /whereilive/waste-calendar?UPRN={uprn} returns parseable HTML inside
  * a #PropWasteCalendar div. Address lookup on /whereilive/* is blocked
  * by Imperva Incapsula from server IPs, so lookupAddresses returns a
- * postcode-as-uprn placeholder; getCollections guards against the
+ * manual UPRN prompt; getCollections guards against the
  * placeholder shape and against Incapsula 200-with-tiny-body responses.
  */
 
+import { parseUkDate, dedupeCollections } from '../parsing';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { htmlScrapeAdapter } from '../factories/html-scrape';
@@ -63,7 +64,17 @@ function parseDate(raw: string): string | null {
   return null;
 }
 
-function parseSouthamptonHtml(html: string): BinCollection[] {
+// The embedded calendar uses US dates even on the UK site. Extract data
+// from literal event pairs only. Never evaluate the council's scripts.
+export function parseSouthamptonHtml(html: string): BinCollection[] {
+  const rows: BinCollection[] = [];
+  const event = /\{\s*title:\s*'<img[^']*?alt="([^"]+)"[^']*'\s*,\s*start:\s*'(\d{1,2})\/(\d{1,2})\/(\d{4})\s+[^']*'/gi;
+  for (const [,label,month,day,year] of html.matchAll(event)) {
+    const date = parseUkDate(year + '-' + month.padStart(2,'0') + '-' + day.padStart(2,'0'));
+    const { bin_type, colour } = resolveServiceLabel(label);
+    if (date && bin_type !== 'other') rows.push({ date, bin_type, colour, frequency: 'unknown', notes: label });
+  }
+  if (rows.length) return dedupeCollections(rows);
   if (html.includes('_Incapsula_Resource') || html.length < 2000) return [];
   const calMatch = html.match(/<div[^>]+id="PropWasteCalendar"[^>]*>([\s\S]*?)<\/div>/i);
   if (!calMatch) return [];

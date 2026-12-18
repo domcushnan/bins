@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
 
   const detail = typeof body.detail === 'string' ? body.detail.trim() : '';
   if (body.detail !== undefined && (!detail || detail.length > 70 ||
-      !['S12000036','E06000003'].includes(gss_code))) {
+      !['S12000036','E06000003','E09000033'].includes(gss_code))) {
     return fail('Invalid search detail', 'invalid_request', 400);
   }
   const local = localLookup();
@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
   }
 
   // 4. Look up addresses, using the week-long cache when we have it
-  const cached = detail || local ? null : await readCachedAddresses(postcode, gss_code);
+  const cached = detail || local || gss_code === 'E09000033' ? null : await readCachedAddresses(postcode, gss_code);
   // Ignore cached instructions from a replaced postcode form.
   const oldForm = (gss_code === 'E08000013' || gss_code === 'E08000022') &&
     cached?.some(a => !/^\d+$/.test(a.uprn));

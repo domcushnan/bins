@@ -1,23 +1,10 @@
-/**
- * Westminster City Council bin day adapter.
- * GSS: E09000033
- *
- * Street-level (not per-property) collection schedules on a classic
- * ASP.NET WebForms site:
- *   GET  /streetsearch.aspx → <select name="dlstreets"> of USRN options
- *                             + __VIEWSTATE / __EVENTVALIDATION + cookie.
- *   POST same URL with dlstreets={usrn} → 302 redirect to
- *        /streetreport.aspx?Street=…&USRN=… (collection schedule HTML).
- *
- * Hybrid: htmlScrapeAdapter for the street list lookup (single GET);
- * sessionFlowAdapter for the collection (acquireSession captures the
- * VIEWSTATE+cookies, collectionRequestInit POSTs the USRN with
- * redirect:'follow' so the schedule HTML lands in parseCollections).
- */
-
+// The council directory covers all of Westminster. Narrow it by the street
+// provided by the resident before showing options. Reports are weekly rules.
+import { load } from 'cheerio';
+import { londonDateKey } from '../collection-time';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
-import { htmlScrapeAdapter } from '../factories/html-scrape';
+import { normalisePostcode } from '../parsing';
 import { sessionFlowAdapter } from '../factories/session-flow';
 
 const GSS_CODE = 'E09000033';
@@ -35,162 +22,64 @@ interface WestSession {
   cookies: string;
 }
 
-function normalisePostcode(pc: string): string {
-  return pc.trim().toUpperCase().replace(/\s+/, ' ');
-}
-function outwardCode(pc: string): string {
-  return normalisePostcode(pc).split(' ')[0];
-}
 function extractHiddenField(html: string, name: string): string {
   return html.match(new RegExp(`name="${name}"[^>]*value="([^"]*)"`, 'i'))?.[1] ?? '';
 }
-function stripTags(html: string): string {
-  return html
-    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+
+const days = ['sun','mon','tue','wed','thu','fri','sat'];
+
+function weekdays(value: string) {
+  const found = new Set<number>();
+  const pattern = /\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*(?:\s*(?:[-–]|to)\s*(sun|mon|tue|wed|thu|fri|sat)[a-z]*)?\b/g;
+  for (const [, start, end] of value.toLowerCase().matchAll(pattern)) {
+    for (let d = days.indexOf(start); ; d = (d + 1) % 7) {
+      found.add(d);
+      if (!end || d === days.indexOf(end)) break;
+    }
+  }
+  return found;
 }
 
-const BIN_TYPE_MAP: Array<[RegExp, BinCollection['bin_type']]> = [
-  [/food/i, 'food'],
-  [/recycl/i, 'recycling'],
-  [/garden|green\s+waste/i, 'garden'],
-  [/glass/i, 'glass'],
-  [/clinical|medical/i, 'clinical'],
-  [/rubbish|domestic|general|residual|refuse|waste/i, 'general'],
-];
-
-const COLOUR_MAP: Array<[RegExp, string]> = [
-  [/black|rubbish|refuse|domestic/i, 'black'],
-  [/blue|recycl/i, 'blue'],
-  [/green|garden/i, 'green'],
-  [/brown|food/i, 'brown'],
-  [/glass/i, 'clear'],
-];
-
-function inferBinType(t: string): BinCollection['bin_type'] {
-  for (const [re, type] of BIN_TYPE_MAP) if (re.test(t)) return type;
-  return 'other';
-}
-function inferColour(t: string): string {
-  for (const [re, c] of COLOUR_MAP) if (re.test(t)) return c;
-  return 'unknown';
-}
-
-function nextWeekday(): string {
-  const d = new Date();
-  const day = d.getDay();
-  const daysUntilMonday = day === 0 ? 1 : day === 6 ? 2 : 0;
-  d.setDate(d.getDate() + daysUntilMonday);
-  return d.toISOString().slice(0, 10);
-}
-
-function parseStreetReport(html: string): BinCollection[] {
-  const collections: BinCollection[] = [];
-
-  const rubbishStart = html.indexOf('pnlrubbishcollection');
-  const recyclingStart = html.indexOf('lblrecyclingcollections');
-  const streetCleanStart = html.indexOf('pnlstreetcleaning');
-
-  const sections: Array<{ html: string; label: string }> = [];
-  if (rubbishStart > 0) {
-    const end = recyclingStart > rubbishStart ? recyclingStart : streetCleanStart;
-    sections.push({
-      html: html.slice(rubbishStart, end > 0 ? end : rubbishStart + 3000),
-      label: 'Residential rubbish and commercial waste',
+export function parseStreetReport(html: string, now = new Date()): BinCollection[] {
+  const $ = load(html);
+  const start = Date.parse(londonDateKey(now));
+  const out = new Map<string,BinCollection>();
+  for (const [panel, bin_type] of [['pnlrubbishcollection','general'],['pnlrecyclingcollections','recycling']] as const) {
+    $('#' + panel + ' tr').each((_,tr) => {
+      const cells = $(tr).find('td').map((_,td) => $(td).text().trim()).get();
+      if (cells.length < 5 || cells.length > 7 || /commercial only|street clean/i.test(cells.join(' '))) return;
+      const [week, , weekend] = cells.slice(-4);
+      const valid = weekdays(week + ', ' + weekend);
+      const service = cells.length === 5 ? '' : cells[1];
+      const stream = /food/i.test(service) ? 'food' : /garden/i.test(service) ? 'garden' : bin_type;
+      for (let i=0; i<14; i++) {
+        const day = new Date(start + i * 86400000);
+        if (!valid.has(day.getUTCDay())) continue;
+        const date = day.toISOString().slice(0,10);
+        // https://www.westminster.gov.uk/recycling-and-rubbish/recycling-and-rubbish-collections/christmas-recycling
+        // The possible special Saturday visit is not confirmed per property.
+        if (date === '2026-12-25') continue;
+        out.set(date + stream, { date, bin_type: stream, frequency:'weekly', colour:'unknown',
+          notes:'Estimated from published street timetable. Check festive changes.' });
+      }
     });
   }
-  if (recyclingStart > 0) {
-    const end = streetCleanStart > recyclingStart ? streetCleanStart : recyclingStart + 3000;
-    sections.push({ html: html.slice(recyclingStart, end), label: 'Recycling' });
-  }
-
-  const weekday = nextWeekday();
-
-  for (const section of sections) {
-    const bin_type = inferBinType(section.label);
-    const colour = inferColour(section.label);
-
-    const rowRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
-    let rowMatch: RegExpExecArray | null;
-    while ((rowMatch = rowRe.exec(section.html)) !== null) {
-      const cells = rowMatch[1].match(/<td[^>]*>([\s\S]*?)<\/td>/gi);
-      if (!cells || cells.length < 4) continue;
-
-      const cleanCell = (c: string) =>
-        c.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
-
-      const location = cleanCell(cells[0] ?? '');
-      const serviceDesc = cleanCell(cells[1] ?? '');
-      if (/location|service\s+desc/i.test(location)) continue;
-      if (!location && !serviceDesc) continue;
-
-      collections.push({
-        bin_type: inferBinType(serviceDesc || section.label),
-        date: weekday,
-        colour: inferColour(serviceDesc || section.label),
-        frequency: 'weekly',
-        notes: [location, serviceDesc].filter(Boolean).join(' – ') || undefined,
-      });
-    }
-
-    if (collections.filter(c => c.bin_type === bin_type).length === 0) {
-      const text = stripTags(section.html);
-      if (/collection/i.test(text)) {
-        collections.push({ bin_type, date: weekday, colour, frequency: 'weekly' });
-      }
-    }
-  }
-
-  const seen = new Set<string>();
-  return collections.filter(c => {
-    const key = `${c.date}:${c.bin_type}:${c.notes ?? ''}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  return Array.from(out.values()).sort((a,b) => a.date.localeCompare(b.date));
 }
 
-const addressImpl = htmlScrapeAdapter({
-  gss_code: GSS_CODE,
-
-  addressUrl: () => STREETSEARCH,
-  addressRequestInit: () => ({ headers: { 'User-Agent': BROWSER_UA } }),
-  parseAddresses: (html, postcode): BinAddress[] => {
-    const selectMatch = html.match(
-      /<select[^>]*name="dlstreets"[^>]*>([\s\S]*?)<\/select>/i,
-    );
-    if (!selectMatch) return [];
-
-    const norm = normalisePostcode(postcode);
-    const outward = outwardCode(norm);
-
-    const streets: { id: string; name: string }[] = [];
-    const optRe = /<option\s+value="(\d+)">([^<]+)<\/option>/gi;
-    let m: RegExpExecArray | null;
-    while ((m = optRe.exec(selectMatch[1])) !== null) {
-      streets.push({ id: m[1], name: m[2].trim() });
-    }
-
-    return streets
-      .filter(s => s.name.match(/^[A-Z]/i))
-      .slice(0, 20)
-      .map(s => ({
-        uprn: s.id,
-        display: `${s.name} (${outward})`,
-        postcode: norm,
-      }));
-  },
-
-  collectionUrl: () => STREETSEARCH,
-  parseCollections: () => [],
-
-  dedupe: false,
-});
+export function matchWestminster(html: string, street: string, postcode: string): BinAddress[] {
+  const $ = load(html);
+  const query = street.toLowerCase().trim();
+  const rows: BinAddress[] = [];
+  if (!query) return rows;
+  $('select[name=dlstreets] option').each((_,el) => {
+    const display = $(el).text().trim();
+    const uprn = $(el).attr('value') || '';
+    if (/^\d+$/.test(uprn) && display.toLowerCase().includes(query)) rows.push({ display, uprn, postcode });
+  });
+  const exact = rows.filter(r => r.display.toLowerCase() === query);
+  return exact.length ? exact : rows;
+}
 
 const sessionImpl = sessionFlowAdapter<WestSession>({
   gss_code: GSS_CODE,
@@ -235,7 +124,7 @@ const sessionImpl = sessionFlowAdapter<WestSession>({
     redirect: 'follow',
   }),
   parseCollections: (html): BinCollection[] => {
-    if (!html.includes('pnlrubbishcollection') && !html.includes('lblrecyclingcollections')) {
+    if (!html.includes('pnlrubbishcollection') && !html.includes('pnlrecyclingcollections')) {
       return [];
     }
     return parseStreetReport(html);
@@ -245,7 +134,13 @@ const sessionImpl = sessionFlowAdapter<WestSession>({
 });
 
 export const westminsterAdapter: BinAdapter = {
-  lookupAddresses: addressImpl.lookupAddresses,
+  async lookupAddresses(raw, detail) {
+    const postcode = normalisePostcode(raw);
+    if (!detail) return [{ postcode, uprn:'', display:'Enter your street' }];
+    const res = await fetch(STREETSEARCH, { signal: AbortSignal.timeout(12000) });
+    if (!res.ok) throw new Error('Westminster directory unavailable');
+    return matchWestminster(await res.text(), detail, postcode);
+  },
   getCollections: sessionImpl.getCollections,
 };
 

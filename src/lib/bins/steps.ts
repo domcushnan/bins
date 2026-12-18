@@ -16,7 +16,7 @@ export function nextStep(code: string, rows: BinAddress[]) {
   // Legacy adapters return instructions as a single row with an empty ID.
   if (rows.length === 1 && !rows[0].uprn?.trim()) {
     if (code === 'E08000011' || code === 'E06000004') return { kind: 'unsupported' } as const;
-    if (code === 'S12000036' || code === 'E08000013') return { kind: 'street' } as const;
+    if (code === 'E09000033' || code === 'S12000036' || code === 'E08000013') return { kind: 'street' } as const;
     if (code === 'E06000003') return { kind: 'house' } as const;
     if (/enter your UPRN/i.test(rows[0].display)) return { kind: 'uprn' } as const;
   }

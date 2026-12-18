@@ -5,7 +5,7 @@
  * Hybrid (pembrokeshire pattern):
  *   1. JSON GET /FCC_BinDay/Home/FindAddresses?part=&pcode={pc}
  *      → [{ UNIQUEIDENTIFIER, FULLADD, POSTCODE }]
- *   2. HTML GET /FCC_BinDay/Home/Details/{uprn}
+ *   2. HTML POST /FCC_BinDay/Home/Details2/{uprn}
  *      → server-rendered table rows (bg-color white/palegreen).
  */
 
@@ -18,7 +18,7 @@ const GSS_CODE = 'W06000005';
 
 const BASE_URL = 'https://digital.flintshire.gov.uk/FCC_BinDay';
 const FIND_ADDRESSES_URL = `${BASE_URL}/Home/FindAddresses`;
-const DETAILS_URL = `${BASE_URL}/Home/Details`;
+const DETAILS_URL = `${BASE_URL}/Home/Details2`;
 
 interface FlintshireAddress {
   UNIQUEIDENTIFIER: string;
@@ -81,7 +81,7 @@ const addressLookup = jsonApiAdapter({
   parseCollections: () => [],
 });
 
-function parseCollectionHtml(html: string): BinCollection[] {
+export function parseCollectionHtml(html: string): BinCollection[] {
   const ROW_RE = /<div[^>]*style="background-color:(?:white|palegreen);border:1px solid black;"[^>]*>([\s\S]*?)(?=<div[^>]*style="background-color:(?:white|palegreen)|<hr|<\/div>\s*<\/div>\s*<\/div>\s*<\/fieldset>)/g;
   const COL_RE = /<div class="col-lg-\d[^"]*col-md-\d[^"]*col-sm-\d[^"]*"[^>]*>([\s\S]*?)<\/div>/g;
 
@@ -132,12 +132,19 @@ function parseCollectionHtml(html: string): BinCollection[] {
       bin_type: binType,
       date: iso,
       colour: inferColour(typeStr),
-      frequency: binType === 'general' ? 'fortnightly' : 'weekly',
+      frequency: 'unknown',
       notes: typeStr || undefined,
     });
   }
 
-  return out;
+  // One published row can cover two containers on the same day.
+  for (const row of out.slice()) {
+    if (row.bin_type === 'recycling' && /food/i.test(row.notes ?? '') && !seen.has(row.date + ':food')) {
+      out.push({ ...row, bin_type: 'food', colour: 'unknown' });
+      seen.add(row.date + ':food');
+    }
+  }
+  return out.sort((a,b) => a.date.localeCompare(b.date));
 }
 
 const collectionLookup = htmlScrapeAdapter({
@@ -145,6 +152,7 @@ const collectionLookup = htmlScrapeAdapter({
   addressUrl: () => '',
   parseAddresses: () => [],
   collectionUrl: (address) => `${DETAILS_URL}/${encodeURIComponent(address.uprn)}`,
+  collectionRequestInit: () => ({ method: 'POST' }),
   parseCollections: parseCollectionHtml,
   dedupe: false, // parseCollectionHtml dedupes already
 });
