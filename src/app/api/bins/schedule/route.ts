@@ -76,6 +76,16 @@ export async function POST(req: NextRequest) {
       return fail('Stored schedules unavailable', 'database_error', 503);
     }
   }
+  if (gss_code==='S12000021') {
+    const location=await lookupPostcode(postcode);
+    if(location.status!=='found'||location.match.gss_code!==gss_code) return fail('Invalid postcode','invalid_postcode',400);
+    const {northOptions,asOf}=await import('@/lib/bins/north-ayrshire-open');
+    const choice=northOptions(location.match).find(o=>o.address.uprn===uprn);
+    if(!choice) return fail('Choose an available point','not_synced',404);
+    return NextResponse.json({gss_code,council:location.match.council_name,postcode:choice.address.postcode,
+      uprn,address:choice.address.display,collections:choice.collections,stored:true,
+      cached_at:new Date(asOf).toISOString(),expires_at:new Date(Date.parse(asOf)+7*86400000).toISOString()});
+  }
   if (localLookup()) {
     const location = await lookupPostcode(postcode);
     const adapter = getAdapter(gss_code);

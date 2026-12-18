@@ -3,6 +3,7 @@
 import { CITY_CODE, cityService } from '@/lib/bins/adapters/city-of-london';
 import { BIN_LABEL, collectionLabel } from '@/lib/bins/collection-label';
 import { dateNotice } from '@/lib/bins/date-source';
+import NorthMap from '@/components/NorthMap';
 import WelshRounds from '@/components/WelshRounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
 import CausewayPicker from '@/components/CausewayPicker';
@@ -391,7 +392,9 @@ export default function BinsPage() {
         {/* Stage: address list */}
         {stage.name === 'addresses' && stage.gssCode === 'N09000004' && !privateFile &&
           <CausewayPicker choices={stage.addresses} select={a => handleAddressSelect(a, stage.gssCode)} />}
-        {stage.name === 'addresses' && (stage.gssCode !== 'N09000004' || privateFile) && (
+        {stage.name === 'addresses' && stage.gssCode==='S12000021' && stage.addresses[0]?.point && !privateFile &&
+          <NorthMap choices={stage.addresses} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
+        {stage.name === 'addresses' && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004') || privateFile) && (
           <div>
             <h2 className="k-section-title">
               {stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
@@ -459,7 +462,10 @@ export default function BinsPage() {
           const today = londonDateKey(now);
           const windows = data.collectionWindows?.filter(w => w.second >= londonDateKey(now)) ?? [];
           const denbighshire=stage.weekdayOnly && data.gss_code==='W06000004';
-          const notice = stage.weekdayOnly
+          const northMap=data.gss_code==='S12000021' && data.uprn.startsWith('na-');
+          const notice = northMap
+            ? 'North Ayrshire Council open data from '+formatCollectionDate(data.cached_at.slice(0,10))+'. Next published dates for your selected location only. Brown bins pause from 25 December 2026 through 10 January 2027.'
+            : stage.weekdayOnly
             ? 'Your address has not been checked. Holiday dates use the published timetable for your usual weekday. Other dates are estimated. '+
               (data.collections.some(c=>c.bin_type==='general')?'Refuse dates depend on the cycle you chose.':'Refuse dates are not included.')
             : data.gss_code === 'S12000017' && londonDateKey(now)<='2027-01-01'
@@ -482,7 +488,7 @@ export default function BinsPage() {
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -563,6 +569,7 @@ export default function BinsPage() {
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {city ? <p className="k-next-note">{city.instructions}</p>
+                    : northMap ? <p className="k-next-note">Put bins out by 7am.</p>
                     : stage.weekdayOnly ? <p className="k-next-note">{denbighshire?'Put containers out by 6:30am and leave them until 5pm.':'Put bags out from 7pm the night before and before 7am on collection day.'}</p>
                     : westminster ? <div className="k-next-note">{first.collections.map(c=>c.collectionTimes?.length
                       ? <div key={c.bin_type}>{labelFor(c)} · {c.collectionTimes.join(', ')}</div> : null)}</div>
@@ -613,7 +620,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>

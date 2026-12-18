@@ -1,0 +1,49 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import type {BinAddress} from '@/lib/bins/types';
+import 'leaflet/dist/leaflet.css';
+
+export default function NorthMap({choices,select}:{choices:BinAddress[];select:(a:BinAddress)=>void}){
+  const host=useRef<HTMLDivElement>(null);
+  const [chosen,setChosen]=useState<number>();
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    const node=host.current;
+    const centre=choices[0]?.point;
+    if(!node||!centre)return;
+    let disposed=false;
+    let map:import('leaflet').Map|undefined;
+    import('leaflet').then(L=>{
+      if(disposed)return;
+      const view=L.map(node,{minZoom:14,maxZoom:21}).setView([centre.centreLat,centre.centreLng],18);
+      map=view;
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        maxNativeZoom:19,maxZoom:21
+      }).on('tileerror',()=>setFailed(true)).addTo(view);
+      let current:import('leaflet').Marker|undefined;
+      const icon=(active:boolean)=>L.divIcon({className:'k-map-point',iconSize:active?[22,22]:[14,14],
+        html:'<div style="border:2px solid white;border-radius:50%;width:100%;height:100%;background:'+(active?'#b8360b':'#104c42')+';box-shadow:0 0 3px #222"></div>'});
+      choices.forEach(({point},i)=>{
+        if(!point)return;
+        const marker=L.marker([point.lat,point.lng],{icon:icon(false),title:'Property point '+(i+1)}).addTo(view);
+        marker.on('click',()=>{
+          current?.setIcon(icon(false)).setZIndexOffset(0);
+          current=marker.setIcon(icon(true)).setZIndexOffset(1000);
+          view.setView(marker.getLatLng(),Math.max(view.getZoom(),19));
+          setChosen(i);
+        });
+      });
+    }).catch(()=>setFailed(true));
+    return ()=>{disposed=true;map?.remove();};
+  },[choices]);
+  return <section>
+    <h2 className="k-section-title">Select your home on the map
+      <small>North Ayrshire · Zoom in and choose the dot on your building. Nearby postcodes are included. If your home is missing or unclear, don’t choose a neighbour.</small>
+    </h2>
+    <div ref={host} aria-label="Nearby property locations" style={{height:355,borderRadius:16,isolation:'isolate'}} />
+    {failed && <p role="alert">Some map details could not load. Only continue if you can identify your building.</p>}
+    {chosen!==undefined && <button type="button" className="k-btn" style={{marginTop:14}} onClick={()=>select(choices[chosen])}>Show bin days for the orange point</button>}
+    <p className="k-hint">Up to 250 nearby locations. Contains OS data © Crown copyright and database right 2026. North Ayrshire Council, <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
+  </section>;
+}

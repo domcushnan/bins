@@ -67,6 +67,12 @@ export async function POST(req: NextRequest) {
       return fail('Stored schedules unavailable', 'database_error', 503);
     }
   }
+  if (gss_code==='S12000021') {
+    const {northOptions}=await import('@/lib/bins/north-ayrshire-open');
+    const addresses=northOptions(lookup.match).map(o=>o.address);
+    return NextResponse.json({supported:addresses.length>0,gss_code,council_name,addresses,
+      next_step:addresses.length?'choose':'council',stored:true});
+  }
   const local = localLookup();
   // 2. Check bin_councils table
   const { data: council, error: councilError } = local ? { data: {name: council_name, active: true}, error: null } : await binsDb

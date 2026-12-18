@@ -1,6 +1,8 @@
 // postcodes.io lookup — maps a UK postcode to its council GSS code
 
 interface PostcodesIoResult {
+  latitude?: number
+  longitude?: number
   postcode: string
   admin_district: string
   codes: {
@@ -16,6 +18,8 @@ interface PostcodesIoResponse {
 export interface PostcodeMatch {
   gss_code: string
   council_name: string
+  latitude?: number
+  longitude?: number
   postcode: string // normalised
 }
 
@@ -72,6 +76,7 @@ export async function lookupPostcode(
 
   return {
     status: 'found',
-    match: { gss_code, council_name, postcode: body.result.postcode },
+    match: { gss_code, council_name, postcode: body.result.postcode,
+      ...(gss_code==='S12000021'?{latitude:body.result.latitude,longitude:body.result.longitude}:{}) },
   };
 }
