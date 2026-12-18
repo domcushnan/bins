@@ -29,6 +29,10 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  // Offer the independent numbered picker only while the existing
+  // Caerphilly record reports an error. Leave healthy lookups alone.
+  if(code==='W06000018')return plan.active===true && plan.adapter_type==='custom' &&
+    plan.scrape_status==='error' && plan.notes===null;
   if(code==='E07000107')return plan.active===false && plan.adapter_type==='custom' &&
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Works from a home connection but the council site does not answer Vercel; inactive, no workaround.';

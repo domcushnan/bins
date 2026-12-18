@@ -85,3 +85,7 @@ Numbered building matches from the same open-data method cover 13,258 candidates
 ### Dartford, 18 December 2026
 
 1,732 numbered building candidates in 166 postcodes from Kent open data. Partial coverage. A DA1 5SZ choice uniquely matched a number, street and postcode in the [public collection form](https://windmz.dartford.gov.uk/ufs/WS_CHECK_COLLECTIONS.eb). Its ten dated entries matched UK Bin Day exactly from 22 December through 13 January including two Thursdays and a Wednesday after Christmas. Keep the explicit dates and [6am set-out time](https://www.dartford.gov.uk/waste-recycling/refuse-collection). The hosted council adapter stays inactive.
+
+### Caerphilly, 18 December 2026
+
+An independent UK Bin Day lookup of CF83 8DH returned 20 rows including a combined Food & Garden label. Show food with a winter garden warning. No separate garden date can be confirmed. Open numbered building choices cover 12,467 candidates across 762 postcodes and apply only while the active custom adapter reports an error. The earlier ReCollect 401 remains unresolved. The suggested 5.30am time comes from [secondary guidance](https://councilbincollection.org/caerphilly-refuse-collection/).

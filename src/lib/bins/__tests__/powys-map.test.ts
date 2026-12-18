@@ -380,3 +380,14 @@ it('preserves Dartford three-service days and irregular holiday gaps',()=>{
   expect(events.filter(e=>e.bin_type==='recycling').map(e=>e.date)).toEqual(['2026-12-22','2027-01-07']);
   expect(events.filter(e=>e.bin_type==='general').map(e=>e.date)).toEqual(['2026-12-22','2026-12-31','2027-01-07','2027-01-13']);
 });
+
+it('keeps winter garden service unconfirmed on the Caerphilly error fallback',async()=>{
+  const council='W06000018';
+  const {allowsMap}=await import('../map-areas');
+  const record={active:true,gss_code:council,adapter_type:'custom',notes:null,scrape_status:'error'};
+  expect(allowsMap(council,record)).toBe(true);
+  expect(allowsMap(council,{...record,scrape_status:'ok'})).toBe(false);
+  const dates=['Food & Garden','Recycling','Refuse'].map(label=>row('2026-12-29',label));
+  expect(mapEvents({...input,council,dates},input.uprn,now,council).map(e=>e.bin_type).sort())
+    .toEqual(['food','general','recycling']);
+});
