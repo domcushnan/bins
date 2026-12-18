@@ -10,6 +10,7 @@ import WelshRounds from '@/components/WelshRounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
 import CausewayPicker from '@/components/CausewayPicker';
 import {binableArea} from '@/lib/bins/binable-areas';
+import DeviceCalendar from '@/components/DeviceCalendar';
 import BinableLookup from '@/components/BinableLookup';
 import SavedCalendar from '@/components/SavedCalendar';
 import SnapshotPicker from '@/components/SnapshotPicker';
@@ -189,6 +190,7 @@ function Loading({ sublabel }: { sublabel?: string }) {
 // ─── Stage types ──────────────────────────────────────────────────────────────
 
 type Stage =
+  | {name:'refresh-copy'; data:BinSchedule}
   | { name: 'detail'; kind: Detail; gssCode: string; council: string; postcode: string }
   | { name: 'input' }
   | { name: 'loading' }
@@ -289,6 +291,11 @@ export default function BinsPage() {
     setPostcode('');
   }
 
+  function refreshCopy(data:BinSchedule){
+    setCode(data.gss_code);
+    setPostcode(data.postcode);
+    setStage({name:'refresh-copy',data});
+  }
   const showSteps = stage.name === 'input';
 
   return (
@@ -315,7 +322,11 @@ export default function BinsPage() {
 
       <main className="k-main">
 
-        {!privateFile && !skipBinable && binableArea(code,postcode) &&
+        {stage.name==='refresh-copy' && binableArea(code,postcode) ?
+          <BinableLookup code={code} postcode={postcode} reset={reset} saved={stage.data}
+            fallback={()=>setStage({name:'schedule',data:stage.data})}
+            onResult={data=>setStage({name:'schedule',data})}/>
+          : !privateFile && !skipBinable && binableArea(code,postcode) &&
           ['detail','addresses','unsupported','no-addresses'].includes(stage.name) ?
           <BinableLookup key={code+postcode} code={code} postcode={postcode} reset={reset}
             fallback={()=>setSkipBinable(true)} onResult={data=>setStage({name:'schedule',data})}/>
@@ -352,6 +363,11 @@ export default function BinsPage() {
           </form>
         )}
 
+        {showSteps && <DeviceCalendar refresh={refreshCopy} open={data=>{
+          setCode(data.gss_code);
+          setPostcode(data.postcode);
+          setStage({name:'schedule',data});
+        }}/>}
         {(showSteps || stage.name === 'unsupported' || stage.name === 'no-addresses' || stage.name === 'error') &&
           <SnapshotPicker onOpen={openFile} />}
 
@@ -616,6 +632,7 @@ export default function BinsPage() {
                   <p>{notice}</p>
                 </div>
               )}
+              {data.provider==='binable' && <DeviceCalendar current={data} refresh={refreshCopy}/>}
               {/* Stale fallback: council failed, showing an older copy */}
               {data.stored && <p className="k-hint" role="status">
                 {privateFile ? 'From your private file' : 'From the scheduled refresh'} · Checked {relativeTime(data.cached_at, now)}.

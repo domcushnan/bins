@@ -34,6 +34,9 @@ export default function PrivacyPage() {
             street, postcode, city and country to <a href="https://binable.app/en/privacy">Binable</a>.
             Binable may pass the address to its collection provider. Bins reuses dates for an hour
             using a keyed hash of the address. This lookup does not save an address to your account.
+            If you choose to save dates on this device, the browser stores one address and its dates.
+            Anyone using this browser can see them. Choose “Forget this home” to remove the copy.
+            It expires 24 hours after lookup and is cleared when you return to the search page.
           </p>
           <p>
             If you opt into the separate WhenIsBins check, we share your postcode and then the

@@ -43,7 +43,9 @@ it('shares concurrent calls and returns only dated events and cache times',async
 it('respects provider cooldown',async()=>{
   const fetcher=vi.fn(async()=>new Response('',{status:429,headers:{'Retry-After':'300'}}));
   vi.stubGlobal('fetch',fetcher);
-  expect((await send({houseNumber:'22'})).status).toBe(503);
+  const limited=await send({houseNumber:'22'});
+  expect(limited.status).toBe(429);
+  expect(limited.headers.get('Retry-After')).toBe('300');
   expect((await send({houseNumber:'23'})).status).toBe(429);
   expect(fetcher).toHaveBeenCalledTimes(1);
 });

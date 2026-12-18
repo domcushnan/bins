@@ -3,10 +3,12 @@ import {cities,type BinableArea} from '@/lib/bins/binable-areas';
 import {useState} from 'react';
 import type {BinSchedule} from '@/lib/bins/types';
 
-type Props={code:BinableArea;postcode:string;onResult:(data:BinSchedule)=>void;fallback:()=>void;reset:()=>void};
-export default function BinableLookup({code,postcode,onResult,fallback,reset}:Props){
+type Props={saved?:BinSchedule;code:BinableArea;postcode:string;onResult:(data:BinSchedule)=>void;fallback:()=>void;reset:()=>void};
+export default function BinableLookup({saved,code,postcode,onResult,fallback,reset}:Props){
   const [error,setError]=useState('');
   const [pending,setPending]=useState(false);
+  const number=saved?.address.split(' ')[0]??'';
+  const streetName=saved?.address.split(',')[0].slice(number.length+1);
   const city=cities[code];
   const pc=postcode.toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
   return <section className="k-card">
@@ -23,7 +25,8 @@ export default function BinableLookup({code,postcode,onResult,fallback,reset}:Pr
         const res=await fetch('/api/bins/binable',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({code,postcode:pc,street,houseNumber,consent:form.has('consent')})});
         if(!res.ok){
-          setError(res.status===429?'Too many lookups. Please try again later.':
+          const retry=Number(res.headers.get('Retry-After'));
+          setError(res.status===429?(retry>0?'Lookups paused. Try again in '+Math.ceil(retry/60)+' min or later.':'Too many lookups. Please try again later.'):
             [400,404].includes(res.status)?'No matching calendar. Check your street, number and postcode.':
             'The calendar service is unavailable. Please try again later.');
           return;
@@ -35,15 +38,16 @@ export default function BinableLookup({code,postcode,onResult,fallback,reset}:Pr
       finally{setPending(false);}
     }}>
       <fieldset disabled={pending} style={{padding:0,border:0,minWidth:0}}>
-        <label>Street<input name="street" className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={90} autoComplete="off"/></label>
-        <label>House number<input name="houseNumber" className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={15} pattern="[0-9]+[a-zA-Z]?" title="A number with an optional letter, such as 12B" autoComplete="off"/></label>
+        {saved && <p className="k-hint">Confirm to check this address again. Bins may reuse dates checked within the past hour.</p>}
+        <label>Street<input name="street" defaultValue={streetName} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={90} autoComplete="off"/></label>
+        <label>House number<input name="houseNumber" defaultValue={number} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={15} pattern="[0-9]+[a-zA-Z]?" title="A number with an optional letter, such as 12B" autoComplete="off"/></label>
         <p className="k-hint">For numbered homes. Flats and shared bins may have a different schedule. <a href="https://binable.app/en/privacy" target="_blank" rel="noreferrer">Binable privacy</a></p>
         <label><input type="checkbox" name="consent" required/> Share this address with Binable and its collection provider to get dates.</label>
         <button className="k-btn" style={{marginTop:16}}>{pending?'Checking calendar…':'Show bin days'}</button>
       </fieldset>
     </form>
     {error && <p role="alert">{error}</p>}
-    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
+    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{saved?'Back to saved dates':code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
     <button type="button" className="k-link" disabled={pending} onClick={reset}>← Try another postcode</button>
   </section>;
 }

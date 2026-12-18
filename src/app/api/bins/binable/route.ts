@@ -12,6 +12,11 @@ const cache=new Map<string,Entry>();
 let blockedUntil=0;
 const answer=(status:number,body:unknown={})=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 
+function limited(until:number){
+  return Response.json({},{status:429,headers:{'Cache-Control':'private, no-store',
+    'Retry-After':String(Math.max(1,Math.ceil((until-Date.now())/1000)))}});
+}
+
 async function read(data:ReturnType<typeof payload>){
   const r=await fetch('https://binable.app/api/fetch',{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),
@@ -24,6 +29,7 @@ async function read(data:ReturnType<typeof payload>){
       blockedUntil=Math.max(blockedUntil,Date.now()+60000,until||0);
     }
     if(r.status===404)return [];
+    if(r.status===429)throw new Error('Cooldown');
     throw new Error('Unavailable');
   }
   return binableEvents(await r.json(),data);
@@ -39,13 +45,15 @@ export async function POST(req:Request){
   try{
     let entry=cache.get(key);
     if(!entry||entry.until<=Date.now()){
-      if(Date.now()<blockedUntil||!checkRateLimit('binable-provider',12,60000).allowed)return answer(429);
+      if(Date.now()<blockedUntil)return limited(blockedUntil);
+      const budget=checkRateLimit('binable-provider',12,60000);
+      if(!budget.allowed)return limited(Date.now()+budget.retryAfterSeconds*1000);
       const area=await lookupPostcode(data.zip);
       if(area.status==='unavailable')return answer(503);
       if(area.status!=='found'||area.match.gss_code!==parsed.data.code)return answer(400);
       entry=cache.get(key);
       if(!entry||entry.until<=Date.now()){
-        if(Date.now()<blockedUntil)return answer(429);
+        if(Date.now()<blockedUntil)return limited(blockedUntil);
         if(cache.size>=250)cache.delete(cache.keys().next().value!);
         entry={until:Date.now()+3600000,events:read(data)};
         cache.set(key,entry);
@@ -57,5 +65,5 @@ export async function POST(req:Request){
     const collections=events.filter(e=>e.date>=today);
     if(!collections.length)return answer(404);
     return answer(200,{collections,cached_at:new Date(entry.until-3600000).toISOString(),expires_at:new Date(entry.until).toISOString()});
-  }catch{return answer(503);}
+  }catch(e){return e instanceof Error && e.message==='Cooldown'?limited(blockedUntil):answer(503);}
 }
