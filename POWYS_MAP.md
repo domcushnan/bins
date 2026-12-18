@@ -381,3 +381,9 @@ for homes with different arrangements. Dates use the
 [City timetables](https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services)
 and remain estimates. Chutes and communal containers have no dated pickup
 in this view.
+
+### South Hams, 18 December 2026
+
+Two individual homes matched by number, street and offered property reference in the [district checker](https://waste.southhams.gov.uk/). Both showed recycling on 22 December. The PL21 0PN sample showed refuse on 22 December and the PL8 1HY sample on 31 December. A third sample in Dartmouth lacked a refuse date and was excluded. Never apply a sample to neighbours. Only the first two service observations per home are direct. Later recycling follows the [holiday timetable](https://www.southhams-today.co.uk/news/south-hams-bin-collections-announced-for-christmas-and-new-year-period-981228). Fortnightly refuse projections and weekly food reminders are estimates. Retire these household options after 13 January 2027.
+
+Independent building labels in public/south-hams-open.json from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL, method in public/numbered-buildings.py. Contains OS data and National Statistics data © Crown copyright and database right 2026. No council address list or reference is distributed. Wider reuse permission remains unknown.

@@ -339,6 +339,7 @@ export default function BinsPage() {
   const islandStreets=stage.name==='addresses' && stage.gssCode==='E06000053' && !privateFile
     ? stage.addresses.filter(a=>streetKey(a.display).includes(streetKey(streetQuery))) : null;
   const islandHomes=islandStreets && stage.name==='addresses' && stage.addresses.some(a=>/^\d+ /.test(a.display));
+  const southHamsHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('sh26-home-');
   const cityBlock=stage.name==='addresses' && !privateFile && stage.gssCode===CITY_CODE &&
     stage.addresses[0]?.uprn.startsWith('city-block-');
   const showSteps = stage.name === 'input';
@@ -527,6 +528,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? 'Which calendar and usual bin day?' :
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.addresses[0]?.uprn.startsWith('gy26-') ? 'Which dates normally match your bins?' :
+               southHamsHome ? 'Is this your address?' :
                stage.addresses[0]?.uprn.startsWith('sh26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('en26-') ? 'Which order matches your bins?' :
                stage.addresses[0]?.uprn.startsWith('wal26-') ? 'Which Friday is your normal bin day?' :
@@ -584,6 +586,8 @@ export default function BinsPage() {
                 ? 'Shropshire · Only one checked home is listed here. Choose it only if it is your exact address.'
                 : stage.addresses[0]?.uprn.startsWith('gy26-')
                 ? 'Great Yarmouth · Match both normal dates before holiday changes. Only for alternating black and green bins. Your address has not been checked. Skip if unsure or using sacks or shared bins.'
+                : southHamsHome
+                ? 'South Hams · One home here has checked dates. Choose it only if it is your exact address.'
                 : stage.addresses[0]?.uprn.startsWith('sh26-')
                 ? 'South Hams · Match your usual black bin dates before the holiday changes. Only for households with weekly food and recycling on the same weekday. Your address has not been checked. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('en26-')
@@ -667,7 +671,8 @@ export default function BinsPage() {
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('nm27-home-'))})}>Use my printed calendar instead</button>
             </>}
             <div className="k-card k-addresses">
-              {(islandStreets??stage.addresses).filter(a=>privateFile || (!cityBlock || a.uprn.startsWith('city-block-')) && (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
+              {(islandStreets??stage.addresses).filter(a=>privateFile || (!cityBlock || a.uprn.startsWith('city-block-')) &&
+                (!southHamsHome || a.uprn.startsWith('sh26-home-')) && (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
                 (!stage.addresses[0]?.uprn.startsWith('nm27-home-') || a.uprn.startsWith('nm27-home-')) &&
                 (!a.uprn.startsWith('kc27-area-') || !stage.addresses[0]?.uprn.startsWith('kc27-home-')) &&
                 (!a.uprn.startsWith('fy26-') || (a.uprn.includes('-sacks-')===fyldeSacks && a.uprn.endsWith('-food')===includeFood)) &&
@@ -683,6 +688,10 @@ export default function BinsPage() {
                 </button>
               ))}
             </div>
+            {southHamsHome && <>
+              <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('sh26-home-'))})}>Use my usual black bin dates instead</button>
+              <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/south-hams-open.json">Building data</a> · Contains OS data © Crown copyright and database right 2026 and National Statistics data © Crown copyright and database right 2026 · <a download href="/numbered-buildings.py">Method</a></p>
+            </>}
             {cityBlock && <>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.slice(1)})}>Choose a different estate or service</button>
               <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/city-blocks.json">Building data</a> · <a download href="/city-blocks.py">Method</a></p>
@@ -897,6 +906,8 @@ export default function BinsPage() {
             ? 'For kerbside collections, use orange sacks for recycling and black sacks for rubbish. Communal bins may differ.'
             : data.gss_code==='E07000208' && today<='2027-01-03'
             ? 'Holiday dates follow the Epsom and Ewell timetable. Garden waste collections pause from 21 December to 3 January.'
+            : data.uprn.startsWith('sh26-home-')
+            ? <>South Hams District Council · <a href="https://waste.southhams.gov.uk/">Find your Recycling and Waste collection day</a>. Checked 18 December 2026. The council listed one recycling date and one black bin date. Later visits use the holiday timetable and fortnightly black bin pattern. Food dates are weekly reminders. Garden collections are paused.</>
             : data.gss_code===CITY_CODE && data.uprn.startsWith('city-block-')
             ? <>Estimated dates for your building from the <a href="https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services">City estate timetable</a>. No collections on Sundays or bank holidays. Check local notices for changes.</>
             : dateNotice(data.gss_code);
@@ -1033,7 +1044,7 @@ export default function BinsPage() {
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {(data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {data.uprn.startsWith('sh26-home-') ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>

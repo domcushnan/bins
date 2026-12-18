@@ -1,3 +1,6 @@
+import {createHash} from 'node:crypto';
+import homes from '../../../../public/south-hams-open.json';
+import checked from '../south-hams-checked.json';
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
 import {printedOptions} from './printed-options';
@@ -34,4 +37,38 @@ export function southHamsOptions(postcode:string,now=new Date()){
   }
   return choices;
 }
-export const southHamsHolidays=printedOptions(southHamsOptions);
+// Two exact open-address and reference matches in the public picker on
+// 18 December. Both have weekly Tuesday recycling, but opposite refuse weeks.
+// The provider did not list a separate dated food service.
+export function southHamsHomes(postcode:string,now=new Date()){
+  const today=londonDateKey(now);
+  if(today<'2026-12-18' || today>'2027-01-13' || !Object.hasOwn(homes,postcode))return [];
+  return homes[postcode as keyof typeof homes].flatMap(name=>{
+    const key=createHash('sha256').update(postcode+'/'+name).digest('hex').slice(0,24);
+    const refuse=checked[key as keyof typeof checked];
+    if(!refuse)return [];
+    const parity=refuse==='2026-12-22'?1:0;
+    const holiday=southHamsOptions(postcode,now).find(o=>o.choice.uprn.endsWith('-Tuesday-'+parity));
+    if(!holiday)return [];
+    const collections:BinCollection[]=[];
+    const add=(date:string,bin_type:BinCollection['bin_type'],dateSource:BinCollection['dateSource'],notes:string)=>{
+      if(date>=today)collections.push({date,bin_type,dateSource,notes,frequency:'unknown',
+        colour:bin_type==='general'?'black':'unknown'});
+    };
+    add('2026-12-22','recycling','council','Recycling boxes and sack');
+    add('2026-12-22','food','estimate','Food caddy · weekly reminder');
+    if(refuse==='2026-12-22')add(refuse,'general','council','Black rubbish bin');
+    for(const event of holiday.collections){
+      if(event.bin_type==='food')add(event.date,'food','estimate','Food caddy · weekly reminder');
+      else if(event.bin_type==='general'){
+        if(event.date===refuse)add(event.date,'general','council','Black rubbish bin');
+        else add(event.date,'general','estimate','Black rubbish bin · estimated');
+      }else add(event.date,'recycling','holiday','Recycling · holiday timetable');
+    }
+    const display=name+', '+postcode;
+    return [{choice:{postcode,uprn:'sh26-home-'+key,display},address:display,collections}];
+  });
+}
+export const southHamsHolidays=printedOptions(postcode=>[
+  ...southHamsHomes(postcode),...southHamsOptions(postcode),
+]);
