@@ -362,8 +362,9 @@ it('attaches Swale food guidance only to explicit visits including holiday Satur
   const council='E07000113';
   const dates=[row('2026-12-23','Recycling'),row('2027-01-02','Refuse')];
   const events=mapEvents({...input,council,dates},input.uprn,now,council);
-  expect(events.filter(e=>e.dateSource==='council').map(e=>[e.date,e.bin_type])).toEqual([
-    ['2026-12-23','recycling'],['2027-01-02','general'],
+  expect(events.filter(e=>e.dateSource==='council').map(e=>[e.date,e.bin_type,e.colour,e.notes])).toEqual([
+    ['2026-12-23','recycling','blue','Blue bin · Recycling'],
+    ['2027-01-02','general','green','Green bin · Refuse'],
   ]);
   expect(events.filter(e=>e.dateSource==='calendar').map(e=>[e.date,e.bin_type])).toEqual([
     ['2026-12-23','food'],['2027-01-02','food'],

@@ -187,9 +187,10 @@ const namedServices:Record<import('./weekday-codes').WeekdayCode|NumberedArea|Ad
     'blue recycling bin':['recycling','blue','Blue bin · Recycling'],
     'household green bin':['general','green','Green bin · Household waste'],
   },
+  // https://swale.gov.uk/bins-littering-and-the-environment/bins/guidance-on-putting-your-bins-out
   E07000113:{
-    recycling:['recycling','unknown','Recycling'],
-    refuse:['general','unknown','Refuse'],
+    recycling:['recycling','blue','Blue bin · Recycling'],
+    refuse:['general','green','Green bin · Refuse'],
   },
   E07000106:{
     general:['general','unknown','General waste'],
