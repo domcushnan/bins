@@ -8,6 +8,7 @@ const independent = new Set([
   'E07000139', // north-kesteven
   'E07000039', // south-derbyshire
   'E07000124', // ribble-valley
+  'E07000210', // mole-valley
   'E07000043', 'E07000103', // North Devon, Watford
   'E07000046', 'E07000179', 'E07000180', // Torridge, South Oxfordshire and Vale of White Horse
   'E07000138', // Lincoln
