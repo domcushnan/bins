@@ -20,6 +20,8 @@ export function withinCoverageWindow(code:string,today:string){
 }
 
 export function coverageResult(code:string,result:string,today:string){
+  // Both checked South Hams recycling dates expire before the holiday rounds.
+  if(code==='E07000044' && result==='verified' && today>'2026-12-22' && withinCoverageWindow(code,today))return 'calendar';
   if(withinCoverageWindow(code,today))return result;
   if(code==='E07000064')return 'partial';
   if(code==='E06000053')return 'estimates';
