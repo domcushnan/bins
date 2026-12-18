@@ -108,6 +108,11 @@ import { walthamForestAdapter }        from './adapters/waltham-forest';
 import { wandsworthAdapter }           from './adapters/wandsworth';
 import { westminsterAdapter }          from './adapters/westminster';
 
+import { charnwoodAdapter }            from './adapters/charnwood';
+import { lancasterAdapter }            from './adapters/lancaster';
+import { gloucesterAdapter }           from './adapters/gloucester';
+import { wealdenAdapter }              from './adapters/wealden';
+
 // ── English councils — Greater Manchester ──────────────────────────────────
 import { boltonAdapter }               from './adapters/bolton';
 import { buryAdapter }                 from './adapters/bury';
@@ -352,6 +357,11 @@ const registry: Record<string, BinAdapter> = {
   'E09000031': walthamForestAdapter,      // Waltham Forest
   'E09000032': wandsworthAdapter,         // Wandsworth
   'E09000033': westminsterAdapter,        // Westminster
+
+  'E07000130': charnwoodAdapter,          // Charnwood
+  'E07000121': lancasterAdapter,          // Lancaster
+  'E07000081': gloucesterAdapter,         // Gloucester
+  'E07000065': wealdenAdapter,            // Wealden
 
   // ── Greater Manchester ────────────────────────────────────────────────────
   'E08000001': boltonAdapter,             // Bolton
