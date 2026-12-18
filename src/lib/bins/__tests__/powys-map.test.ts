@@ -709,3 +709,31 @@ it('keeps Denbighshire household dates when a specialist round is present',()=>{
   expect(parse('unknown')).toEqual([]);
   expect(mapEvents({...input,council,dates:[row('2026-12-21','AHP')]},input.uprn,now,council)).toEqual([]);
 });
+
+it.each([
+  ['FY4 5DY','E06000009',9,53.776603,-3.016501],
+  ['TN33 0BD','E07000064',13,50.916017,0.49578],
+  ['PE11 3HX','E07000140',67,52.782378,-0.168415],
+] as const)('keeps unique English building labels scoped to %s',async(postcode,gss_code,count,latitude,longitude)=>{
+  const options=await mapPoints({postcode,gss_code,council_name:'Test',latitude,longitude});
+  const named=options.filter(o=>o.display.endsWith(', '+postcode));
+  expect(named).toHaveLength(count);
+  expect(new Set(named.map(o=>o.uprn)).size).toBe(count);
+  expect(new Set(named.map(o=>o.display)).size).toBe(count);
+});
+
+it('leaves mismatched Rother labels off the map even when the references match',async()=>{
+  const options=await mapPoints({postcode:'TN35 4NP',gss_code:'E07000064',council_name:'Rother',latitude:50.895072,longitude:0.598677});
+  expect(options.length).toBeGreaterThan(0);
+  expect(options.some(o=>o.display.endsWith(', TN35 4NP'))).toBe(false);
+});
+
+it('keeps both Blackpool presentation options when the calendar cannot identify the container',async()=>{
+  const council='E06000009';
+  const {collectionLabel}=await import('../collection-label');
+  const dates=[row('2026-12-23','Grey bin or Red sack'),row('2026-12-23','Food Caddy')];
+  const visits=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(visits.map(v=>[v.bin_type,v.colour,collectionLabel(council,v)])).toEqual([
+    ['general','unknown','General waste (grey bin or red sack)'],['food','unknown','Food waste'],
+  ]);
+});

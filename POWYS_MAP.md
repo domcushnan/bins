@@ -302,3 +302,11 @@ The following totals supersede earlier building counts. These are open address c
 Run [the builder](public/numbered-buildings.py) with the Wales extract and the matching district boundary and --code. The supplementary pass checks raw OS Open UPRN points including coincident locations and a 100 m boundary margin. A footprint must intersect exactly one point, strictly inside the footprint and in the district. The address can come from the building or a single tagged node. Conflicting labels, unit and business tags, duplicate references and duplicate postcode/number pairs are filtered. Two further labels on the same street and postcode must lie within approximately 130 m. Generic building tags can still include non-household premises. The service lookup uses the chosen property only.
 
 For SY21 7RL the Powys form offered 25 choices. One newly labelled home matched both its reference and normalised address and returned 15 service entries. SY22 6FG still needs the map or reference. No council address list is bundled.
+
+### English address expansion, 18 December 2026
+
+The supplementary footprint checks above now apply to Blackpool (2,343 candidates across 234 postcodes), Rother (12,905 across 897) and South Holland (11,144 across 603). These counts supersede the original building totals. Rebuild with the corresponding Lancashire, East Sussex or Lincolnshire extract. No schedule is inferred from a street, building or neighbour.
+
+At TN35 4NP the council listed all 35 proposed property references but their address labels disagreed. These labels are excluded pending a new check. At TN33 0BD all 13 matched. The Rother provider omitted food compared with the council for the selected home. At FY4 5DY the Blackpool provider returned four of 26 upcoming council entries. The combined grey bin or red sack label leaves the container uncertain. South Holland food reminders remain separate from dated entries.
+
+The Blackpool calendar for FY4 5DY included a previously unsupported general waste label. Without that mapping the parser rejected the whole response, including the food and paper dates. Other unknown labels still fail closed.

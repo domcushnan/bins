@@ -772,7 +772,7 @@ export default function BinsPage() {
               : ['S12000028','S12000011','S12000047'].includes(data.gss_code)
               ? 'Dates via UK Bin Day for your selected location. These dates have not been independently confirmed.'
               : data.gss_code==='E06000009'
-              ? 'Short calendar via UK Bin Day. Your next grey bin or other collections may fall beyond the dates shown.'
+              ? 'Short calendar via UK Bin Day. Your next general waste or other collections may fall beyond the dates shown.'
               : data.gss_code==='E06000007' && data.collections.some(c=>c.bin_type==='food' && c.dateSource==='calendar')
               ? 'Bin dates via UK Bin Day. Food reminders follow the council’s weekly timetable and holiday changes on listed bin days. Garden waste needs a subscription.'
               : ['E06000007','E07000064'].includes(data.gss_code)

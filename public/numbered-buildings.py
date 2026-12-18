@@ -67,7 +67,7 @@ border=shapely.geometry.shape(feature['geometry'])
 shapely.prepare(border)
 west,south,east,north=border.bounds
 points=collections.defaultdict(set)
-welsh=args.code in {'W06000023','W06000013','W06000004','W06000024','W06000018'}
+expanded=args.code in {'W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140'}
 raw=[]
 with zipfile.ZipFile(args.archive) as archive:
     for name in archive.namelist():
@@ -80,7 +80,7 @@ with zipfile.ZipFile(args.archive) as archive:
                 inside=shapely.contains_xy(border,float(x),float(y))
                 # Keep even shared locations and a margin across the district
                 # boundary for rejecting ambiguous additional footprints.
-                if welsh:raw.append((float(lon),float(lat),key.decode(),args.code if inside else ''))
+                if expanded:raw.append((float(lon),float(lat),key.decode(),args.code if inside else ''))
                 if not inside:continue
                 if not key.isdigit():raise ValueError('Invalid property reference')
                 points[round(float(lat)*1000000),round(float(lon)*1000000)].add(int(key))
@@ -167,10 +167,13 @@ def additions(regular,entries):
  return added
 
 result=join(args.pbf,rows)
-if welsh:
+if expanded:
     # The original numbered directory is kept. Additional labels can also be
     # inside the footprint on a unique tagged node. Never join by nearest pin.
     additional=additions(result,list(supplement(str(args.pbf),raw)))
+    # All 35 proposed labels in this postcode disagreed with the
+    # Rother picker for the same references on 18 December 2026.
+    if args.code=='E07000064':additional.pop('TN35 4NP',None)
     for pc,extra in additional.items():
         group=result.setdefault(pc,[])
         group.extend(extra)

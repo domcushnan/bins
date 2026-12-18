@@ -367,7 +367,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
         E06000007:{'black bin':'general','blue bin':'recycling','green bin':'garden','food waste':'food'},
         E07000139:{'orange lidded caddy':'food','black':'general','green lidded':'recycling','purple lidded':'recycling','brown':'garden'},
         E07000064:{refuse:'general',recycling:'recycling','food waste':'food','garden waste':'garden',garden:'garden'},
-        E06000009:{'grey bin':'general','blue bin':'recycling','paper & card':'recycling','food caddy':'food','green bin':'garden'},
+        E06000009:{'grey bin or red sack':'general','grey bin':'general','blue bin':'recycling','paper & card':'recycling','food caddy':'food','green bin':'garden'},
         E07000041:{refuse:'general',recycling:'recycling','food waste':'food','garden waste':'garden'},
         E07000065:{rubbish:'general',recycling:'recycling',food:'food','garden waste':'garden',garden:'garden'},
         E06000059:{rubbish:'general',recycling:'recycling','food waste':'food','garden waste':'garden'},
@@ -389,9 +389,11 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       if(area==='E08000034'){
         events.push({date,colour:label.toLowerCase().split(' ')[0],bin_type,frequency:'unknown',dateSource:'council'});
       }else if(area==='E06000009'){
-        const colour=label.toLowerCase()==='paper & card'?'brown':
+        const either=label.toLowerCase()==='grey bin or red sack';
+        const colour=either?'unknown':label.toLowerCase()==='paper & card'?'brown':
           bin_type==='food'?'unknown':label.toLowerCase().split(' ')[0];
-        events.push({date,colour,bin_type,frequency:'unknown',dateSource:'council'});
+        events.push({date,colour,bin_type,frequency:'unknown',dateSource:'council',
+          ...(either?{notes:'Grey bin or red sack'}:{})});
       }else if(area==='E07000139'){
         const colour=label.toLowerCase().split(' ')[0];
         events.push({date,colour,bin_type,frequency:'unknown',dateSource:'council',notes:bin_type==='food'?'Food waste caddy':label+' bin'});
