@@ -38,7 +38,7 @@ export interface CollectionWindow {
 }
 
 export interface BinSchedule {
-  provider?: 'uk-bin-day'
+  provider?: 'uk-bin-day' | 'binable'
   northArea?: 'arran' | 'mainland-cumbrae'
   collectionWindows?: CollectionWindow[]
   council: string

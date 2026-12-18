@@ -1,0 +1,60 @@
+import {createHmac,randomBytes} from 'node:crypto';
+import {binableEvents,payload,requestSchema} from '@/lib/bins/binable';
+import {lookupPostcode} from '@/lib/bins/postcodes';
+import {checkRateLimit} from '@/lib/bins/rate-limit';
+import {londonDateKey} from '@/lib/bins/collection-time';
+import type {BinCollection} from '@/lib/bins/types';
+
+const salt=randomBytes(32);
+type Entry={until:number,events:Promise<BinCollection[]>};
+const cache=new Map<string,Entry>();
+let blockedUntil=0;
+const answer=(status:number,body:unknown={})=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
+
+async function read(data:ReturnType<typeof payload>){
+  const r=await fetch('https://binable.app/api/fetch',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),
+    signal:AbortSignal.timeout(18000),cache:'no-store',redirect:'error',
+  });
+  if(!r.ok){
+    const retry=r.headers.get('retry-after');
+    if(retry||[429,401,403,503].includes(r.status)){
+      const until=retry && /^\d+$/.test(retry)?Date.now()+Number(retry)*1000:Date.parse(retry??'');
+      blockedUntil=Math.max(blockedUntil,Date.now()+60000,until||0);
+    }
+    if(r.status===404)return [];
+    throw new Error('Unavailable');
+  }
+  return binableEvents(await r.json(),data);
+}
+
+export async function POST(req:Request){
+  if(!req.headers.get('content-type')?.startsWith('application/json')||
+    Number(req.headers.get('content-length'))>1024)return answer(400);
+  const parsed=requestSchema.safeParse(await req.json().catch(()=>null));
+  if(!parsed.success)return answer(400);
+  const data=payload(parsed.data);
+  const key=createHmac('sha256',salt).update(JSON.stringify(data).toLowerCase()).digest('hex');
+  try{
+    let entry=cache.get(key);
+    if(!entry||entry.until<=Date.now()){
+      if(Date.now()<blockedUntil||!checkRateLimit('binable-provider',12,60000).allowed)return answer(429);
+      const area=await lookupPostcode(data.zip);
+      if(area.status==='unavailable')return answer(503);
+      if(area.status!=='found'||area.match.gss_code!==parsed.data.code)return answer(400);
+      entry=cache.get(key);
+      if(!entry||entry.until<=Date.now()){
+        if(Date.now()<blockedUntil)return answer(429);
+        if(cache.size>=250)cache.delete(cache.keys().next().value!);
+        entry={until:Date.now()+3600000,events:read(data)};
+        cache.set(key,entry);
+        entry.events.catch(()=>{if(cache.get(key)===entry)cache.delete(key);});
+      }
+    }
+    const events=await entry.events;
+    const today=londonDateKey(new Date());
+    const collections=events.filter(e=>e.date>=today);
+    if(!collections.length)return answer(404);
+    return answer(200,{collections,cached_at:new Date(entry.until-3600000).toISOString(),expires_at:new Date(entry.until).toISOString()});
+  }catch{return answer(503);}
+}

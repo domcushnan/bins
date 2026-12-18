@@ -1,0 +1,49 @@
+import {it,expect,vi,afterEach} from 'vitest';
+import {binableEvents,payload,requestSchema} from '../binable';
+import {POST} from '@/app/api/bins/binable/route';
+vi.mock('../postcodes',()=>({lookupPostcode:async()=>({status:'found',match:{gss_code:'E06000018'}})}));
+afterEach(()=>vi.unstubAllGlobals());
+const input={code:'E06000018',postcode:'ng7 1nw',street:'Sample Street',houseNumber:'12A',consent:true};
+const address=payload(requestSchema.parse(input));
+const provider={name:'ReCollect (Example)'};
+const collections={residualWaste:{dates:['2026-12-16','2026-12-30','2026-12-30']},
+  reusableMaterials:{dates:['2026-12-22']},bio:{dates:[]}};
+const reply={provider,address,collections};
+const now=new Date('2026-12-18T12:00:00Z');
+it('keeps published dates including the moved Tuesday and removes old and duplicate events',()=>{
+  expect(binableEvents(reply,address,now).map(e=>[e.date,e.bin_type,e.dateSource])).toEqual([
+    ['2026-12-22','recycling','calendar'],['2026-12-30','general','calendar']]);
+});
+it('rejects ambiguous and incomplete mappings',()=>{
+  for(const invalid of [{address:{...address,houseNumber:'12'}},{provider:{name:'other'}},
+    {collections:{...collections,bio:{dates:['2027-01-01']}}},
+    {collections:{residualWaste:{dates:['2027-02-30']}}}]){
+    expect(binableEvents({...reply,...invalid},address,now)).toEqual([]);
+  }
+});
+const send=(override:object={})=>POST(new Request('https://example.org/api/bins/binable',{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...input,...override})}));
+it('requires consent, a supported city and matching authority',async()=>{
+  const fetcher=vi.fn();
+  vi.stubGlobal('fetch',fetcher);
+  for(const override of [{consent:false},{code:'E08000021'},{code:'W06000023'},{houseNumber:'12 / 14'}])
+    expect((await send(override)).status).toBe(400);
+  expect(fetcher).not.toHaveBeenCalled();
+});
+it('shares concurrent calls and returns only dated events and cache times',async()=>{
+  const fetcher=vi.fn(async()=>Response.json({...reply,collections:{residualWaste:{dates:['2099-01-01']}}}));
+  vi.stubGlobal('fetch',fetcher);
+  const [a,b]=await Promise.all([send(),send()]);
+  expect(a.status).toBe(200);
+  expect(b.headers.get('Cache-Control')).toContain('no-store');
+  expect(await b.text()).not.toContain(address.street);
+  expect((await send()).status).toBe(200);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+it('respects provider cooldown',async()=>{
+  const fetcher=vi.fn(async()=>new Response('',{status:429,headers:{'Retry-After':'300'}}));
+  vi.stubGlobal('fetch',fetcher);
+  expect((await send({houseNumber:'22'})).status).toBe(503);
+  expect((await send({houseNumber:'23'})).status).toBe(429);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});

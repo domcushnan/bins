@@ -1,0 +1,48 @@
+'use client';
+import {useState} from 'react';
+import type {BinSchedule} from '@/lib/bins/types';
+
+type Props={code:string;postcode:string;onResult:(data:BinSchedule)=>void;fallback:()=>void;reset:()=>void};
+export default function BinableLookup({code,postcode,onResult,fallback,reset}:Props){
+  const [error,setError]=useState('');
+  const [pending,setPending]=useState(false);
+  const city=code==='E06000018'?'Nottingham':'Newcastle upon Tyne';
+  const pc=postcode.toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
+  return <section className="k-card">
+    <h2 className="k-section-title">Find your collection dates<small>{city} · {pc}</small></h2>
+    <form onSubmit={async e=>{
+      e.preventDefault();
+      if(pending)return;
+      const form=new FormData(e.currentTarget);
+      const street=String(form.get('street')).trim();
+      const houseNumber=String(form.get('houseNumber')).trim();
+      setError('');
+      setPending(true);
+      try{
+        const res=await fetch('/api/bins/binable',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({code,postcode:pc,street,houseNumber,consent:form.has('consent')})});
+        if(!res.ok){
+          setError(res.status===429?'Too many lookups. Please try again later.':
+            [400,404].includes(res.status)?'No matching calendar. Check your street, number and postcode.':
+            'The calendar service is unavailable. Please try again later.');
+          return;
+        }
+        const data=await res.json();
+        onResult({...data,provider:'binable',council:city,gss_code:code,postcode:pc,uprn:'',
+          address:houseNumber+' '+street+', '+pc});
+      }catch{setError('Couldn’t load your calendar. Please try again later.');}
+      finally{setPending(false);}
+    }}>
+      <fieldset disabled={pending} style={{padding:0,border:0,minWidth:0}}>
+        <label>Street<input name="street" className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={90} autoComplete="off"/></label>
+        <label>House number<input name="houseNumber" className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={15} pattern="[0-9]+[a-zA-Z]?" title="A number with an optional letter, such as 12B" autoComplete="off"/></label>
+        <p className="k-hint">For numbered homes. Flats and shared bins may have a different schedule. <a href="https://binable.app/en/privacy" target="_blank" rel="noreferrer">Binable privacy</a></p>
+        <label><input type="checkbox" name="consent" required/> Share this address with Binable and its collection provider to get dates.</label>
+        <button className="k-btn" style={{marginTop:16}}>{pending?'Checking calendar…':'Show bin days'}</button>
+      </fieldset>
+    </form>
+    {error && <p role="alert">{error}</p>}
+    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{code==='E08000021'?'Use weekday estimates instead':'Use the council reference instead'}</button></p>
+    <button type="button" className="k-link" disabled={pending} onClick={reset}>← Try another postcode</button>
+  </section>;
+}

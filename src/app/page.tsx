@@ -9,6 +9,7 @@ import NorthMap from '@/components/NorthMap';
 import WelshRounds from '@/components/WelshRounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
 import CausewayPicker from '@/components/CausewayPicker';
+import BinableLookup from '@/components/BinableLookup';
 import SavedCalendar from '@/components/SavedCalendar';
 import SnapshotPicker from '@/components/SnapshotPicker';
 import { fromSnapshot, type Snapshot } from '@/lib/bins/snapshot';
@@ -206,6 +207,7 @@ export default function BinsPage() {
   const [previous, setPrevious] = useState<Stage | null>(null);
   const [stage, setStage] = useState<Stage>({ name: 'input' });
   const [weekdayOnly,setWeekdayOnly]=useState(false);
+  const [skipBinable,setSkipBinable]=useState(false);
   const [useSaved, setUseSaved] = useState(false);
   const [postcode, setPostcode] = useState('');
   const now = useNow();
@@ -276,6 +278,7 @@ export default function BinsPage() {
   }
 
   function reset() {
+    setSkipBinable(false);
     setUseSaved(false);
     setPrivateFile(null);
     setCode('');
@@ -310,7 +313,11 @@ export default function BinsPage() {
 
       <main className="k-main">
 
-        {useSaved ? <>
+        {!privateFile && !skipBinable && ['E06000018','E08000021'].includes(code) &&
+          ['detail','addresses','unsupported','no-addresses'].includes(stage.name) ?
+          <BinableLookup key={code+postcode} code={code} postcode={postcode} reset={reset}
+            fallback={()=>setSkipBinable(true)} onResult={data=>setStage({name:'schedule',data})}/>
+          : useSaved ? <>
           <SavedCalendar key={code+postcode} code={code} postcode={postcode} />
           <button className="k-link" onClick={()=>setUseSaved(false)}>← Back to Bins</button>
         </> : <>
@@ -501,7 +508,9 @@ export default function BinsPage() {
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const providerPoint=data.uprn.startsWith('pm-');
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
-          const notice = data.provider==='uk-bin-day'
+          const notice = data.provider==='binable'
+            ? 'Dates from ReCollect via Binable for the address entered. Check the address carefully. The council has not independently confirmed the match. Extra services may be missing.'
+            : data.provider==='uk-bin-day'
             ? 'Partial calendar via UK Bin Day. Green bin and food caddy dates are missing. Bin colours have not been independently checked for this property.'
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
