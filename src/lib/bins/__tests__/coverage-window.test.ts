@@ -43,3 +43,8 @@ it('keeps the St Mary’s weekly estimates after the festive dates expire',()=>{
   expect(coverageResult('E06000053','verified','2027-01-04')).toBe('verified');
   expect(coverageResult('E06000053','verified','2027-01-05')).toBe('estimates');
 });
+
+it('reports partial Rother coverage once no checked home retains all three next visits',()=>{
+  expect(coverageResult('E07000064','verified','2026-12-23')).toBe('verified');
+  expect(coverageResult('E07000064','verified','2026-12-24')).toBe('partial');
+});

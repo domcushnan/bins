@@ -66,7 +66,7 @@ export default function DeviceCalendar({current,open,refresh}:Props){
     {changes && <p role="status">{changes.added===0&&changes.missing===0?'Upcoming visits are unchanged.':
       changes.added+(changes.added===1?' new visit, ':' new visits, ')+changes.missing+' no longer listed. The calendar may cover a different period.'}</p>}
     {canSave && <>
-      <p className="k-hint">Keep one {current.uprn?'address, property reference and postcode':'address'} and its dates in this browser for 24 hours from lookup. Anyone using this browser can see them. Expired copies are removed when you next open Bins.</p>
+      <p className="k-hint">Keep one {current.uprn?'address, property reference and postcode':'address'} and its dates in this browser for up to 24 hours from the source check. Anyone using this browser can see them. Expired copies are removed when you next open Bins.</p>
       <button className="k-link" type="button" onClick={()=>write(eligible)}>{saved?'Replace saved home and dates':'Save dates on this device'}</button>
     </>}
     {message && <p role="status">{message}</p>}
