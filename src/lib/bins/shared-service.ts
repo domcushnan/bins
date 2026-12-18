@@ -49,13 +49,6 @@ export function norwichMap(code:string,row:unknown){
 export function jointService(code: string, row: unknown) {
   if(Object.hasOwn(WRITES_ON_LOOKUP,code)) return false;
   if(norwichMap(code,row))return true;
-  // The council links to FCC's public postcode form on a separate host.
-  if(code==='E07000131' && row && typeof row==='object'){
-    const plan=row as Record<string,unknown>;
-    return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&
-      plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
-      plan.notes==='Lookup host filters by user agent; no adapter.';
-  }
   if((code==='E08000023'||code==='E06000045') && row && typeof row==='object'){
     const entry=row as Record<string,unknown>;
     return entry.gss_code===code && entry.active===true && entry.adapter_type==='custom';

@@ -1,5 +1,7 @@
 // Sharing a street with the schedule provider requires explicit opt-in here.
 const streetCodes=[
+  'E07000131',
+  'E07000088','E07000089',
   'E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018',
   'E07000107','E08000024','E07000113','E07000106','E07000115','E08000010','E07000125',
 ] as const;

@@ -28,6 +28,20 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
 const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E07000131:{
+    'recycling collection (blue-lidded bin)':['recycling','blue','Blue lid · Recycling'],
+    'non-recyclable waste bin collection (black bin)':['general','black','Black bin · Non-recyclable waste'],
+  },
+  E07000088:{
+    'recycling waste collection service':['recycling','unknown','Recycling'],
+    'domestic waste collection service':['general','unknown','Household waste'],
+  },
+  E07000089:{
+    'food waste collection service':['food','unknown','Food waste'],
+    'refuse collection service':['general','unknown','Refuse'],
+    'recycling collection service':['recycling','blue','Blue bin · Recycling'],
+    'garden waste collection service':['garden','unknown','Garden waste (subscribers)'],
+  },
   E07000136:{
     'green refuse bin':['general','green','Green bin · Refuse'],
     'outdoor food waste caddy':['food','unknown','Outdoor food waste caddy'],
@@ -200,6 +214,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     }
     else if(area==='S12000028'||area==='S12000011'||area==='S12000047'||area==='E07000134'||area==='E08000028'||area==='E08000009'||numberedArea(area)){
       if(area==='S12000008' && label.toLowerCase()==='transition week')continue;
+      if(area==='E07000089' && label.toLowerCase()==='christmas collection dates')continue;
       const labels=namedServices[area];
       if(!Object.hasOwn(labels,label.toLowerCase()))return [];
       const [bin_type,colour,notes]=labels[label.toLowerCase()];

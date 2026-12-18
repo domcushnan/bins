@@ -116,3 +116,9 @@ The open building method found 3,898 numbered candidates in 290 postcodes. DH3 1
 ### Warrington, 18 December 2026
 
 35,105 numbered candidates over 1,832 postcodes in the Cheshire extract. Label only the intersection of exact postcode matches and the existing 250 nearby property points. The map remains available. Only the postcode and property reference go to UK Bin Day. Show food reminders on supplied household dates when multiple black and blue visits establish a common collection day under the [weekly food rule](https://www.warrington.gov.uk/news/new-food-waste-service-launch) and [Christmas timetable](https://www.warrington.gov.uk/christmas). No reminders from garden dates, inconsistent weekdays or single visits. A direct food feed supersedes the reminders.
+
+### Harborough, Hart and Gosport, 18 December 2026
+
+Open building coverage remains partial. Harborough LE16 9FA matched a choice on the [FCC postcode form](https://harborough.fccenvironment.co.uk/) and both dates agreed. 289 candidates across 33 postcodes. FCC returned HTTP 401 from the hosted browser. The adapter is local only. Production uses UK Bin Day independently.
+
+[Hart](https://www.hart.gov.uk/waste-and-recycling/when-my-bin-day) RG27 9QH matched ten upcoming entries. Ignore the generic Christmas notices. Later provider dates are unconfirmed. 1,150 candidates across 157 postcodes. [Gosport](https://www.gosport.gov.uk/refuserecyclingdays) PO13 9NU matched all five visits including Saturday 9 January. 158 candidates across 21 postcodes.

@@ -29,6 +29,14 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='E07000131')return plan.active===false && plan.adapter_type==='planned' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
+    plan.notes==='Lookup host filters by user agent; no adapter.';
+  if(code==='E07000088'||code==='E07000089')return plan.active===false && plan.adapter_type==='custom' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
+    plan.notes===(code==='E07000088'
+      ? 'Works from a home connection; from Vercel the council site answers 403. Inactive, no workaround.'
+      : 'Works from a home connection; from Vercel the lookup gets an empty CloudFront 202 (a bot check). Inactive, no workaround.');
   if(code==='E07000136')return plan.active===false && plan.adapter_type==='planned' &&
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Whole site is behind a Cloudflare challenge; no adapter.';

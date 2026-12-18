@@ -475,3 +475,19 @@ it('offers Warrington numbered matches alongside unnamed points without relabell
   expect(options.filter(o=>o.display.endsWith(', WA4 1EB'))).toHaveLength(5);
   expect(options.some(o=>o.display==='Selected property near WA4 1EB')).toBe(true);
 });
+
+it('skips Hart Christmas notices but preserves both services on the amended date',()=>{
+  const council='E07000089';
+  const dates=[row('2026-12-30','Christmas Collection Dates'),row('2026-12-31','Christmas Collection Dates'),
+    row('2026-12-31','Food Waste Collection Service'),row('2026-12-31','Recycling Collection Service')];
+  expect(mapEvents({...input,council,dates},input.uprn,now,council).map(e=>[e.date,e.bin_type])).toEqual([
+    ['2026-12-31','food'],['2026-12-31','recycling'],
+  ]);
+});
+it.each([
+  ['E07000088','Recycling Waste Collection Service','Domestic Waste Collection Service'],
+  ['E07000131','Recycling collection (blue-lidded bin)','Non-recyclable waste bin collection (black bin)'],
+] as const)('uses the published recycling and refuse labels in %s',(council,blue,black)=>{
+  const dates=[row('2026-12-23',blue),row('2026-12-30',black)];
+  expect(mapEvents({...input,council,dates},input.uprn,now,council).map(e=>e.bin_type)).toEqual(['recycling','general']);
+});
