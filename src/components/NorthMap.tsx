@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {BinAddress} from '@/lib/bins/types';
 import 'leaflet/dist/leaflet.css';
 
-export default function NorthMap({choices,select}:{choices:BinAddress[];select:(a:BinAddress)=>void}){
+export default function NorthMap({choices,select,manual}:{manual?:()=>void;choices:BinAddress[];select:(a:BinAddress)=>void}){
   const overview=useRef<(()=>void)|null>(null);
   const host=useRef<HTMLDivElement>(null);
   const [chosen,setChosen]=useState<number>();
@@ -42,12 +42,13 @@ export default function NorthMap({choices,select}:{choices:BinAddress[];select:(
   },[choices]);
   return <section>
     <h2 className="k-section-title">Select your home on the map
-      <small>North Ayrshire · Zoom in and choose the dot on your building. Nearby postcodes are included. If your home is missing or unclear, don’t choose a neighbour.</small>
+      <small>{manual?'Perth and Kinross':'North Ayrshire'} · Zoom in and choose the dot on your building. Nearby postcodes are included. If your home is missing or unclear, don’t choose a neighbour.</small>
     </h2>
+    {manual && <p className="k-hint">Some points are businesses or other sites without household collections. Shared points are omitted. <button type="button" className="k-link" onClick={manual}>Use my property number instead</button></p>}
     <div ref={host} aria-label="Nearby property locations" style={{height:355,borderRadius:16,isolation:'isolate'}} />
     <button type="button" className="k-link" onClick={()=>overview.current?.()}>Show all nearby points</button>
     {failed && <p role="alert">Some map details could not load. Only continue if you can identify your building.</p>}
     {chosen!==undefined && <button type="button" className="k-btn" style={{marginTop:14}} onClick={()=>select(choices[chosen])}>Show bin days for the orange point</button>}
-    <p className="k-hint">Up to 250 nearby locations. Contains OS data © Crown copyright and database right 2026. North Ayrshire Council, <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
+    <p className="k-hint">Up to 250 nearby locations. Contains OS data © Crown copyright and database right 2026. {manual?'Source: Office for National Statistics licensed under the Open Government Licence v.3.0.':'North Ayrshire Council.'} <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
   </section>;
 }

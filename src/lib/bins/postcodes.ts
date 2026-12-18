@@ -77,6 +77,6 @@ export async function lookupPostcode(
   return {
     status: 'found',
     match: { gss_code, council_name, postcode: body.result.postcode,
-      ...(gss_code==='S12000021'?{latitude:body.result.latitude,longitude:body.result.longitude}:{}) },
+      ...(['S12000021','S12000048'].includes(gss_code)?{latitude:body.result.latitude,longitude:body.result.longitude}:{}) },
   };
 }

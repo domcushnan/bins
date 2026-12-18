@@ -113,6 +113,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ supported: false, gss_code, next_step: 'council', council_name: (council as BinCouncil).name });
   }
 
+  // This offline map supplies the existing manual property reference field.
+  // Never submit candidates automatically or call the inactive council picker.
+  if (!local && gss_code==='S12000048') {
+    const {perthPoints}=await import('@/lib/bins/perth-open');
+    const addresses=perthPoints(lookup.match);
+    if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
+  }
   // 4. Look up addresses, using the week-long cache when we have it
   // Do not reuse unverified address lists from the legacy Recollect parser.
   const freshLookup = ['E09000030','N09000004','E09000033','W06000018','S12000008','S12000030'].includes(gss_code);

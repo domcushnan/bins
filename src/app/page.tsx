@@ -392,8 +392,8 @@ export default function BinsPage() {
         {/* Stage: address list */}
         {stage.name === 'addresses' && stage.gssCode === 'N09000004' && !privateFile &&
           <CausewayPicker choices={stage.addresses} select={a => handleAddressSelect(a, stage.gssCode)} />}
-        {stage.name === 'addresses' && stage.gssCode==='S12000021' && stage.addresses[0]?.point && !privateFile &&
-          <NorthMap choices={stage.addresses} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
+        {stage.name === 'addresses' && ['S12000021','S12000048'].includes(stage.gssCode) && stage.addresses[0]?.point && !privateFile &&
+          <NorthMap choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name === 'addresses' && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004') || privateFile) && (
           <div>
             <h2 className="k-section-title">
@@ -475,6 +475,7 @@ export default function BinsPage() {
             : dateNotice(data.gss_code);
           const dundee = data.gss_code === 'S12000042';
           const midlothian = data.gss_code === 'S12000019';
+          const perth=data.gss_code==='S12000048';
           const powys = data.gss_code === 'W06000023';
           const edinburgh = data.gss_code==='S12000036';
           const rutland = data.gss_code==='E06000017';
@@ -484,13 +485,13 @@ export default function BinsPage() {
           const somerset = data.gss_code === 'E06000066';
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
-          const firstStatus = first ? collectionStatus(first.dateKey, now, city ? (city.cutoff ?? 1440) : scilly ? 510 : (powys || dundee) ? 450 : (newry || edinburgh || somerset) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, city ? (city.cutoff ?? 1440) : scilly ? 510 : (perth || powys || dundee) ? 450 : (newry || edinburgh || somerset) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c)+(stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -578,7 +579,7 @@ export default function BinsPage() {
                     : derry ? <p className="k-next-note">Put bins at the kerbside by 7am.</p>
                     : powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
                     : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.</p>
-                    : dundee ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
+                    : (perth || dundee) ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
                     : (midlothian || rutland) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
                     : (newry || edinburgh || somerset) ? <p className="k-next-note">Put bins at the kerbside by 6am on collection day.</p>
                     : eastCambsBags ? <p className="k-next-note">Put bags and caddies out between 6pm the evening before and 6:30am on collection day.</p>
