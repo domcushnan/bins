@@ -213,6 +213,8 @@ export function highlandRescheduled(day:string){
 }
 
 export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean {
+  if (code === 'E09000018') return dates.some(d=>/^(RecyclingGreen|RecyclingRed|Unknown)$/i.test(d.notes??''));
+  if (code === 'S12000048') return dates.some(d=>/^(Glass recycling|Dry mixed recycling)/.test(d.notes??''));
   if (code === 'S12000017') return dates.some(d=>highlandRescheduled(d.date));
   if (code === 'S12000038') return dates.some(d=>d.bin_type==='other' && /^(green|blue|brown)$/i.test(d.notes ?? ''));
   if (code === 'E06000031') return dates.some(d=>d.bin_type==='other' && ['green','black'].includes(d.colour));

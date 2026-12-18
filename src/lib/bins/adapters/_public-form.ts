@@ -11,16 +11,18 @@ export async function publicForm<T>(url:string, readForm:(page:Page)=>Promise<T>
   try {
     const page = await browser.newPage();
     page.setDefaultTimeout(13000);
-    const origin = new URL(url).origin;
+    const origins = [new URL(url).origin];
+    // The official Perth link redirects to its public AchieveForms site.
+    if(url==='https://www.pkc.gov.uk/bindates') origins.push('https://pkc-self.achieveservice.com');
     page.on('response', r=>{
-      if (r.url().startsWith(origin+'/') && [401,403,429].includes(r.status()) &&
+      if (origins.some(origin=>r.url().startsWith(origin+'/')) && [401,403,429].includes(r.status()) &&
         ['xhr','fetch','document'].includes(r.request().resourceType())) {
         console.warn("Council form declined",new URL(url).hostname,r.status());
         void page.close().catch(()=>{});
       }
     });
     const res = await page.goto(url,{waitUntil:'domcontentloaded',timeout:17000});
-    if (!res?.ok()) throw new Error('Form unavailable');
+    if (!res?.ok() || !origins.includes(new URL(res.url()).origin)) throw new Error('Form unavailable');
     return await readForm(page);
   } catch (error) {
     console.warn("Council form unavailable",new URL(url).hostname,error instanceof Error ? error.name : "Unknown");

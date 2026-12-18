@@ -6,6 +6,7 @@ const projected = new Set([
 ]);
 
 export function dateNotice(code: string): string | null {
+  if (code === 'E07000087') return 'Fareham lists a weekday for food waste. Only collections with published dates are shown.';
   if (code === 'N09000003') {
     return 'The council gives one next date per bin. Later dates are estimates based on its collection frequency.';
   }

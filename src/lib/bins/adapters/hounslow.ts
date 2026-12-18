@@ -176,7 +176,7 @@ const sessionImpl = sessionFlowAdapter<FirmstepSession>({
         });
       }
     }
-    return dedupeCollections(out);
+    return hounslowServices(out);
   },
 
   dedupe: false,
@@ -188,3 +188,12 @@ export const hounslowAdapter: BinAdapter = {
   },
   getCollections: sessionImpl.getCollections,
 };
+
+// https://www.hounslow.gov.uk/collection_days
+export function hounslowServices(rows:BinCollection[]){
+  return dedupeCollections(rows.filter(r=>r.notes?.trim().toLowerCase()!=='unknown').map(r=>{
+    if(r.notes==='RecyclingGreen') return {...r,bin_type:'glass' as const,colour:'green',notes:'Glass bottles and jars'};
+    if(r.notes==='RecyclingRed') return {...r,bin_type:'recycling' as const,colour:'red',notes:'Plastics and metal cans'};
+    return r;
+  }));
+}

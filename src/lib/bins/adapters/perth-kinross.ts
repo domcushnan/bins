@@ -1,8 +1,10 @@
+import { londonDateKey } from '../collection-time';
+import { firmstepPicker } from './_firmstep-picker';
 /**
  * Perth and Kinross Council bin day adapter.
- * GSS: S12000024
+ * GSS: S12000048
  *
- * Granicus AchieveForms apibroker — hybrid placeholder-UX + sessionFlowAdapter.
+ * Granicus AchieveForms apibroker — public postcode picker + sessionFlowAdapter.
  * PKC's auth URI is a double-encoded AchieveForms sandbox URL (not the
  * `/service/{name}` shape the _firmstep helper covers), so the auth call is
  * inlined here; the runLookup uses the standard /apibroker/runLookup endpoint.
@@ -12,7 +14,7 @@ import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { sessionFlowAdapter } from '../factories/session-flow';
 
-export const GSS_CODE = 'S12000024';
+export const GSS_CODE = 'S12000048';
 
 const BASE_URL = 'https://pkc-self.achieveservice.com';
 const SESSION_URL =
@@ -71,9 +73,9 @@ const STREAMS: BinStream[] = [
   { dateKey: 'nextGeneralWasteCollectionDate',     date2Key: 'nextGeneralWasteCollectionDate2nd',
     bin_type: 'general',   colour: 'green', label: 'General waste (green bin)' },
   { dateKey: 'nextBlueCollectionDate',             date2Key: 'nextBlueWasteCollectionDate2nd',
-    bin_type: 'recycling', colour: 'blue',  label: 'Dry mixed recycling (blue bin)' },
+    bin_type: 'recycling', colour: 'blue',  label: 'Paper and cardboard (blue bin)' },
   { dateKey: 'nextGreyWasteCollectionDate',        date2Key: 'nextGreyWasteCollectionDate2nd',
-    bin_type: 'recycling', colour: 'grey',  label: 'Glass recycling (grey bin)' },
+    bin_type: 'recycling', colour: 'grey',  label: 'Mixed containers (grey bin)' },
   { dateKey: 'nextGardenandFoodWasteCollectionDate', date2Key: 'nextGardenandFoodWasteCollectionDate2nd',
     bin_type: 'garden',    colour: 'brown', label: 'Garden and food waste (brown bin)' },
   { dateKey: 'nextPaperWasteCollectionDate',       date2Key: 'nextPaperWasteCollectionDate2nd',
@@ -122,7 +124,7 @@ const sessionImpl = sessionFlowAdapter<PKCSession>({
     const row = json?.integration?.transformed?.rows_data?.['0'];
     if (!row || typeof row !== 'object') return [];
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = londonDateKey(new Date());
     const out: BinCollection[] = [];
     const seen = new Set<string>();
 
@@ -138,7 +140,7 @@ const sessionImpl = sessionFlowAdapter<PKCSession>({
           bin_type: stream.bin_type,
           date: iso,
           colour: stream.colour,
-          frequency: 'fortnightly',
+          frequency: 'unknown',
           notes: stream.label,
         });
       }
@@ -150,13 +152,8 @@ const sessionImpl = sessionFlowAdapter<PKCSession>({
 });
 
 export const perthKinrossAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const clean = postcode.trim().toUpperCase();
-    return [{
-      uprn: '',
-      display: `${clean} — enter your UPRN (find it at findmyaddress.co.uk)`,
-      postcode: clean,
-    }];
+  lookupAddresses(postcode:string):Promise<BinAddress[]>{
+    return firmstepPicker('https://www.pkc.gov.uk/bindates',postcode,'#addressLU','#postcode_search');
   },
   getCollections: sessionImpl.getCollections,
 };

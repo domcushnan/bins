@@ -20,7 +20,8 @@ export function firmstepPicker(url:string,raw:string,select:string,input?:string
       await page.waitForSelector("#btn-anon",{visible:true});
       await page.click("#btn-anon");
     }
-    const frame=await page.waitForFrame(f=>f.url().startsWith(new URL(url).origin+'/') &&
+    const origin=new URL(page.url()).origin;
+    const frame=await page.waitForFrame(f=>f.url().startsWith(origin+'/') &&
       f.url().includes('/fillform/'));
     if(select==='#selectedAddress'){
       const next=await frame.waitForSelector('::-p-text(Next)',{visible:true});

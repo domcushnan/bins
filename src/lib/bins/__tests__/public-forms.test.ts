@@ -122,3 +122,11 @@ it('rejects old cached Highland dates superseded by collection windows',async()=
   }
   expect(highlandRescheduled('2026-12-24')).toBe(false);
 });
+
+it('distinguishes both Hounslow recycling boxes and excludes unclassified jobs',async()=>{
+  const {hounslowServices}=await import('../adapters/hounslow');
+  const rows=hounslowServices(['RecyclingGreen','RecyclingRed','Unknown'].map(notes=>({
+    notes,bin_type:'other',colour:'unknown',frequency:'unknown',date:'2026-12-21',
+  })));
+  expect(rows.map(r=>[r.bin_type,r.colour])).toEqual([['glass','green'],['recycling','red']]);
+});

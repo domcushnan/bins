@@ -424,6 +424,8 @@ export default function BinsPage() {
           const powys = data.gss_code === 'W06000023';
           const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : undefined) : null;
           const labelFor = (c: BinCollection) => {
+            if (data.gss_code === 'S12000048' && c.notes) return c.notes;
+            if (data.gss_code === 'E09000018' && c.notes && ['glass','recycling'].includes(c.bin_type)) return c.notes;
             if (data.gss_code === 'E07000108' && c.notes?.startsWith('Paper/Card')) return 'Paper and card';
             if (['E07000079','E07000080','E07000181'].includes(data.gss_code) && c.notes) return c.notes;
             if (data.gss_code === 'S12000033' && c.notes === 'Food and Garden Bin') return 'Food and garden waste';

@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
   const oldForm = (gss_code === 'E08000013' || gss_code === 'E08000022') &&
     cached?.some(a => !/^\d+$/.test(a.uprn));
   const oldLynn = gss_code === 'E07000146' && cached?.some(a => !a.uprn.startsWith('kl-'));
-  const oldNumericPicker = ['S12000033', 'E06000032', 'E06000001', 'S12000017', 'E08000005', 'E09000018', 'E06000042'].includes(gss_code) && cached?.some(a => !/^\d{5,12}$/.test(a.uprn));
+  const oldNumericPicker = ['S12000033', 'E06000032', 'E06000001', 'S12000017', 'E08000005', 'E09000018', 'E06000042', 'S12000048'].includes(gss_code) && cached?.some(a => !/^\d{5,12}$/.test(a.uprn));
   const oldDoncaster = gss_code === 'E08000017' && cached?.some(a => !a.uprn.startsWith('don-'));
   if (cached?.length && !oldForm && !oldDoncaster && !oldNumericPicker && !oldLynn) {
     return NextResponse.json({
