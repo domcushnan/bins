@@ -20,6 +20,17 @@ const reply=z.object({
   provider:z.object({name:z.string()}),
   collections:z.record(z.string(),z.object({dates:z.array(z.string()).max(500)})),
 });
+const eastleighNotes:Record<string,string>={
+  bio:'Food waste',residualWaste:'Black household bin',
+  reusableMaterials:'Green recycling bin and black glass box',
+  hedgeTreeTrimming:'Garden waste (subscribers only)',
+};
+const chichesterNotes:Record<string,string>={
+  bio:'Food waste',residualWaste:'Black general waste bin',
+  reusableMaterials:'Burgundy recycling bin',
+  hedgeTreeTrimming:'Garden waste (subscribers only)',
+};
+
 export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,now=new Date()){
   const result=reply.safeParse(raw);
   if(!result.success)return [];
@@ -45,16 +56,6 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
     if(!group.dates.length)continue;
     if(chichester && key==='paper')continue;
     const brighton=source==='Brighton & Hove City Council';
-    const eastleighNotes:Record<string,string>={
-      bio:'Food waste',residualWaste:'Black household bin',
-      reusableMaterials:'Green recycling bin and black glass box',
-      hedgeTreeTrimming:'Garden waste (subscribers only)',
-    };
-    const chichesterNotes:Record<string,string>={
-      bio:'Food waste',residualWaste:'Black general waste bin',
-      reusableMaterials:'Burgundy recycling bin',
-      hedgeTreeTrimming:'Garden waste (subscribers only)',
-    };
     const notes=chichester?chichesterNotes[key]:eastleigh?eastleighNotes[key]:(edinburgh || brighton) && key==='bio'?'Organic waste (type unconfirmed)':
       brighton && key==='paper'?'Paper recycling':undefined;
     const bin_type=(edinburgh || brighton) && key==='bio'?'other':brighton && key==='paper'?'recycling':key==='residualWaste'?'general':key==='reusableMaterials'?'recycling':
@@ -69,6 +70,8 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
       source==='Nuneaton'?(bin_type==='garden'?'green':bin_type==='general'?'black':'brown'):'unknown';
     for(const date of new Set(group.dates)){
       if(collectionDateKey(date)!==date||daysBetween(today,date)>1096)return [];
+      // https://www.chichester.gov.uk/article/25610/Countdown-to-Christmas
+      if(chichester && bin_type==='garden' && date>'2026-12-18' && date<'2027-01-04')continue;
       // A normal Friday cannot be treated as a firm collection over Christmas.
       if(edinburgh && (date==='2026-12-25'||date==='2027-01-01'))return [];
       if(date>=today)events.push({...(notes?{notes}:{}),date,bin_type,colour,dateSource:'calendar',frequency:'unknown'});

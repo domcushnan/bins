@@ -134,3 +134,13 @@ it('keeps Chichester food and garden separate and matches paper to the same burg
   expect(binableEvents({...result,provider},addr,now)).toEqual([]);
   expect(binableEvents({...result,address:{...addr,houseNumber:'99'}},addr,now)).toEqual([]);
 });
+
+it('applies the Chichester garden pause to garden waste alone',()=>{
+  const addr=payload(requestSchema.parse({...input,code:'E07000225',postcode:'PO19 5EB'}));
+  const group={dates:['2026-12-18','2026-12-19','2027-01-03','2027-01-04']};
+  const result={provider:{name:'Chichester District Council'},address:addr,
+    collections:{bio:group,hedgeTreeTrimming:group}};
+  const events=binableEvents(result,addr,now);
+  expect(events.filter(c=>c.bin_type==='garden').map(c=>c.date)).toEqual(['2026-12-18','2027-01-04']);
+  expect(events.filter(c=>c.bin_type==='food').map(c=>c.date)).toEqual(group.dates);
+});
