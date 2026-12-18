@@ -1,28 +1,9 @@
-// Synthetic tests for the Shropshire adapter. fetch is faked; nothing leaves
-// the process. Postcodes, UPRNs and addresses are made up.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { shropshireAdapter, shropshireServicesToCollections } from '../adapters/shropshire';
+import { describe, expect, it } from 'vitest';
+import { shropshireOffers, shropshireCalendar, shropshireServicesToCollections } from '../adapters/shropshire';
+import {jointService} from '../shared-service';
 
-
-const PC = 'ZZ1 1ZZ';
-const NOW = new Date('2026-12-17T09:00:00Z');
-
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(NOW);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-}
-
-
-// ── Shropshire ───────────────────────────────────────────────────────────────
+const PC='ZZ1 1ZZ';
+const NOW=new Date('2026-12-17T09:00:00Z');
 
 const SH_SERVICES = [
   {
@@ -55,32 +36,31 @@ describe('Shropshire', () => {
     ]);
   });
 
-  it('posts the platform calls with the site headers', async () => {
-    const seen: Array<{ path: string; body: unknown; headers: Record<string, string> }> = [];
-    vi.stubGlobal('fetch', vi.fn(async (input: string | URL, init?: RequestInit) => {
-      const path = new URL(String(input)).pathname;
-      seen.push({ path, body: JSON.parse(String(init?.body)), headers: init?.headers as Record<string, string> });
-      if (path === '/api/getConfigurations') return json({ councilId: '99' });
-      if (path === '/api/getPropertySearch') {
-        return json({ data: [{ id: '7000001', uprn: '900000001', name: '1 Example Road, Testtown', postcode: PC }] });
-      }
-      if (path === '/api/getCollectionDays') return json({ activeServices: SH_SERVICES });
-      return new Response('nope', { status: 404 });
-    }));
-    const addresses = await shropshireAdapter.lookupAddresses(PC);
-    expect(addresses).toEqual([{ uprn: '7000001', display: '1 Example Road, Testtown', postcode: PC }]);
-    const out = await shropshireAdapter.getCollections(addresses[0]);
-    expect(out).toHaveLength(3);
-    const search = seen.find(s => s.path === '/api/getPropertySearch');
-    expect(search?.body).toEqual({ councilId: '99', searchQuery: PC });
-    expect(search?.headers['x-recaptcha-token']).toBe('BYPASS');
-    const days = seen.find(s => s.path === '/api/getCollectionDays');
-    expect(days?.body).toEqual({ councilId: '99', pointId: '7000001', pointType: 'PointAddress' });
+  it('matches the visible address and postcode, independently of result order',()=>{
+    const row={id:71,uprn:'9001',name:'A Road',postcode:PC};
+    const labels=['B Road','A Road, ZZ1 1ZZ'];
+    expect(shropshireOffers([row],PC,labels)).toEqual([
+      {choice:{uprn:'71',display:'A Road',postcode:PC},index:1,property:'9001'}]);
+    expect(shropshireOffers([row],PC,['Another Road'])).toEqual([]);
+    expect(shropshireOffers([row],PC,['A Road','A Road'])).toEqual([]);
+    expect(shropshireOffers([row], 'ZZ1 2ZZ',labels)).toEqual([]);
+    expect(shropshireOffers([row,row],PC,labels)).toEqual([]);
   });
-
-  it('throws on a rejected request', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({ message: 'Invalid request body' }, 400)));
-    await expect(shropshireAdapter.lookupAddresses(PC)).rejects.toThrow(/HTTP 400/);
+  it('only extends a matching service with scheduled days for the selected UPRN',()=>{
+    const cards=shropshireServicesToCollections(SH_SERVICES,NOW);
+    const row={service:'General Waste Collection',uprn:'9001',actual_scheduled_date:'2026-12-19T07:00:00Z',
+      actual_scheduled_day:'saturday',previously_expected_date:'2026-12-21T00:00:00Z'};
+    const later={...row,actual_scheduled_date:'2027-01-04T00:00:00Z',actual_scheduled_day:'monday'};
+    const full=shropshireCalendar(cards,'9001',[row,later,later],NOW);
+    expect(full.map(c=>c.date)).toEqual(['2026-12-19','2026-12-28','2027-01-04','2027-06-07']);
+    expect(full[2].dateSource).toBe('calendar');
+    expect(shropshireCalendar(cards,'9001',[later],NOW)).toEqual(cards);
+    expect(shropshireCalendar(cards,'9002',[row,later],NOW)).toEqual(cards);
+    expect(shropshireCalendar(cards,'9001',[row,{...later,actual_scheduled_day:'friday'}],NOW)).toEqual(cards);
+  });
+  it('honours the configured service state',()=>{
+    const row={gss_code:'E06000051',active:true,adapter_type:'custom'};
+    expect(jointService(row.gss_code,row)).toBe(true);
+    expect(jointService(row.gss_code,{...row,active:false})).toBe(false);
   });
 });
-

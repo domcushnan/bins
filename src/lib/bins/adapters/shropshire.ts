@@ -1,33 +1,13 @@
-/**
- * Shropshire Council bin day adapter.
- * GSS: E06000051
- *
- * bins.shropshire.gov.uk is a Next.js front end over a small JSON API on the
- * same host. Its own client posts JSON with an `x-recaptcha-token` header,
- * which it fills with the literal "BYPASS" when no reCAPTCHA token is in play
- * (the case for these read-only calls), and the API wants the site's Origin:
- *
- *   1. POST /api/getConfigurations {}                       → { councilId }
- *   2. POST /api/getPropertySearch { councilId, searchQuery } → { data: [{ id, uprn, name, postcode }] }
- *   3. POST /api/getCollectionDays { councilId, pointId, pointType: "PointAddress" }
- *        → { activeServices: [{ serviceName, scheduleDescription,
- *            serviceSchedules: [{ currentScheduledDate, … }] }] }
- *
- * The property search returns the platform's point id as `id`; that is what
- * the collection call needs, so we store it as the address `uprn`.
- */
-
+/** Read only the responses produced by the council's public property picker.
+ * The diary download schedules evening reminders, not collections. */
+import { publicForm } from './_public-form';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
-import { inferFrequency, normalisePostcode, safeFetch } from '../parsing';
-import { londonDateKey } from '../collection-time';
+import { inferFrequency, normalisePostcode } from '../parsing';
+import { collectionDateKey, londonDateKey } from '../collection-time';
 
 const GSS_CODE = 'E06000051';
 const BASE = 'https://bins.shropshire.gov.uk';
-const TAG = 'shropshire';
-/** Shropshire's id on the platform, as returned by getConfigurations. */
-const DEFAULT_COUNCIL_ID = '32';
-
 export interface ShropshireProperty {
   id?: string | number;
   uprn?: string | number;
@@ -45,44 +25,6 @@ export interface ShropshireService {
   taskTypeName?: string;
   scheduleDescription?: string;
   serviceSchedules?: ShropshireSchedule[];
-}
-
-async function post<T>(path: string, payload: Record<string, unknown>): Promise<T> {
-  const res = await safeFetch(`${BASE}${path}`, {
-    tag: TAG,
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      // Copies the council's own page, which sends this literal value on these
-      // read-only calls. Approved by Dom on 17 Dec 2026.
-      'x-recaptcha-token': 'BYPASS',
-      Origin: BASE,
-      Referer: `${BASE}/`,
-    },
-    body: JSON.stringify(payload),
-  });
-  if (!res) throw new Error(`Shropshire: request failed (${path})`);
-  if (!res.ok) throw new Error(`Shropshire: HTTP ${res.status} (${path})`);
-  return (await res.json()) as T;
-}
-
-async function councilId(): Promise<string> {
-  const conf = await post<{ councilId?: string | number }>('/api/getConfigurations', {});
-  return conf.councilId !== undefined && conf.councilId !== null ? String(conf.councilId) : DEFAULT_COUNCIL_ID;
-}
-
-export function shropshirePropertiesToAddresses(rows: ShropshireProperty[], postcode: string): BinAddress[] {
-  const seen = new Set<string>();
-  const out: BinAddress[] = [];
-  for (const r of rows) {
-    const id = String(r.id ?? '').trim();
-    const display = String(r.name ?? '').replace(/\s+/g, ' ').trim();
-    if (!id || !display || seen.has(id)) continue;
-    seen.add(id);
-    out.push({ uprn: id, display, postcode: r.postcode?.trim() || postcode });
-  }
-  return out;
 }
 
 function binTypeFor(name: string): BinCollection['bin_type'] {
@@ -106,6 +48,7 @@ function colourFor(type: BinCollection['bin_type']): string {
 
 /** A platform timestamp ("2026-12-28T00:00:00+00:00") as a London calendar day. */
 function londonDay(stamp: string): string | null {
+  if (!collectionDateKey(stamp)) return null;
   const d = new Date(stamp);
   if (Number.isNaN(d.getTime())) return null;
   return londonDateKey(d);
@@ -134,34 +77,110 @@ export function shropshireServicesToCollections(
         colour: colourFor(bin_type),
         frequency: inferFrequency(s.scheduleDescription ?? ''),
         notes: name || undefined,
+        dateSource:'council',
       });
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export const shropshireAdapter: BinAdapter = {
-  async lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
-    const postcode = normalisePostcode(rawPostcode);
-    const id = await councilId();
-    const res = await post<{ data?: ShropshireProperty[] }>('/api/getPropertySearch', {
-      councilId: id,
-      searchQuery: postcode,
-    });
-    if (!Array.isArray(res.data)) throw new Error('Shropshire: unexpected property search response');
-    return shropshirePropertiesToAddresses(res.data, postcode);
-  },
-
-  async getCollections(address: BinAddress): Promise<BinCollection[]> {
-    const id = await councilId();
-    const res = await post<{ activeServices?: ShropshireService[] }>('/api/getCollectionDays', {
-      councilId: id,
-      pointId: String(address.uprn),
-      pointType: 'PointAddress',
-    });
-    if (!Array.isArray(res.activeServices)) throw new Error('Shropshire: unexpected collection response');
-    return shropshireServicesToCollections(res.activeServices);
-  },
+type RecordDate={
+  uprn?:string|number; service?:string; actual_scheduled_date?:string;
+  actual_scheduled_day?:string; previously_expected_date?:string;
 };
+const compact=(s:string)=>s.toUpperCase().replace(/\s/g,'');
+const nameKey=(s:string)=>compact(s).replace(/,/g,'');
 
+export function shropshireOffers(rows:ShropshireProperty[],postcode:string,labels:string[]){
+  const offered=new Map<string,{choice:BinAddress;index:number;property:string}>();
+  const seen=new Set<string>();
+  for(const row of rows){
+    const id=String(row.id??'');
+    const name=row.name?.trim();
+    if(!/^\d{1,16}$/.test(id)||!name||compact(row.postcode??'')!==compact(postcode)) continue;
+    const matches=labels.map((s,i)=>({key:nameKey(s),i})).filter(({key})=>
+      key===nameKey(name)||key===nameKey(name+postcode));
+    if(matches.length!==1) continue;
+    if(seen.has(id)){offered.delete(id);continue;}
+    seen.add(id);
+    offered.set(id,{choice:{postcode,uprn:id,display:name},index:matches[0].i,property:String(row.uprn??'')});
+  }
+  return [...offered.values()];
+}
+
+// A calendar is optional. Only supplement a verified service card when the
+// calendar belongs to the same UPRN and agrees with that service's next date.
+export function shropshireCalendar(cards:BinCollection[],property:string,records:RecordDate[],now=new Date()){
+  if(!property||!records.length||records.some(r=>String(r.uprn)!==property)) return cards;
+  const today=londonDateKey(now);
+  const events=new Map(cards.map(c=>[c.date+c.bin_type,c]));
+  for(const card of cards){
+    const upcoming=records.filter(r=>r.service===card.notes).map(r=>{
+      const date=londonDay(r.actual_scheduled_date??'');
+      if(!date||date<today) return null;
+      const day=new Date(date).toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'}).toLowerCase();
+      if(day!==r.actual_scheduled_day?.toLowerCase()) return null;
+      return date;
+    }).filter((d):d is string=>!!d).sort();
+    if(upcoming[0]!==card.date) continue;
+    for(const date of upcoming){
+      const key=date+card.bin_type;
+      if(!events.has(key)) events.set(key,{...card,date,dateSource:'calendar'});
+    }
+  }
+  return [...events.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+async function read(raw:string,id?:string){
+  const postcode=normalisePostcode(raw);
+  return publicForm(BASE+'/',async(page,step)=>{
+    step('postcode');
+    const field='#propertySearchAddress';
+    const button='p.property-address-box[role=button]';
+    const responseFor=(path:string)=>page.waitForResponse(r=>
+      r.url()===BASE+'/api/'+path && r.request().method()==='POST');
+    await page.waitForSelector(field,{visible:true});
+    await page.type(field,postcode);
+    step('search');
+    const [search]=await Promise.all([responseFor('getPropertySearch'),
+      page.keyboard.press('Enter')]);
+    if(!search.ok()) throw new Error('Property search unavailable');
+    const rows=(await search.json()).data;
+    if(!Array.isArray(rows)) throw new Error('Unexpected address response');
+    if(!rows.length) return {offers:[],selection:null};
+    step('addresses');
+    await page.waitForSelector(button,{visible:true});
+    const buttons=await page.$$(button);
+    const labels=await page.$$eval(button,els=>els.map(e=>e.textContent??''));
+    const choices=shropshireOffers(rows,postcode,labels);
+    if(!choices.length) throw new Error('No matching choices');
+    const offers=choices.map(r=>r.choice);
+    const chosen=choices.find(r=>r.choice.uprn===id);
+    if(!chosen) return {offers,selection:null};
+    step('calendar');
+    const [res]=await Promise.all([responseFor('getCollectionDays'),buttons[chosen.index].click()]);
+    if(!res.ok()) throw new Error('Property page unavailable');
+    const {propertyInfo:info,activeServices}=await res.json();
+    if(String(info?.id)!==id||compact(info.postCode??'')!==compact(postcode)||
+       nameKey(info.name??'')!==nameKey(chosen.choice.display)||!Array.isArray(activeServices))
+      throw new Error('Property mismatch');
+    const cards=shropshireServicesToCollections(activeServices);
+    const selection={address:chosen.choice.display,collections:cards};
+    const view=await page.waitForSelector('button::-p-text(View Collection Calendar)',{visible:true,timeout:3000}).catch(()=>null);
+    if(view&&cards.length&&chosen.property){
+      const [calendar]=await Promise.all([responseFor('getCalendarData'),view.click()]);
+      if(!calendar.ok()) throw new Error('Calendar unavailable');
+      const data=(await calendar.json()).data;
+      const group=Array.isArray(data)?data.find(x=>String(x.uprn)===chosen.property):null;
+      if(Array.isArray(group?.records)) selection.collections=shropshireCalendar(cards,chosen.property,group.records);
+    }
+    return {offers,selection};
+  });
+}
+
+export const shropshireAdapter:BinAdapter={
+  async lookupAddresses(pc){return (await read(pc)).offers;},
+  async lookupSelection(pc,id){return (await read(pc,id)).selection;},
+  async getCollections({postcode,uprn}){return (await read(postcode,uprn)).selection?.collections??[];},
+};
 export { GSS_CODE as SHROPSHIRE_GSS_CODE };
