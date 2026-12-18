@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if(gss_code==='E08000034' && !uprn.startsWith('kw27-')){
+  if((gss_code==='E08000034' && !uprn.startsWith('kw27-')) || (gss_code==='E07000219' && !uprn.startsWith('nb27-'))){
     return fail('Choose the day and bin on your last collection', 'invalid_request',400);
   }
 

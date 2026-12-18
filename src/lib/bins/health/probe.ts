@@ -117,7 +117,7 @@ export async function probeAdapter(
 
   // The user has to identify a calendar. Probing an arbitrary colour
   // would give a false positive for a verified property lookup.
-  if (['E08000034','E06000017','E07000090','E09000001'].includes(gss_code)) {
+  if (['E07000219','E08000034','E06000017','E07000090','E09000001'].includes(gss_code)) {
     return {gss_code,postcode:test.postcode,outcome:{
       kind:'addresses_only',addresses:0,durationMs:Date.now()-started,
       note:gss_code==='E09000001'?'Resident must identify their estate or flat service':'Resident must match their weekday and previous bin to a calendar',
