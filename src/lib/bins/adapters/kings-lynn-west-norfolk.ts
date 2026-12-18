@@ -14,10 +14,10 @@
  *   3. GET  /info/20174/bins_and_recycling_collection_dates with that cookie
  *      → `.bin_date_container` blocks: an h3 date plus one bin image per bin
  *
- * Step 2 is repeated for each match so addresses carry their real UPRN.
- * Nothing is saved on the council's side; the "selection" is only a cookie.
+ * Keep a stable local choice key. Re-open the public picker and resolve
+ * just the chosen display in its fresh session, never the full postcode.
  */
-
+import {createHash} from 'node:crypto';
 import { load } from 'cheerio';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
@@ -37,7 +37,7 @@ const RESULTS_URL = `${ORIGIN}/site/custom_scripts/mynearest/set/results.php`;
 const SELECT_URL = `${ORIGIN}/site/custom_scripts/mynearest/set/index.php`;
 const DATES_URL = `${ORIGIN}/info/20174/bins_and_recycling_collection_dates`;
 const TAG = "King's Lynn and West Norfolk";
-const CONCURRENCY = 6;
+
 
 export interface KlMatch {
   index: string;
@@ -111,7 +111,7 @@ export function parseKlCollections(html: string, now: Date = new Date()): BinCol
         bin_type: binTypeFor(`${alt} ${href}`),
         date,
         colour,
-        frequency: 'fortnightly',
+        frequency: 'unknown',
         notes: [alt, note].filter(Boolean).join(' – ') || undefined,
       });
     });
@@ -119,67 +119,57 @@ export function parseKlCollections(html: string, now: Date = new Date()): BinCol
   return dedupeCollections(out).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-async function mapLimited<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const out = new Array<R>(items.length);
-  let next = 0;
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
-      const i = next++;
-      out[i] = await fn(items[i]);
-    }
+async function options(rawPostcode:string) {
+  const postcode = normalisePostcode(rawPostcode);
+  const res = await safeFetch(RESULTS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ address: postcode, validcheck: 'true' }).toString(),
+    tag: 'kings-lynn',
   });
-  await Promise.all(workers);
-  return out;
+  const body = res ? await res.text() : null;
+  assertNotBlocked(res, body, TAG);
+  if (!res!.ok || body === null) throw new Error(`${TAG} address lookup HTTP ${res!.status}`);
+
+  const matches = parseKlMatches(body);
+  if (!matches.length) {
+    if (/could not identify your address/i.test(body)) return {rows:[],cookie:''};
+    throw new Error(`${TAG} address lookup: unexpected response`);
+  }
+
+  const rows=matches.map(m=>({
+    index:m.index,
+    address:{postcode,display:m.display,
+      uprn:'kl-'+createHash('sha256').update(postcode+':'+m.display).digest('hex').slice(0,32)},
+  }));
+  if(new Set(rows.map(r=>r.address.uprn)).size!==rows.length) throw new Error('Ambiguous property');
+  return {rows,cookie:sessionCookie(res!)};
+}
+
+async function lookupSelection(pc:string,id:string){
+  const {rows,cookie}=await options(pc);
+  const selected=rows.find(r=>r.address.uprn===id);
+  if(!selected) return null;
+  const url = `${SELECT_URL}?id=${encodeURIComponent(selected.index)}`;
+  const sel=await safeFetch(url,{
+    headers:cookie?{Cookie:cookie}:{},redirect:'manual',tag:'kings-lynn',
+  });
+  assertNotBlocked(sel,null,TAG);
+  if(!sel || sel.status!==302) throw new Error('Property selection unavailable');
+  const uprn=uprnFromSelect(sel);
+  await sel.body?.cancel();
+  if(!uprn) throw new Error(`Selection unavailable (${redactUrl(url)})`);
+  const res = await safeFetch(DATES_URL, {
+    headers: { Cookie: `bcklwn_uprn=${uprn.padStart(12, '0')}` },
+    tag: 'kings-lynn',
+  });
+  if (!res) throw new Error(`${TAG} collection page did not answer`);
+  if (!res.ok) throw new Error(`${TAG} collection page HTTP ${res.status}`);
+  return {address:selected.address.display,collections:parseKlCollections(await res.text())};
 }
 
 export const kingsLynnWestNorfolkAdapter: BinAdapter = {
-  async lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
-    const postcode = normalisePostcode(rawPostcode);
-    const res = await safeFetch(RESULTS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ address: postcode, validcheck: 'true' }).toString(),
-      tag: 'kings-lynn',
-    });
-    const body = res ? await res.text() : null;
-    assertNotBlocked(res, body, TAG);
-    if (!res!.ok || body === null) throw new Error(`${TAG} address lookup HTTP ${res!.status}`);
-
-    const matches = parseKlMatches(body);
-    if (!matches.length) {
-      if (/could not identify your address/i.test(body)) return [];
-      throw new Error(`${TAG} address lookup: unexpected response`);
-    }
-
-    const cookie = sessionCookie(res!);
-    const resolved = await mapLimited(matches, CONCURRENCY, async (m) => {
-      const url = `${SELECT_URL}?id=${encodeURIComponent(m.index)}`;
-      const sel = await safeFetch(url, {
-        headers: cookie ? { Cookie: cookie } : {},
-        redirect: 'manual',
-        tag: 'kings-lynn',
-      });
-      assertNotBlocked(sel, null, TAG);
-      const uprn = uprnFromSelect(sel!);
-      await sel!.body?.cancel();
-      if (!uprn) throw new Error(`${TAG} address select gave no property (${redactUrl(url)})`);
-      return { uprn, display: m.display, postcode };
-    });
-
-    const seen = new Set<string>();
-    return resolved.filter(a => !seen.has(a.uprn) && seen.add(a.uprn));
-  },
-
-  async getCollections(address: BinAddress): Promise<BinCollection[]> {
-    if (!/^\d{1,12}$/.test(address.uprn)) throw new Error(`${TAG}: invalid UPRN`);
-    const res = await safeFetch(DATES_URL, {
-      headers: { Cookie: `bcklwn_uprn=${address.uprn.padStart(12, '0')}` },
-      tag: 'kings-lynn',
-    });
-    if (!res) throw new Error(`${TAG} collection page did not answer`);
-    if (!res.ok) throw new Error(`${TAG} collection page HTTP ${res.status}`);
-    return parseKlCollections(await res.text());
-  },
+  lookupSelection,
+  async lookupAddresses(pc){return (await options(pc)).rows.map(r=>r.address);},
+  async getCollections(a:BinAddress){return (await lookupSelection(a.postcode,a.uprn))?.collections??[];},
 };
-
-export { GSS_CODE as KINGS_LYNN_WEST_NORFOLK_GSS_CODE };

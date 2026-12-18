@@ -7,7 +7,7 @@ import type { BinAddress, BinCollection } from './types';
 const independent = new Set([
   'E07000079', 'E07000080', // Cotswold and Forest of Dean
   'E07000170', 'E07000174', 'E07000036', // Ashfield, Mansfield, Erewash
-  'E07000241', 'E07000243', // Welwyn Hatfield, Stevenage
+  'E07000146', 'E07000241', 'E07000243', // West Norfolk, Welwyn Hatfield, Stevenage
   'E07000082', 'E07000083', 'E07000239', // Stroud, Tewkesbury, Wyre Forest
   'E07000037', 'E07000198', // High Peak and Staffordshire Moorlands
   'E07000200', 'E07000203', // Babergh and Mid Suffolk

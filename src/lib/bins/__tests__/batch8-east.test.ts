@@ -66,7 +66,8 @@ describe("King's Lynn and West Norfolk", () => {
     expect(() => parseKlCollections('<html>nothing</html>', NOW)).toThrow();
   });
 
-  it('resolves each match to its UPRN and fetches collections by cookie', async () => {
+  it('only resolves the selected match, once', async () => {
+    const selected:string[]=[];
     const seenCookies: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (input: string | URL, init?: RequestInit) => {
       const url = String(input);
@@ -76,6 +77,7 @@ describe("King's Lynn and West Norfolk", () => {
       }
       if (url.includes('index.php?id=')) {
         const id = new URL(url).searchParams.get('id');
+        selected.push(String(id));
         return new Response(null, {
           status: 302,
           headers: { location: '/mynearest', 'set-cookie': `bcklwn_uprn=00010000000${id}; path=/` },
@@ -85,9 +87,11 @@ describe("King's Lynn and West Norfolk", () => {
       return new Response(KL_DATES, { status: 200 });
     }));
     const addresses = await kingsLynnWestNorfolkAdapter.lookupAddresses('zz1 1zz');
-    expect(addresses.map(a => a.uprn)).toEqual(['100000001', '100000002']);
+    expect(selected).toEqual([]);
+    expect(addresses).toHaveLength(2);
     const cols = await kingsLynnWestNorfolkAdapter.getCollections(addresses[0]);
     expect(cols).toHaveLength(3);
+    expect(selected).toEqual(['1']);
     expect(seenCookies[0]).toBe('bcklwn_uprn=000100000001');
   });
 
