@@ -33,6 +33,10 @@ export function allowsMap(code:string,row:unknown):boolean{
     plan.scrape_status==='error' && plan.notes==="Address API returns 401 to plain requests; no workaround.";
   if(code==='E06000037')return plan.active===false && plan.adapter_type==='playwright' &&
     plan.scrape_status==='error' && plan.notes==="Custom form (.rubbish_collection_difs_*) — requires browser automation (Playwright). | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading \"No addresses found\".";
+  if(code==='E07000193')return plan.active===false && plan.adapter_type==='custom' &&
+    plan.scrape_status==='error' && plan.notes==="Works from a home connection but the council site does not answer Vercel; inactive, no workaround.";
+  if(code==='E06000004')return plan.active===false && plan.adapter_type==='custom' &&
+    plan.scrape_status==='error' && plan.notes==="Cloudflare challenge on the council site, which hosts the lookup; AchieveService site unavailable. No workaround.";
   if(code==='W06000024')return plan.active===true && plan.adapter_type==='planned' &&
     plan.scrape_status==='live' && plan.notes===null;
   if(code==='E09000013')return plan.active===true && plan.adapter_type==='custom' && plan.scrape_status==='live';

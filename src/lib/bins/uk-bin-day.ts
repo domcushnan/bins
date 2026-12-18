@@ -43,6 +43,17 @@ const namedServices:Record<NumberedArea|'E09000017'|'S12000028'|'S12000011'|'S12
     recycling:['recycling','unknown','Recycling'],
     waste:['general','unknown','General waste'],
   },
+  E07000193:{
+    'grey bin':['general','grey','Grey bin'],
+    'weekly food waste':['food','green','Food waste'],
+    'blue bag':['recycling','blue','Blue bag'],
+    'blue bin':['recycling','blue','Blue bin'],
+    'brown bin':['garden','brown','Brown bin (subscribers)'],
+  },
+  E06000004:{
+    'recycling':['recycling','unknown','Recycling'],
+    'waste':['general','unknown','General waste'],
+  },
   E07000221:{
     'food waste':['food','unknown','Food waste'],
     'recycling':['recycling','unknown','Recycling'],

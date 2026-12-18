@@ -576,7 +576,11 @@ export default function BinsPage() {
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? data.gss_code==='E07000221'
+            ? data.gss_code==='E07000193'
+              ? 'Dates via UK Bin Day. Blue bags and bins are listed separately. Later dates may be missing.'
+              : data.gss_code==='E06000004'
+              ? 'Dates via UK Bin Day. Food waste is missing. Check your council timetable for additional services.'
+              : data.gss_code==='E07000221'
               ? 'Dates via UK Bin Day. Check your council calendar for garden waste.'
               : data.gss_code==='E06000037'
               ? 'Dates via UK Bin Day. Only the next visit per service may be shown. Later visits may be missing.'
@@ -784,6 +788,8 @@ export default function BinsPage() {
                     : pendle ? <p className="k-next-note">Put bins out the night before collection.</p>
                     : rossendale ? <p className="k-next-note">Put bins out by 6:45am.</p>
                     : (northMap || data.gss_code==='E09000016' || (providerPoint && ['W06000024','E06000057','E07000131','E07000088','S12000030','E07000069','W06000013','S12000047','E07000115'].includes(data.gss_code))) ? <p className="k-next-note">Put bins out by 7am.</p>
+                    : providerPoint && data.gss_code==='E07000193' ? <p className="k-next-note">Put bins and your food caddy out by 6:30am.</p>
+                    : providerPoint && data.gss_code==='E06000004' ? <p className="k-next-note">Put bins out by 7am, or 5am for farms and hard-to-reach homes.</p>
                     : providerPoint && data.gss_code==='W06000004' ? <p className="k-next-note">Put containers out by 6:30am and leave them until 5pm.</p>
                     : stage.weekdayOnly && !powys ? <p className="k-next-note">{denbighshire?'Put containers out by 6:30am and leave them until 5pm.':'Put bags out from 7pm the night before and before 7am on collection day.'}</p>
                     : westminster ? <div className="k-next-note">{first.collections.map(c=>c.collectionTimes?.length

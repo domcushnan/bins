@@ -201,3 +201,11 @@ in that file. BN2 8RB returned general, recycling, paper and organic entries.
 Binable's bio label leaves food versus garden service unclear. Show this
 uncertainty and keep the dates separate. Provider address echoes do not
 independently confirm a property match.
+
+East Staffordshire has 170 candidates in 28 postcodes. UK Bin Day returned
+six entries for DE13 9FP, matching the same number and street on the
+[council checker](https://www.eaststaffsbc.gov.uk/bins-rubbish-recycling/collection-dates).
+The blue bag and blue bin are separate. Stockton-on-Tees has 1,091 candidates
+in 118 postcodes. TS18 4QH returned only waste and recycling on 24 December.
+Food waste is missing. The [council guidance](https://www.stockton.gov.uk/bin-collection-days)
+gives separate deadlines for farms and hard-to-reach addresses.

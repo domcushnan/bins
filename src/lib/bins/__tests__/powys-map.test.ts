@@ -629,3 +629,12 @@ it('offers numbered homes and keeps the reported dates and council-specific labe
     expect(get('Unknown')).toEqual([]);
   }
 });
+
+it('preserves separate blue bag and bin entries and leaves missing services out',()=>{
+  const events=(council:'E07000193'|'E06000004',labels:string[])=>mapEvents({
+    ...input,council,dates:labels.map(l=>row('2026-12-28',l)),
+  },input.uprn,now,council);
+  expect(events('E07000193',['Blue Bag','Blue Bin','Weekly Food Waste','Blue Bag'])
+    .map(x=>x.notes).sort()).toEqual(['Blue bag','Blue bin','Food waste']);
+  expect(events('E06000004',['Waste','Recycling']).map(x=>x.bin_type).sort()).toEqual(['general','recycling']);
+});
