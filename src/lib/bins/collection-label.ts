@@ -57,6 +57,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
     if (c.bin_type==='general' && c.notes==='Grey bin') return 'Grey bin · General waste';
     if (c.bin_type==='recycling' && c.notes==='Green bin') return 'Green bin · Recycling';
   }
+  if (code==='S12000036' && c.dateSource==='calendar')return c.notes || BIN_LABEL[c.bin_type];
   if (code==='S12000036') return (c.notes || BIN_LABEL[c.bin_type])+
     (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)');
   if (code==='E07000122') {

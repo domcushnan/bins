@@ -96,10 +96,14 @@ export async function POST(req: NextRequest) {
   }
   // Supply optional open address labels alongside the existing fallback steps.
   // No household reference, schedule request or change to the legacy address cache.
-  const suggestions=!local && body.propertyMap===true && (gss_code==='E06000043'||gss_code==='E08000021'||gss_code==='E06000018')
+  const suggestions=!local && body.propertyMap===true && (gss_code==='S12000036'||gss_code==='E08000039'||
+    gss_code==='E07000219'||gss_code==='E06000043'||gss_code==='E08000021'||gss_code==='E06000018')
     ? (await import('@/lib/bins/home-suggestions')).homeSuggestions(gss_code,postcode)
     : undefined;
-  if(suggestions?.length && gss_code==='E06000043' && council?.active && council.scrape_status==='planned')
+  // Defer Edinburgh's street directory until the resident asks for estimates.
+  if(suggestions?.length && !detail && council?.active &&
+    ((gss_code==='S12000036' && council.scrape_status==='live') ||
+     ((gss_code==='E06000043'||gss_code==='E08000039') && council.scrape_status==='planned')))
     return NextResponse.json({supported:true,gss_code,council_name,addresses:[],suggestions,next_step:'choose'});
   const offline = !localLookup() && residentAdapter(gss_code,council);
   if (offline && (gss_code==='E07000172'||gss_code==='E07000173') && body.propertyMap!==false) {

@@ -82,3 +82,16 @@ it('keeps Brighton paper separate and does not guess what bio collects',()=>{
     ['other','Organic waste (type unconfirmed)']]);
   expect(binableEvents({...raw,provider},expected,now)).toEqual([]);
 });
+
+it('keeps Edinburgh provider dates separate from street estimates and refuses suspended Fridays',()=>{
+  const expected=payload(requestSchema.parse({...input,postcode:'EH13 0RQ',code:'S12000036'}));
+  const raw={address:expected,provider:{name:'The City of Edinburgh Council'},
+    collections:{bio:{dates:['2026-12-23']},residualWaste:{dates:['2026-12-30']}}};
+  expect(binableEvents(raw,expected,now)).toMatchObject([
+    {bin_type:'other',dateSource:'calendar',notes:'Organic waste (type unconfirmed)'},
+    {bin_type:'general',dateSource:'calendar'}]);
+  expect(binableEvents({...raw,provider},expected,now)).toEqual([]);
+  for(const date of ['2026-12-25','2027-01-01']){
+    expect(binableEvents({...raw,collections:{residualWaste:{dates:[date]}}},expected,now)).toEqual([]);
+  }
+});

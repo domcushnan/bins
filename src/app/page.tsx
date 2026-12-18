@@ -332,12 +332,13 @@ export default function BinsPage() {
             fallback={()=>setStage({name:'schedule',data:stage.data,fromDevice:true})}
             onResult={data=>setStage({name:'schedule',data})}/>
           : !privateFile && !skipBinable && binableArea(code,postcode) &&
+          (code!=='S12000036'||(stage.name==='no-addresses' && !!stage.suggestions?.length)) &&
           ((code==='E07000148' && stage.name==='error' && !previous) ||
             (['detail','addresses','unsupported','no-addresses'].includes(stage.name) &&
               !(code==='E07000148' && stage.name==='addresses'))) ?
           <BinableLookup suggestions={stage.name==='detail'||stage.name==='addresses'||stage.name==='no-addresses'?stage.suggestions:undefined}
             key={code+postcode} code={code} postcode={postcode} reset={reset}
-            fallback={()=>setSkipBinable(true)} onResult={data=>setStage({name:'schedule',data})}/>
+            fallback={()=>{setSkipBinable(true);if(code==='S12000036')void search(undefined,false);}} onResult={data=>setStage({name:'schedule',data})}/>
           : useSaved ? <>
           <SavedCalendar key={code+postcode} code={code} postcode={postcode} />
           <button className="k-link" onClick={()=>setUseSaved(false)}>← Back to Bins</button>
@@ -565,7 +566,8 @@ export default function BinsPage() {
             : data.gss_code==='E07000148' && data.uprn.startsWith('nor-')
             ? 'Norwich household calendar. Food waste is collected on both weeks. The dates include bank holiday changes. Garden subscriptions are separate.'
             : data.provider==='binable'
-            ? (data.gss_code==='E06000043'?'Dates via Binable. Organic waste may mean food or garden waste. Confirm the service before putting it out.':
+            ? (data.gss_code==='S12000036'?'Dates via Binable. Glass may be missing. Confirm the organic waste service before putting it out.':
+              data.gss_code==='E06000043'?'Dates via Binable. Organic waste may mean food or garden waste. Confirm the service before putting it out.':
               data.gss_code==='E08000039'?'Next date for each bin via Binable. More dates may be available from Sheffield.':
               (['E06000018','E08000021'].includes(data.gss_code)?'Dates from ReCollect via Binable.':'Dates via Binable.')+
               ' Check the address carefully. The council has not independently confirmed the match. Extra services may be missing.')

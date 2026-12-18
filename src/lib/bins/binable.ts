@@ -6,7 +6,7 @@ import {cities,codes,binableArea} from './binable-areas';
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
 export const requestSchema = z.object({
   consent:z.literal(true), code:z.enum(codes),
-  postcode:z.string().trim().toUpperCase().regex(/^(NG|NE|S|NR|CV|BN)\d{1,2} ?\d[A-Z]{2}$/),
+  postcode:z.string().trim().toUpperCase().regex(/^(NG|NE|S|NR|CV|BN|EH)\d{1,2} ?\d[A-Z]{2}$/),
   street:field.max(90).regex(/\p{L}/u),houseNumber:field.max(15).regex(/^\d+[a-zA-Z]?$/),
 }).strict().refine(v=>binableArea(v.code,v.postcode));
 
@@ -24,7 +24,8 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const result=reply.safeParse(raw);
   if(!result.success)return [];
   const {address,collections}=result.data;
-  const source=expected.city==='Brighton'?'Brighton & Hove City Council':expected.city==='Sheffield'?'Sheffield':expected.city==='Norwich'?'Norwich':
+  const edinburgh=expected.city==='Edinburgh';
+  const source=edinburgh?'The City of Edinburgh Council':expected.city==='Brighton'?'Brighton & Hove City Council':expected.city==='Sheffield'?'Sheffield':expected.city==='Norwich'?'Norwich':
     expected.city==='Nuneaton'?'Nuneaton':'ReCollect';
   if(!result.data.provider.name.startsWith(source+' ') && result.data.provider.name!==source)return [];
   for(const k of Object.keys(expected) as (keyof typeof expected)[]){
@@ -35,9 +36,9 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   for(const [key,group] of Object.entries(collections)){
     if(!group.dates.length)continue;
     const brighton=source==='Brighton & Hove City Council';
-    const notes=brighton && key==='bio'?'Organic waste (type unconfirmed)':
+    const notes=(edinburgh || brighton) && key==='bio'?'Organic waste (type unconfirmed)':
       brighton && key==='paper'?'Paper recycling':undefined;
-    const bin_type=brighton && key==='bio'?'other':brighton && key==='paper'?'recycling':key==='residualWaste'?'general':key==='reusableMaterials'?'recycling':
+    const bin_type=(edinburgh || brighton) && key==='bio'?'other':brighton && key==='paper'?'recycling':key==='residualWaste'?'general':key==='reusableMaterials'?'recycling':
       key==='hedgeTreeTrimming' && (source==='Nuneaton'||expected.city===cities.E08000021)?'garden':
       key==='bio' && source==='Norwich'?'food':
       key==='paper' && source==='Sheffield'?'recycling':null;
@@ -47,6 +48,8 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
       source==='Nuneaton'?(bin_type==='garden'?'green':bin_type==='general'?'black':'brown'):'unknown';
     for(const date of new Set(group.dates)){
       if(collectionDateKey(date)!==date||daysBetween(today,date)>1096)return [];
+      // A normal Friday cannot be treated as a firm collection over Christmas.
+      if(edinburgh && (date==='2026-12-25'||date==='2027-01-01'))return [];
       if(date>=today)events.push({...(notes?{notes}:{}),date,bin_type,colour,dateSource:'calendar',frequency:'unknown'});
     }
   }

@@ -67,7 +67,7 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
       </fieldset>
     </form>
     {error && <p role="alert">{error}</p>}
-    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{saved?'Back to saved dates':code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
+    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{saved?'Back to saved dates':code==='S12000036'?'Use the street timetable instead':code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
     <button type="button" className="k-link" disabled={pending} onClick={reset}>← Try another postcode</button>
   </section>;
 }

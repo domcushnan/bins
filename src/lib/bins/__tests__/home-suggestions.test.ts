@@ -4,7 +4,7 @@ import {requestSchema} from '../binable';
 import {findAddresses} from '../client';
 
 it('keeps open labels scoped to the postcode and compatible with the consent form',()=>{
-  for(const [code,postcode] of [['E08000021','NE3 1AS'],['E06000018','NG7 1NW']] as const){
+  for(const [code,postcode] of [['E08000039','S10 1SN'],['E07000219','CV10 9EA'],['S12000036','EH13 0RQ'],['E08000021','NE3 1AS'],['E06000018','NG7 1NW']] as const){
     const homes=homeSuggestions(code,postcode)??[];
     expect(homes.length).toBeGreaterThan(1);
     expect(new Set(homes).size).toBe(homes.length);
