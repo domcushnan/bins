@@ -94,6 +94,11 @@ export async function POST(req: NextRequest) {
     const addresses=await mapPoints(lookup.match);
     if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
   }
+  // Supply optional open address labels alongside the existing fallback steps.
+  // No household reference, schedule request or change to the legacy address cache.
+  const suggestions=!local && body.propertyMap===true && (gss_code==='E08000021'||gss_code==='E06000018')
+    ? (await import('@/lib/bins/home-suggestions')).homeSuggestions(gss_code,postcode)
+    : undefined;
   const offline = !localLookup() && residentAdapter(gss_code,council);
   if (offline && (gss_code==='E07000172'||gss_code==='E07000173') && body.propertyMap!==false) {
     try {
@@ -114,7 +119,7 @@ export async function POST(req: NextRequest) {
       const addresses = detail && gss_code==='E06000053'
         ? await adapter.lookupAddresses(postcode,detail)
         : await jointAddresses(adapter, gss_code, postcode);
-      return NextResponse.json({ supported:true, gss_code, council_name, addresses,
+      return NextResponse.json({ supported:true, gss_code, council_name, addresses, suggestions,
         next_step:nextStep(gss_code,addresses).kind });
     } catch {
       return fail('Address lookup failed','address_lookup_failed',502);
@@ -158,7 +163,7 @@ export async function POST(req: NextRequest) {
       supported: true,
       gss_code,
       council_name: (council as BinCouncil).name,
-      addresses: cached, next_step: nextStep(gss_code, cached).kind,
+      suggestions, addresses: cached, next_step: nextStep(gss_code, cached).kind,
     });
   }
 
@@ -178,7 +183,7 @@ export async function POST(req: NextRequest) {
       supported: true,
       gss_code,
       council_name: (council as BinCouncil).name,
-      addresses, next_step: nextStep(gss_code, addresses).kind,
+      suggestions, addresses, next_step: nextStep(gss_code, addresses).kind,
     });
   } catch (err) {
     console.error('[bins/addresses] Adapter error:', err);

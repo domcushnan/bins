@@ -4,7 +4,7 @@ import {numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
 import {matchKirkleesCalendar} from './adapters/kirklees';
 import type {MapArea} from './map-areas';
 import {z} from 'zod';
-import {collectionDateKey,londonDateKey} from './collection-time';
+import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinCollection} from './types';
 import {checkRateLimit} from './rate-limit';
 
@@ -93,6 +93,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
   const events:BinCollection[]=[];
   for(const {date:reported,type} of result.data.dates){
     if(collectionDateKey(reported)!==reported)continue;
+    // Some upstream records use sentinel dates centuries in the future.
+    if(daysBetween(today,reported)>1096)return [];
     // These authorities explicitly move these two Fridays to Sundays.
     // Apply the move before filtering so Saturday still shows Sunday's visit.
     const festive=area==='E08000028'||area==='W06000013'||area==='S12000047';

@@ -297,3 +297,7 @@ it('preserves coincident Mid Sussex refuse and recycling and the separate garden
   ]};
   expect(mapEvents(data,input.uprn,now,area).map(c=>c.bin_type)).toEqual(['garden','food','recycling','general']);
 });
+
+it('rejects provider calendars with sentinel years instead of displaying centuries-away visits',()=>{
+  expect(mapEvents({...input,dates:[...input.dates,row('2650-01-16','Garden Waste')]},input.uprn,now)).toEqual([]);
+});

@@ -1,0 +1,24 @@
+import {it,expect} from 'vitest';
+import {homeSuggestions} from '../home-suggestions';
+import {requestSchema} from '../binable';
+import {findAddresses} from '../client';
+
+it('keeps open labels scoped to the postcode and compatible with the consent form',()=>{
+  for(const [code,postcode] of [['E08000021','NE3 1AS'],['E06000018','NG7 1NW']] as const){
+    const homes=homeSuggestions(code,postcode)??[];
+    expect(homes.length).toBeGreaterThan(1);
+    expect(new Set(homes).size).toBe(homes.length);
+    expect(homes.every(home=>{
+      const [houseNumber,...parts]=home.split(' ');
+      return requestSchema.safeParse({code,postcode,street:parts.join(' '),houseNumber,consent:true}).success;
+    })).toBe(true);
+  }
+  expect(homeSuggestions('E06000018','NE3 1AS')).toBeUndefined();
+  expect(homeSuggestions('E08000021','constructor')).toBeUndefined();
+});
+it('preserves alternative address steps when open suggestions are included',async()=>{
+  const addresses=[{display:'Manual reference',uprn:'',postcode:'NG7 1NW'}];
+  const suggestions=['1 Example Street'];
+  const result=await findAddresses('NG71NW',async()=>Response.json({gss_code:'E06000018',supported:true,addresses,suggestions}));
+  expect(result).toMatchObject({kind:'addresses',addresses,suggestions});
+});

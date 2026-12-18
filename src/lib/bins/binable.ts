@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {collectionDateKey,londonDateKey} from './collection-time';
+import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinCollection} from './types';
 
 import {cities,codes,binableArea} from './binable-areas';
@@ -43,7 +43,7 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
     const colour=source==='Sheffield'?(key==='paper'?'blue':bin_type==='general'?'black':'brown'):
       source==='Nuneaton'?(bin_type==='garden'?'green':bin_type==='general'?'black':'brown'):'unknown';
     for(const date of new Set(group.dates)){
-      if(collectionDateKey(date)!==date)return [];
+      if(collectionDateKey(date)!==date||daysBetween(today,date)>1096)return [];
       if(date>=today)events.push({date,bin_type,colour,dateSource:'calendar',frequency:'unknown'});
     }
   }

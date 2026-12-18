@@ -17,6 +17,7 @@ it('keeps published dates including the moved Tuesday and removes old and duplic
 it('rejects ambiguous and incomplete mappings',()=>{
   for(const invalid of [{address:{...address,houseNumber:'12'}},{provider:{name:'other'}},
     {collections:{...collections,bio:{dates:['2027-01-01']}}},
+    {collections:{residualWaste:{dates:['2650-01-16']}}},
     {collections:{residualWaste:{dates:['2027-02-30']}}}]){
     expect(binableEvents({...reply,...invalid},address,now)).toEqual([]);
   }
@@ -31,7 +32,7 @@ it('requires consent, a supported city and matching authority',async()=>{
   expect(fetcher).not.toHaveBeenCalled();
 });
 it('shares concurrent calls and returns only dated events and cache times',async()=>{
-  const fetcher=vi.fn(async()=>Response.json({...reply,collections:{residualWaste:{dates:['2099-01-01']}}}));
+  const fetcher=vi.fn(async()=>Response.json({...reply,collections:{residualWaste:{dates:[new Date(Date.now()+86400000).toISOString().slice(0,10)]}}}));
   vi.stubGlobal('fetch',fetcher);
   const [a,b]=await Promise.all([send(),send()]);
   expect(a.status).toBe(200);

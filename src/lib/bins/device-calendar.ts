@@ -2,7 +2,7 @@ import {numberedArea} from '@/lib/bins/map-codes';
 import {z} from 'zod';
 import {isMapArea} from './map-codes';
 import {binableArea,cities} from './binable-areas';
-import {collectionDateKey,londonDateKey} from './collection-time';
+import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinSchedule} from './types';
 
 const copy=z.object({
@@ -25,7 +25,9 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     const s=copy.parse(JSON.parse(raw));
     const age=now.getTime()-Date.parse(s.cached_at);
     if(age<0||age>=lifetime)return null;
-    const collections=s.collections.filter(c=>c.date>=londonDateKey(now));
+    const today=londonDateKey(now);
+    if(s.collections.some(c=>daysBetween(today,c.date)>1096))return null;
+    const collections=s.collections.filter(c=>c.date>=today);
     if(!collections.length)return null;
     if(!s.provider){
       if(!isMapArea(s.gss_code)||!/^pm-\d{5,12}$/.test(s.uprn)||

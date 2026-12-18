@@ -3,10 +3,13 @@ import {cities,type BinableArea} from '@/lib/bins/binable-areas';
 import {useState} from 'react';
 import type {BinSchedule} from '@/lib/bins/types';
 
-type Props={saved?:BinSchedule;code:BinableArea;postcode:string;onResult:(data:BinSchedule)=>void;fallback:()=>void;reset:()=>void};
-export default function BinableLookup({saved,code,postcode,onResult,fallback,reset}:Props){
+type Props={suggestions?:string[];saved?:BinSchedule;code:BinableArea;postcode:string;onResult:(data:BinSchedule)=>void;fallback:()=>void;reset:()=>void};
+export default function BinableLookup({suggestions,saved,code,postcode,onResult,fallback,reset}:Props){
   const [error,setError]=useState('');
   const [pending,setPending]=useState(false);
+  const [manual,setManual]=useState(false);
+  const hasList=!saved && !!suggestions?.length;
+  const choosing=hasList && !manual;
   const number=saved?.address.split(' ')[0]??'';
   const streetName=saved?.address.split(',')[0].slice(number.length+1);
   const city=cities[code];
@@ -17,8 +20,10 @@ export default function BinableLookup({saved,code,postcode,onResult,fallback,res
       e.preventDefault();
       if(pending)return;
       const form=new FormData(e.currentTarget);
-      const street=String(form.get('street')).trim();
-      const houseNumber=String(form.get('houseNumber')).trim();
+      const home=String(form.get('home')??'');
+      if(choosing && !suggestions.includes(home))return;
+      const street=choosing?home.slice(home.indexOf(' ')+1):String(form.get('street')).trim();
+      const houseNumber=choosing?home.split(' ')[0]:String(form.get('houseNumber')).trim();
       setError('');
       setPending(true);
       try{
@@ -39,10 +44,25 @@ export default function BinableLookup({saved,code,postcode,onResult,fallback,res
     }}>
       <fieldset disabled={pending} style={{padding:0,border:0,minWidth:0}}>
         {saved && <p className="k-hint">Confirm to check this address again. Bins may reuse dates checked within the past hour.</p>}
+        {choosing ? <>
+          <label>Choose your address
+            <select required name="home" defaultValue="" className="k-input" style={{width:'100%',marginBlock:8}}>
+              <option value="" disabled>Select your home</option>
+              {suggestions.map(home=><option value={home} key={home}>{home}</option>)}
+            </select>
+          </label>
+          <p className="k-hint">Only some numbered homes are listed. If yours is missing, enter it manually.
+            <br/><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
+            Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
+        </> : <>
         <label>Street<input name="street" defaultValue={streetName} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={90} autoComplete="off"/></label>
         <label>House number<input name="houseNumber" defaultValue={number} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={15} pattern="[0-9]+[a-zA-Z]?" title="A number with an optional letter, such as 12B" autoComplete="off"/></label>
+        </>}
+        {hasList && <button type="button" className="k-link" onClick={()=>{setManual(!manual);setError('');}}>
+          {manual?'Choose from the address list':'Enter my address manually'}
+        </button>}
         <p className="k-hint">For numbered homes. Flats and shared bins may have a different schedule. <a href="https://binable.app/en/privacy" target="_blank" rel="noreferrer">Binable privacy</a></p>
-        <label><input type="checkbox" name="consent" required/> Share this address with Binable and its collection provider to get dates.</label>
+        <label><input key={String(manual)} type="checkbox" name="consent" required/> Share this address with Binable and its collection provider to get dates.</label>
         <button className="k-btn" style={{marginTop:16}}>{pending?'Checking calendar…':'Show bin days'}</button>
       </fieldset>
     </form>

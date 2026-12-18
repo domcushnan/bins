@@ -192,12 +192,12 @@ function Loading({ sublabel }: { sublabel?: string }) {
 
 type Stage =
   | {name:'refresh-copy'; data:BinSchedule}
-  | { name: 'detail'; kind: Detail; gssCode: string; council: string; postcode: string }
+  | { name: 'detail'; suggestions?:string[]; kind: Detail; gssCode: string; council: string; postcode: string }
   | { name: 'input' }
   | { name: 'loading' }
   | { name: 'unsupported'; councilName: string }
   | { name: 'no-addresses'; councilName: string; postcode: string }
-  | { name: 'addresses'; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
+  | { name: 'addresses'; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name: 'schedule-loading'; address: string }
   | { name: 'schedule'; data: BinSchedule; weekdayOnly?: boolean; fromDevice?:boolean }
   | { name: 'error'; error: FriendlyError };
@@ -250,10 +250,10 @@ export default function BinsPage() {
       if(result.stored)setSkipBinable(true);
       const step = nextStep(gssCode, addresses);
       const pc = addresses[0]?.postcode || postcode;
-      if (step.kind === 'choose') setStage({ name: 'addresses', gssCode, councilName: surreyLabel(gssCode,council,londonDateKey(now)), addresses: step.choices, postcode: pc });
+      if (step.kind === 'choose') setStage({ name: 'addresses', gssCode, councilName: surreyLabel(gssCode,council,londonDateKey(now)), addresses: step.choices, suggestions:result.suggestions, postcode: pc });
       else if (step.kind === 'direct') await handleAddressSelect(step.address, gssCode);
       else if (step.kind === 'unsupported' || step.kind === 'empty') setStage({ name: 'unsupported', councilName: council });
-      else setStage({ name: 'detail', kind: step.kind, council, gssCode, postcode: pc });
+      else setStage({ name: 'detail', kind: step.kind, council, gssCode, suggestions:result.suggestions, postcode: pc });
     }
   }
 
@@ -335,7 +335,8 @@ export default function BinsPage() {
           ((code==='E07000148' && stage.name==='error' && !previous) ||
             (['detail','addresses','unsupported','no-addresses'].includes(stage.name) &&
               !(code==='E07000148' && stage.name==='addresses'))) ?
-          <BinableLookup key={code+postcode} code={code} postcode={postcode} reset={reset}
+          <BinableLookup suggestions={stage.name==='detail'||stage.name==='addresses'?stage.suggestions:undefined}
+            key={code+postcode} code={code} postcode={postcode} reset={reset}
             fallback={()=>setSkipBinable(true)} onResult={data=>setStage({name:'schedule',data})}/>
           : useSaved ? <>
           <SavedCalendar key={code+postcode} code={code} postcode={postcode} />
