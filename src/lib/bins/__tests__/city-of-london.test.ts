@@ -50,3 +50,20 @@ it('recognises only the untouched council plan',()=>{
   expect(jointService(CITY_CODE,row)).toBe(true);
   expect(jointService(CITY_CODE,{...row,notes:'Disabled'})).toBe(false);
 });
+
+it.each([
+  ['ec2y8dd','Cromwell Tower','barbican'],
+  ['EC1Y 0SN','Crescent House','golden'],
+  ['E1 7EF','Petticoat Tower','middlesex'],
+])('offers the right block and preserves all six alternatives at %s',async(postcode,block,key)=>{
+  const [home,...alternatives]=await adapter.lookupAddresses(postcode);
+  expect(home.display.startsWith(block+', ')).toBe(true);
+  expect(alternatives).toHaveLength(6);
+  const estate=alternatives.find(a=>a.uprn.endsWith('-'+key))!;
+  expect(cityService(postcode,home.uprn)?.key).toBe(key);
+  expect(cityDates(postcode,home.uprn,now)).toEqual(cityDates(postcode,estate.uprn,now));
+  expect(cityDates(postcode,home.uprn,now).every(e=>e.dateSource==='estimate')).toBe(true);
+  expect((await adapter.lookupSelection!(postcode,home.uprn))?.address).toBe(home.display);
+  expect(await adapter.lookupSelection!('EC2Y 8NJ',home.uprn)).toBeNull();
+  expect(cityService(postcode,home.uprn+'x')).toBeUndefined();
+});

@@ -364,3 +364,20 @@ For a refresh, use the existing private single-home worker, check the
 selected option against the open map again, and review service dates and
 attribution before updating the bundle and the coverage window. Never
 commit the worker profile or raw picker. The hosted council form stays off.
+
+### City of London blocks, 18 December 2026
+
+The [building script](public/city-blocks.py) reads the Greater London
+Geofabrik extract. See the [21 postcode associations](public/city-blocks.json).
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+All 21 were checked against E09000001 via Postcodes.io.
+
+Cromwell Tower follows the Barbican timetable, Petticoat Tower follows
+Middlesex Street, and nine named Golden Lane blocks use that estate’s
+doorstep collections. The resident confirms the block. No flat number
+or address lookup is required. The six existing choices remain available
+for homes with different arrangements. Dates use the
+[City timetables](https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services)
+and remain estimates. Chutes and communal containers have no dated pickup
+in this view.

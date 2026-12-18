@@ -339,6 +339,8 @@ export default function BinsPage() {
   const islandStreets=stage.name==='addresses' && stage.gssCode==='E06000053' && !privateFile
     ? stage.addresses.filter(a=>streetKey(a.display).includes(streetKey(streetQuery))) : null;
   const islandHomes=islandStreets && stage.name==='addresses' && stage.addresses.some(a=>/^\d+ /.test(a.display));
+  const cityBlock=stage.name==='addresses' && !privateFile && stage.gssCode===CITY_CODE &&
+    stage.addresses[0]?.uprn.startsWith('city-block-');
   const showSteps = stage.name === 'input';
 
   return (
@@ -534,6 +536,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('bwd-') ? 'Which collection calendar?' :
                stage.addresses[0]?.uprn.startsWith('ip27-day-') ? 'What’s your usual bin day?' :
                stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
+               cityBlock ? 'Is this your building?' :
                stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
                stage.addresses[0]?.uprn.startsWith('nm27-home-') ? 'Which address?' :
                stage.addresses[0]?.uprn.startsWith('pm-') ? 'Which address?' :
@@ -553,6 +556,8 @@ export default function BinsPage() {
                 ? 'North East Derbyshire · Christmas week only. Choose the area on your printed calendar and your usual weekday. Only upcoming rounds are listed. We can’t check your address. If unsure, don’t guess.'
                 : stage.gssCode==='N09000005' && !privateFile
                 ? 'Derry and Strabane · Choose the normal weekday for your black and blue bins. We can’t check your address. Only choose a day you know.'
+                : cityBlock
+                ? 'Choose your building for estimated collection dates from the estate timetable. You don’t need your flat number.'
                 : stage.gssCode===CITY_CODE && !privateFile
                 ? 'The City of London publishes timetables by service. Choose your estate, or tell us whether your private block has a bin store.'
                 : stage.gssCode==='E09000033' && !privateFile && !stage.addresses[0]?.uprn.startsWith('pm-')
@@ -662,7 +667,7 @@ export default function BinsPage() {
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('nm27-home-'))})}>Use my printed calendar instead</button>
             </>}
             <div className="k-card k-addresses">
-              {(islandStreets??stage.addresses).filter(a=>privateFile || (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
+              {(islandStreets??stage.addresses).filter(a=>privateFile || (!cityBlock || a.uprn.startsWith('city-block-')) && (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
                 (!stage.addresses[0]?.uprn.startsWith('nm27-home-') || a.uprn.startsWith('nm27-home-')) &&
                 (!a.uprn.startsWith('kc27-area-') || !stage.addresses[0]?.uprn.startsWith('kc27-home-')) &&
                 (!a.uprn.startsWith('fy26-') || (a.uprn.includes('-sacks-')===fyldeSacks && a.uprn.endsWith('-food')===includeFood)) &&
@@ -678,6 +683,10 @@ export default function BinsPage() {
                 </button>
               ))}
             </div>
+            {cityBlock && <>
+              <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.slice(1)})}>Choose a different estate or service</button>
+              <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/city-blocks.json">Building data</a> · <a download href="/city-blocks.py">Method</a></p>
+            </>}
             {!privateFile && (stage.addresses[0]?.uprn.startsWith('ip27-home-') || stage.addresses[0]?.uprn.startsWith('shr-home-') || stage.addresses[0]?.uprn.startsWith('bwd-home-')) && <>
               <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Database build method</a>. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
               {stage.addresses.some(a=>a.uprn.startsWith('ip27-day-')) && <button className="k-link"
@@ -888,6 +897,8 @@ export default function BinsPage() {
             ? 'For kerbside collections, use orange sacks for recycling and black sacks for rubbish. Communal bins may differ.'
             : data.gss_code==='E07000208' && today<='2027-01-03'
             ? 'Holiday dates follow the Epsom and Ewell timetable. Garden waste collections pause from 21 December to 3 January.'
+            : data.gss_code===CITY_CODE && data.uprn.startsWith('city-block-')
+            ? <>Estimated dates for your building from the <a href="https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services">City estate timetable</a>. No collections on Sundays or bank holidays. Check local notices for changes.</>
             : dateNotice(data.gss_code);
           const brentwood=data.gss_code==='E07000068';
           const towerGap=providerPoint && data.gss_code==='E09000030' && today<='2027-01-04';

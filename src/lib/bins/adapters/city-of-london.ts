@@ -1,3 +1,4 @@
+import blocks from '../../../../public/city-blocks.json';
 import type {BinAdapter} from './base';
 import type {BinCollection} from '../types';
 import {londonDateKey} from '../collection-time';
@@ -10,8 +11,8 @@ type Service={
 const weekdays=[1,2,3,4,5];
 const sixDays=[...weekdays,6];
 // https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services
-// The council publishes six service choices. The postcode only identifies
-// the authority. Estate chutes and undated communal food bins are omitted.
+// Six services. A mapped block suggests an estate, but never selects one
+// automatically. Chutes and undated communal food bins are omitted.
 const services:Service[]=[
   {key:'barbican',display:'Barbican Estate',days:weekdays,general:true,food:weekdays,cutoff:480,
     instructions:'Use the refuse cupboard before 8am. Check any separate arrangements in your block.'},
@@ -33,7 +34,22 @@ const holidays=new Set(['2026-12-25','2026-12-28','2027-01-01','2027-03-26','202
 function id(pc:string,s:Service){
   return 'city-'+pc.toUpperCase().replace(/\s/g,'')+'-'+s.key;
 }
+// See public/city-blocks.py. Use the same service for every flat in a
+// confirmed block without collecting a flat number.
+function cityBlock(pc:string){
+  const compact=pc.toUpperCase().replace(/\s/g,'');
+  const postcode=compact.slice(0,-3)+' '+compact.slice(-3);
+  if(!Object.hasOwn(blocks,postcode))return;
+  const [name,key]=blocks[postcode as keyof typeof blocks];
+  const service=services.find(s=>s.key===key);
+  if(!service)return;
+  return {...service,display:name+', '+service.display,uprn:'city-block-'+compact+'-'+key};
+}
 export function cityService(pc:string,choice:string){
+  if(choice.startsWith('city-block-')){
+    const block=cityBlock(pc);
+    return block?.uprn===choice?block:undefined;
+  }
   return services.find(s=>id(pc,s)===choice);
 }
 
@@ -57,7 +73,10 @@ export function cityDates(pc:string,choice:string,now=new Date()){
 
 export const cityOfLondonAdapter:BinAdapter={
   async lookupAddresses(postcode){
-    return services.map(s=>({postcode,display:s.display,uprn:id(postcode,s)}));
+    const options=services.map(s=>({postcode,display:s.display,uprn:id(postcode,s)}));
+    const block=cityBlock(postcode);
+    if(block)options.unshift({postcode,display:block.display,uprn:block.uprn});
+    return options;
   },
   async lookupSelection(pc,choice){
     const service=cityService(pc,choice);
