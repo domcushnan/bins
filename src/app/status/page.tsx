@@ -1,3 +1,6 @@
+import coverage from '@/lib/bins/coverage.json';
+import {surreyAreas,surreyStart} from '@/lib/bins/surrey';
+import {londonDateKey} from '@/lib/bins/collection-time';
 import Link from 'next/link';
 import WheelieBin from '@/components/WheelieBin';
 import BinLorry from '@/components/BinLorry';
@@ -19,21 +22,16 @@ const COUNTRY_FLAG: Record<string, string> = {
   northern_ireland: '🇬🇧',
 };
 
-const ADAPTER_LABEL: Record<string, string> = {
-  playwright: 'Playwright',
-  bartec:     'Bartec API',
-  whitespace: 'Whitespace API',
-  ical:       'iCal',
-  custom:     'Custom',
-  planned:    'Planned',
+const RESULTS = {
+  verified: {label:'Dates checked',tone:'live'},
+  estimates: {label:'Estimates',tone:'stale'},
+  pending: {label:'Unconfirmed',tone:'planned'},
+  calendar: {label:'Calendar only',tone:'planned'},
+  unresolved: {label:'No dates',tone:'error'},
 };
-
-const STATUS_CONFIG: Record<string, { label: string; tone: string }> = {
-  live:    { label: 'Working',     tone: 'live' },
-  stale:   { label: 'Out of date', tone: 'stale' },
-  error:   { label: 'Not working', tone: 'error' },
-  planned: { label: 'Coming soon', tone: 'planned' },
-};
+const checks:Record<string,string>={live:'Passed',stale:'Out of date',error:'Failed',planned:'Pending'};
+const countryOf=(code:string):BinCouncil['country']=>code.startsWith('W')?'wales':
+  code.startsWith('S')?'scotland':code.startsWith('N')?'northern_ireland':'england';
 
 const COUNTRY_ORDER: BinCouncil['country'][] = ['wales', 'england', 'scotland', 'northern_ireland'];
 
@@ -71,69 +69,42 @@ export default async function BinsStatusPage() {
     loadFailed = true;
   }
 
-  // Grouped by country
-  const byCountry = new Map<BinCouncil['country'], PublicCouncil[]>();
-  for (const c of councils) {
-    if (!byCountry.has(c.country)) byCountry.set(c.country, []);
-    byCountry.get(c.country)!.push(c);
-  }
-  // Sort each group: live first, then planned, then by name
-  for (const [, rows] of byCountry) {
-    rows.sort((a, b) => {
-      const order: Record<BinCouncil['scrape_status'], number> = { live: 0, stale: 1, error: 2, planned: 3 };
-      if (order[a.scrape_status] !== order[b.scrape_status]) return order[a.scrape_status] - order[b.scrape_status];
-      return a.name.localeCompare(b.name);
-    });
-  }
-
-  const count = (st: BinCouncil['scrape_status']) => councils.filter(c => c.scrape_status === st).length;
-  const live    = count('live');
-  const stale   = count('stale');
-  const broken  = count('error');
-  const planned = count('planned');
-  const total   = councils.length;
-  const pct = (n: number) => (total ? (n / total) * 100 : 0);
-
-  const countriesPresent = COUNTRY_ORDER.filter(c => byCountry.has(c));
+  const health = new Map(councils.map(c=>[c.gss_code,c]));
+  const today=londonDateKey(new Date());
+  const auditDate=new Date(coverage.asOf).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const areas=Object.entries(coverage.areas).map(([code,area])=>({
+    code, name:area.name, result:area.result as keyof typeof RESULTS, country:countryOf(code), check:health.get(code),
+  })).sort((a,b)=>a.name.localeCompare(b.name,'en-GB'));
+  const total=areas.length;
+  const count=(key:string)=>areas.filter(a=>a.result===key).length;
+  const summary=[
+    {value:count('verified'),label:'dates checked',tone:'live'},
+    {value:count('estimates'),label:'with estimates',tone:'stale'},
+    {value:count('pending')+count('calendar'),label:'partial checks',tone:'planned'},
+    {value:count('unresolved'),label:'no dates',tone:'error'},
+  ];
 
   return (
     <div className="k-page">
       <header className="k-hero">
         <div className="k-hero-inner k-hero-inner--wide">
           <p className="k-eyebrow"><span className="k-eyebrow-dot" aria-hidden /> Coverage</p>
-          <h1 className="k-title">Which councils <em>are working?</em></h1>
-          <p className="k-lede">
-            Every council we cover, how we get its dates, and when we last checked. Refreshed every night.
-          </p>
-
-          {!loadFailed && total > 0 && (
-            <div className="s-summary">
-              <div className="s-stats">
-                {[
-                  { value: live,    label: 'working',     tone: 'live' },
-                  { value: stale,   label: 'out of date', tone: 'stale' },
-                  { value: broken,  label: 'not working', tone: 'error' },
-                  { value: planned, label: 'coming soon', tone: 'planned' },
-                ].map(st => (
-                  <div className="s-stat" key={st.label}>
-                    <b>{st.value}</b>
-                    <span><i className={`s-dot s-dot--${st.tone}`} aria-hidden />{st.label}</span>
-                  </div>
-                ))}
-              </div>
-              <div
-                className="s-bar"
-                role="img"
-                aria-label={`${live} of ${total} councils working`}
-              >
-                <span className="s-bar-seg s-dot--live" style={{ width: `${pct(live)}%` }} />
-                <span className="s-bar-seg s-dot--stale" style={{ width: `${pct(stale)}%` }} />
-                <span className="s-bar-seg s-dot--error" style={{ width: `${pct(broken)}%` }} />
-                <span className="s-bar-seg s-dot--planned" style={{ width: `${pct(planned)}%` }} />
-              </div>
-              <p className="s-bar-caption">{live} of {total} councils working right now</p>
+          <h1 className="k-title">Where can I see <em>bin dates?</em></h1>
+          <p className="k-lede">Browser checks through {auditDate}. A checked address shows that the service worked for that sample. Other properties may differ.</p>
+          <div className="s-summary">
+            <div className="s-stats">
+              {summary.map(st=>(
+                <div className="s-stat" key={st.label}>
+                  <b>{st.value}</b>
+                  <span><i className={`s-dot s-dot--${st.tone}`} aria-hidden />{st.label}</span>
+                </div>
+              ))}
             </div>
-          )}
+            <div className="s-bar" aria-hidden>
+              {summary.map(st=><span key={st.label} className={`s-bar-seg s-dot--${st.tone}`} style={{width:st.value/total*100+'%'}} />)}
+            </div>
+            <p className="s-bar-caption">{count('verified')} of {total} collection areas had dates checked against a source.</p>
+          </div>
         </div>
         <div className="k-kerb k-kerb--wide" aria-hidden>
           <BinLorry />
@@ -145,75 +116,60 @@ export default async function BinsStatusPage() {
       </header>
 
       <main className="k-main k-main--wide">
-        {loadFailed ? (
-          <div className="k-card k-message" role="alert">
-            <h2>Coverage didn&rsquo;t load</h2>
-            <p>We couldn&rsquo;t load council coverage just now. Please try again in a few minutes.</p>
-          </div>
-        ) : councils.length === 0 ? (
-          <div className="k-card k-message">
-            <h2>Nothing here yet</h2>
-            <p>No coverage data available yet.</p>
-          </div>
-        ) : (
-          <>
-            <nav className="s-jump" aria-label="Jump to country">
-              {countriesPresent.map(country => (
-                <a key={country} href={`#${country}`} className="s-jump-link">
-                  {COUNTRY_FLAG[country]} {countryLabel(country)}
-                  <small>{byCountry.get(country)!.length}</small>
-                </a>
-              ))}
-            </nav>
-
-            {countriesPresent.map(country => {
-              const rows = byCountry.get(country)!;
-              const working = rows.filter(r => r.scrape_status === 'live').length;
-              return (
-                <section key={country} id={country} className="s-country">
-                  <h2 className="k-section-title">
-                    <span>{COUNTRY_FLAG[country]} {countryLabel(country)}</span>
-                    <small>{working} of {rows.length} working</small>
-                  </h2>
-                  <div className="k-card s-list">
-                    <div className="s-row s-row--head" aria-hidden>
-                      <span>Council</span>
-                      <span>Method</span>
-                      <span>Last checked</span>
-                      <span>Status</span>
-                    </div>
-                    <ul>
-                      {rows.map(council => {
-                        const sc = STATUS_CONFIG[council.scrape_status] ?? STATUS_CONFIG.planned;
-                        return (
-                          <li key={council.gss_code} className="s-row">
-                            <span className="s-name">
-                              {council.name}
-                              {council.notes && <small>{council.notes}</small>}
-                            </span>
-                            <span className="s-method">
-                              <code>{ADAPTER_LABEL[council.adapter_type] ?? council.adapter_type}</code>
-                            </span>
-                            <span className="s-when">{relativeTime(council.last_scraped)}</span>
-                            <span>
-                              <span className={`s-pill s-pill--${sc.tone}`}>
-                                <i className={`s-dot s-dot--${sc.tone}`} aria-hidden />{sc.label}
-                              </span>
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                </section>
-              );
-            })}
-          </>
-        )}
+        <div className="s-guide">
+          <p><b>Estimates</b> include dates calculated from collection patterns. <b>Unconfirmed</b> means the app displayed dates that still need a source check. <b>Calendar only</b> means you choose a round without an address match.</p>
+          <p>Automated checks run separately. They test individual services and can miss problems with specific addresses.</p>
+          {loadFailed && <p role="alert">Automated check results are unavailable. The browser checks are still shown.</p>}
+          <p><a href="https://www.surreylgrhub.gov.uk/frequently-asked-questions">Surrey changes</a> from 1 April 2027. Each of the 11 collection areas shows its successor council.</p>
+        </div>
+        <nav className="s-jump" aria-label="Jump to country">
+          {COUNTRY_ORDER.map(country=>(
+            <a key={country} href={`#${country}`} className="s-jump-link">
+              {COUNTRY_FLAG[country]} {countryLabel(country)}
+              <small>{areas.filter(a=>a.country===country).length}</small>
+            </a>
+          ))}
+        </nav>
+        {COUNTRY_ORDER.map(country=>{
+          const rows=areas.filter(a=>a.country===country);
+          return (
+            <section key={country} id={country} className="s-country">
+              <h2 className="k-section-title">
+                <span>{COUNTRY_FLAG[country]} {countryLabel(country)}</span>
+                <small>{rows.filter(a=>a.result==='verified').length} of {rows.length} checked</small>
+              </h2>
+              <div className="k-card s-list">
+                <div className="s-row s-row--head" aria-hidden>
+                  <span>Collection area</span><span>Automated test</span><span>Last run</span><span>Browser check</span>
+                </div>
+                <ul>
+                  {rows.map(({code,name,result,check})=>{
+                    const sc=RESULTS[result];
+                    const area=surreyAreas[code as keyof typeof surreyAreas];
+                    const ran=check?.active && check.last_scraped;
+                    const status=!check?'No test record':!check.active?'Inactive':ran?checks[check.scrape_status]:'No test yet';
+                    return (
+                      <li key={code} className="s-row" id={code}>
+                        <span className="s-name">{name}
+                          {area && <small>{area[0]} Council{today<surreyStart?' from April 2027':''}</small>}
+                        </span>
+                        <span className="s-method">Test · {status}</span>
+                        <span className="s-when">{ran?relativeTime(ran):'—'}</span>
+                        <span><span className={`s-pill s-pill--${sc.tone}`}>
+                          <i className={`s-dot s-dot--${sc.tone}`} aria-hidden />{sc.label}
+                        </span></span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </section>
+          );
+        })}
       </main>
 
       <footer className="k-footer k-footer--wide">
-        <span>Schedules are cached for 7 days. Data is refreshed nightly.</span>
+        <span>Browser checks through {auditDate}.</span>
         <span className="k-footer-links">
           <TipLink className="k-link k-tip" />
           <Link href="/" className="k-link">← Look up a postcode</Link>

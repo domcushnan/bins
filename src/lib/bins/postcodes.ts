@@ -1,3 +1,6 @@
+import {londonDateKey} from './collection-time';
+import {surreyStart} from './surrey';
+
 // postcodes.io lookup — maps a UK postcode to its council GSS code
 
 interface PostcodesIoResult {
@@ -37,6 +40,7 @@ export type PostcodeLookup =
 export async function lookupPostcode(
   postcode: string,
   fetchImpl: typeof fetch = fetch,
+  now = new Date(),
 ): Promise<PostcodeLookup> {
   const encoded = encodeURIComponent(postcode.trim());
   let res: Response;
@@ -67,12 +71,22 @@ export async function lookupPostcode(
   if (body.status === 404) return { status: 'not_found' };
   if (body.status !== 200 || !body.result) return { status: 'unavailable' };
 
-  const gss_code = body.result.codes?.admin_district;
+  let gss_code = body.result.codes?.admin_district;
   const council_name = body.result.admin_district;
 
   // A real postcode without a district (e.g. some Crown dependency or
   // non-geographic codes) cannot be matched to a council.
   if (!gss_code || !council_name) return { status: 'not_found' };
+
+  // Preserve provider and cache keys even if postcodes.io adopts the two
+  // new authorities before the district collection systems are replaced.
+  if (/^E06\d{6}$/.test(gss_code) && /^(East|West) Surrey( Council)?$/i.test(council_name)) {
+    const today=londonDateKey(now);
+    if(today>=surreyStart && typeof body.result.postcode==='string'){
+      const {legacySurreyArea}=await import('./surrey-routing');
+      gss_code=legacySurreyArea(body.result.postcode,council_name,today)??gss_code;
+    }
+  }
 
   return {
     status: 'found',

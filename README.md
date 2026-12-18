@@ -182,3 +182,7 @@ Verify the stored records before setting BINS_STORED_ONLY on the hosted app. Thi
 To serve only specific saved postcodes from disk, set BINS_STORE_DIR and BINS_STORED_POSTCODES in .env.development.local. Use comma-separated council/postcode pairs such as W06000023/LD15AA. Start with BINS_LOCAL_LOOKUP=1 on loopback. Other postcodes follow their usual lookup path. A missing saved file for a configured postcode never triggers a council request.
 
 For a single Powys postcode with up to ten previously selected properties, use `npm run household -- refresh-saved` or generate the job above with `python3 scripts/household-agent.py --saved`. It rechecks only saved choices at least 20 hours old, with a ten-second gap between properties. Each success is saved separately. A failure stops the run, retaining the previous dates. The job uses installed Chrome in headless mode. Check refresh.log and refresh-errors.log in the private directory. This pilot cannot discover new properties or detect new council-wide rounds.
+
+### Coverage and local government changes
+
+The status page separates dated browser evidence from the latest automated checks. To update the browser summary, run `python3 scripts/import-coverage.py /path/to/RESULTS.csv YYYY-MM-DD` after reviewing the audit. Only area codes, names, result categories and the audit date are included. Keep the detailed evidence private. [Surrey routing and attribution](SURREY.md) covers the 1 April 2027 council transition.

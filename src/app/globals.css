@@ -1102,3 +1102,8 @@ body {
 
 .k-tip { transition: transform 0.2s; }
 .k-tip:hover { animation: k-jiggle 0.5s ease-in-out; }
+
+.s-guide { line-height: 1.55; font-size: .93rem; margin-bottom: 1.3rem; }
+.s-guide p + p { margin-top: .65rem; }
+.s-guide a { text-decoration: underline; }
+.s-country .s-name { min-width: 0; overflow-wrap: anywhere; }

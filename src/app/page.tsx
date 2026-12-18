@@ -1,5 +1,6 @@
 'use client';
 
+import {surreyLabel} from '@/lib/bins/surrey';
 import {residentCode,residentDeadline,residentInfo} from '@/lib/bins/resident-rounds';
 import { CITY_CODE, cityService } from '@/lib/bins/adapters/city-of-london';
 import { BIN_LABEL, collectionLabel } from '@/lib/bins/collection-label';
@@ -238,7 +239,7 @@ export default function BinsPage() {
       const { gssCode, councilName: council, addresses } = result;
       const step = nextStep(gssCode, addresses);
       const pc = addresses[0]?.postcode || postcode;
-      if (step.kind === 'choose') setStage({ name: 'addresses', gssCode, councilName: council, addresses: step.choices, postcode: pc });
+      if (step.kind === 'choose') setStage({ name: 'addresses', gssCode, councilName: surreyLabel(gssCode,council,londonDateKey(now)), addresses: step.choices, postcode: pc });
       else if (step.kind === 'direct') await handleAddressSelect(step.address, gssCode);
       else if (step.kind === 'unsupported' || step.kind === 'empty') setStage({ name: 'unsupported', councilName: council });
       else setStage({ name: 'detail', kind: step.kind, council, gssCode, postcode: pc });
@@ -365,7 +366,7 @@ export default function BinsPage() {
           <button onClick={reset} className="k-link">← Try another postcode</button>
         </div> :
           <div className="k-card k-message">
-            <h2>Continue with {stage.councilName}</h2>
+            <h2>Continue with {surreyLabel(code,stage.councilName,londonDateKey(now))}</h2>
             <CouncilLink code={code} />
             <button onClick={reset} className="k-link">← Try another postcode</button>
           </div>
@@ -533,7 +534,7 @@ export default function BinsPage() {
               <div className="k-where">
                 <span className="k-where-pin"><PinIcon /></span>
                 <div>
-                  <p className="k-council">{data.council}</p>
+                  <p className="k-council">{surreyLabel(data.gss_code,data.council,today)}</p>
                   <p className="k-address-line">{data.address}</p>
                 </div>
               </div>

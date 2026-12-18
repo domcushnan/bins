@@ -1,0 +1,1449 @@
+{
+  "asOf": "2026-12-18",
+  "areas": {
+    "S12000033": {
+      "name": "Aberdeen City",
+      "result": "verified"
+    },
+    "S12000034": {
+      "name": "Aberdeenshire",
+      "result": "verified"
+    },
+    "E07000223": {
+      "name": "Adur",
+      "result": "verified"
+    },
+    "E07000032": {
+      "name": "Amber Valley",
+      "result": "verified"
+    },
+    "S12000041": {
+      "name": "Angus",
+      "result": "verified"
+    },
+    "N09000001": {
+      "name": "Antrim and Newtownabbey",
+      "result": "verified"
+    },
+    "N09000011": {
+      "name": "Ards and North Down",
+      "result": "verified"
+    },
+    "S12000035": {
+      "name": "Argyll and Bute",
+      "result": "verified"
+    },
+    "N09000002": {
+      "name": "Armagh City, Banbridge and Craigavon",
+      "result": "verified"
+    },
+    "E07000224": {
+      "name": "Arun",
+      "result": "verified"
+    },
+    "E07000170": {
+      "name": "Ashfield",
+      "result": "verified"
+    },
+    "E07000105": {
+      "name": "Ashford",
+      "result": "verified"
+    },
+    "E07000200": {
+      "name": "Babergh",
+      "result": "verified"
+    },
+    "E09000002": {
+      "name": "Barking and Dagenham",
+      "result": "verified"
+    },
+    "E09000003": {
+      "name": "Barnet",
+      "result": "verified"
+    },
+    "E08000038": {
+      "name": "Barnsley",
+      "result": "verified"
+    },
+    "E07000066": {
+      "name": "Basildon",
+      "result": "verified"
+    },
+    "E07000084": {
+      "name": "Basingstoke and Deane",
+      "result": "verified"
+    },
+    "E07000171": {
+      "name": "Bassetlaw",
+      "result": "estimates"
+    },
+    "E06000022": {
+      "name": "Bath and North East Somerset",
+      "result": "verified"
+    },
+    "E06000055": {
+      "name": "Bedford",
+      "result": "verified"
+    },
+    "N09000003": {
+      "name": "Belfast",
+      "result": "verified"
+    },
+    "E09000004": {
+      "name": "Bexley",
+      "result": "verified"
+    },
+    "E08000025": {
+      "name": "Birmingham",
+      "result": "unresolved"
+    },
+    "E07000129": {
+      "name": "Blaby",
+      "result": "pending"
+    },
+    "E06000008": {
+      "name": "Blackburn with Darwen",
+      "result": "unresolved"
+    },
+    "E06000009": {
+      "name": "Blackpool",
+      "result": "unresolved"
+    },
+    "W06000019": {
+      "name": "Blaenau Gwent",
+      "result": "verified"
+    },
+    "E07000033": {
+      "name": "Bolsover",
+      "result": "unresolved"
+    },
+    "E08000001": {
+      "name": "Bolton",
+      "result": "verified"
+    },
+    "E07000136": {
+      "name": "Boston",
+      "result": "unresolved"
+    },
+    "E06000058": {
+      "name": "Bournemouth, Christchurch and Poole",
+      "result": "verified"
+    },
+    "E06000036": {
+      "name": "Bracknell Forest",
+      "result": "verified"
+    },
+    "E08000032": {
+      "name": "Bradford",
+      "result": "verified"
+    },
+    "E07000067": {
+      "name": "Braintree",
+      "result": "verified"
+    },
+    "E07000143": {
+      "name": "Breckland",
+      "result": "unresolved"
+    },
+    "E09000005": {
+      "name": "Brent",
+      "result": "verified"
+    },
+    "E07000068": {
+      "name": "Brentwood",
+      "result": "verified"
+    },
+    "W06000013": {
+      "name": "Bridgend",
+      "result": "estimates"
+    },
+    "E06000043": {
+      "name": "Brighton and Hove",
+      "result": "unresolved"
+    },
+    "E06000023": {
+      "name": "Bristol, City of",
+      "result": "verified"
+    },
+    "E07000144": {
+      "name": "Broadland",
+      "result": "verified"
+    },
+    "E09000006": {
+      "name": "Bromley",
+      "result": "verified"
+    },
+    "E07000234": {
+      "name": "Bromsgrove",
+      "result": "verified"
+    },
+    "E07000095": {
+      "name": "Broxbourne",
+      "result": "verified"
+    },
+    "E07000172": {
+      "name": "Broxtowe",
+      "result": "estimates"
+    },
+    "E06000060": {
+      "name": "Buckinghamshire",
+      "result": "unresolved"
+    },
+    "E07000117": {
+      "name": "Burnley",
+      "result": "unresolved"
+    },
+    "E08000002": {
+      "name": "Bury",
+      "result": "verified"
+    },
+    "W06000018": {
+      "name": "Caerphilly",
+      "result": "unresolved"
+    },
+    "E08000033": {
+      "name": "Calderdale",
+      "result": "verified"
+    },
+    "E07000008": {
+      "name": "Cambridge",
+      "result": "verified"
+    },
+    "E09000007": {
+      "name": "Camden",
+      "result": "verified"
+    },
+    "E07000192": {
+      "name": "Cannock Chase",
+      "result": "verified"
+    },
+    "E07000106": {
+      "name": "Canterbury",
+      "result": "unresolved"
+    },
+    "W06000015": {
+      "name": "Cardiff",
+      "result": "verified"
+    },
+    "W06000010": {
+      "name": "Carmarthenshire",
+      "result": "verified"
+    },
+    "E07000069": {
+      "name": "Castle Point",
+      "result": "unresolved"
+    },
+    "N09000004": {
+      "name": "Causeway Coast and Glens",
+      "result": "estimates"
+    },
+    "E06000056": {
+      "name": "Central Bedfordshire",
+      "result": "verified"
+    },
+    "W06000008": {
+      "name": "Ceredigion",
+      "result": "verified"
+    },
+    "E07000130": {
+      "name": "Charnwood",
+      "result": "verified"
+    },
+    "E07000070": {
+      "name": "Chelmsford",
+      "result": "verified"
+    },
+    "E07000078": {
+      "name": "Cheltenham",
+      "result": "verified"
+    },
+    "E07000177": {
+      "name": "Cherwell",
+      "result": "verified"
+    },
+    "E06000049": {
+      "name": "Cheshire East",
+      "result": "verified"
+    },
+    "E06000050": {
+      "name": "Cheshire West and Chester",
+      "result": "verified"
+    },
+    "E07000034": {
+      "name": "Chesterfield",
+      "result": "verified"
+    },
+    "E07000225": {
+      "name": "Chichester",
+      "result": "unresolved"
+    },
+    "E07000118": {
+      "name": "Chorley",
+      "result": "verified"
+    },
+    "S12000036": {
+      "name": "City of Edinburgh",
+      "result": "estimates"
+    },
+    "E09000001": {
+      "name": "City of London",
+      "result": "estimates"
+    },
+    "S12000005": {
+      "name": "Clackmannanshire",
+      "result": "verified"
+    },
+    "E07000071": {
+      "name": "Colchester",
+      "result": "estimates"
+    },
+    "W06000003": {
+      "name": "Conwy",
+      "result": "verified"
+    },
+    "E06000052": {
+      "name": "Cornwall",
+      "result": "verified"
+    },
+    "E07000079": {
+      "name": "Cotswold",
+      "result": "unresolved"
+    },
+    "E06000047": {
+      "name": "County Durham",
+      "result": "verified"
+    },
+    "E08000026": {
+      "name": "Coventry",
+      "result": "verified"
+    },
+    "E07000226": {
+      "name": "Crawley",
+      "result": "verified"
+    },
+    "E09000008": {
+      "name": "Croydon",
+      "result": "verified"
+    },
+    "E06000063": {
+      "name": "Cumberland",
+      "result": "verified"
+    },
+    "E07000096": {
+      "name": "Dacorum",
+      "result": "verified"
+    },
+    "E06000005": {
+      "name": "Darlington",
+      "result": "verified"
+    },
+    "E07000107": {
+      "name": "Dartford",
+      "result": "unresolved"
+    },
+    "W06000004": {
+      "name": "Denbighshire",
+      "result": "estimates"
+    },
+    "E06000015": {
+      "name": "Derby",
+      "result": "verified"
+    },
+    "E07000035": {
+      "name": "Derbyshire Dales",
+      "result": "unresolved"
+    },
+    "N09000005": {
+      "name": "Derry City and Strabane",
+      "result": "estimates"
+    },
+    "E08000017": {
+      "name": "Doncaster",
+      "result": "verified"
+    },
+    "E06000059": {
+      "name": "Dorset",
+      "result": "unresolved"
+    },
+    "E07000108": {
+      "name": "Dover",
+      "result": "verified"
+    },
+    "E08000027": {
+      "name": "Dudley",
+      "result": "verified"
+    },
+    "S12000006": {
+      "name": "Dumfries and Galloway",
+      "result": "unresolved"
+    },
+    "S12000042": {
+      "name": "Dundee City",
+      "result": "verified"
+    },
+    "E09000009": {
+      "name": "Ealing",
+      "result": "verified"
+    },
+    "S12000008": {
+      "name": "East Ayrshire",
+      "result": "unresolved"
+    },
+    "E07000009": {
+      "name": "East Cambridgeshire",
+      "result": "verified"
+    },
+    "E07000040": {
+      "name": "East Devon",
+      "result": "unresolved"
+    },
+    "S12000045": {
+      "name": "East Dunbartonshire",
+      "result": "verified"
+    },
+    "E07000085": {
+      "name": "East Hampshire",
+      "result": "verified"
+    },
+    "E07000242": {
+      "name": "East Hertfordshire",
+      "result": "verified"
+    },
+    "E07000137": {
+      "name": "East Lindsey",
+      "result": "unresolved"
+    },
+    "S12000010": {
+      "name": "East Lothian",
+      "result": "unresolved"
+    },
+    "S12000011": {
+      "name": "East Renfrewshire",
+      "result": "unresolved"
+    },
+    "E06000011": {
+      "name": "East Riding of Yorkshire",
+      "result": "verified"
+    },
+    "E07000193": {
+      "name": "East Staffordshire",
+      "result": "unresolved"
+    },
+    "E07000244": {
+      "name": "East Suffolk",
+      "result": "verified"
+    },
+    "E07000061": {
+      "name": "Eastbourne",
+      "result": "verified"
+    },
+    "E07000086": {
+      "name": "Eastleigh",
+      "result": "unresolved"
+    },
+    "E07000207": {
+      "name": "Elmbridge",
+      "result": "verified"
+    },
+    "E09000010": {
+      "name": "Enfield",
+      "result": "unresolved"
+    },
+    "E07000072": {
+      "name": "Epping Forest",
+      "result": "verified"
+    },
+    "E07000208": {
+      "name": "Epsom and Ewell",
+      "result": "pending"
+    },
+    "E07000036": {
+      "name": "Erewash",
+      "result": "verified"
+    },
+    "E07000041": {
+      "name": "Exeter",
+      "result": "unresolved"
+    },
+    "S12000014": {
+      "name": "Falkirk",
+      "result": "verified"
+    },
+    "E07000087": {
+      "name": "Fareham",
+      "result": "verified"
+    },
+    "E07000010": {
+      "name": "Fenland",
+      "result": "unresolved"
+    },
+    "N09000006": {
+      "name": "Fermanagh and Omagh",
+      "result": "verified"
+    },
+    "S12000047": {
+      "name": "Fife",
+      "result": "unresolved"
+    },
+    "W06000005": {
+      "name": "Flintshire",
+      "result": "verified"
+    },
+    "E07000112": {
+      "name": "Folkestone and Hythe",
+      "result": "verified"
+    },
+    "E07000080": {
+      "name": "Forest of Dean",
+      "result": "unresolved"
+    },
+    "E07000119": {
+      "name": "Fylde",
+      "result": "unresolved"
+    },
+    "E08000037": {
+      "name": "Gateshead",
+      "result": "unresolved"
+    },
+    "E07000173": {
+      "name": "Gedling",
+      "result": "estimates"
+    },
+    "S12000049": {
+      "name": "Glasgow City",
+      "result": "verified"
+    },
+    "E07000081": {
+      "name": "Gloucester",
+      "result": "verified"
+    },
+    "E07000088": {
+      "name": "Gosport",
+      "result": "unresolved"
+    },
+    "E07000109": {
+      "name": "Gravesham",
+      "result": "verified"
+    },
+    "E07000145": {
+      "name": "Great Yarmouth",
+      "result": "unresolved"
+    },
+    "E09000011": {
+      "name": "Greenwich",
+      "result": "verified"
+    },
+    "E07000209": {
+      "name": "Guildford",
+      "result": "verified"
+    },
+    "W06000002": {
+      "name": "Gwynedd",
+      "result": "verified"
+    },
+    "E09000012": {
+      "name": "Hackney",
+      "result": "verified"
+    },
+    "E06000006": {
+      "name": "Halton",
+      "result": "unresolved"
+    },
+    "E09000013": {
+      "name": "Hammersmith and Fulham",
+      "result": "estimates"
+    },
+    "E07000131": {
+      "name": "Harborough",
+      "result": "unresolved"
+    },
+    "E09000014": {
+      "name": "Haringey",
+      "result": "verified"
+    },
+    "E07000073": {
+      "name": "Harlow",
+      "result": "verified"
+    },
+    "E09000015": {
+      "name": "Harrow",
+      "result": "verified"
+    },
+    "E07000089": {
+      "name": "Hart",
+      "result": "unresolved"
+    },
+    "E06000001": {
+      "name": "Hartlepool",
+      "result": "verified"
+    },
+    "E07000062": {
+      "name": "Hastings",
+      "result": "verified"
+    },
+    "E07000090": {
+      "name": "Havant",
+      "result": "estimates"
+    },
+    "E09000016": {
+      "name": "Havering",
+      "result": "pending"
+    },
+    "E06000019": {
+      "name": "Herefordshire, County of",
+      "result": "verified"
+    },
+    "E07000098": {
+      "name": "Hertsmere",
+      "result": "verified"
+    },
+    "E07000037": {
+      "name": "High Peak",
+      "result": "verified"
+    },
+    "S12000017": {
+      "name": "Highland",
+      "result": "verified"
+    },
+    "E09000017": {
+      "name": "Hillingdon",
+      "result": "estimates"
+    },
+    "E07000132": {
+      "name": "Hinckley and Bosworth",
+      "result": "verified"
+    },
+    "E07000227": {
+      "name": "Horsham",
+      "result": "verified"
+    },
+    "E09000018": {
+      "name": "Hounslow",
+      "result": "verified"
+    },
+    "E07000011": {
+      "name": "Huntingdonshire",
+      "result": "verified"
+    },
+    "E07000120": {
+      "name": "Hyndburn",
+      "result": "pending"
+    },
+    "S12000018": {
+      "name": "Inverclyde",
+      "result": "verified"
+    },
+    "E07000202": {
+      "name": "Ipswich",
+      "result": "unresolved"
+    },
+    "W06000001": {
+      "name": "Isle of Anglesey",
+      "result": "verified"
+    },
+    "E06000046": {
+      "name": "Isle of Wight",
+      "result": "unresolved"
+    },
+    "E06000053": {
+      "name": "Isles of Scilly",
+      "result": "estimates"
+    },
+    "E09000019": {
+      "name": "Islington",
+      "result": "estimates"
+    },
+    "E09000020": {
+      "name": "Kensington and Chelsea",
+      "result": "unresolved"
+    },
+    "E07000146": {
+      "name": "King's Lynn and West Norfolk",
+      "result": "verified"
+    },
+    "E06000010": {
+      "name": "Kingston upon Hull, City of",
+      "result": "unresolved"
+    },
+    "E09000021": {
+      "name": "Kingston upon Thames",
+      "result": "verified"
+    },
+    "E08000034": {
+      "name": "Kirklees",
+      "result": "calendar"
+    },
+    "E08000011": {
+      "name": "Knowsley",
+      "result": "verified"
+    },
+    "E09000022": {
+      "name": "Lambeth",
+      "result": "verified"
+    },
+    "E07000121": {
+      "name": "Lancaster",
+      "result": "unresolved"
+    },
+    "E08000035": {
+      "name": "Leeds",
+      "result": "verified"
+    },
+    "E06000016": {
+      "name": "Leicester",
+      "result": "verified"
+    },
+    "E07000063": {
+      "name": "Lewes",
+      "result": "verified"
+    },
+    "E09000023": {
+      "name": "Lewisham",
+      "result": "estimates"
+    },
+    "E07000194": {
+      "name": "Lichfield",
+      "result": "verified"
+    },
+    "E07000138": {
+      "name": "Lincoln",
+      "result": "verified"
+    },
+    "N09000007": {
+      "name": "Lisburn and Castlereagh",
+      "result": "verified"
+    },
+    "E08000012": {
+      "name": "Liverpool",
+      "result": "verified"
+    },
+    "E06000032": {
+      "name": "Luton",
+      "result": "verified"
+    },
+    "E07000110": {
+      "name": "Maidstone",
+      "result": "verified"
+    },
+    "E07000074": {
+      "name": "Maldon",
+      "result": "verified"
+    },
+    "E07000235": {
+      "name": "Malvern Hills",
+      "result": "verified"
+    },
+    "E08000003": {
+      "name": "Manchester",
+      "result": "verified"
+    },
+    "E07000174": {
+      "name": "Mansfield",
+      "result": "verified"
+    },
+    "E06000035": {
+      "name": "Medway",
+      "result": "verified"
+    },
+    "E07000133": {
+      "name": "Melton",
+      "result": "verified"
+    },
+    "W06000024": {
+      "name": "Merthyr Tydfil",
+      "result": "estimates"
+    },
+    "E09000024": {
+      "name": "Merton",
+      "result": "verified"
+    },
+    "E07000042": {
+      "name": "Mid Devon",
+      "result": "verified"
+    },
+    "E07000203": {
+      "name": "Mid Suffolk",
+      "result": "verified"
+    },
+    "E07000228": {
+      "name": "Mid Sussex",
+      "result": "unresolved"
+    },
+    "N09000009": {
+      "name": "Mid Ulster",
+      "result": "verified"
+    },
+    "N09000008": {
+      "name": "Mid and East Antrim",
+      "result": "unresolved"
+    },
+    "E06000002": {
+      "name": "Middlesbrough",
+      "result": "verified"
+    },
+    "S12000019": {
+      "name": "Midlothian",
+      "result": "verified"
+    },
+    "E06000042": {
+      "name": "Milton Keynes",
+      "result": "verified"
+    },
+    "E07000210": {
+      "name": "Mole Valley",
+      "result": "verified"
+    },
+    "W06000021": {
+      "name": "Monmouthshire",
+      "result": "verified"
+    },
+    "S12000020": {
+      "name": "Moray",
+      "result": "verified"
+    },
+    "S12000013": {
+      "name": "Na h-Eileanan Siar",
+      "result": "verified"
+    },
+    "W06000012": {
+      "name": "Neath Port Talbot",
+      "result": "verified"
+    },
+    "E07000091": {
+      "name": "New Forest",
+      "result": "verified"
+    },
+    "E07000175": {
+      "name": "Newark and Sherwood",
+      "result": "verified"
+    },
+    "E08000021": {
+      "name": "Newcastle upon Tyne",
+      "result": "estimates"
+    },
+    "E07000195": {
+      "name": "Newcastle-under-Lyme",
+      "result": "verified"
+    },
+    "E09000025": {
+      "name": "Newham",
+      "result": "verified"
+    },
+    "W06000022": {
+      "name": "Newport",
+      "result": "verified"
+    },
+    "N09000010": {
+      "name": "Newry, Mourne and Down",
+      "result": "unresolved"
+    },
+    "S12000021": {
+      "name": "North Ayrshire",
+      "result": "verified"
+    },
+    "E07000043": {
+      "name": "North Devon",
+      "result": "verified"
+    },
+    "E07000038": {
+      "name": "North East Derbyshire",
+      "result": "unresolved"
+    },
+    "E06000012": {
+      "name": "North East Lincolnshire",
+      "result": "verified"
+    },
+    "E07000099": {
+      "name": "North Hertfordshire",
+      "result": "verified"
+    },
+    "E07000139": {
+      "name": "North Kesteven",
+      "result": "unresolved"
+    },
+    "S12000050": {
+      "name": "North Lanarkshire",
+      "result": "verified"
+    },
+    "E06000013": {
+      "name": "North Lincolnshire",
+      "result": "verified"
+    },
+    "E07000147": {
+      "name": "North Norfolk",
+      "result": "pending"
+    },
+    "E06000061": {
+      "name": "North Northamptonshire",
+      "result": "verified"
+    },
+    "E06000024": {
+      "name": "North Somerset",
+      "result": "unresolved"
+    },
+    "E08000022": {
+      "name": "North Tyneside",
+      "result": "verified"
+    },
+    "E07000218": {
+      "name": "North Warwickshire",
+      "result": "verified"
+    },
+    "E07000134": {
+      "name": "North West Leicestershire",
+      "result": "unresolved"
+    },
+    "E06000065": {
+      "name": "North Yorkshire",
+      "result": "verified"
+    },
+    "E06000057": {
+      "name": "Northumberland",
+      "result": "unresolved"
+    },
+    "E07000148": {
+      "name": "Norwich",
+      "result": "unresolved"
+    },
+    "E06000018": {
+      "name": "Nottingham",
+      "result": "unresolved"
+    },
+    "E07000219": {
+      "name": "Nuneaton and Bedworth",
+      "result": "calendar"
+    },
+    "E07000135": {
+      "name": "Oadby and Wigston",
+      "result": "unresolved"
+    },
+    "E08000004": {
+      "name": "Oldham",
+      "result": "verified"
+    },
+    "S12000023": {
+      "name": "Orkney Islands",
+      "result": "verified"
+    },
+    "E07000178": {
+      "name": "Oxford",
+      "result": "verified"
+    },
+    "W06000009": {
+      "name": "Pembrokeshire",
+      "result": "verified"
+    },
+    "E07000122": {
+      "name": "Pendle",
+      "result": "calendar"
+    },
+    "S12000048": {
+      "name": "Perth and Kinross",
+      "result": "verified"
+    },
+    "E06000031": {
+      "name": "Peterborough",
+      "result": "verified"
+    },
+    "E06000026": {
+      "name": "Plymouth",
+      "result": "verified"
+    },
+    "E06000044": {
+      "name": "Portsmouth",
+      "result": "verified"
+    },
+    "W06000023": {
+      "name": "Powys",
+      "result": "estimates"
+    },
+    "E07000123": {
+      "name": "Preston",
+      "result": "unresolved"
+    },
+    "E06000038": {
+      "name": "Reading",
+      "result": "verified"
+    },
+    "E09000026": {
+      "name": "Redbridge",
+      "result": "verified"
+    },
+    "E06000003": {
+      "name": "Redcar and Cleveland",
+      "result": "verified"
+    },
+    "E07000236": {
+      "name": "Redditch",
+      "result": "verified"
+    },
+    "E07000211": {
+      "name": "Reigate and Banstead",
+      "result": "verified"
+    },
+    "S12000038": {
+      "name": "Renfrewshire",
+      "result": "verified"
+    },
+    "W06000016": {
+      "name": "Rhondda Cynon Taf",
+      "result": "verified"
+    },
+    "E07000124": {
+      "name": "Ribble Valley",
+      "result": "verified"
+    },
+    "E09000027": {
+      "name": "Richmond upon Thames",
+      "result": "verified"
+    },
+    "E08000005": {
+      "name": "Rochdale",
+      "result": "verified"
+    },
+    "E07000075": {
+      "name": "Rochford",
+      "result": "verified"
+    },
+    "E07000125": {
+      "name": "Rossendale",
+      "result": "calendar"
+    },
+    "E07000064": {
+      "name": "Rother",
+      "result": "unresolved"
+    },
+    "E08000018": {
+      "name": "Rotherham",
+      "result": "verified"
+    },
+    "E07000220": {
+      "name": "Rugby",
+      "result": "verified"
+    },
+    "E07000212": {
+      "name": "Runnymede",
+      "result": "verified"
+    },
+    "E07000176": {
+      "name": "Rushcliffe",
+      "result": "verified"
+    },
+    "E07000092": {
+      "name": "Rushmoor",
+      "result": "verified"
+    },
+    "E06000017": {
+      "name": "Rutland",
+      "result": "estimates"
+    },
+    "E08000006": {
+      "name": "Salford",
+      "result": "verified"
+    },
+    "E08000028": {
+      "name": "Sandwell",
+      "result": "unresolved"
+    },
+    "S12000026": {
+      "name": "Scottish Borders",
+      "result": "verified"
+    },
+    "E08000014": {
+      "name": "Sefton",
+      "result": "verified"
+    },
+    "E07000111": {
+      "name": "Sevenoaks",
+      "result": "verified"
+    },
+    "E08000039": {
+      "name": "Sheffield",
+      "result": "unresolved"
+    },
+    "S12000027": {
+      "name": "Shetland Islands",
+      "result": "verified"
+    },
+    "E06000051": {
+      "name": "Shropshire",
+      "result": "unresolved"
+    },
+    "E06000039": {
+      "name": "Slough",
+      "result": "verified"
+    },
+    "E08000029": {
+      "name": "Solihull",
+      "result": "verified"
+    },
+    "E06000066": {
+      "name": "Somerset",
+      "result": "pending"
+    },
+    "S12000028": {
+      "name": "South Ayrshire",
+      "result": "unresolved"
+    },
+    "E07000012": {
+      "name": "South Cambridgeshire",
+      "result": "verified"
+    },
+    "E07000039": {
+      "name": "South Derbyshire",
+      "result": "verified"
+    },
+    "E06000025": {
+      "name": "South Gloucestershire",
+      "result": "unresolved"
+    },
+    "E07000044": {
+      "name": "South Hams",
+      "result": "unresolved"
+    },
+    "E07000140": {
+      "name": "South Holland",
+      "result": "unresolved"
+    },
+    "E07000141": {
+      "name": "South Kesteven",
+      "result": "verified"
+    },
+    "S12000029": {
+      "name": "South Lanarkshire",
+      "result": "verified"
+    },
+    "E07000149": {
+      "name": "South Norfolk",
+      "result": "verified"
+    },
+    "E07000179": {
+      "name": "South Oxfordshire",
+      "result": "verified"
+    },
+    "E07000126": {
+      "name": "South Ribble",
+      "result": "verified"
+    },
+    "E07000196": {
+      "name": "South Staffordshire",
+      "result": "verified"
+    },
+    "E08000023": {
+      "name": "South Tyneside",
+      "result": "estimates"
+    },
+    "E06000045": {
+      "name": "Southampton",
+      "result": "verified"
+    },
+    "E06000033": {
+      "name": "Southend-on-Sea",
+      "result": "verified"
+    },
+    "E09000028": {
+      "name": "Southwark",
+      "result": "verified"
+    },
+    "E07000213": {
+      "name": "Spelthorne",
+      "result": "verified"
+    },
+    "E07000240": {
+      "name": "St Albans",
+      "result": "verified"
+    },
+    "E08000013": {
+      "name": "St. Helens",
+      "result": "verified"
+    },
+    "E07000197": {
+      "name": "Stafford",
+      "result": "verified"
+    },
+    "E07000198": {
+      "name": "Staffordshire Moorlands",
+      "result": "verified"
+    },
+    "E07000243": {
+      "name": "Stevenage",
+      "result": "verified"
+    },
+    "S12000030": {
+      "name": "Stirling",
+      "result": "unresolved"
+    },
+    "E08000007": {
+      "name": "Stockport",
+      "result": "verified"
+    },
+    "E06000004": {
+      "name": "Stockton-on-Tees",
+      "result": "unresolved"
+    },
+    "E06000021": {
+      "name": "Stoke-on-Trent",
+      "result": "verified"
+    },
+    "E07000221": {
+      "name": "Stratford-on-Avon",
+      "result": "unresolved"
+    },
+    "E07000082": {
+      "name": "Stroud",
+      "result": "verified"
+    },
+    "E08000024": {
+      "name": "Sunderland",
+      "result": "unresolved"
+    },
+    "E07000214": {
+      "name": "Surrey Heath",
+      "result": "unresolved"
+    },
+    "E09000029": {
+      "name": "Sutton",
+      "result": "verified"
+    },
+    "E07000113": {
+      "name": "Swale",
+      "result": "unresolved"
+    },
+    "W06000011": {
+      "name": "Swansea",
+      "result": "unresolved"
+    },
+    "E06000030": {
+      "name": "Swindon",
+      "result": "verified"
+    },
+    "E08000008": {
+      "name": "Tameside",
+      "result": "verified"
+    },
+    "E07000199": {
+      "name": "Tamworth",
+      "result": "verified"
+    },
+    "E07000215": {
+      "name": "Tandridge",
+      "result": "verified"
+    },
+    "E07000045": {
+      "name": "Teignbridge",
+      "result": "unresolved"
+    },
+    "E06000020": {
+      "name": "Telford and Wrekin",
+      "result": "verified"
+    },
+    "E07000076": {
+      "name": "Tendring",
+      "result": "verified"
+    },
+    "E07000093": {
+      "name": "Test Valley",
+      "result": "verified"
+    },
+    "E07000083": {
+      "name": "Tewkesbury",
+      "result": "verified"
+    },
+    "E07000114": {
+      "name": "Thanet",
+      "result": "verified"
+    },
+    "E07000102": {
+      "name": "Three Rivers",
+      "result": "verified"
+    },
+    "E06000034": {
+      "name": "Thurrock",
+      "result": "verified"
+    },
+    "E07000115": {
+      "name": "Tonbridge and Malling",
+      "result": "unresolved"
+    },
+    "E06000027": {
+      "name": "Torbay",
+      "result": "unresolved"
+    },
+    "W06000020": {
+      "name": "Torfaen",
+      "result": "verified"
+    },
+    "E07000046": {
+      "name": "Torridge",
+      "result": "verified"
+    },
+    "E09000030": {
+      "name": "Tower Hamlets",
+      "result": "estimates"
+    },
+    "E08000009": {
+      "name": "Trafford",
+      "result": "estimates"
+    },
+    "E07000116": {
+      "name": "Tunbridge Wells",
+      "result": "verified"
+    },
+    "E07000077": {
+      "name": "Uttlesford",
+      "result": "verified"
+    },
+    "W06000014": {
+      "name": "Vale of Glamorgan",
+      "result": "estimates"
+    },
+    "E07000180": {
+      "name": "Vale of White Horse",
+      "result": "verified"
+    },
+    "E08000036": {
+      "name": "Wakefield",
+      "result": "verified"
+    },
+    "E08000030": {
+      "name": "Walsall",
+      "result": "unresolved"
+    },
+    "E09000031": {
+      "name": "Waltham Forest",
+      "result": "verified"
+    },
+    "E09000032": {
+      "name": "Wandsworth",
+      "result": "verified"
+    },
+    "E06000007": {
+      "name": "Warrington",
+      "result": "unresolved"
+    },
+    "E07000222": {
+      "name": "Warwick",
+      "result": "verified"
+    },
+    "E07000103": {
+      "name": "Watford",
+      "result": "verified"
+    },
+    "E07000216": {
+      "name": "Waverley",
+      "result": "unresolved"
+    },
+    "E07000065": {
+      "name": "Wealden",
+      "result": "unresolved"
+    },
+    "E07000241": {
+      "name": "Welwyn Hatfield",
+      "result": "verified"
+    },
+    "E06000037": {
+      "name": "West Berkshire",
+      "result": "unresolved"
+    },
+    "E07000047": {
+      "name": "West Devon",
+      "result": "unresolved"
+    },
+    "S12000039": {
+      "name": "West Dunbartonshire",
+      "result": "verified"
+    },
+    "E07000127": {
+      "name": "West Lancashire",
+      "result": "verified"
+    },
+    "E07000142": {
+      "name": "West Lindsey",
+      "result": "verified"
+    },
+    "S12000040": {
+      "name": "West Lothian",
+      "result": "verified"
+    },
+    "E06000062": {
+      "name": "West Northamptonshire",
+      "result": "verified"
+    },
+    "E07000181": {
+      "name": "West Oxfordshire",
+      "result": "unresolved"
+    },
+    "E07000245": {
+      "name": "West Suffolk",
+      "result": "verified"
+    },
+    "E09000033": {
+      "name": "Westminster",
+      "result": "estimates"
+    },
+    "E06000064": {
+      "name": "Westmorland and Furness",
+      "result": "verified"
+    },
+    "E08000010": {
+      "name": "Wigan",
+      "result": "unresolved"
+    },
+    "E06000054": {
+      "name": "Wiltshire",
+      "result": "verified"
+    },
+    "E07000094": {
+      "name": "Winchester",
+      "result": "verified"
+    },
+    "E06000040": {
+      "name": "Windsor and Maidenhead",
+      "result": "verified"
+    },
+    "E08000015": {
+      "name": "Wirral",
+      "result": "verified"
+    },
+    "E07000217": {
+      "name": "Woking",
+      "result": "unresolved"
+    },
+    "E06000041": {
+      "name": "Wokingham",
+      "result": "verified"
+    },
+    "E08000031": {
+      "name": "Wolverhampton",
+      "result": "verified"
+    },
+    "E07000237": {
+      "name": "Worcester",
+      "result": "verified"
+    },
+    "E07000229": {
+      "name": "Worthing",
+      "result": "verified"
+    },
+    "W06000006": {
+      "name": "Wrexham",
+      "result": "verified"
+    },
+    "E07000238": {
+      "name": "Wychavon",
+      "result": "verified"
+    },
+    "E07000128": {
+      "name": "Wyre",
+      "result": "verified"
+    },
+    "E07000239": {
+      "name": "Wyre Forest",
+      "result": "verified"
+    },
+    "E06000014": {
+      "name": "York",
+      "result": "verified"
+    }
+  }
+}
