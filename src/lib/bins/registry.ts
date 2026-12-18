@@ -221,6 +221,11 @@ import { rushcliffeAdapter }           from './adapters/rushcliffe';
 import { newcastleUnderLymeAdapter }   from './adapters/newcastle-under-lyme';
 import { eastStaffordshireAdapter }    from './adapters/east-staffordshire';
 
+import { ashfieldAdapter }             from './adapters/ashfield';
+import { mansfieldAdapter }            from './adapters/mansfield';
+import { gedlingAdapter }              from './adapters/gedling';
+import { erewashAdapter }              from './adapters/erewash';
+
 // ── English councils — South Yorkshire ────────────────────────────────────
 import { barnsleyAdapter }             from './adapters/barnsley';
 import { doncasterAdapter }            from './adapters/doncaster';
@@ -520,6 +525,11 @@ const registry: Record<string, BinAdapter> = {
   'E07000176': rushcliffeAdapter,         // Rushcliffe
   'E07000195': newcastleUnderLymeAdapter, // Newcastle-under-Lyme
   'E07000193': eastStaffordshireAdapter,  // East Staffordshire
+
+  'E07000170': ashfieldAdapter,           // Ashfield
+  'E07000174': mansfieldAdapter,          // Mansfield
+  'E07000173': gedlingAdapter,            // Gedling
+  'E07000036': erewashAdapter,            // Erewash
 
   // ── South Yorkshire ───────────────────────────────────────────────────────
   'E08000038': barnsleyAdapter,           // Barnsley (new GSS post-2019 boundary review)
