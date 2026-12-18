@@ -120,7 +120,7 @@ export default async function BinsStatusPage() {
         <div className="s-guide">
           <p><b>Estimates</b> include dates calculated from collection patterns. <b>Unconfirmed</b> means the app displayed dates that still need a source check. <b>Some bins</b> means a known service is missing. <b>Calendar only</b> means you choose a round without an address match.</p>
           <p>Some areas use a property map and <a href="https://ukbinday.co.uk/api-docs">UK Bin Day</a>. The map includes neighbouring postcodes and omits shared points. Hull’s overlapping dates were checked against <a href="https://whenbin.co.uk/hull/hu51hu/">WhenBin</a>. Warrington and Rother samples omitted food collections. Blackpool’s short calendar ended before the next grey bin.</p>
-          <p>Two Powys properties matched the council calendar. For Blaby and North Norfolk we compared upcoming collections with UK Bin Day for one property each.</p>
+          <p>Kirklees showed two property dates and 50 later visits from the matching printed timetable. Two Powys properties matched the council calendar. For Blaby and North Norfolk we compared upcoming collections with UK Bin Day for one property each.</p>
           <p>Automated checks run separately. They test individual services and can miss problems with specific addresses.</p>
           {loadFailed && <p role="alert">Automated check results are unavailable. The browser checks are still shown.</p>}
           <p><a href="https://www.surreylgrhub.gov.uk/frequently-asked-questions">Surrey changes</a> from 1 April 2027. Each of the 11 collection areas shows its successor council.</p>
