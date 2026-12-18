@@ -139,7 +139,29 @@ async function read(raw:string,id?:string){
     const button='p.property-address-box[role=button]';
     const responseFor=(path:string)=>page.waitForResponse(r=>
       r.url()===BASE+'/api/'+path && r.request().method()==='POST');
-    await page.waitForSelector(field,{visible:true});
+    // Allow a slow first load. Log only counts and fixed categories on
+    // failure, never addresses, URLs, page text or session information.
+    const faults=new Set<string>();
+    page.on('pageerror',e=>faults.add(e instanceof TypeError?'type':'script'));
+    page.on('requestfailed',r=>{
+      if(r.resourceType()==='script') faults.add('script-load');
+    });
+    try{
+      await page.waitForSelector(field,{visible:true,timeout:20000});
+    }catch(error){
+      const state=await page.evaluate(()=>({
+        ready:document.readyState,
+        title:document.title==='Microsite'?'expected':'other',
+        scripts:document.scripts.length,
+        inputs:document.querySelectorAll('input').length,
+        buttons:document.querySelectorAll('button').length,
+        fields:document.querySelectorAll('#propertySearchAddress').length,
+        challenge:/captcha|verify you are human|access denied|security verification/i.test(document.body.innerText),
+        appError:/application error|client.side exception|something went wrong/i.test(document.body.innerText),
+      })).catch(()=>null);
+      console.warn('Shropshire picker readiness',JSON.stringify(state),[...faults].join(','));
+      throw error;
+    }
     await page.type(field,postcode);
     step('search');
     const [search]=await Promise.all([responseFor('getPropertySearch'),
