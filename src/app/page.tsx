@@ -422,14 +422,16 @@ export default function BinsPage() {
           const notice = data.gss_code === 'S12000017' && londonDateKey(now)<='2027-01-01'
             ? 'Highland Christmas changes for 2026. Collections due on 25 December move to 21–24 December. Those due on 1 January move to 29–31 December. The council gives no exact day for these collections.'
             : dateNotice(data.gss_code);
+          const dundee = data.gss_code === 'S12000042';
+          const midlothian = data.gss_code === 'S12000019';
           const powys = data.gss_code === 'W06000023';
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
-          const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : newry ? 360 : eastCambsBags ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, (powys || dundee) ? 450 : newry ? 360 : (eastCambsBags || midlothian) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c);
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const timedStreet=data.gss_code==='E09000030';
-          const punchline = !timedStreet && !powys && !newry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !timedStreet && !powys && !dundee && !midlothian && !newry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -510,6 +512,8 @@ export default function BinsPage() {
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
+                    : dundee ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
+                    : midlothian ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
                     : newry ? <p className="k-next-note">Put bins at the kerbside by 6am on collection day.</p>
                     : eastCambsBags ? <p className="k-next-note">Put bags and caddies out between 6pm the evening before and 6:30am on collection day.</p>
                     : !timedStreet && (isToday || firstStatus === 'tomorrow') && <p className="k-next-note">{CUTOFF_NOTE}</p>}

@@ -11,6 +11,7 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if ((code === 'S12000019' || code === 'S12000042') && c.notes) return c.notes;
   if (code === 'N09000010' && c.notes) return c.notes;
   if (code === 'S12000005' && c.notes) return c.notes;
   if (code === 'E07000009' && c.notes) return c.notes;

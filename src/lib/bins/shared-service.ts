@@ -90,6 +90,15 @@ export function jointService(code: string, row: unknown) {
       plan.last_scraped === '2026-05-24T19:39:29.254+00:00' &&
       plan.notes === 'JS-rendered form, platform unknown — headless browser likely needed';
   }
+  // The public Midlothian picker now works without a login. Only replace
+  // the historic planned entry for the missing adapter.
+  if (code === 'S12000019' && row && typeof row === 'object') {
+    const plan = row as Record<string,unknown>;
+    return plan.gss_code === code && plan.active === false && plan.adapter_type === 'custom' &&
+      plan.scrape_status === 'planned' && plan.last_success === null &&
+      plan.last_scraped === '2026-05-24T19:39:31.674+00:00' &&
+      plan.notes === 'Granicus login portal (my.midlothian.gov.uk) requires authentication; Jadu directory not publicly accessible';
+  }
   return row === null && independent.has(code);
 }
 

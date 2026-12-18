@@ -3,13 +3,14 @@ import { localLookup } from '../local';
 
 // A fresh anonymous browser per lookup. Never store cookies, form tokens or
 // signed links. Stop on refusal from the service hosting the form.
-export async function publicForm<T>(url:string, readForm:(page:Page)=>Promise<T>): Promise<T> {
+export async function publicForm<T>(url:string, readForm:(page:Page)=>Promise<T>, viewport?:{width:number,height:number}): Promise<T> {
   const puppeteer = (await import('puppeteer-core')).default;
   const chromium = (await import('@sparticuz/chromium')).default;
   const browser = localLookup() ? await puppeteer.launch({channel:'chrome',headless:true}) :
     await puppeteer.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true});
   try {
     const page = await browser.newPage();
+    if (viewport) await page.setViewport(viewport);
     page.setDefaultTimeout(13000);
     const origins = [new URL(url).origin];
     // The official Perth link redirects to its public AchieveForms site.
