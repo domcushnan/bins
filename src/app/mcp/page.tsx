@@ -76,7 +76,7 @@ export default function McpPage() {
       </main>
 
       <footer className="k-footer">
-        <span>Sponsored by Dom · dates come straight from your council.</span>
+        <span>Sponsored by Dom · dates may include estimates. Check the source shown.</span>
         <TipLink />
         <Link href="/" className="k-link">← Look up your bins</Link>
       </footer>

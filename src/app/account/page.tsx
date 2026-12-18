@@ -84,7 +84,7 @@ export default async function AccountPage() {
       </main>
 
       <footer className="k-footer">
-        <span>Dates come straight from your council.</span>
+        <span>Dates may include estimates. Check the source shown.</span>
         <span className="k-footer-links">
           <Link href="/privacy" className="k-link">Privacy</Link>
           <Link href="/" className="k-link">← Look up your bins</Link>

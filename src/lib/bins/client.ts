@@ -85,13 +85,13 @@ async function readError(res: Response): Promise<FriendlyError> {
   return friendlyError(body?.code);
 }
 
-export async function findAddresses(postcode: string, fetchImpl: FetchLike = fetch, detail?: string, onCouncil?: (code: string) => void): Promise<AddressLookup> {
+export async function findAddresses(postcode: string, fetchImpl: FetchLike = fetch, detail?: string, onCouncil?: (code: string) => void, propertyMap?:boolean): Promise<AddressLookup> {
   let res: Response;
   try {
     res = await fetchImpl('/api/bins/addresses', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ postcode, detail }),
+      body: JSON.stringify({ postcode, detail, propertyMap }),
     });
   } catch {
     return { kind: 'error', error: { title: 'We couldn’t connect.', detail: 'Check your connection and try again.' } };

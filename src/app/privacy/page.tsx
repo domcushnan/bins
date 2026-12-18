@@ -24,9 +24,10 @@ export default function PrivacyPage() {
           <h2 className="k-section-title">Lookups</h2>
           <p>
             To find your bin days, your postcode goes to postcodes.io to find your council, and
-            then to your council&rsquo;s own website. The collection dates for an address are
-            cached so we don&rsquo;t ask the council every time. If you don&rsquo;t sign in,
-            nothing links a lookup to you.
+            usually to the council’s website. We cache dates to reduce repeated requests.
+            Property maps use OpenStreetMap tiles. When you request dates for a Powys map
+            point we send its property reference and your search postcode to <a href="https://ukbinday.co.uk/about">UK Bin Day</a>.
+            You can use weekday estimates without sending a property reference.
           </p>
           <p>
             The same applies when you use the site through an AI assistant. Your assistant&rsquo;s
@@ -96,7 +97,7 @@ export default function PrivacyPage() {
       </main>
 
       <footer className="k-footer">
-        <span>Dates come straight from your council.</span>
+        <span>Dates may include estimates. Check the source shown.</span>
         <TipLink />
         <Link href="/" className="k-link">← Look up your bins</Link>
       </footer>

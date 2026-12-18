@@ -199,6 +199,22 @@ export async function POST(req: NextRequest) {
     return fail('Council not supported', 'council_unsupported', 404);
   }
 
+  if(gss_code==='W06000023' && uprn.startsWith('pm-')){
+    const place=await lookupPostcode(postcode);
+    if(place.status!=='found'||place.match.gss_code!==gss_code) return fail('Invalid postcode','invalid_postcode',400);
+    const {powysPoints}=await import('@/lib/bins/powys-map');
+    const choice=powysPoints(place.match).find(o=>o.uprn===uprn);
+    if(!choice) return fail('Choose a property on the map','invalid_request',400);
+    try{
+      const {powysLookup}=await import('@/lib/bins/uk-bin-day');
+      const entry=await powysLookup(uprn.slice(3),choice.postcode);
+      if(!entry?.collections.length) return fail('No upcoming dates','empty_schedule',404);
+      return NextResponse.json({gss_code,uprn,council:place.match.council_name,address:choice.display,
+        postcode:choice.postcode,...entry});
+    }catch{
+      return fail('Calendar unavailable','adapter_failed',502);
+    }
+  }
   const binCouncil = council as BinCouncil;
 
   // 3. Get adapter

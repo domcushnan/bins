@@ -1,4 +1,4 @@
-"""Build the Perth map from OS Open UPRN CSV and ONS May 2026 BFC (EPSG:27700)."""
+"""Build a Perth or Powys map from OS Open UPRN CSV and ONS May 2026 BFC (EPSG:27700)."""
 import argparse,collections,json,zipfile
 from pathlib import Path
 import shapely
@@ -7,11 +7,12 @@ p=argparse.ArgumentParser()
 p.add_argument('archive',type=Path)
 p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
+p.add_argument('--code',choices=['S12000048','W06000023'],default='S12000048')
 args=p.parse_args()
 source=json.loads(args.boundary.read_text())
 assert source['crs']['properties']['name']=='EPSG:27700' and len(source['features'])==1
 feature=source['features'][0]
-assert feature['properties']['LAD26CD']=='S12000048'
+assert feature['properties']['LAD26CD']==args.code
 border=shapely.geometry.shape(feature['geometry'])
 shapely.prepare(border)
 west,south,east,north=border.bounds

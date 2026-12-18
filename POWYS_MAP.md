@@ -1,0 +1,17 @@
+# Powys household lookup
+
+The interactive picker uses [OS Open UPRN](https://osdatahub.os.uk/downloads/open/OpenUPRN), December 2026, clipped to the [May 2026 ONS local authority boundary](https://geoportal.statistics.gov.uk/datasets/3030fda24bc34e3080d326db2942feaf). It contains 97,116 unique locations. The build excludes 5,286 shared points. No household names, street addresses or calendars are bundled. Points include non-residential sites. The nearest 250 within about 3 km of the postcode centre can include neighbouring postcodes and miss remote properties or flats. No point is automatically selected.
+
+Source: Office for National Statistics licensed under the Open Government Licence v.3.0
+
+Contains OS data © Crown copyright and database right 2026.
+
+Follow [ONS attribution](https://www.ons.gov.uk/methodology/geography/licences) and the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/). Rebuild from the OS CSV archive and a single-feature layer 0 GeoJSON for W06000023 in EPSG:27700 using Python with Shapely 2.
+
+```sh
+python3 scripts/perth-points.py uprn.zip powys.geojson src/lib/bins/powys-points.json --code W06000023
+```
+
+The existing stored-only path takes precedence. The interactive lookup sends a user-selected reference and postcode to the [UK Bin Day public schedule API](https://ukbinday.co.uk/api-docs) only after the map button is pressed. Do not use its restricted address search. A miss can initiate a provider lookup. In-process caching lasts up to one hour, with concurrent lookups sharing a request. The provider has a separate cache. A cache timestamp is not a guarantee of council freshness. Browser, consent, authentication or other blockers returned as links are never followed. There is no scheduled crawl. Free API access does not establish rights to republish a bulk dataset.
+
+Verify a sample against the public council picker after changing data sources. The provider can return different horizons for each service. Never generate missing dates from frequency, infer garden subscriptions or transfer collections between points. Residents can choose separate weekday estimates when the map does not identify their home.

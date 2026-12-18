@@ -1,0 +1,68 @@
+// Public schedule API only. Never request an address list from UK Bin Day.
+// https://ukbinday.co.uk/api-docs
+import {z} from 'zod';
+import {collectionDateKey,londonDateKey} from './collection-time';
+import type {BinCollection} from './types';
+import {checkRateLimit} from './rate-limit';
+import {dedupeCollections} from './parsing';
+
+const response=z.object({
+  council:z.literal('W06000023'),uprn:z.string(),deeplink:z.null().optional(),
+  cached:z.boolean().optional(),cached_at:z.string().nullish(),
+  dates:z.array(z.object({date:z.string(),type:z.object({label:z.string()})})).max(500),
+});
+
+export function powysEvents(body:unknown,id:string,now=new Date()):BinCollection[]{
+  const result=response.safeParse(body);
+  if(!result.success || result.data.uprn!==id) return [];
+  const today=londonDateKey(now);
+  const events:BinCollection[]=[];
+  for(const {date,type} of result.data.dates){
+    if(collectionDateKey(date)!==date||date<today) continue;
+    const label=type.label.trim();
+    const add=(bin_type:BinCollection['bin_type'])=>events.push({
+      date,bin_type,frequency:'unknown',colour:'unknown',dateSource:'council',
+    });
+    if(/^General Rubbish \/ Wheelie bin$/i.test(label)) add('general');
+    else if(/^Recycling and Food Waste$/i.test(label)){add('recycling');add('food');}
+    else if(/^Garden Waste$/i.test(label)) add('garden');
+    else if(/^Purple Bags?$/i.test(label)) events.push({date,bin_type:'other',frequency:'unknown',
+      colour:'purple',dateSource:'council',notes:'Purple bags'});
+    else return []; // Never silently omit an unfamiliar service.
+  }
+  return dedupeCollections(events).sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+let resume=0;
+type Entry={collections:BinCollection[],cached_at:string,expires_at:string};
+const memo=new Map<string,{expires:number,task:Promise<Entry>}>();
+export async function powysLookup(id:string,postcode:string){
+  if(!/^\d{5,12}$/.test(id)) return null;
+  const key=id+'/'+postcode+'/'+londonDateKey(new Date());
+  const now=Date.now();
+  const saved=memo.get(key);
+  if(saved && saved.expires>now) return saved.task;
+  if(now<resume || !checkRateLimit('uk-bin-day',20,60000).allowed) throw new Error('Provider busy');
+  const task=(async()=>{
+    const url=new URL('https://ukbinday.co.uk/api/v2/W06000023/view/'+id);
+    url.searchParams.set('postcode',postcode);
+    const r=await fetch(url,{signal:AbortSignal.timeout(24000),cache:'no-store',redirect:'error'});
+    if(!r.ok){
+      const hint=r.headers.get('retry-after');
+      const until=hint && /^\d+$/.test(hint)?Date.now()+Number(hint)*1000:Date.parse(hint??'');
+      if(hint||[401,403,429,503].includes(r.status))
+        resume=Math.max(resume,until||0,Date.now()+60000);
+      throw new Error('Schedule unavailable');
+    }
+    const data=await r.json();
+    const asOf=data.cached && typeof data.cached_at==='string' ? Date.parse(data.cached_at) : now;
+    if(!Number.isFinite(asOf) || now-asOf>7*86400000 || asOf>now+60000)
+      throw new Error('Stale calendar');
+    return {collections:powysEvents(data,id),cached_at:new Date(asOf).toISOString(),expires_at:new Date(now+3600000).toISOString()};
+  })();
+  if(memo.size>=128) memo.delete(memo.keys().next().value!);
+  memo.set(key,{expires:now+3600000,task});
+  let rows:Entry|undefined;
+  try { rows=await task;return rows; }
+  finally{if(!rows?.collections.length && memo.get(key)?.task===task) memo.delete(key);}
+}

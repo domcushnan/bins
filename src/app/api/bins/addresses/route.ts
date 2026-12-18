@@ -26,7 +26,7 @@ const UK_POSTCODE_RE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 // POST /api/bins/addresses
 // Body: { postcode: string }
 export async function POST(req: NextRequest) {
-  let body: { postcode?: unknown; detail?: unknown };
+  let body: { postcode?: unknown; detail?: unknown; propertyMap?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -144,6 +144,13 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  // The interactive page can offer a map. Never return unlabelled points
+  // to a list-only client or auto-submit a nearby property.
+  if(!local && gss_code==='W06000023' && body.propertyMap===true){
+    const {powysPoints}=await import('@/lib/bins/powys-map');
+    const addresses=powysPoints(lookup.match);
+    if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
+  }
   // Hosted Powys form is unavailable. Prefer saved properties above, then
   // use the published holiday table while current. Keep local lookups intact.
   if (!local && gss_code==='W06000023' && weeklyRounds(gss_code,0,new Date()).length) {

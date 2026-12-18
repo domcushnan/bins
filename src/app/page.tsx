@@ -231,7 +231,7 @@ export default function BinsPage() {
 
     setStage({ name: 'loading' });
 
-    const result = await findAddresses(cleaned, fetch, detail, setCode);
+    const result = await findAddresses(cleaned, fetch, detail, setCode,true);
     if (result.kind === 'error') setStage({ name: 'error', error: result.error });
     else if (result.kind === 'unsupported') setStage({ name: 'unsupported', councilName: result.councilName });
     else if (result.kind === 'no-addresses') setStage({ name: 'no-addresses', councilName: result.councilName, postcode: cleaned });
@@ -394,8 +394,8 @@ export default function BinsPage() {
         {/* Stage: address list */}
         {stage.name === 'addresses' && stage.gssCode === 'N09000004' && !privateFile &&
           <CausewayPicker choices={stage.addresses} select={a => handleAddressSelect(a, stage.gssCode)} />}
-        {stage.name === 'addresses' && ['S12000021','S12000048'].includes(stage.gssCode) && stage.addresses[0]?.point && !privateFile &&
-          <NorthMap choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
+        {stage.name === 'addresses' && ['S12000021','S12000048','W06000023'].includes(stage.gssCode) && stage.addresses[0]?.point && !privateFile &&
+          <NorthMap powysFallback={stage.gssCode==='W06000023' ? ()=>setStage({name:'unsupported',councilName:stage.councilName}):undefined} choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name === 'addresses' && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004') || privateFile) && (
           <div>
             <h2 className="k-section-title">
@@ -481,7 +481,10 @@ export default function BinsPage() {
           const regionalPicker=data.gss_code==='E07000193'||data.gss_code==='E06000024'||data.gss_code==='E08000010';
           const wolvesHoliday=wolves && today<='2026-12-31' && data.collections.some(c=>
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
-          const notice = wolvesHoliday
+          const powysPoint=data.gss_code==='W06000023' && data.uprn.startsWith('pm-');
+          const notice = powysPoint
+            ? 'Powys dates via UK Bin Day for the selected map point. Each service can have a different last date. No later visits have been calculated.'
+            : wolvesHoliday
             ? 'Friday changes missing from the calendar below. General waste and food due 25 December move to 23 December, recycling and food to 24 December. For 1 January, use 30 December for general waste and food or 31 December for recycling and food. Check which bin is due.'
             : (residentCode(data.gss_code) && !round) || southTyne && !data.uprn.startsWith('E08000023-') ? null : northMap
             ? 'North Ayrshire Council open data from '+formatCollectionDate(data.cached_at.slice(0,10))+'. Next published dates for your selected location only.'+
@@ -655,7 +658,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !powysPoint && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>
@@ -671,6 +674,8 @@ export default function BinsPage() {
           <div className="k-card k-message">
             <h2>{stage.error.title}</h2>
             <p>{stage.error.detail}</p>
+            {previous?.name==='addresses' && previous.addresses[0]?.uprn.startsWith('pm-') &&
+              <p><button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:'Powys'})}>Use weekday estimates instead</button></p>}
             {code && <CouncilLink code={code} />}
             {previous && <p><button className="k-link" onClick={() => setStage(previous)}>Change selection</button></p>}
             <button onClick={reset} className="k-link">← Try again</button>
