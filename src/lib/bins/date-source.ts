@@ -13,6 +13,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if(code==='E07000145')return 'Great Yarmouth holiday dates reported by Bin Collection Days and Bin Day. Your address has not been checked. Black and green bins only, 21 December to 2 January. Put bins out by 6:30am.';
   if(code==='E07000044')return 'South Hams holiday changes from 25 December to 16 January only. Earlier regular dates are omitted. Your address has not been checked. Includes weekly food and recycling. Garden waste is paused.';
   if(code==='E09000010')return 'Enfield holiday dates from 24 December to 9 January only. Earlier regular rounds are omitted. Your address has not been checked. Includes weekly food on your selected day. Excludes garden and communal bins.';
   if(code==='E08000030')return 'Walsall Friday rounds only. Your address has not been checked. Only the festive collection and the next regular visit are covered. Put both bins out by 6:30am.';

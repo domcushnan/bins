@@ -1,3 +1,4 @@
+import {yarmouthHolidays} from './yarmouth-holidays';
 import {southHamsHolidays} from './south-hams-holidays';
 import {enfieldHolidays} from './enfield-holidays';
 import {walsallHolidays} from './walsall-holidays';
@@ -82,6 +83,12 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
     return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='error' &&
       typeof plan.notes==='string' && plan.notes.startsWith('Blocked (Dec 2026): the old www1 recycling search is gone;') &&
       postcode && uplandsHomes(postcode).length ? uplands:null;
+  }
+  if(code==='E07000145'){
+    return plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='error' &&
+      plan.last_success===null && plan.last_scraped===null &&
+      plan.notes==='Council site and lookup are behind a Cloudflare challenge; no adapter.' &&
+      londonDateKey(new Date())<='2027-01-02' ? yarmouthHolidays:null;
   }
   if(code==='E09000010'){
     return plan.active===true && plan.adapter_type==='planned' && plan.scrape_status==='planned' &&

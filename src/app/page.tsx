@@ -507,6 +507,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile ? 'What was due last time?' :
                stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? 'Which calendar and usual bin day?' :
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
+               stage.addresses[0]?.uprn.startsWith('gy26-') ? 'Which dates normally match your bins?' :
                stage.addresses[0]?.uprn.startsWith('sh26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('en26-') ? 'Which order matches your bins?' :
                stage.addresses[0]?.uprn.startsWith('wal26-') ? 'Which Friday is your normal bin day?' :
@@ -558,6 +559,8 @@ export default function BinsPage() {
                 ? 'Norwich · Choose your home for kerbside waste, recycling and food collections. Communal bins and garden subscriptions have separate arrangements.'
                 : stage.addresses[0]?.uprn.startsWith('shr-home-')
                 ? 'Shropshire · Only one checked home is listed here. Choose it only if it is your exact address.'
+                : stage.addresses[0]?.uprn.startsWith('gy26-')
+                ? 'Great Yarmouth · Match both normal dates before holiday changes. Only for alternating black and green bins. Your address has not been checked. Skip if unsure or using sacks or shared bins.'
                 : stage.addresses[0]?.uprn.startsWith('sh26-')
                 ? 'South Hams · Match your usual black bin dates before the holiday changes. Only for households with weekly food and recycling on the same weekday. Your address has not been checked. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('en26-')
@@ -859,13 +862,14 @@ export default function BinsPage() {
           const derry = data.gss_code === 'N09000005';
           const fulham = data.gss_code === 'E09000013';
           const sandwell = data.gss_code==='E08000028';
-          const printedRound=['sh26-','en26-','wal26-','fd26-','wo26-'].some(prefix=>data.uprn.startsWith(prefix));
+          const halfSixRound=data.uprn.startsWith('gy26-') || data.uprn.startsWith('wal26-');
+          const printedRound=['gy26-','sh26-','en26-','wal26-','fd26-','wo26-'].some(prefix=>data.uprn.startsWith(prefix));
           const earlyKerbside = data.gss_code==='E07000225' || data.uprn.startsWith('wo26-') || data.uprn.startsWith('tdc26-') || data.uprn.startsWith('sw26-') || gedling || data.uprn.startsWith('ip27-') || ['E07000033','E07000221','E06000037','E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const putOutOnly=data.gss_code==='S12000011' && first?.collections.some(c=>c.dateSource==='holiday');
           const derbyshireEstimate=data.uprn.startsWith('ned26-');
-          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : sandwell || data.uprn.startsWith('en26-') || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || data.uprn.startsWith('wal26-') || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : sandwell || data.uprn.startsWith('en26-') || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +(weekdayCalendar(data.gss_code) && data.provider==='uk-bin-day'
             ? (c.dateSource==='calendar'?' · Matched date':'')
             : data.gss_code==='E09000017' && data.provider==='uk-bin-day'
@@ -960,7 +964,7 @@ export default function BinsPage() {
                   {derbyshireEstimate ? <p className="k-next-note">Check your printed calendar before putting bins out.</p>
                     : putOutOnly ? <p className="k-next-note">Leave bins out until collected. The pickup date is unconfirmed.</p>
                     : data.uprn.startsWith('kc27-') ? <p className="k-next-note">Leave garden bags at your property boundary by 7am.</p>
-                    : data.uprn.startsWith('fy26-') ? <p className="k-next-note">Put containers out by 7am.</p>
+                    : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('fy26-')) ? <p className="k-next-note">Put containers out by 7am.</p>
                     : city ? <p className="k-next-note">{city.instructions}</p>
                     : brentwood ? <p className="k-next-note">{data.collections[0]?.notes} · Put bins out by 7:30am.</p>
                     : round ? <p className="k-next-note">{residentDeadline(data.gss_code)}</p>
@@ -981,9 +985,9 @@ export default function BinsPage() {
                     : powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Powys council checker</a></p>
                     : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.</p>
                     : (perth || dundee) ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
-                    : (data.uprn.startsWith('wal26-') || data.gss_code==='E07000086') && firstStatus==='today-after-cutoff'
+                    : (halfSixRound || data.gss_code==='E07000086') && firstStatus==='today-after-cutoff'
                     ? <p className="k-next-note">Today’s 6:30am deadline has passed. The crew may already have visited.</p>
-                    : (data.uprn.startsWith('wal26-') || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
+                    : (halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
                     : fulham ? <p className="k-next-note">Put waste out after 9pm the night before and before 6am on collection day.</p>
                     : sandwell || data.uprn.startsWith('en26-') ? <p className="k-next-note">Put bins out by 5:30am on collection day.</p>
                     : data.gss_code==='E07000225' && firstStatus==='today-after-cutoff'
