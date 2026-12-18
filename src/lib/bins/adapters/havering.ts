@@ -18,6 +18,8 @@
  */
 
 import type { BinAddress, BinCollection } from '../types';
+import { haveringRounds } from '../havering-rounds';
+import { collectionDateKey, londonDateKey } from '../collection-time';
 import { jsonApiAdapter } from '../factories/json-api';
 import { dedupeCollections } from '../parsing';
 
@@ -79,7 +81,7 @@ function inferColour(s: string): string {
 /** "12/05/2026 00:00:00" → "2026-05-12" */
 function parseHaveringDate(raw: string): string | null {
   const m = raw.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+  return m ? collectionDateKey(`${m[3]}-${m[2]}-${m[1]}`) : null;
 }
 
 export const haveringAdapter = jsonApiAdapter({
@@ -117,7 +119,7 @@ export const haveringAdapter = jsonApiAdapter({
       getCollectionByUprnAndDate: {
         getCollectionByUprnAndDateInput: {
           uprn: address.uprn,
-          nextCollectionFromDate: new Date().toISOString().slice(0, 10),
+          nextCollectionFromDate: londonDateKey(new Date()),
         },
       },
     }),
@@ -128,9 +130,9 @@ export const haveringAdapter = jsonApiAdapter({
       ?.getCollectionByUprnAndDateResult;
     if (!result?.successFlag || !Array.isArray(result.Collections)) return [];
 
-    const today = new Date().toISOString().slice(0, 10);
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() + 56);
+    const today = londonDateKey(new Date());
+    const cutoff = new Date(today);
+    cutoff.setUTCDate(cutoff.getUTCDate() + 56);
     const cutoffStr = cutoff.toISOString().slice(0, 10);
 
     // Group by service to infer frequency
@@ -159,7 +161,7 @@ export const haveringAdapter = jsonApiAdapter({
       const colour = inferColour(service);
       for (const date of sorted) out.push({ bin_type, date, colour, frequency });
     }
-    return dedupeCollections(out);
+    return haveringRounds(dedupeCollections(out));
   },
 });
 

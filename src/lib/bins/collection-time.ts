@@ -9,6 +9,7 @@
  * Pure functions only; every "now" is passed in so tests can fix the clock.
  */
 
+import { haveringRounds } from './havering-rounds';
 import { somersetEvent } from './somerset-notice';
 import type { BinCollection, CollectionWindow } from './types';
 
@@ -222,6 +223,7 @@ export function southendPaused(c:Pick<BinCollection,'date'|'bin_type'>) {
 // Single-day rows and two-day windows share the existing JSON cache.
 // Never advertise the window start as a definite visit.
 export function scheduleDates(code:string,rows:BinCollection[]){
+  if(code==='E09000016') return {collections:haveringRounds(rows)};
   if(code!=='S12000036') return {collections:rows};
   const windows=new Map<string,CollectionWindow>();
   for(const row of rows){
