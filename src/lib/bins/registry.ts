@@ -187,6 +187,10 @@ import { southRibbleAdapter }          from './adapters/chorley-south-ribble';
 import { wyreAdapter }                 from './adapters/wyre';
 import { blabyAdapter }                from './adapters/blaby';
 
+import { runnymedeAdapter }            from './adapters/runnymede';
+import { spelthorneAdapter }           from './adapters/spelthorne';
+import { tandridgeAdapter }            from './adapters/tandridge';
+
 // ── English councils — Greater Manchester ──────────────────────────────────
 import { boltonAdapter }               from './adapters/bolton';
 import { buryAdapter }                 from './adapters/bury';
@@ -544,6 +548,10 @@ const registry: Record<string, BinAdapter> = {
   'E07000126': southRibbleAdapter,        // South Ribble
   'E07000128': wyreAdapter,               // Wyre
   'E07000129': blabyAdapter,              // Blaby
+
+  'E07000212': runnymedeAdapter,          // Runnymede
+  'E07000213': spelthorneAdapter,         // Spelthorne
+  'E07000215': tandridgeAdapter,          // Tandridge
 
   // ── Greater Manchester ────────────────────────────────────────────────────
   'E08000001': boltonAdapter,             // Bolton
