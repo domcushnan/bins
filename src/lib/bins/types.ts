@@ -13,7 +13,7 @@ export interface BinCouncil {
 }
 
 export interface BinAddress {
-  point?: {lat:number;lng:number;centreLat:number;centreLng:number}
+  point?: {postcodeMatch?:boolean;lat:number;lng:number;centreLat:number;centreLng:number}
   uprn: string
   display: string
   postcode: string

@@ -576,7 +576,8 @@ it.each([
   expect(unknown.every((o,i)=>o.uprn===options[i]?.uprn)).toBe(true);
   expect(unknown.length).toBe(Math.min(250,options.length));
   expect(new Set(options.map(o=>o.uprn)).size).toBe(options.length);
-  expect(options.slice(unknown.length).every(o=>o.display.endsWith(', '+postcode))).toBe(true);
+  expect(options.slice(unknown.length).every(o=>o.display.endsWith(', '+postcode) ||
+    (o.point?.postcodeMatch && o.display==='Selected property near '+postcode))).toBe(true);
 });
 
 it('omits specialist Bridgend entries without losing household dates or accepting unknown services',()=>{
@@ -704,8 +705,9 @@ it('excludes the isolated Welshpool tag absent from the council picker',async()=
 
 it('keeps corroborating same-street labels outside the nearest 250 in Hull',async()=>{
   const points=await mapPoints({postcode:'HU3 6QU',gss_code:'E06000010',council_name:'Hull',latitude:53.745869,longitude:-0.381257});
-  expect(points).toHaveLength(267);
-  expect(points.slice(250).every(p=>p.display.endsWith(', HU3 6QU'))).toBe(true);
+  expect(points).toHaveLength(273);
+  expect(points.slice(250,267).every(p=>p.display.endsWith(', HU3 6QU'))).toBe(true);
+  expect(points.slice(267).every(p=>p.point?.postcodeMatch && p.display==='Selected property near HU3 6QU')).toBe(true);
 });
 
 it.each([

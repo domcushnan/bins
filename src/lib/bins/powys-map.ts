@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {isAddressMap,hasMapLabels,numberedArea,type LabelledMap} from '@/lib/bins/map-codes';
 import type {MapArea} from './map-areas';
 import {isMapArea} from './map-areas';
@@ -34,13 +35,57 @@ const layers={
   E06000010:()=>import('./E06000010.json'),
   E06000024:()=>import('./E06000024.json'),
 };
+// Each sidecar indexes this exact point sequence. A changed point layer
+// without a matching directory must revert to the original nearby map.
+const postcodeLayers={
+  E06000037:()=>import('./map-postcodes/E06000037.json'),
+  E07000221:()=>import('./map-postcodes/E07000221.json'),
+  W06000004:()=>import('./map-postcodes/W06000004.json'),
+  E09000013:()=>import('./map-postcodes/E09000013.json'),
+  W06000024:()=>import('./map-postcodes/W06000024.json'),
+  E07000033:()=>import('./map-postcodes/E07000033.json'),
+  E08000028:()=>import('./map-postcodes/E08000028.json'),
+  E07000134:()=>import('./map-postcodes/E07000134.json'),
+  E07000040:()=>import('./map-postcodes/E07000040.json'),
+  S12000047:()=>import('./map-postcodes/S12000047.json'),
+  W06000013:()=>import('./map-postcodes/W06000013.json'),
+  E08000025:()=>import('./map-postcodes/E08000025.json'),
+  S12000011:()=>import('./map-postcodes/S12000011.json'),
+  S12000028:()=>import('./map-postcodes/S12000028.json'),
+  E07000140:()=>import('./map-postcodes/E07000140.json'),
+  E07000047:()=>import('./map-postcodes/E07000047.json'),
+  E08000034:()=>import('./map-postcodes/E08000034.json'),
+  E06000059:()=>import('./map-postcodes/E06000059.json'),
+  E07000065:()=>import('./map-postcodes/E07000065.json'),
+  E07000041:()=>import('./map-postcodes/E07000041.json'),
+  E06000009:()=>import('./map-postcodes/E06000009.json'),
+  E07000064:()=>import('./map-postcodes/E07000064.json'),
+  E07000139:()=>import('./map-postcodes/E07000139.json'),
+  E06000007:()=>import('./map-postcodes/E06000007.json'),
+  S12000010:()=>import('./map-postcodes/S12000010.json'),
+  S12000006:()=>import('./map-postcodes/S12000006.json'),
+  W06000023:()=>import('./map-postcodes/W06000023.json'),
+  E08000023:()=>import('./map-postcodes/E08000023.json'),
+  E06000025:()=>import('./map-postcodes/E06000025.json'),
+  E06000010:()=>import('./map-postcodes/E06000010.json'),
+  E06000024:()=>import('./map-postcodes/E06000024.json'),
+};
+type Directory={codes:Map<string,number>;ids:Buffer};
+export function pointDirectory(points:string,count:number,data:{sha256:string;codes:string;index:string}):Directory|null{
+  if(createHash('sha256').update(points).digest('hex')!==data.sha256)return null;
+  const ids=Buffer.from(data.index,'base64');
+  if(ids.length!==count*2)return null;
+  const codes=new Map(data.codes.split(',').map((pc,i)=>[pc,i+1]));
+  return {codes,ids};
+}
+type Layer={points:Float64Array;directory:Directory|null};
 // Packed triples avoid retaining hundreds of thousands of nested arrays.
 // Use doubles throughout as property references can exceed 32 bits.
-const indices=new Map<MapArea,Promise<Float64Array>>();
+const indices=new Map<MapArea,Promise<Layer>>();
 async function index(code:Exclude<MapArea,NumberedArea>){
   let result=indices.get(code);
   if(!result){
-    result=layers[code]().then(data=>{
+    result=Promise.all([layers[code](),postcodeLayers[code]()]).then(([data,postcodes])=>{
       const rows=data.default.points.split(';');
       const points=new Float64Array(rows.length*3);
       for(let i=0;i<rows.length;i++){
@@ -49,7 +94,7 @@ async function index(code:Exclude<MapArea,NumberedArea>){
         points[i*3+1]=Number(x);
         points[i*3+2]=Number(id);
       }
-      return points;
+      return {points,directory:pointDirectory(data.default.points,rows.length,postcodes.default)};
     });
     indices.set(code,result);
     result.catch(()=>indices.delete(code));
@@ -154,7 +199,8 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
   const {postcode,latitude,longitude}=match;
   if(!isMapArea(match.gss_code)||latitude==null||longitude==null)return [];
   if(numberedArea(match.gss_code))return numberedHomes(match.gss_code,postcode);
-  const points=await index(match.gss_code);
+  const {points,directory}=await index(match.gss_code);
+  const target=directory?.codes.get(postcode);
   const scale=111200*Math.cos(latitude*Math.PI/180);
   const nearby=[];
   // Build files are ordered by latitude in millionths of a degree.
@@ -170,7 +216,8 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
     const dy=(y/1e6-latitude)*111200;
     if(dy>3000)break;
     const distance=Math.hypot(dy,(x/1e6-longitude)*scale);
-    if(distance<=3000) nearby.push({distance,y,x,id});
+    if(distance<=3000) nearby.push({distance,y,x,id,
+      postcodeMatch:target!==undefined && directory?.ids.readUInt16LE(i/3*2)===target});
   }
   const labels=hasMapLabels(match.gss_code)?await mapLabels(match.gss_code,postcode):null;
   // Preserve the nearest pins even when no building has an address.
@@ -195,9 +242,17 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
       if(neighbours.length>=2)included.push(point);
     }
   }
+  // Preserve the established offer order, including manual reference
+  // selection. A postcode can span more than the nearest 250 points.
+  if(target && ordered.length>250){
+    const existing=new Set(included.map(p=>p.id));
+    for(const p of ordered.slice(250)){
+      if(p.postcodeMatch && !existing.has(p.id) && !labels?.has(String(p.id)))included.push(p);
+    }
+  }
   return included
-    .map(({y,x,id})=>({
+    .map(({y,x,id,postcodeMatch})=>({
       postcode,uprn:'pm-'+id,display:labels?.get(String(id))??'Selected property near '+postcode,
-      point:{lat:y/1e6,lng:x/1e6,centreLat:latitude,centreLng:longitude},
+      point:{...(postcodeMatch?{postcodeMatch:true}:{}),lat:y/1e6,lng:x/1e6,centreLat:latitude,centreLng:longitude},
     }));
 }

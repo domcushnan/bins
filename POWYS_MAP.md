@@ -399,3 +399,17 @@ Source: Office for National Statistics licensed under the Open Government Licenc
 Preston, Halton, East Lindsey and Burnley have no verified property feed here. No property identifier is offered. A postcode confirms the authority only. The resident chooses a matching regular round. See preston.ts and standard-weeks.ts for sources, excluded dates and cadence. Holiday gaps mean earlier collections may be missing. These estimates expire before Good Friday 2027. Replace them only with permitted, checked household data. No requests to account or verification services are required for this fallback.
 
 Preston uses black bins alternating with both recycling containers. Skip 25 and 28 December and 1 January. Halton and Burnley require a known recycling day. In East Lindsey the grey bin date identifies the phase of the four-week cycle. The last three areas omit 19 December through 10 January as a precaution. This gap does not imply cancelled collections. All four assume a weekly food service on the same day. Garden services, nonstandard rounds and shared bins are excluded.
+
+### Postcode filtering on 31 property maps · 18 December 2026
+
+The [September 2026 ONS UPRN Directory, Epoch 128](https://www.arcgis.com/home/item.html?id=4198f5e0d6654d8a9661d0c15d4f912b) supplies a postcode for 3,083,565 of 3,112,609 map points across these 31 GB authorities. Rebuild after changing the point files with `python3 scripts/map-postcodes.py path/to/ONSUD.zip`. Use the GB directory with the named September CSV files. The map verifies the point sequence digest and index length before using it. Unmatched and conflicting references are left unassigned. Do not assume all UPRNs are houses or that a postal association confirms a collection round.
+
+Initial map view favours matching postcodes when available. The previous nearby points, manual reference entry and numbered directory remain available. The same 3 km search can also offer matching unlabelled points beyond the nearest 250. The map filter sends no schedule request. Select a point to check a schedule. Users can expand the view when postal and council records disagree. The older Perth and North Ayrshire maps use separate data and are unaffected.
+
+Source: Office for National Statistics licensed under the Open Government Licence v.3.0
+
+Contains OS data © Crown copyright and database right 2026.
+
+Contains Royal Mail data © Royal Mail copyright and Database right 2026.
+
+Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.
