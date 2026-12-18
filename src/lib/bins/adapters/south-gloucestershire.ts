@@ -1,18 +1,77 @@
-/**
- * South Gloucestershire (E06000025) — IP-blocked address lookup.
- *
- * The collection-by-UPRN API at api.southglos.gov.uk works without
- * restriction, but the address-search endpoint at
- * webapps.southglos.gov.uk is IP-restricted (403 from server-side).
- * Without addresses the UI flow can never reach getCollections, so
- * stubbing as planned. If a manual UPRN-input flow is added later,
- * revive the OData parsing from git history (commit 172bb7c).
- */
-import { plannedAdapter } from '../factories/planned';
+import type {BinAdapter} from './base';
+import type {BinAddress,BinCollection} from '../types';
+import {publicForm} from './_public-form';
+import {parseNextWeekday} from '../parsing';
 
-const GSS_CODE = 'E06000025';
-export const southGloucestershireAdapter = plannedAdapter(
-  GSS_CODE,
-  'Address search IP-blocked (403); collections API works by UPRN only',
-);
-export { GSS_CODE as SOUTH_GLOUCESTERSHIRE_GSS_CODE };
+export const SOUTH_GLOUCESTERSHIRE_GSS_CODE='E06000025';
+const url='https://apps.southglos.gov.uk/forms/waste-and-recycling-collection-dates';
+
+// Read only the displayed next visits. The network response also contains
+// service records for other purposes, including the previous collection.
+export function southGlosDates(rows:string[][],now=new Date()){
+  const items=new Map<string,BinCollection>();
+  for(const [label,raw] of rows){
+    if(!label||!raw) continue;
+    const date=parseNextWeekday(raw.replace(/\s+/g,' '),now);
+    if(!date) continue;
+    const bin_type=/^black bin$/i.test(label)?'general':/^food bin$/i.test(label)?'food':
+      /^recycling$/i.test(label)?'recycling':/^garden waste(?: bin)?$/i.test(label)?'garden':null;
+    if(!bin_type) continue;
+    items.set(date+bin_type,{date,bin_type,frequency:'unknown',colour:bin_type==='general'?'black':'unknown',dateSource:'council'});
+  }
+  return [...items.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+async function read(postcode:string,id?:string){
+  const pc=postcode.trim().toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
+  return publicForm(url,async page=>{
+    page.on('response',r=>{
+      const host=new URL(r.url()).hostname;
+      if(['webapps.southglos.gov.uk','api.southglos.gov.uk'].includes(host) && [401,403,429].includes(r.status())){
+        console.warn('South Gloucestershire lookup declined',host,r.status());
+        void page.close().catch(()=>{});
+      }
+    });
+    const field='input[name=postcode]';
+    await page.waitForSelector(field,{visible:true});
+    await page.type(field,pc);
+    async function proceed(){
+      for(const b of await page.$$('button')){
+        if(await b.evaluate(el=>el.offsetWidth>0 && el.innerText.trim()==='Continue')){
+          await b.press('Enter');
+          return;
+        }
+      }
+      throw new Error('Missing Continue');
+    }
+    const request=page.waitForResponse(r=>r.url().startsWith('https://webapps.southglos.gov.uk/Webservices/SGC.RefuseCollectionService/RefuseCollectionService.svc/getAddresses/'));
+    const [response]=await Promise.all([request,proceed()]);
+    if(!response.ok()) throw new Error('Address lookup unavailable');
+    const rows=await response.json();
+    if(!Array.isArray(rows)) throw new Error('Address format changed');
+    const valid=new Set(rows.filter(r=>r.Postcode?.toUpperCase().replace(/\s/g,'')===pc.replace(' ','')).map(r=>String(r.Uprn)));
+    const offers:BinAddress[]=[];
+    if(valid.size){
+      await page.waitForSelector('select option:nth-child(2)');
+      const choices=await page.$$eval('select option',options=>options.map(o=>({uprn:o.value,display:o.text.trim()})));
+      for(const choice of choices){
+        if(!choice.display || !/^\d+$/.test(choice.uprn) || !valid.delete(choice.uprn)) continue;
+        offers.push({...choice,postcode:pc});
+      }
+      if(!offers.length) throw new Error('No matching options');
+    }
+    const offer=offers.find(o=>o.uprn===id);
+    if(!offer) return {offers,dates:[]};
+    await page.select('select',offer.uprn);
+    await proceed();
+    await page.waitForSelector('.date-container .next-date__date',{visible:true});
+    const dates=await page.$$eval('.date-container .next-date',cards=>cards.map(c=>[
+      c.querySelector('p')?.innerText.trim()??'',c.querySelector<HTMLElement>('.next-date__date')?.innerText.trim()??'',
+    ]));
+    return {offers,dates:southGlosDates(dates)};
+  });
+}
+export const southGloucestershireAdapter:BinAdapter={
+  async lookupAddresses(pc){return (await read(pc)).offers;},
+  async getCollections({postcode,uprn}){return (await read(postcode,uprn)).dates;},
+};

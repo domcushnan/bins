@@ -1,0 +1,26 @@
+import {expect,it} from 'vitest';
+import {southGlosDates} from '../adapters/south-gloucestershire';
+const now=new Date('2026-12-18T06:00Z');
+
+it('keeps the two services on the same day and reads the next black bin across New Year',()=>{
+  const rows=southGlosDates([
+    ['Black bin','Thursday 7 January 2027'],
+    ['Recycling','Wednesday 23 December 2026'],
+    ['Food bin','Wednesday 23 December 2026'],
+    ['Food bin','Wednesday 23 December 2026'],
+  ],now);
+  expect(rows.map(c=>[c.date,c.bin_type,c.dateSource])).toEqual([
+    ['2026-12-23','recycling','council'],
+    ['2026-12-23','food','council'],
+    ['2027-01-07','general','council'],
+  ]);
+});
+
+it('excludes subscriptions, previous dates and inconsistent weekdays',()=>{
+  expect(southGlosDates([
+    ['Garden waste subscription','Thursday 7 January 2027'],
+    ['Black bin','Wednesday 7 January 2027'],
+    ['Food bin','Wednesday 16 December 2026'],
+    ['Recycling','Not available'],
+  ],now)).toEqual([]);
+});
