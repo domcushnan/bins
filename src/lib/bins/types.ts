@@ -22,7 +22,7 @@ export interface BinCollection {
   bin_type: 'general' | 'recycling' | 'garden' | 'food' | 'glass' | 'clinical' | 'other'
   date: string           // ISO date YYYY-MM-DD
   colour: string         // e.g. "black", "blue", "green"
-  frequency: 'weekly' | 'fortnightly' | 'monthly' | 'unknown'
+  frequency: 'weekly' | 'fortnightly' | 'three-weekly' | 'monthly' | 'unknown'
   dateSource?: 'council' | 'holiday' | 'estimate' | 'calendar'
   notes?: string
 }

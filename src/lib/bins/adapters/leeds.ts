@@ -13,7 +13,8 @@
 
 import type { BinAddress, BinCollection } from '../types';
 import { jsonApiAdapter } from '../factories/json-api';
-import { dedupeCollections } from '../parsing';
+import {londonDateKey} from '../collection-time';
+import { dedupeCollections, parseUkDate } from '../parsing';
 
 export const LEEDS_GSS_CODE = 'E08000035';
 
@@ -54,11 +55,9 @@ const LEEDS_TYPE_MAP: Record<string, { bin_type: BinCollection['bin_type']; colo
 };
 
 function nextWindow(): { start: string; end: string } {
-  const now = new Date();
-  const end = new Date(now);
-  end.setDate(end.getDate() + 56);
-  const fmt = (d: Date) => d.toISOString().slice(0, 10);
-  return { start: fmt(now), end: fmt(end) };
+  const start=londonDateKey(new Date());
+  const end=new Date(Date.parse(start)+56*86400000).toISOString().slice(0,10);
+  return {start,end};
 }
 
 export const leedsAdapter = jsonApiAdapter({
@@ -91,20 +90,18 @@ export const leedsAdapter = jsonApiAdapter({
       : ((json as Record<string, unknown>)?.['collections'] as LeedsBinItem[] | undefined) ?? [];
 
     const out: BinCollection[] = [];
+    const {start,end}=nextWindow();
     for (const item of items) {
       const rawDate = String(item.date ?? item.collectionDate ?? '');
       const iso = rawDate ? rawDate.slice(0, 10) : '';
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) continue;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !parseUkDate(iso) || iso<start || iso>end) continue;
 
       const rawType = String(item.type ?? item.binType ?? '');
       const mapped = LEEDS_TYPE_MAP[rawType];
       const bin_type = mapped?.bin_type ?? 'other';
       const colour = mapped?.colour ?? 'unknown';
-      const frequency: BinCollection['frequency'] =
-        bin_type === 'general' ? 'fortnightly' :
-        bin_type === 'recycling' ? 'weekly' : 'fortnightly';
-
-      out.push({ bin_type, date: iso, colour, frequency, notes: rawType || undefined });
+      // The date list does not specify an interval. Holiday shifts vary by service.
+      out.push({bin_type,date:iso,colour,frequency:'unknown',dateSource:'council',notes:rawType || undefined});
     }
     return dedupeCollections(out);
   },

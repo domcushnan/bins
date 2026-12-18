@@ -8,7 +8,8 @@ const event = z.object({
   date: z.string().length(10).refine(d => collectionDateKey(d) === d),
   bin_type: z.enum(['general','recycling','garden','food','glass','clinical','other']),
   colour: z.string().max(40),
-  frequency: z.enum(['weekly','fortnightly','monthly','unknown']),
+  frequency: z.enum(['weekly','fortnightly','three-weekly','monthly','unknown']),
+  dateSource: z.enum(['council','calendar','estimate','holiday']).optional(),
   notes: z.string().max(300).optional(),
 });
 export const property = z.object({
@@ -27,7 +28,7 @@ export function updateProperty(old: StoredProperty | undefined, address: {uprn:s
   events: BinCollection[], now: Date) {
   if (old && old.uprn !== address.uprn) throw new Error('Property changed');
   const today = londonDateKey(now);
-  const key = (v:BinCollection) => JSON.stringify([v.date,v.bin_type,v.colour,v.frequency,v.notes ?? '']);
+  const key = (v:BinCollection) => JSON.stringify([v.date,v.bin_type,v.colour,v.frequency,v.dateSource,v.notes ?? '']);
   const upcoming = (dates: BinCollection[]) => new Map(dates.filter(v=>v.date>=today).map(v=>[key(v),v]));
   const next = upcoming(events.map(e=>event.parse(e)));
   const prev = upcoming(old?.collections ?? []);

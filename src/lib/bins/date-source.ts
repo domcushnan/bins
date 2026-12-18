@@ -29,7 +29,7 @@ export function dateNotice(code: string): string | null {
     return 'Belfast publishes one next date per bin. Published holiday changes are included.';
   }
   if (code === 'W06000014') {
-    return 'Some dates are estimated from the regular collection pattern. Garden waste requires a subscription.';
+    return 'Food and recycling dates are estimated from the weekly collection day. Black bag dates come from the council. Garden waste needs a subscription and may require booking in winter.';
   }
   if (code === 'E07000085') {
     return 'This calendar covers rubbish and recycling. Food and garden waste have separate calendars.';

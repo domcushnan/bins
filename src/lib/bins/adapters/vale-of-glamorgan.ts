@@ -14,6 +14,8 @@
  */
 
 import type { BinAddress, BinCollection } from '../types';
+import {londonDateKey} from '../collection-time';
+import {parseUkDate} from '../parsing';
 import { jsonApiAdapter } from '../factories/json-api';
 
 const GSS_CODE = 'W06000014';
@@ -64,43 +66,39 @@ const MONTH_MAP: Record<string, string> = {
   september: '09', october: '10', november: '11', december: '12',
 };
 
-function parseMyvaleDate(raw: string): string | null {
-  const m = raw.match(/(\d{1,2})\s+([A-Za-z]+)(?:\s+(\d{4}))?/);
-  if (!m) return null;
-  const monthNum = MONTH_MAP[m[2].toLowerCase()];
-  if (!monthNum) return null;
-  const now = new Date();
-  let year = m[3] ? parseInt(m[3], 10) : now.getFullYear();
-  const candidate = new Date(year, parseInt(monthNum, 10) - 1, parseInt(m[1], 10));
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (candidate < today && !m[3]) year += 1;
-  return `${year}-${monthNum}-${m[1].padStart(2, '0')}`;
+function parseMyvaleDate(raw:string){
+  const date=parseUkDate(raw.trim().replace(/\s+/g,' '));
+  const today=londonDateKey(new Date());
+  if(!date || date<today || Date.parse(date)-Date.parse(today)>60*86400000) return null;
+  const weekday=raw.trim().match(/^([a-z]+)day/i);
+  return weekday && weekday[0].slice(0,3).toLowerCase()!==new Date(date).toUTCString().slice(0,3).toLowerCase()?null:date;
 }
 
-function nextWeeklyOccurrences(dayName: string, count: number): string[] {
-  const DAY_MAP: Record<string, number> = {
-    monday: 1, tuesday: 2, wednesday: 3, thursday: 4,
-    friday: 5, saturday: 6, sunday: 0,
-  };
-  const targetDay = DAY_MAP[dayName.toLowerCase()];
-  if (targetDay === undefined) return [];
+// https://www.valeofglamorgan.gov.uk/en/living/Recycling-and-Waste/Christmas-and-New-Year-Recycling-and-Waste-Information.aspx
+function revised(date:string){
+  if(date==='2026-12-25') return '2026-12-27';
+  if(date==='2027-01-01') return '2027-01-02';
+  return date;
+}
 
-  const dates: string[] = [];
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  const diff = (targetDay - d.getDay() + 7) % 7;
-  d.setDate(d.getDate() + diff);
-
-  for (let i = 0; i < count; i++) {
-    dates.push(d.toISOString().slice(0, 10));
-    d.setDate(d.getDate() + 7);
+export function nextWeeklyOccurrences(dayName: string, count: number, now=new Date()): string[] {
+  const target=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'].indexOf(dayName.trim().toLowerCase());
+  if(target<0) return [];
+  const today=londonDateKey(now);
+  const start=Date.parse(today);
+  const dates:string[]=[];
+  // A Friday collection can still be upcoming when checked on the weekend.
+  for(let i=-2; i<count*7 && dates.length<count;i++){
+    const day=new Date(start+i*86400000);
+    if(day.getUTCDay()!==target) continue;
+    const date=revised(day.toISOString().slice(0,10));
+    if(date>=today) dates.push(date);
   }
   return dates;
 }
 
-function parseCalendarHtml(html: string): string[] {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+export function parseCalendarHtml(html:string,now=new Date()):string[]{
+  const today=londonDateKey(now);
 
   const dates: string[] = [];
   const rowRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
@@ -128,22 +126,22 @@ function parseCalendarHtml(html: string): string[] {
     if (!monthNum) continue;
 
     const datesCell = cells[1];
-    if (/book|request/i.test(datesCell)) continue;
+    if (!/^\d{1,2}(?:(?:\s*,\s*|\s+and\s+)\d{1,2})*$/i.test(datesCell)) continue;
 
     const dayNums = datesCell.match(/\d+/g);
     if (!dayNums) continue;
 
     for (const dayStr of dayNums) {
       const iso = `${monthMatch[2]}-${monthNum}-${dayStr.padStart(2, '0')}`;
-      const d = new Date(iso);
-      if (!isNaN(d.getTime()) && d >= today) dates.push(iso);
+      if (parseUkDate(iso) && revised(iso)>=today) dates.push(revised(iso));
     }
   }
   return dates.sort();
 }
 
 async function fetchCalendarDates(url: string): Promise<string[]> {
-  const res = await fetch(url, { headers: { 'User-Agent': UA } }).catch(() => null);
+  if(new URL(url).origin!=='https://www.valeofglamorgan.gov.uk') return [];
+  const res = await fetch(url, { redirect:'error', signal:AbortSignal.timeout(12000), headers: { 'User-Agent': UA } }).catch(() => null);
   if (!res || !res.ok) return [];
   return parseCalendarHtml(await res.text().catch(() => ''));
 }
@@ -191,14 +189,14 @@ const addressImpl = jsonApiAdapter({
           bin_type: 'recycling',
           date,
           colour: 'blue',
-          frequency: 'weekly',
-          notes: 'Co-mingled recycling and food waste — weekly',
+          dateSource: 'estimate', frequency: 'weekly',
+          notes: 'Recycling — weekly',
         });
         collections.push({
           bin_type: 'food',
           date,
           colour: 'brown',
-          frequency: 'weekly',
+          dateSource: 'estimate', frequency: 'weekly',
           notes: 'Food waste — weekly',
         });
       }
@@ -208,14 +206,14 @@ const addressImpl = jsonApiAdapter({
     if (waste.residual_calendar_url) {
       for (const date of await fetchCalendarDates(waste.residual_calendar_url)) {
         collections.push({
-          bin_type: 'general', date, colour: 'black', frequency: 'monthly',
+          bin_type: 'general', date, colour: 'black', frequency: 'three-weekly', dateSource:'council',
           notes: `Black bag — ${waste.roundday_residual ?? '3-weekly'}`,
         });
       }
     } else if (waste.residualnextcollectiondate) {
       const iso = parseMyvaleDate(waste.residualnextcollectiondate);
       if (iso) collections.push({
-        bin_type: 'general', date: iso, colour: 'black', frequency: 'monthly',
+        bin_type: 'general', date: revised(iso), colour: 'black', frequency: 'three-weekly', dateSource:'council',
         notes: `Black bag — ${waste.roundday_residual ?? '3-weekly'} (next only)`,
       });
     }
@@ -224,14 +222,14 @@ const addressImpl = jsonApiAdapter({
     if (waste.green_calendar_url) {
       for (const date of await fetchCalendarDates(waste.green_calendar_url)) {
         collections.push({
-          bin_type: 'garden', date, colour: 'green', frequency: 'fortnightly',
+          bin_type: 'garden', date, colour: 'green', frequency: 'fortnightly', dateSource:'council',
           notes: `Garden waste — ${waste.roundday_green ?? 'fortnightly'} (subscription required)`,
         });
       }
     } else if (waste.greenwastenextcollectiondate) {
       const iso = parseMyvaleDate(waste.greenwastenextcollectiondate);
-      if (iso) collections.push({
-        bin_type: 'garden', date: iso, colour: 'green', frequency: 'fortnightly',
+      if (iso && !/^(2026-12|2027-01)/.test(iso)) collections.push({
+        bin_type: 'garden', date: revised(iso), colour: 'green', frequency: 'fortnightly', dateSource:'council',
         notes: `Garden waste — ${waste.roundday_green ?? 'fortnightly'} (next only; subscription required)`,
       });
     }
