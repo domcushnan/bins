@@ -38,11 +38,12 @@ async function read(postcode:string,id?:string){
     const list = '.search-results li';
     await page.waitForSelector(list,{visible:true});
     await page.waitForNetworkIdle({idleTime:600,timeout:3500}).catch(()=>{});
-    const labels=new Map<string,string>();
+    const labels=new Set<string>();
     const ambiguous=new Set<string>();
     const pages = new Set<string>();
     // This picker can repeat a row on adjacent pages and reorder a page.
-    // Compare the offered targets only in memory during this visit.
+    // Click handlers contain page-local indexes, so deduplicate overlapping
+    // pages by label. Refuse duplicates within a single offered page.
     for(let i=0;i<10;i++){
       const current=await page.$$eval(list,els=>els.map(el=>({
         text:(el as HTMLElement).innerText.trim().replace(/\s+/g,' '),
@@ -53,8 +54,8 @@ async function read(postcode:string,id?:string){
       if(pages.has(key)) break;
       pages.add(key);
       for(const {text,target} of current){
-        if(!target || (labels.has(text) && labels.get(text)!==target)) ambiguous.add(text);
-        else labels.set(text,target);
+        if(!target || current.filter(c=>c.text===text).length!==1) ambiguous.add(text);
+        else labels.add(text);
       }
       const {match}=labelChoices('mv',postcode,current.map(c=>c.text));
       const chosen=match(id);

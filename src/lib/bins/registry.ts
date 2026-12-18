@@ -2,6 +2,7 @@ import { northKestevenAdapter } from './adapters/north-kesteven';
 import { southDerbyshireAdapter } from './adapters/south-derbyshire';
 import { ribbleValleyAdapter } from './adapters/ribble-valley';
 import { moleValleyAdapter } from './adapters/mole-valley';
+import { hastingsAdapter } from './adapters/hastings';
 import { northDevonAdapter, watfordAdapter } from './adapters/property-calendar';
 import { torridgeAdapter } from './adapters/torridge';
 import { southValeAdapter } from './adapters/south-vale';
@@ -517,6 +518,7 @@ const registry: Record<string, BinAdapter> = {
   'E07000039': southDerbyshireAdapter,
   'E07000124': ribbleValleyAdapter,
   'E07000210': moleValleyAdapter,
+  'E07000062': hastingsAdapter,
   'E07000046': torridgeAdapter,           // Torridge
   'E07000179': southValeAdapter,          // South Oxfordshire
   'E07000180': southValeAdapter,          // Vale of White Horse
