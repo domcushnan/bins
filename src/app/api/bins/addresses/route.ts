@@ -110,7 +110,8 @@ export async function POST(req: NextRequest) {
   // Ignore cached instructions from a replaced postcode form.
   const oldForm = (gss_code === 'E08000013' || gss_code === 'E08000022') &&
     cached?.some(a => !/^\d+$/.test(a.uprn));
-  if (cached?.length && !oldForm) {
+  const oldDoncaster = gss_code === 'E08000017' && cached?.some(a => !a.uprn.startsWith('don-'));
+  if (cached?.length && !oldForm && !oldDoncaster) {
     return NextResponse.json({
       supported: true,
       gss_code,

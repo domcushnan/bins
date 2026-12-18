@@ -1,141 +1,84 @@
-/**
- * City of Doncaster Council bin day adapter.
- * GSS: E08000017
- *
- * Compass platform JSON calendar API:
- *   GET /Compass/PremiseDetail/GetCollectionsForCalendar
- *       ?UPRN={uprn}&Start={epochSeconds}&End={epochSeconds}
- *   Returns { slots: [{ title, start: "/Date(ms+0000)/", backgroundColor,
- *            wasteGroupId }] }.
- *
- * IMPORTANT: Start/End are Unix seconds (not milliseconds — passing ms → 500).
- * No public postcode→UPRN API; lookupAddresses returns a postcode placeholder.
- */
-
+/** Doncaster OnCreate. Property links are valid only in the current form.
+ * Store a stable display hash, then match it to a fresh offered link. */
+import { createHash } from 'node:crypto';
+import { normalisePostcode, dedupeCollections, parseUkDate } from '../parsing';
+import { localLookup } from '../local';
+import { londonToday } from './_devon-address-finder';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
-import { jsonApiAdapter } from '../factories/json-api';
+import type { Page } from 'puppeteer-core';
 
-export const GSS_CODE = 'E08000017';
+export const DONCASTER_GSS_CODE = 'E08000017';
+export const GSS_CODE = DONCASTER_GSS_CODE;
+const start = 'https://doncaster-wasterecycling.oncreate.app/w/webpage/bin-query';
+const links = 'a.webpage_link[href*="address-collections"]';
 
-const CALENDAR_URL = 'https://www.doncaster.gov.uk/Compass/PremiseDetail/GetCollectionsForCalendar';
+export function doncasterAddress(raw:string, postcode:string): BinAddress | null {
+  const display = raw.trim().replace(/\s+/g,' ');
+  if (!display.toUpperCase().replace(/\s/g,'').endsWith(postcode.replace(/\s/g,''))) return null;
+  const uprn = 'don-' + createHash('sha256').update(display.toUpperCase()).digest('hex').slice(0,24);
+  return {uprn,display,postcode};
+}
 
-const BROWSER_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
-  '(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
-
-const WASTE_GROUP_MAP: Record<
-  string,
-  { bin_type: BinCollection['bin_type']; colour: string }
-> = {
-  'DOM-REFUSE':    { bin_type: 'general',   colour: 'black' },
-  'DOM-RECYCLING': { bin_type: 'recycling', colour: 'blue'  },
-  'DOM-GREEN':     { bin_type: 'garden',    colour: 'green' },
-  'DOM-BULKY':     { bin_type: 'other',     colour: 'unknown' },
-  'DOM-REUSEABLE': { bin_type: 'other',     colour: 'unknown' },
-};
-
-const TITLE_MAP: Array<[RegExp, BinCollection['bin_type'], string]> = [
-  [/recycl/i,                                'recycling', 'blue'],
-  [/garden|green/i,                          'garden',    'green'],
-  [/food/i,                                  'food',      'brown'],
-  [/glass/i,                                 'glass',     'purple'],
-  [/black|general|refuse|rubbish|residual/i, 'general',   'black'],
-];
-
-function resolveSlot(
-  title: string,
-  wasteGroupId?: string,
-  backgroundColor?: string,
-): { bin_type: BinCollection['bin_type']; colour: string } {
-  if (wasteGroupId && WASTE_GROUP_MAP[wasteGroupId]) return WASTE_GROUP_MAP[wasteGroupId];
-  for (const [re, bin_type, colour] of TITLE_MAP) {
-    if (re.test(title)) return { bin_type, colour };
+export function doncasterDates(events:{label:string,date:string}[],now=new Date()) {
+  const today = londonToday(now);
+  const rows: BinCollection[] = [];
+  for (const {label,date} of events) {
+    if (!date || date < today || parseUkDate(date)!==date) continue;
+    const bin_type = /^refuse$/i.test(label) ? 'general' : /^recycling$/i.test(label) ? 'recycling'
+      : /^garden( waste)?$/i.test(label) ? 'garden' : /^food( waste)?$/i.test(label) ? 'food' : null;
+    if (bin_type) rows.push({bin_type,date,colour:'unknown',frequency:'unknown',notes:label});
   }
-  if (backgroundColor) {
-    const c = backgroundColor.toLowerCase();
-    if (c === '#000000') return { bin_type: 'general',   colour: 'black' };
-    if (c === '#4443c2') return { bin_type: 'recycling', colour: 'blue'  };
-    if (c === '#558354') return { bin_type: 'garden',    colour: 'green' };
-  }
-  return { bin_type: 'other', colour: 'unknown' };
+  return dedupeCollections(rows).sort((a,b)=>a.date.localeCompare(b.date));
 }
 
-function parseDotNetDate(raw: string): string | null {
-  const m = raw.match(/\/Date\((\d+)(?:[+-]\d+)?\)\//);
-  if (!m) return null;
-  return new Date(parseInt(m[1], 10)).toISOString().slice(0, 10);
+async function withChoices<T>(raw:string, read:(page:Page,rows:(BinAddress|null)[])=>Promise<T>) {
+  const postcode = normalisePostcode(raw);
+  const puppeteer = (await import('puppeteer-core')).default;
+  const chromium = (await import('@sparticuz/chromium')).default;
+  const browser = localLookup() ? await puppeteer.launch({channel:'chrome',headless:true}) :
+    await puppeteer.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true});
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(12000);
+    const r = await page.goto(start,{waitUntil:'domcontentloaded'});
+    if (!r?.ok()) throw new Error('Doncaster page unavailable');
+    const field = 'input[type=text][name$="[PCF0014212GBSLB1]"]';
+    await page.waitForSelector(field,{visible:true});
+    await page.type(field,postcode);
+    await page.click('input[type=submit][value=Search]');
+    await page.waitForSelector(links,{visible:true});
+    const labels = await page.$$eval(links, els=>els.map(e=>e.textContent||''));
+    return await read(page,labels.map(label=>doncasterAddress(label,postcode)));
+  } finally { await browser.close(); }
 }
-
-interface CompassSlot {
-  title?: string;
-  start?: string;
-  backgroundColor?: string;
-  wasteGroupId?: string;
-}
-
-const collectionImpl = jsonApiAdapter({
-  gss_code: GSS_CODE,
-
-  addressUrl: () => CALENDAR_URL,
-  parseAddresses: () => [],
-
-  collectionUrl: (address) => {
-    const nowS = Math.floor(Date.now() / 1000);
-    const endS = nowS + 180 * 24 * 3600;
-    const url = new URL(CALENDAR_URL);
-    url.searchParams.set('UPRN', address.uprn);
-    url.searchParams.set('Start', String(nowS));
-    url.searchParams.set('End', String(endS));
-    return url.toString();
-  },
-  collectionRequestInit: () => ({
-    headers: {
-      'User-Agent': BROWSER_UA,
-      'Accept': 'application/json, text/javascript, */*; q=0.01',
-      'X-Requested-With': 'XMLHttpRequest',
-      'Referer': 'https://www.doncaster.gov.uk/',
-    },
-  }),
-  parseCollections: (json): BinCollection[] => {
-    const slots = (json as { slots?: CompassSlot[] }).slots ?? [];
-    const out: BinCollection[] = [];
-    const seen = new Set<string>();
-
-    for (const slot of slots) {
-      const title = slot.title ?? '';
-      const dateStr = parseDotNetDate(slot.start ?? '');
-      if (!dateStr) continue;
-      if (slot.wasteGroupId === 'DOM-BULKY' || slot.wasteGroupId === 'DOM-REUSEABLE') continue;
-
-      const { bin_type, colour } = resolveSlot(title, slot.wasteGroupId, slot.backgroundColor);
-      const key = `${dateStr}:${bin_type}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-
-      out.push({
-        bin_type,
-        date: dateStr,
-        colour,
-        frequency: 'fortnightly',
-        notes: title || undefined,
-      });
-    }
-    out.sort((a, b) => a.date.localeCompare(b.date));
-    return out;
-  },
-});
 
 export const doncasterAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const pc = postcode.trim().toUpperCase().replace(/\s+/, ' ');
-    return [{ uprn: '', display: 'Enter your UPRN', postcode: pc }];
+  lookupAddresses(pc) {
+    return withChoices(pc,async (_,rows)=>rows.filter((a):a is BinAddress=>!!a));
   },
-  async getCollections(address: BinAddress): Promise<BinCollection[]> {
-    // Skip postcode-shaped uprns that wouldn't pass the API.
-    if (!/^\d{6,}$/.test(address.uprn)) return [];
-    return collectionImpl.getCollections(address);
+  getCollections(a) {
+    return withChoices(a.postcode,async (page,rows)=>{
+      const index = rows.findIndex(r=>r?.uprn===a.uprn);
+      if (index<0 || rows.filter(r=>r?.uprn===a.uprn).length!==1) throw new Error('Choose one offered property');
+      const choices = await page.$$(links);
+      await choices[index].click();
+      await page.waitForFunction(()=>document.querySelector('.fc-daygrid-day') ||
+        document.body.innerText.includes('There is no collection information available'));
+      if (!await page.$('.fc-daygrid-day')) return [];
+      const read = () => page.$$eval('.fc-event', nodes=>nodes.map(e=>({
+        label:(e.textContent||'').trim(),date:e.closest('[data-date]')?.getAttribute('data-date')||'',
+      })));
+      const events = await read();
+      const next = await page.$('.fc-next-button:not(:disabled)');
+      if (next) {
+        const title = await page.$eval('.fc-toolbar-title',e=>e.textContent);
+        await next.click();
+        await page.waitForFunction(old=>document.querySelector('.fc-toolbar-title')?.textContent!==old,
+          {timeout:4000},title);
+        events.push(...await read());
+      }
+      return doncasterDates(events);
+    });
   },
 };
-
-export { GSS_CODE as DONCASTER_GSS_CODE };
