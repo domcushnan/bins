@@ -532,6 +532,7 @@ export default function BinsPage() {
           <div>
             <h2 className="k-section-title">
               {stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile ? 'Garden waste subscribers only' :
+               stage.addresses[0]?.uprn.startsWith('reg26-') && !privateFile ? 'When was recycling due?' :
                stage.addresses[0]?.uprn.startsWith('pr26-') && !privateFile ? 'Which collection matches your home?' :
                stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile ? 'What was due last time?' :
                stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? 'Which calendar and usual bin day?' :
@@ -562,6 +563,12 @@ export default function BinsPage() {
                 ? <>Northleach · Choose your exact address only if you use the Thursday household round. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/northleach-open.json">Open address data (ODbL)</a></>
                 : stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile
                 ? <>Kensington and Chelsea · No rubbish or recycling dates. Choose your exact address or the area in your <a href="https://www.rbkc.gov.uk/sites/default/files/media/documents/Waste%20Garden%20Calendar%202026%20to%202027.pdf">printed garden guide</a>. We can’t check your subscription.</>
+                : stage.addresses[0]?.uprn.startsWith('reg26-') && !privateFile
+                ? <>{stage.councilName} · {stage.gssCode==='E07000137'
+                  ? 'Choose a grey recycling date from your four-week cycle. A black bin date alone can’t identify your purple-lid week.'
+                  : stage.gssCode==='E07000117'
+                  ? 'Choose a date when both recycling containers were due. Only for homes alternating recycling and general waste.'
+                  : 'Choose a blue bin date. Only for homes alternating blue and general waste bins.'} Estimates for regular rounds with weekly food only. No dates from 19 December to 10 January. If unsure, don’t guess.</>
                 : stage.addresses[0]?.uprn.startsWith('pr26-') && !privateFile
                 ? 'Preston · Choose your current weekday and what was due on the date shown. Estimates only for homes with a weekly food caddy and a black bin alternating with both recycling bins. Excludes pink bags and shared bins. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile
@@ -955,7 +962,7 @@ export default function BinsPage() {
           const derbyshireEstimate=data.uprn.startsWith('ned26-');
           const brighton=data.gss_code==='E06000043' && !privateFile;
           const brightonCaddy=brighton && first?.collections.some(c=>c.bin_type==='food'||c.bin_type==='other');
-          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : brighton ? (brightonCaddy ? 300 : 360) : southAyr ? 345 : sandwell || data.uprn.startsWith('en26-') || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : brighton ? (brightonCaddy ? 300 : 360) : southAyr ? 345 : sandwell || data.gss_code==='E07000137' || data.uprn.startsWith('en26-') || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +(weekdayCalendar(data.gss_code) && data.provider==='uk-bin-day'
             ? (c.dateSource==='calendar'?' · Matched date':'')
             : data.gss_code==='E09000017' && data.provider==='uk-bin-day'
@@ -965,7 +972,7 @@ export default function BinsPage() {
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = !brighton && !trafford && !southAyr && data.gss_code!=='E07000086' && !printedRound && !data.uprn.startsWith('nl26-') && data.gss_code!=='E06000046' && !data.uprn.startsWith('kc27-') && !data.uprn.startsWith('pr26-') && !data.uprn.startsWith('fy26-') && !derbyshireEstimate && !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !brighton && !trafford && !southAyr && data.gss_code!=='E07000086' && !printedRound && !data.uprn.startsWith('nl26-') && data.gss_code!=='E06000046' && !data.uprn.startsWith('kc27-') && !data.uprn.startsWith('reg26-') && !data.uprn.startsWith('pr26-') && !data.uprn.startsWith('fy26-') && !derbyshireEstimate && !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -1060,7 +1067,7 @@ export default function BinsPage() {
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {data.uprn.startsWith('sh26-home-') ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {data.uprn.startsWith('reg26-') || data.uprn.startsWith('pr26-') ? 'Next estimated regular date' : data.uprn.startsWith('sh26-home-') ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>
@@ -1081,6 +1088,7 @@ export default function BinsPage() {
                     : southAyr ? <p className="k-next-note">Put containers out before 5:45am, ideally the night before.</p>
                     : putOutOnly ? <p className="k-next-note">Leave bins out until collected. The pickup date is unconfirmed.</p>
                     : data.uprn.startsWith('kc27-') ? <p className="k-next-note">Leave garden bags at your property boundary by 7am.</p>
+                    : data.uprn.startsWith('reg26-') ? <p className="k-next-note">{data.gss_code==='E07000137'?'Put bins out by 5:30am.':data.gss_code==='E06000006'?'Put bins out before 7am.':'Check your collection time locally.'}</p>
                     : (data.uprn.startsWith('pr26-') || data.uprn.startsWith('sh26-') || data.uprn.startsWith('fy26-')) ? <p className="k-next-note">Put containers out by 7am.</p>
                     : data.gss_code==='E06000018' && data.provider==='binable'
                     ? <p className="k-next-note">Put bins out by 7am. Communal bins may differ.</p>

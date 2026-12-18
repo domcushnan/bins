@@ -8,6 +8,7 @@ import {teignbridgeRounds} from './teignbridge-rounds';
 import {uplands,uplandsHomes} from './uplands';
 import {northleach,northleachEnd,northleachPostcode} from './northleach';
 import {rbkcGarden} from './rbkc-garden';
+import {standardAdapter,lastStandardDay} from './standard-weeks';
 import {preston,prestonEnd} from './preston';
 import {fylde,fyldeEnd} from './fylde';
 import {derbyshireChristmas,derbyshireEnd} from './north-east-derbyshire';
@@ -65,6 +66,7 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
   if(code==='E07000044' && row===null && postcode && londonDateKey(new Date())<='2027-01-16'){
     return southHamsHolidays;
   }
+  if(code==='E07000117' && row===null && postcode && londonDateKey(new Date())<=lastStandardDay)return standardAdapter(code);
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
@@ -122,6 +124,11 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
     return plan.active===true && plan.adapter_type==='custom' && plan.scrape_status==='planned' &&
       plan.last_success===null && plan.notes==='OFFLINE: Cyber-attack from November 2025 has taken all online services down. Website redirects to incident notice. Adapter returns empty results until service is restored.' &&
       londonDateKey(new Date())<='2027-03-31' ? rbkcGarden:null;
+  }
+  if(code==='E07000137' || code==='E06000006' || code==='E07000117'){
+    return plan.active===false && plan.adapter_type==='planned' && plan.last_success===null &&
+      plan.scrape_status===(code==='E07000117'?'planned':'error') &&
+      londonDateKey(new Date())<=lastStandardDay ? standardAdapter(code):null;
   }
   if(code==='E07000123'){
     return plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='error' &&
