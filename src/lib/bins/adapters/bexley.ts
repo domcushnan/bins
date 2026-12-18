@@ -6,52 +6,36 @@
  *   1. POST /waste with postcode={pc} → HTML <option> dropdown
  *   2. GET /waste/{uprn}?page_loading=1 with x-requested-with: fetch
  *      → HTML; may return loading spinner — retry-while loading via factory.
+ *   3. One collection per service block, read from its "Next collection"
+ *      row and typed from the block's own heading.
  */
 
 import type { BinAddress, BinCollection } from '../types';
 import { htmlScrapeAdapter } from '../factories/html-scrape';
-import { dedupeCollections } from '../parsing';
+import { load } from 'cheerio';
+import { parseUkDate } from '../parsing';
+import { londonDateKey } from '../collection-time';
 
 const GSS_CODE = 'E09000004';
 const BASE_URL = 'https://waste.bexley.gov.uk/waste';
 
-const BIN_TYPE_PATTERNS: ReadonlyArray<readonly [RegExp, BinCollection['bin_type']]> = [
-  [/food|caddy/i, 'food'],
-  [/recycl|paper|card/i, 'recycling'],
-  [/garden|green\s+waste/i, 'garden'],
-  [/glass/i, 'glass'],
-  [/clinical|medical/i, 'clinical'],
-  [/rubbish|domestic|general|residual|black|grey/i, 'general'],
-];
-
-const COLOUR_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/black|rubbish|domestic/i, 'black'],
-  [/blue|recycl/i, 'blue'],
-  [/green|garden/i, 'green'],
-  [/brown|food|caddy/i, 'brown'],
-  [/glass/i, 'clear'],
-  [/grey|gray/i, 'grey'],
-];
-
-function inferBinType(text: string): BinCollection['bin_type'] {
-  for (const [re, t] of BIN_TYPE_PATTERNS) if (re.test(text)) return t;
+// Typed from the heading subtitle ("Food waste", "Non-recyclable waste",
+// "Paper and card", ...). Order matters: "Non-recyclable" must not read as
+// recycling, and "food and drinks cans" on a mixed sack is not food waste.
+function binTypeOf(subtitle: string): BinCollection['bin_type'] {
+  const t = subtitle.toLowerCase();
+  if (/non.?recycl|residual|rubbish|refuse|general/.test(t)) return 'general';
+  if (/^food/.test(t)) return 'food';
+  if (/garden/.test(t)) return 'garden';
+  if (/paper|card|plastic|cans|glass|recycl/.test(t)) return 'recycling';
+  if (/clinical|sharps/.test(t)) return 'clinical';
   return 'other';
 }
-function inferColour(text: string): string {
-  for (const [re, c] of COLOUR_PATTERNS) if (re.test(text)) return c;
-  return 'unknown';
-}
 
-function parseLongDate(raw: string): string | null {
-  const m = raw.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
-  if (!m) return null;
-  const months: Record<string, string> = {
-    January: '01', February: '02', March: '03', April: '04',
-    May: '05', June: '06', July: '07', August: '08',
-    September: '09', October: '10', November: '11', December: '12',
-  };
-  const mo = months[m[2]];
-  return mo ? `${m[3]}-${mo}-${m[1].padStart(2, '0')}` : null;
+// Colour from the container label ("Blue Lidded Wheelie Bin", "Clear Sacks").
+function colourOf(label: string): string {
+  const m = label.toLowerCase().match(/\b(black|blue|brown|green|white|grey|purple|red|clear)\b/);
+  return m ? m[1] : 'unknown';
 }
 
 function parseAddresses(html: string, postcode: string): BinAddress[] {
@@ -65,42 +49,48 @@ function parseAddresses(html: string, postcode: string): BinAddress[] {
   return out;
 }
 
-function parseCollections(html: string): BinCollection[] {
+/**
+ * Each service is one `.waste-service-grid` block holding an h3 name (with a
+ * subtitle such as "Food waste") and a summary list whose "Next collection"
+ * row carries the date. Past dates (London time) are dropped.
+ */
+export function parseCollections(html: string, now: Date = new Date()): BinCollection[] {
+  const $ = load(html);
+  const today = londonDateKey(now);
   const out: BinCollection[] = [];
-  const blockRe = /<div[^>]+class="[^"]*waste-service-grid[^"]*"[^>]*>([\s\S]*?)(?=<div[^>]+class="[^"]*waste-service-grid|$)/gi;
-  let blockMatch: RegExpExecArray | null;
-  while ((blockMatch = blockRe.exec(html)) !== null) {
-    const block = blockMatch[1];
-    const text = block
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ')
-      .replace(/\s+/g, ' ').trim();
-
-    const nameMatch = block.match(/<h3[^>]*class="[^"]*waste-service-name[^"]*"[^>]*>([\s\S]*?)<\/h3>/i);
-    const nameText = nameMatch
-      ? nameMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-      : text.slice(0, 80);
-
-    const bin_type = inferBinType(nameText + ' ' + text);
-    const colour = inferColour(nameText);
-
-    let frequency: BinCollection['frequency'] = 'unknown';
-    const freqMatch = text.match(/Frequency\s+([^\s].*?)(?:Next|$)/i);
-    if (freqMatch) {
-      const f = freqMatch[1].toLowerCase();
-      if (/weekly/.test(f)) frequency = 'weekly';
-      else if (/fortnightly|fortnight|alternate/.test(f)) frequency = 'fortnightly';
-      else if (/monthly|4\s+week/.test(f)) frequency = 'monthly';
-    }
-
-    const dateMatch = text.match(/Next\s+collection\s+(\w+\s+\d{1,2}\s+[A-Za-z]+\s+\d{4})/i);
-    if (!dateMatch) continue;
-    const iso = parseLongDate(dateMatch[1]);
-    if (!iso) continue;
-
-    out.push({ bin_type, date: iso, colour, frequency });
-  }
-  return dedupeCollections(out);
+  $('.waste-service-grid').each((_, grid) => {
+    const block = $(grid);
+    const h3 = block.find('h3.waste-service-name').first();
+    const subtitle = h3.find('.waste-service-subtitle').text().replace(/\s+/g, ' ').trim();
+    const label = h3.clone().children('.waste-service-subtitle').remove().end().text().replace(/\s+/g, ' ').trim();
+    if (!label) return;
+    const name = subtitle ? `${label} (${subtitle})` : label;
+    let next = '';
+    let freq = '';
+    block.find('dt').each((__, dt) => {
+      const key = $(dt).text().replace(/\s+/g, ' ').trim();
+      const val = $(dt).next('dd').text().replace(/\s+/g, ' ').trim();
+      if (/^Next collection$/i.test(key)) next = val;
+      else if (/^Frequency$/i.test(key)) freq = val;
+    });
+    const raw = next.match(/\b\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}\b/)?.[0];
+    const date = raw ? parseUkDate(raw, now) : null;
+    if (!date || date < today) return;
+    const f = freq.toLowerCase();
+    const frequency: BinCollection['frequency'] = /weekly/.test(f)
+      ? 'weekly'
+      : /fortnight|alternate|two weeks|2 weeks/.test(f) ? 'fortnightly'
+      : /month|4 weeks|four weeks/.test(f) ? 'monthly' : 'unknown';
+    out.push({ bin_type: binTypeOf(subtitle || label), date, colour: colourOf(label), frequency, notes: name });
+  });
+  // Paper and plastics can share a date and a bin_type, so key on the service.
+  const seen = new Set<string>();
+  return out.filter(c => {
+    const key = `${c.date}|${c.notes}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 export const bexleyAdapter = htmlScrapeAdapter({
@@ -114,7 +104,7 @@ export const bexleyAdapter = htmlScrapeAdapter({
   parseAddresses,
   collectionUrl: (address) => `${BASE_URL}/${encodeURIComponent(address.uprn)}?page_loading=1`,
   collectionRequestInit: () => ({ headers: { 'x-requested-with': 'fetch' } }),
-  parseCollections,
+  parseCollections: html => parseCollections(html),
   baseHeaders: { 'Origin': 'https://waste.bexley.gov.uk', 'Referer': 'https://waste.bexley.gov.uk/' },
   collectionRetry: {
     whileMatches: /loading-indicator|Loading\.\.\./i,
