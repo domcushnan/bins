@@ -64,6 +64,13 @@ export function jointService(code: string, row: unknown) {
       plan.notes===(havant?'Online calendar needs a login; otherwise PDF area calendars. No adapter.':
         'Collection days need a MyAccount sign-in; otherwise blank PDF calendars.');
   }
+  if(code==='E07000125' && row && typeof row==='object'){
+    const plan=row as Record<string,unknown>;
+    return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&
+      plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped===null &&
+      plan.base_url==='https://www.rossendale.gov.uk' &&
+      plan.notes==='Directory search links to zone PDF calendars only.';
+  }
   if(code==='E07000219' && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;
     return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&
