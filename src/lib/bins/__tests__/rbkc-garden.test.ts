@@ -25,3 +25,38 @@ it('only offers manual calendar areas without street evidence and expires each s
   expect(gardenOptions('SW3 4NG',new Date('2027-04-01T12:00Z'))).toEqual([]);
   expect(residentAdapter(code,{gss_code:code,active:false},'W8 7SH')).toBeNull();
 });
+
+it('requires the street and area to be paired in the same PDF column and row',async()=>{
+  const {guidePairs,parseGuide}=await import('../adapters/rbkc-guide');
+  const name={x:26,y:420,text:'Queen’s Gate Mews'};
+  const area={x:167,y:419,text:'South'};
+  expect(guidePairs([[name,area]])).toEqual([["Queen's Gate Mews",'South']]);
+  expect(()=>guidePairs([[name,{...area,x:357}]])).toThrow();
+  expect(()=>guidePairs([[name,{...area,y:401}]])).toThrow();
+  expect(()=>guidePairs([[name,area],[name,area]])).toThrow();
+  expect(await parseGuide(new Uint8Array([1,2,3]))).toEqual([]);
+});
+
+it('offers only exact streets in the postcode and revalidates the selected home',async()=>{
+  vi.useFakeTimers().setSystemTime(now);
+  const guide=await import('../adapters/rbkc-guide');
+  const spy=vi.spyOn(guide,'readGardenGuide').mockResolvedValue(new Map([
+    ['Edge Street','North' as const],["Queen's Gate Mews",'South' as const],
+  ]));
+  try{
+    for(const [pc,count,first] of [['W8 7PN',21,'2026-12-30'],['SW7 5QN',27,'2026-12-23']] as const){
+      const choices=await rbkcGarden.lookupAddresses(pc);
+      expect(choices).toHaveLength(count+2);
+      const [event]=await rbkcGarden.getCollections(choices[0]);
+      expect(event).toMatchObject({date:first,bin_type:'garden',dateSource:'calendar'});
+    }
+    const [choice]=await rbkcGarden.lookupAddresses('W8 7PN');
+    spy.mockResolvedValue(new Map([['Edge Street Mews','North']]));
+    expect(await rbkcGarden.getCollections(choice)).toEqual([]);
+    spy.mockResolvedValue(new Map());
+    expect(await rbkcGarden.lookupAddresses('W8 7PN')).toEqual([]);
+    spy.mockResolvedValue(null);
+    expect(await rbkcGarden.lookupAddresses('W8 7PN')).toHaveLength(2);
+    expect(await rbkcGarden.lookupAddresses('W8 7SH')).toHaveLength(28);
+  }finally{spy.mockRestore();}
+});
