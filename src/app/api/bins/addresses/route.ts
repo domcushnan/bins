@@ -99,6 +99,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ supported:true, gss_code, council_name, addresses,
         next_step:nextStep(gss_code,addresses).kind });
     } catch {
+      if(gss_code==='E06000025') return NextResponse.json({supported:false,gss_code,council_name,next_step:'council'});
       return fail('Address lookup failed','address_lookup_failed',502);
     }
   }

@@ -1,7 +1,5 @@
 import type {BinAdapter} from './base';
 import type {BinAddress,BinCollection} from '../types';
-import {localLookup} from '../local';
-import {plannedAdapter} from '../factories/planned';
 import {publicForm} from './_public-form';
 import {parseNextWeekday} from '../parsing';
 
@@ -24,13 +22,22 @@ export function southGlosDates(rows:string[][],now=new Date()){
   return [...items.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 
+// Bind the visible cards to the property requested by the public form.
+// Never use the service's internal records as dates or log the query.
+export function matchesSouthGlosSelection(responseUrl:string,id:string){
+  const url=new URL(responseUrl);
+  return url.origin+url.pathname==='https://api.southglos.gov.uk/wastecomp/GetCollectionDetails' &&
+    url.searchParams.getAll('uprn').length===1 && url.searchParams.get('uprn')===id;
+}
+
 async function read(postcode:string,id?:string){
   const pc=postcode.trim().toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
-  return publicForm(url,async page=>{
+  return publicForm(url,async (page,step)=>{
+    step('postcode');
     page.on('requestfailed',req=>{
       const host=new URL(req.url()).hostname;
       if(host.endsWith('.southglos.gov.uk') && ['script','xhr','fetch'].includes(req.resourceType())){
-        console.warn('South Gloucestershire request failed',host,req.resourceType(),req.failure()?.errorText);
+        console.warn('South Gloucestershire request failed',host,req.resourceType(),req.failure()?.errorText.match(/^net::(ERR_[A-Z_]+)$/)?.[1]);
       }
     });
     page.on('response',r=>{
@@ -45,11 +52,13 @@ async function read(postcode:string,id?:string){
       console.warn('South Gloucestershire missing postcode form');
       throw new Error('Missing postcode field');
     });
-    await page.type(field,pc);
+    await page.focus(field);
+    await page.keyboard.sendCharacter(pc);
+    step('search');
     async function proceed(){
       for(const b of await page.$$('button')){
         if(await b.evaluate(el=>el.offsetWidth>0 && el.innerText.trim()==='Continue')){
-          await b.press('Enter');
+          await b.click();
           return;
         }
       }
@@ -61,6 +70,7 @@ async function read(postcode:string,id?:string){
     });
     const [response]=await Promise.all([request,proceed()]);
     if(!response.ok()) throw new Error('Address lookup unavailable');
+    step('addresses');
     const rows=await response.json();
     if(!Array.isArray(rows)) throw new Error('Address format changed');
     const valid=new Set(rows.filter(r=>r.Postcode?.toUpperCase().replace(/\s/g,'')===pc.replace(' ','')).map(r=>String(r.Uprn)));
@@ -76,20 +86,27 @@ async function read(postcode:string,id?:string){
     }
     const offer=offers.find(o=>o.uprn===id);
     if(!offer) return {offers,dates:[]};
-    await page.select('select',offer.uprn);
-    await proceed();
+    step('calendar');
+    const selected=await page.select('select',offer.uprn);
+    if(selected.length!==1||selected[0]!==offer.uprn) throw new Error('Wrong selection');
+    const [details]=await Promise.all([
+      page.waitForResponse(r=>r.request().method()==='GET' && matchesSouthGlosSelection(r.url(),offer.uprn)),
+      proceed(),
+    ]);
+    if(!details.ok()) throw new Error('Unavailable selection');
     await page.waitForSelector('.date-container .next-date__date',{visible:true});
     const dates=await page.$$eval('.date-container .next-date',cards=>cards.map(c=>[
       c.querySelector('p')?.innerText.trim()??'',c.querySelector<HTMLElement>('.next-date__date')?.innerText.trim()??'',
     ]));
     return {offers,dates:southGlosDates(dates)};
-  });
+  },{width:1280,height:960});
 }
-const localAdapter:BinAdapter={
+export const southGloucestershireAdapter:BinAdapter={
   async lookupAddresses(pc){return (await read(pc)).offers;},
+  async lookupSelection(pc,id){
+    const {offers,dates}=await read(pc,id);
+    const offer=offers.find(o=>o.uprn===id);
+    return offer ? {address:offer.display,collections:dates} : null;
+  },
   async getCollections({postcode,uprn}){return (await read(postcode,uprn)).dates;},
 };
-
-// Hosted lookup timed out on the council form. Keep local functionality.
-export const southGloucestershireAdapter=localLookup()?localAdapter:
-  plannedAdapter(SOUTH_GLOUCESTERSHIRE_GSS_CODE,'Hosted South Gloucestershire form unavailable');

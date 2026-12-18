@@ -1,5 +1,6 @@
 import {expect,it} from 'vitest';
-import {southGlosDates} from '../adapters/south-gloucestershire';
+import {jointService} from '../shared-service';
+import {matchesSouthGlosSelection,southGlosDates} from '../adapters/south-gloucestershire';
 const now=new Date('2026-12-18T06:00Z');
 
 it('keeps the two services on the same day and reads the next black bin across New Year',()=>{
@@ -23,4 +24,20 @@ it('excludes subscriptions, previous dates and inconsistent weekdays',()=>{
     ['Food bin','Wednesday 16 December 2026'],
     ['Recycling','Not available'],
   ],now)).toEqual([]);
+});
+
+it('requires the exact selected property on the council detail response',()=>{
+  const url='https://api.southglos.gov.uk/wastecomp/GetCollectionDetails?uprn=123';
+  expect(matchesSouthGlosSelection(url,'123')).toBe(true);
+  expect(matchesSouthGlosSelection(url,'12')).toBe(false);
+  expect(matchesSouthGlosSelection(url+'&uprn=456','123')).toBe(false);
+  expect(matchesSouthGlosSelection(url.replace('api.', 'other.'),'123')).toBe(false);
+});
+
+it('uses the shared cache only for the enabled public form',()=>{
+  const code='E06000025';
+  const row={gss_code:code,active:true,adapter_type:'custom'};
+  expect(jointService(code,row)).toBe(true);
+  expect(jointService(code,{...row,active:false})).toBe(false);
+  expect(jointService(code,null)).toBe(false);
 });
