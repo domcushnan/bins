@@ -200,6 +200,11 @@ import { warwickAdapter }              from './adapters/warwick';
 import { newarkSherwoodAdapter }       from './adapters/newark-sherwood';
 import { lichfieldAdapter }            from './adapters/lichfield';
 
+import { southKestevenAdapter }        from './adapters/south-kesteven';
+import { staffordAdapter }             from './adapters/stafford';
+import { northHertfordshireAdapter }   from './adapters/north-hertfordshire';
+import { wychavonAdapter }             from './adapters/wychavon';
+
 // ── English councils — South Yorkshire ────────────────────────────────────
 import { barnsleyAdapter }             from './adapters/barnsley';
 import { doncasterAdapter }            from './adapters/doncaster';
@@ -473,6 +478,11 @@ const registry: Record<string, BinAdapter> = {
   'E07000222': warwickAdapter,            // Warwick
   'E07000175': newarkSherwoodAdapter,     // Newark and Sherwood
   'E07000194': lichfieldAdapter,          // Lichfield
+
+  'E07000141': southKestevenAdapter,      // South Kesteven
+  'E07000197': staffordAdapter,           // Stafford
+  'E07000099': northHertfordshireAdapter, // North Hertfordshire
+  'E07000238': wychavonAdapter,           // Wychavon
 
   // ── South Yorkshire ───────────────────────────────────────────────────────
   'E08000038': barnsleyAdapter,           // Barnsley (new GSS post-2019 boundary review)
