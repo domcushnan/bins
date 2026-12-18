@@ -1,4 +1,4 @@
-/** One explicitly selected property. No postcode loop or ID discovery. */
+/** One selected property or an existing small saved group. No postcode loop or ID discovery. */
 import { readFile, writeFile, mkdir, rename, rm, open } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
@@ -56,8 +56,8 @@ async function select(raw: string) {
 async function run() {
   if (!localLookup()) throw new Error('Local mode required');
   const cmd=process.argv[2];
-  if (!['select','refresh','publish'].includes(cmd)) {
-    console.error('Use select POSTCODE, refresh or publish');process.exitCode=1;return;
+  if (!['select','refresh','refresh-saved','publish'].includes(cmd)) {
+    console.error('Use select POSTCODE, refresh, refresh-saved or publish');process.exitCode=1;return;
   }
   await mkdir(root,{recursive:true,mode:0o700});
   const lock=join(root,'worker.lock');
@@ -76,6 +76,23 @@ async function run() {
     const existing=await read(path);
     const old:Snapshot|null=existing===null?null:snapshot.parse(existing);
     if (old && (old.gss_code!==gss_code || old.postcode!==postcode)) throw new Error('Mismatched file');
+    if (cmd==='refresh-saved') {
+      // Only revisit previously obtained council options at this one postcode.
+      // Avoid repeated lookups if launchd catches up after sleep.
+      if (!old || gss_code!=='W06000023' || old.properties.length>10) throw new Error('Invalid saved group');
+      const due=old.properties.filter(p=>Date.now()-Date.parse(p.checked)>=20*3600000);
+      console.log(JSON.stringify({gss_code,scheduled:old.properties.length,due:due.length}));
+      for (const [i,item] of due.entries()) {
+        if (i) await new Promise(resolve=>setTimeout(resolve,10000));
+        const address={postcode,uprn:item.uprn,display:item.display};
+        const events=await powysAdapter.getCollections(address);
+        const {row,changed,added,removed}=updateProperty(item,address,events,new Date());
+        old.properties=old.properties.map(p=>p.uprn===row.uprn?row:p);
+        await save(path,snapshot.parse(old));
+        console.log(JSON.stringify({gss_code,checked:row.checked,changed,added,removed,events:row.collections.length}));
+      }
+      return;
+    }
     if (cmd==='publish') {
       if (!old || process.env.BINS_APPROVED_PUBLISH!==gss_code) throw new Error('Publishing disabled');
       const { binsDb }=await import('../src/lib/bins/db');

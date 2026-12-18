@@ -40,3 +40,12 @@ describe('recovered collection schedules', () => {
     expect(parseStreetReport('<div id="pnlrubbishcollection">No collection</div>')).toEqual([]);
   });
 });
+
+describe('Richmond household section', () => {
+  it('splits combined visits and ignores bookable or seasonal services', async () => {
+    const { richmondDates } = await import('../adapters/richmond');
+    const html = '<main>' + ['Rubbish and food','Paper and card recycling','Christmas tree collection','Sack collections can be booked']
+      .map(label => '<h3>'+label+'</h3><ul><li>Wednesday 23 December 2026</li></ul>').join('')+'</main>';
+    expect(richmondDates(html).map(x=>x.bin_type).sort()).toEqual(['food','general','recycling']);
+  });
+});

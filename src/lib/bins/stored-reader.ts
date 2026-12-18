@@ -4,7 +4,8 @@ import { localLookup } from './local';
 import { normalisePostcode } from './parsing';
 
 export async function readSnapshot(code:string, raw:string) {
-  const postcode = normalisePostcode(raw);
+  const compact = normalisePostcode(raw).replace(/\s/g,'');
+  const postcode = compact.slice(0,-3) + ' ' + compact.slice(-3);
   if (!/^[ENSW]\d{8}$/.test(code) || !/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/.test(postcode)) return null;
   let body: unknown;
   if (localLookup() && process.env.BINS_STORE_DIR) {

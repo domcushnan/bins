@@ -1,3 +1,4 @@
+import { storedOnly } from './stored-only';
 // Nightly bin-cache refresh, owned by the bins product.
 //
 // Each dispatch picks up to MAX_PER_RUN cached addresses that expire within a
@@ -108,7 +109,7 @@ export const binsRefreshAdapter = {
       }
       const council = councils.get(row.gss_code);
       const councilAdapter = getCouncilAdapter(row.gss_code);
-      if (!council || !council.active || !councilAdapter) {
+      if (storedOnly(row.gss_code,row.postcode) || !council || !council.active || !councilAdapter) {
         results.push(result(row, 'skipped'));
         continue;
       }

@@ -112,7 +112,7 @@ async function lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
 async function launchBrowser(): Promise<Browser> {
   const chromium = (await import('@sparticuz/chromium')).default;
   const puppeteer = (await import('puppeteer-core')).default;
-  if (localLookup()) return puppeteer.launch({ channel: 'chrome', headless: false });
+  if (localLookup()) return puppeteer.launch({ channel: 'chrome', headless: process.env.BINS_BACKGROUND === '1' });
   return puppeteer.launch({
     args: chromium.args,
     defaultViewport: { width: 1400, height: 900 },

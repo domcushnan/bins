@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
       !['S12000036','E06000003','E09000033'].includes(gss_code))) {
     return fail('Invalid search detail', 'invalid_request', 400);
   }
-  if (storedOnly(gss_code)) {
+  if (storedOnly(gss_code, postcode)) {
     try {
       const saved = await readSnapshot(gss_code, postcode);
       const addresses = saved?.properties.filter(p => fromSnapshot(saved, p.uprn))

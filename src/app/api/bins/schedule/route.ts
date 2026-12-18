@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     return fail('Invalid gss_code, uprn, postcode or address', 'invalid_request', 400);
   }
 
-  if (storedOnly(gss_code)) {
+  if (storedOnly(gss_code, postcode)) {
     try {
       const saved = await readSnapshot(gss_code, postcode);
       const schedule = saved && fromSnapshot(saved, uprn);

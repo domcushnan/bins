@@ -42,5 +42,9 @@ describe('private council snapshots',()=>{
     vi.stubEnv('BINS_STORED_ONLY','W06000023, E06000045');
     expect(storedOnly('E06000045')).toBe(true);
     expect(storedOnly('W0600002')).toBe(false);
+    vi.stubEnv('BINS_STORED_POSTCODES','E07000115/zz1 1zz');
+    expect(storedOnly('E07000115','ZZ11ZZ')).toBe(true);
+    expect(storedOnly('E07000115','ZZ1 1ZY')).toBe(false);
+    expect(storedOnly('E07000115')).toBe(false);
   });
 });
