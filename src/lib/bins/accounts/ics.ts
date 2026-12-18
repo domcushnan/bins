@@ -44,7 +44,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
     byDay.set(c.date, list);
   }
 
-  const labelled=residentCode(code)||['N09000005','E09000011','E09000017','E09000019','E09000023','E06000053','E06000017','E07000090','E08000023'].includes(code);
+  const labelled=residentCode(code)||['N09000005','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000017','E07000090','E08000023'].includes(code);
   const risk = labelled && collections.every(c=>c.dateSource && c.dateSource!=='estimate') ? null : estimateRisk(code);
   const warning = [
     stale && 'Older copy',
@@ -85,7 +85,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
       `DTSTART;VALUE=DATE:${start}`,
       `DTEND;VALUE=DATE:${end}`,
       `SUMMARY:${escapeText(summary)}`,
-      `DESCRIPTION:${escapeText(`${bins.join(', ')}. ${residentCode(code)?residentDeadline(code):(code==='S12000048'||code==='E08000023')?'Put bins out by 7:30am.':code==='E09000033'?'':code==='N09000005'?'Put bins out by 7am.':code==='E09000001'?(collections[0]?.notes??''):(code==='S12000036'||code==='E06000066')?'Put bins out by 6am.':['E06000017','E08000031','E07000193','E06000024','E08000010'].includes(code)?'Put bins out by 6:30am.':code==='E06000053'?'Put waste and recycling out by 8:30am.':'Most councils ask for bins out by 7am.'} ${source}`)}`,
+      `DESCRIPTION:${escapeText(`${bins.join(', ')}. ${residentCode(code)?residentDeadline(code):(code==='S12000048'||code==='E08000023')?'Put bins out by 7:30am.':code==='E09000033'?'':code==='N09000005'?'Put bins out by 7am.':code==='E09000001'?(collections[0]?.notes??''):code==='E09000013'?'Put waste out after 9pm the night before and before 6am.':(code==='S12000036'||code==='E06000066')?'Put bins out by 6am.':['E06000017','E08000031','E07000193','E06000024','E08000010'].includes(code)?'Put bins out by 6:30am.':code==='E06000053'?'Put waste and recycling out by 8:30am.':'Most councils ask for bins out by 7am.'} ${source}`)}`,
       `URL:${siteUrl}`,
       'TRANSP:TRANSPARENT',
       'BEGIN:VALARM',
