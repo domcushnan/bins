@@ -31,3 +31,14 @@ it('uses holiday dates, retains paper and card, excludes trade and duplicates',(
     ['2027-01-02','general'],['2027-01-04','food'],['2027-01-08','recycling'],
   ]);
 });
+
+it('reads local dashboard dates once across overlapping months and ignores unrelated events',async()=>{
+  const {peakDates}=await import('../adapters/peak-dashboard');
+  const label=' Begin From Wednesday, December 30, 2026 at 12:00:00 AM GMT';
+  const rows=peakDates(['Rubbish'+label,'Food'+label,'Food'+label,'Unknown'+label,
+    'Garden Begin From Wednesday, December 2, 2026 at 12:00:00 AM GMT',
+    'Recycling Begin From Wednesday, January 6, 2027 at 12:00:00 AM GMT'],now);
+  expect(rows.map(r=>[r.date,r.bin_type])).toEqual([
+    ['2026-12-30','general'],['2026-12-30','food'],['2027-01-06','recycling'],
+  ]);
+});

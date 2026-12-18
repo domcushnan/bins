@@ -24,6 +24,7 @@ import { isleOfAngleseyAdapter }       from './adapters/isle-of-anglesey';
 import { merthyrTydfilAdapter }        from './adapters/merthyr-tydfil';
 
 // ── Scottish councils ─────────────────────────────────────────────────────
+import { highPeakAdapter, moorlandsAdapter } from './adapters/peak-dashboard';
 import { baberghAdapter, midSuffolkAdapter } from './adapters/suffolk-joint';
 import { aberdeenAdapter }             from './adapters/aberdeen';
 import { aberdeenshireAdapter }        from './adapters/aberdeenshire';
@@ -296,6 +297,8 @@ import type { BinAdapter }             from './adapters/base';
 
 const registry: Record<string, BinAdapter> = {
   // ── Scotland ─────────────────────────────────────────────────────────────
+  'E07000037': highPeakAdapter,
+  'E07000198': moorlandsAdapter,
   'E07000200': baberghAdapter,
   'E07000203': midSuffolkAdapter,
   'S12000033': aberdeenAdapter,           // Aberdeen City

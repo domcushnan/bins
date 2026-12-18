@@ -38,6 +38,7 @@ function district(host:string):BinAdapter{
   function lookup<T>(raw:string, read:(page:Page,rows:BinAddress[])=>Promise<T>){
     const postcode=normalisePostcode(raw);
     return publicForm('https://'+host+'/check-your-collection-day',async page=>{
+      await page.setViewport({width:1440,height:1080});
       const field='[id$="_postcode"]';
       await page.waitForSelector(field,{visible:true});
       await page.waitForNetworkIdle({idleTime:500,concurrency:2});
@@ -56,13 +57,17 @@ function district(host:string):BinAdapter{
       const selected=rows.find(r=>r.uprn===uprn);
       if(!selected) return null;
       await page.select(select,uprn);
+      await page.waitForNetworkIdle({idleTime:600,concurrency:0,timeout:5000}).catch(()=>{});
       await page.waitForSelector('[id$="_fcd_submit"]:enabled',{visible:true});
-      await Promise.all([
+      const [response]=await Promise.all([
         page.waitForNavigation({waitUntil:'domcontentloaded'}),
         submit(page,'fcd_submit'),
       ]);
-      const table=await page.$$eval('tr',rs=>rs.map(r=>Array.from(r.cells,c=>c.innerText.trim())));
-      return {address:selected.display,collections:suffolkDates(table)};
+      await page.waitForNetworkIdle({idleTime:550,concurrency:2});
+      const table=await page.$$eval('tr',rs=>rs.map(r=>Array.from(r.cells,c=>(c.textContent||"").trim().replace(/\s+/g," "))));
+      const collections=suffolkDates(table);
+      if (!collections.length) console.warn("Suffolk calendar empty",host,response?.status(),table.length,table.filter(r=>Object.hasOwn(services,r[0])).length);
+      return {address:selected.display,collections};
     });
   }
   return {
