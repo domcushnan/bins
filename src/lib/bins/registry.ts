@@ -204,6 +204,10 @@ import { threeRiversAdapter }          from './adapters/three-rivers';
 import { epsomAndEwellAdapter }        from './adapters/epsom-and-ewell';
 import { surreyHeathAdapter }          from './adapters/surrey-heath';
 
+import { gosportAdapter }              from './adapters/gosport';
+import { torbayAdapter }               from './adapters/torbay';
+import { somersetAdapter }             from './adapters/somerset';
+
 // ── English councils — Greater Manchester ──────────────────────────────────
 import { boltonAdapter }               from './adapters/bolton';
 import { buryAdapter }                 from './adapters/bury';
@@ -585,6 +589,10 @@ const registry: Record<string, BinAdapter> = {
   'E07000102': threeRiversAdapter,        // Three Rivers
   'E07000208': epsomAndEwellAdapter,      // Epsom and Ewell
   'E07000214': surreyHeathAdapter,        // Surrey Heath
+
+  'E07000088': gosportAdapter,            // Gosport
+  'E06000027': torbayAdapter,             // Torbay
+  'E06000066': somersetAdapter,           // Somerset
 
   // ── Greater Manchester ────────────────────────────────────────────────────
   'E08000001': boltonAdapter,             // Bolton

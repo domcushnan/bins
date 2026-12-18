@@ -30,6 +30,8 @@ export const WRITES_ON_LOOKUP: Record<string, string> = {
   // Broxtowe's runs the same platform's form to a details step; listed to be safe.
   E07000035: 'Derbyshire Dales',
   E07000172: 'Broxtowe',
+  // RenderForm: Torbay's schedule step ends on "Submission Complete".
+  E06000027: 'Torbay',
 };
 
 export const WRITE_ON_LOOKUP_MIN_INTERVAL_MS = 24 * 3600 * 1000;
