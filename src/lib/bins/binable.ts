@@ -31,7 +31,8 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const events:BinCollection[]=[];
   for(const [key,group] of Object.entries(collections)){
     if(!group.dates.length)continue;
-    const bin_type=key==='residualWaste'?'general':key==='reusableMaterials'?'recycling':null;
+    const bin_type=key==='residualWaste'?'general':key==='reusableMaterials'?'recycling':
+      key==='hedgeTreeTrimming' && expected.city===cities.E08000021?'garden':null;
     // Do not silently discard another active stream we haven't mapped.
     if(!bin_type)return [];
     for(const date of new Set(group.dates)){

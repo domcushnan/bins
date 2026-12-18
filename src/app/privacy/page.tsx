@@ -30,6 +30,12 @@ export default function PrivacyPage() {
             Where offered, weekday estimates do not require a property reference.
           </p>
           <p>
+            If you opt into the Nottingham or Newcastle calendar check, we send the house number,
+            street, postcode, city and country to <a href="https://binable.app/en/privacy">Binable</a>.
+            Binable may pass the address to its collection provider. Bins reuses dates for an hour
+            using a keyed hash of the address. This lookup does not save an address to your account.
+          </p>
+          <p>
             If you opt into the separate WhenIsBins check, we share your postcode and then the
             property you select or enter with <a href="https://whenisbins.com/termsandconditions">WhenIsBins</a>.
             It may contact your council and retain a calendar. We do not add those details to your account.

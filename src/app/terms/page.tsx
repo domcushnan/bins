@@ -22,7 +22,7 @@ export default function TermsPage() {
           <h2 className="k-section-title">What this is</h2>
           <p>
             Bin days (bins.domcushnan.com) is a free, independent site run by Dominic Cushnan. It looks up
-            bin collection days from council services, public data and UK Bin Day and shows them in one place. It is
+            bin collection days from council services, public data, Binable and UK Bin Day and shows them in one place. It is
             not run by, or connected to, any council.
           </p>
         </section>

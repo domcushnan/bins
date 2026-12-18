@@ -47,3 +47,10 @@ it('respects provider cooldown',async()=>{
   expect((await send({houseNumber:'23'})).status).toBe(429);
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
+
+it('keeps Newcastle garden dates separate and does not transfer the mapping to other cities',()=>{
+  const data={...reply,collections:{...collections,hedgeTreeTrimming:{dates:['2027-03-05']}}};
+  const home={...address,city:'Newcastle upon Tyne',zip:'NE34XE'};
+  expect(binableEvents(data,address,now)).toEqual([]);
+  expect(binableEvents({...data,address:home},home,now).at(-1)).toMatchObject({bin_type:'garden',date:'2027-03-05'});
+});
