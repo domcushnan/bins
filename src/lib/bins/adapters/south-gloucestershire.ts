@@ -25,6 +25,12 @@ export function southGlosDates(rows:string[][],now=new Date()){
 async function read(postcode:string,id?:string){
   const pc=postcode.trim().toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
   return publicForm(url,async page=>{
+    page.on('requestfailed',req=>{
+      const host=new URL(req.url()).hostname;
+      if(host.endsWith('.southglos.gov.uk') && ['script','xhr','fetch'].includes(req.resourceType())){
+        console.warn('South Gloucestershire request failed',host,req.resourceType(),req.failure()?.errorText);
+      }
+    });
     page.on('response',r=>{
       const host=new URL(r.url()).hostname;
       if(['webapps.southglos.gov.uk','api.southglos.gov.uk'].includes(host) && [401,403,429].includes(r.status())){
@@ -33,7 +39,10 @@ async function read(postcode:string,id?:string){
       }
     });
     const field='input[name=postcode]';
-    await page.waitForSelector(field,{visible:true});
+    await page.waitForSelector(field,{visible:true,timeout:18000}).catch(()=>{
+      console.warn('South Gloucestershire missing postcode form');
+      throw new Error('Missing postcode field');
+    });
     await page.type(field,pc);
     async function proceed(){
       for(const b of await page.$$('button')){
@@ -44,7 +53,10 @@ async function read(postcode:string,id?:string){
       }
       throw new Error('Missing Continue');
     }
-    const request=page.waitForResponse(r=>r.url().startsWith('https://webapps.southglos.gov.uk/Webservices/SGC.RefuseCollectionService/RefuseCollectionService.svc/getAddresses/'));
+    const request=page.waitForResponse(r=>r.url().startsWith('https://webapps.southglos.gov.uk/Webservices/SGC.RefuseCollectionService/RefuseCollectionService.svc/getAddresses/'),{timeout:21000}).catch(()=>{
+      console.warn('South Gloucestershire address service timeout');
+      throw new Error('No address response');
+    });
     const [response]=await Promise.all([request,proceed()]);
     if(!response.ok()) throw new Error('Address lookup unavailable');
     const rows=await response.json();
