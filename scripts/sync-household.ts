@@ -40,16 +40,9 @@ async function select(raw: string) {
   if (!choices.length) throw new Error('No addresses');
   const rl=createInterface({ input:process.stdin, output:process.stdout });
   try {
-    let item;
-    if (gss_code==='E06000045') {
-      const uprn=(await rl.question('Property UPRN from your council record? ')).trim();
-      if (!/^\d{6,12}$/.test(uprn)) throw new Error('Invalid UPRN');
-      item={postcode,display:postcode,uprn};
-    } else {
-      choices.forEach((x,i)=>console.log(i+1,x.display));
-      const index=Number(await rl.question('Which property number from this list? '));
-      item=choices[index-1];
-    }
+    choices.forEach((x,i)=>console.log(i+1,x.display));
+    const index=Number(await rl.question('Which property number from this list? '));
+    const item=choices[index-1];
     if (!item || item.postcode.replace(/\s/g,'')!==postcode.replace(/\s/g,'')) throw new Error('Invalid selection');
     await save(profile,{gss_code,postcode,council:council_name,uprn:item.uprn,display:item.display});
   } finally { rl.close(); }

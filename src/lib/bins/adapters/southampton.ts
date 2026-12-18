@@ -1,26 +1,14 @@
-/**
- * Southampton City Council bin day adapter.
- * GSS: E06000045
- *
- * /whereilive/waste-calendar?UPRN={uprn} returns parseable HTML inside
- * a #PropWasteCalendar div. Address lookup on /whereilive/* is blocked
- * by Imperva Incapsula from server IPs, so lookupAddresses returns a
- * manual UPRN prompt; getCollections guards against the
- * placeholder shape and against Incapsula 200-with-tiny-body responses.
- */
-
+/** Southampton Where I Live. Use the public address picker and follow only
+ * the selected property's own calendar link, including any parent reference. */
+import { publicForm } from './_public-form';
+import { londonDateKey } from '../collection-time';
 import { parseUkDate, dedupeCollections } from '../parsing';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
-import { htmlScrapeAdapter } from '../factories/html-scrape';
 
 const GSS_CODE = 'E06000045';
-
-const CALENDAR_URL = 'https://www.southampton.gov.uk/whereilive/waste-calendar';
-
-const BROWSER_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
-  '(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+const origin = 'https://www.southampton.gov.uk';
+const start = origin+'/whereilive/';
 
 const BIN_TYPE_MAP: Array<
   [RegExp, BinCollection['bin_type'], string, BinCollection['frequency']]
@@ -164,34 +152,80 @@ export function parseSouthamptonHtml(html: string): BinCollection[] {
   return collections;
 }
 
-const collectionImpl = htmlScrapeAdapter({
-  gss_code: GSS_CODE,
+type Option = {value:string;label:string};
+export function offeredAddresses(options:Option[], postcode:string) {
+  const pc=postcode.toUpperCase().replace(/\s/g,'');
+  const rows=new Map<string,BinAddress & {value:string}>();
+  const ambiguous=new Set<string>();
+  for(const {value,label} of options){
+    const match=/^(\d{6,12}),(?:\d{6,12})?$/.exec(value);
+    const display=label.trim().replace(/\s+/g,' ');
+    if(!match || !display.toUpperCase().replace(/\s/g,'').endsWith(pc)) continue;
+    const uprn=match[1];
+    const prior=rows.get(uprn);
+    if(prior && (prior.value!==value || prior.display!==display)) ambiguous.add(uprn);
+    rows.set(uprn,{uprn,display,postcode,value});
+  }
+  return [...rows.values()].filter(row=>!ambiguous.has(row.uprn));
+}
 
-  addressUrl: () => CALENDAR_URL,
-  parseAddresses: () => [],
+export function matchingCalendar(href:string,uprn:string) {
+  try {
+    const url=new URL(href,origin);
+    return url.origin===origin && url.pathname.toLowerCase()==='/whereilive/waste-calendar' &&
+      url.searchParams.getAll('UPRN').length===1 && url.searchParams.get('UPRN')===uprn;
+  } catch {return false;}
+}
 
-  collectionUrl: (address) => `${CALENDAR_URL}?UPRN=${encodeURIComponent(address.uprn)}`,
-  collectionRequestInit: () => ({
-    headers: {
-      'User-Agent': BROWSER_UA,
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'Accept-Language': 'en-GB,en;q=0.5',
-    },
-  }),
-  parseCollections: (html): BinCollection[] => parseSouthamptonHtml(html),
+async function search(postcode:string,uprn?:string){
+  return publicForm(start,async(page,step)=>{
+    step('postcode');
+    await page.waitForSelector('#SearchString',{visible:true});
+    if(new URL(page.url()).origin!==origin) throw new Error('Unexpected search page');
+    // Reject optional cookies if the site's consent banner is present.
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(
+      b=>b.innerText.trim().toUpperCase()==='DISAGREE'),{timeout:2200}).catch(()=>{});
+    await page.evaluate(()=>Array.from(document.querySelectorAll('button')).find(
+      b=>b.innerText.trim().toUpperCase()==='DISAGREE')?.click());
+    await page.type('#SearchString',postcode);
+    step('search');
+    const submit=await page.evaluateHandle(()=>Array.from(
+      document.querySelectorAll<HTMLInputElement|HTMLButtonElement>('button,input[type=submit]'))
+      .find(b=>b.form===document.querySelector<HTMLInputElement>('#SearchString')?.form &&
+        (b.innerText||b.value).trim().toLowerCase()==='search'));
+    const button=submit.asElement();
+    if(!button) throw new Error('Search unavailable');
+    await button.evaluate(node=>(node as HTMLElement).click());
+    step('addresses');
+    await page.waitForSelector('#ddlAddress',{visible:true});
+    const options=await page.$$eval('#ddlAddress option',els=>els.map(e=>({
+      label:e.textContent??'',value:e.getAttribute('value')??'',
+    })));
+    const rows=offeredAddresses(options,postcode);
+    const addresses=rows.map(({postcode,display,uprn})=>({postcode,display,uprn}));
+    const selected=rows.find(r=>r.uprn===uprn);
+    if(!selected) return {addresses,selection:null};
+    step('calendar');
+    await page.select('#ddlAddress',selected.value);
+    const link=await page.waitForSelector('a[href*="waste-calendar" i]',{visible:true});
+    if(!link || !matchingCalendar(await link.evaluate(e=>(e as HTMLAnchorElement).href),selected.uprn))
+      throw new Error('Calendar does not match selected property');
+    const [response]=await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),link.click()]);
+    if(!response?.ok() || !matchingCalendar(page.url(),selected.uprn)) throw new Error('Wrong calendar');
+    const today=londonDateKey(new Date());
+    const collections=parseSouthamptonHtml(await page.content()).filter(c=>c.date>=today)
+      .map(c=>({...c,dateSource:'council' as const})).sort((a,b)=>a.date.localeCompare(b.date));
+    return {addresses,selection:{address:selected.display,collections}};
+  });
+}
 
-  dedupe: false,
-});
-
+async function lookupSelection(postcode:string,uprn:string){
+  if(!/^\d{6,12}$/.test(uprn)) return null;
+  return (await search(postcode,uprn)).selection;
+}
 export const southamptonAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
-    const pc = postcode.trim().toUpperCase().replace(/\s+/, ' ');
-    return [{ uprn: '', display: 'Enter your UPRN', postcode: pc }];
-  },
-  async getCollections(address: BinAddress): Promise<BinCollection[]> {
-    if (!/^\d{6,}$/.test(address.uprn)) return [];
-    return collectionImpl.getCollections(address);
-  },
+  async lookupAddresses(postcode){return (await search(postcode)).addresses;},
+  lookupSelection,
+  async getCollections({postcode,uprn}){return (await lookupSelection(postcode,uprn))?.collections??[];},
 };
-
 export { GSS_CODE as SOUTHAMPTON_GSS_CODE };

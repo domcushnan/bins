@@ -139,7 +139,7 @@ The default site uses an address cache, a schedule cache and a nightly Vercel re
 
 ### Local household pilot
 
-Use Node 24, Chrome and a logged-in desktop on macOS. Run from this checkout after npm ci. Set BINS_STORE_DIR to an absolute private directory outside the checkout. The default for the worker is ~/.bins-private. Choose the address on the printed list, or enter your UPRN when Southampton requests it.
+Use Node 24, Chrome and a logged-in desktop on macOS. Run from this checkout after npm ci. Set BINS_STORE_DIR to an absolute private directory outside the checkout. The default for the worker is ~/.bins-private. Choose the address on the printed list. Southampton rechecks the chosen address against the council list before following its calendar link.
 
 ```sh
 export BINS_STORE_DIR="$HOME/.bins-private"
