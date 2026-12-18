@@ -37,8 +37,25 @@ const independent = new Set([
   'E07000105', 'E07000111', 'E07000116', // Ashford, Sevenoaks, Tunbridge Wells
   'E07000032', 'E07000195', // Amber Valley, Newcastle-under-Lyme
 ]);
+// These two failed postcode probes predate explicit handling of an
+// unavailable picker. Only recognise the exact December incident records.
+// Changed administrative settings and other inactive rows remain inactive.
+const decemberPickers:Record<string,string>={
+  "S12000006": "LocalGov Drupal. 2-step form POST for collections (GET form_build_id then POST with UPRN). | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading \"No addresses found\".",
+  "S12000010": "LocalGov Drupal waste module. 3-step fetch: GET page for CSRF, POST postcode, GET /view/{uprn}. Parses <time datetime> and waste-collection__day--type spans. | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading \"No addresses found\"."
+};
+export function reviewedPicker(code:string,row:unknown){
+  if(!Object.hasOwn(decemberPickers,code) || !row || typeof row!=='object') return false;
+  const r=row as Record<string,unknown>;
+  return r.gss_code===code && r.active===false && r.adapter_type==='custom' &&
+    r.scrape_status==='error' && r.notes===decemberPickers[code] &&
+    String(r.last_scraped).startsWith('2026-12-18T03:30:30.') &&
+    String(r.last_success).startsWith('2026-12-17T');
+}
+
 export function jointService(code: string, row: unknown) {
   if(Object.hasOwn(WRITES_ON_LOOKUP,code)) return false;
+  if(reviewedPicker(code,row)) return true;
   // Offline weekday calendar only. Leave the planned property integration inactive.
   if(code==='N09000005' && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;

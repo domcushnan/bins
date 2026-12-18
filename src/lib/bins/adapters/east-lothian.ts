@@ -40,7 +40,7 @@ function inferColour(text: string): string {
   return 'unknown';
 }
 
-export const eastLothianAdapter = localGovWasteAdapter({
+const base = localGovWasteAdapter({
   gss_code: 'S12000010',
   scheduleUrl: 'https://www.eastlothian.gov.uk/waste-collection-schedule',
   inferBinType,
@@ -49,7 +49,21 @@ export const eastLothianAdapter = localGovWasteAdapter({
     const b = badgeText.match(/\b(green|blue|brown|grey|gray|black|purple)\b/i);
     return b ? b[1].toLowerCase().replace('gray', 'grey') : inferColour(typeText);
   },
-  frequency: 'weekly',
+  frequency: 'unknown',
 });
+
+export const eastLothianAdapter = {
+  ...base,
+  async getCollections(address:Parameters<typeof base.getCollections>[0]) {
+    const rows=await base.getCollections(address);
+    return rows.map(c=>{
+      const dates=rows.filter(other=>other.notes===c.notes).map(other=>other.date).sort();
+      const gaps=dates.slice(1).map((d,i)=>(Date.parse(d)-Date.parse(dates[i]))/86400000);
+      const every=(days:number)=>gaps.length>0 && gaps.every(g=>g===days);
+      const frequency:BinCollection['frequency']=every(21)?'three-weekly':every(14)?'fortnightly':every(7)?'weekly':'unknown';
+      return {...c,frequency,dateSource:'council' as const};
+    });
+  },
+};
 
 export const EAST_LOTHIAN_GSS_CODE = 'S12000010';

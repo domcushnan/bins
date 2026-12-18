@@ -227,3 +227,12 @@ describe('Trafford', () => {
     expect(cols.length).toBe(4);
   });
 });
+
+it('keeps East Lothian weekly food and recycling distinct from three-week refuse',async()=>{
+  const html=[['2026-12-22','Food waste and recycling'],['2026-12-23','Non recyclable waste'],
+    ['2026-12-29','Food waste and recycling'],['2027-01-13','Non recyclable waste']]
+    .map(([d,t])=>`<li class="waste-collection__day"><time datetime="${d}"></time><span class="waste-collection__day--type">${t}</span></li>`).join('');
+  vi.stubGlobal('fetch',vi.fn(async()=>htmlResponse(html)));
+  const rows=await eastLothianAdapter.getCollections({postcode:'EH00 0AA',uprn:'123',display:'Example'});
+  expect(rows.map(c=>c.frequency)).toEqual(['weekly','three-weekly','weekly','three-weekly']);
+});

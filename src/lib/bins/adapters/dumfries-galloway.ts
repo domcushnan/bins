@@ -136,6 +136,7 @@ export function parseDgIcs(ics: string, now: Date = new Date()): BinCollection[]
       date: r.date,
       colour: r.colour,
       frequency: frequencyFromDates(byType.get(r.typeText.toLowerCase()) ?? []),
+      dateSource: 'calendar',
       notes: r.typeText,
     });
   }

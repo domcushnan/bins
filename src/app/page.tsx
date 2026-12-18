@@ -620,7 +620,7 @@ export default function BinsPage() {
                                   <WheelieBin colour={swatchColor(c.colour, c.bin_type)} size={14} />
                                   {labelFor(c)}
                                   {westminster && c.collectionTimes?.length ? <em>{c.collectionTimes.join(', ')}</em> : null}
-                                  {!westminster && c.frequency !== 'unknown' && <em>{data.gss_code==='S12000041' && c.frequency==='monthly' ? 'every four weeks' : c.frequency}</em>}
+                                  {!westminster && c.frequency !== 'unknown' && <em>{['S12000041','S12000006'].includes(data.gss_code) && c.frequency==='monthly' ? 'every four weeks' : c.frequency}</em>}
                                 </span>
                               ))}
                             </div>
