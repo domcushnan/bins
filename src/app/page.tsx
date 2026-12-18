@@ -567,7 +567,9 @@ export default function BinsPage() {
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? data.gss_code==='E07000143'
+            ? data.gss_code==='E06000057'
+              ? 'General waste and recycling via UK Bin Day. Other services may be missing.'
+              : data.gss_code==='E07000143'
               ? 'Dates via UK Bin Day. Garden waste is for subscribers and may have a different collection day.'
               : data.gss_code==='E07000135'
               ? 'Next collections via UK Bin Day. The council calendar may include later dates.'
@@ -753,7 +755,7 @@ export default function BinsPage() {
                     : (southTyne || data.gss_code==='E08000024') ? <p className="k-next-note">Put bins out by 7:30am.</p>
                     : pendle ? <p className="k-next-note">Put bins out the night before collection.</p>
                     : rossendale ? <p className="k-next-note">Put bins out by 6:45am.</p>
-                    : (northMap || data.gss_code==='E09000016' || (providerPoint && ['E07000131','E07000088','S12000030','E07000069','W06000013','S12000047','E07000115'].includes(data.gss_code))) ? <p className="k-next-note">Put bins out by 7am.</p>
+                    : (northMap || data.gss_code==='E09000016' || (providerPoint && ['E06000057','E07000131','E07000088','S12000030','E07000069','W06000013','S12000047','E07000115'].includes(data.gss_code))) ? <p className="k-next-note">Put bins out by 7am.</p>
                     : stage.weekdayOnly && !powys ? <p className="k-next-note">{denbighshire?'Put containers out by 6:30am and leave them until 5pm.':'Put bags out from 7pm the night before and before 7am on collection day.'}</p>
                     : westminster ? <div className="k-next-note">{first.collections.map(c=>c.collectionTimes?.length
                       ? <div key={c.bin_type}>{labelFor(c)} · {c.collectionTimes.join(', ')}</div> : null)}</div>

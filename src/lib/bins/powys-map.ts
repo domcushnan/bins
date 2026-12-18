@@ -55,6 +55,7 @@ import type {PostcodeMatch} from './postcodes';
 
 import type {NumberedArea} from './map-codes';
 const buildingSources={
+  E06000057:()=>import('./northumberland-buildings.json'),
   E07000143:()=>import('./breckland-buildings.json'),
   E07000135:()=>import('./oadby-buildings.json'),
   E07000131:()=>import('./harborough-buildings.json'),

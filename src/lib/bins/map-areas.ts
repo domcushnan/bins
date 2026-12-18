@@ -29,6 +29,9 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='E06000057')return plan.active===false && plan.adapter_type==='custom' &&
+    plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped==='2026-05-24T19:41:07.687+00:00' &&
+    plan.notes==='WAF (Barracuda/Cloudflare) blocks all server-side requests to both bincollection.northumberland.gov.uk and main portal.';
   if(code==='E07000143')return plan.active===false && plan.adapter_type==='custom' &&
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Works from a home connection but the council site returns 403 to Vercel; inactive, no workaround.';
