@@ -1,3 +1,5 @@
+import { torridgeAdapter } from './adapters/torridge';
+import { southValeAdapter } from './adapters/south-vale';
 import { localLookup } from './local';
 import { lincolnAdapter } from './adapters/lincoln';
 import { rotherAdapter } from './adapters/rother';
@@ -488,6 +490,9 @@ const registry: Record<string, BinAdapter> = {
   'E07000083': tewkesburyAdapter,         // Tewkesbury
   'E07000239': wyreForestAdapter,         // Wyre Forest
 
+  'E07000046': torridgeAdapter,           // Torridge
+  'E07000179': southValeAdapter,          // South Oxfordshire
+  'E07000180': southValeAdapter,          // Vale of White Horse
   'E07000138': lincolnAdapter,            // Lincoln
   'E07000064': rotherAdapter,             // Rother
   'E07000087': farehamAdapter,            // Fareham

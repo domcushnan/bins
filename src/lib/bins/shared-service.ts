@@ -5,6 +5,7 @@ import type { BinAddress, BinCollection } from './types';
 // council record. Retain administrative disables and existing configured integrations.
 // Exclude form submissions that would write a record on the council's side.
 const independent = new Set([
+  'E07000046', 'E07000179', 'E07000180', // Torridge, South Oxfordshire and Vale of White Horse
   'E07000138', // Lincoln
   'E07000087', 'E07000034', 'E07000220', // Fareham, Chesterfield, Rugby
   'E07000108', // Dover
