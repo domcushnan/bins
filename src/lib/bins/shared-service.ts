@@ -4,7 +4,7 @@ import type { BinAddress, BinCollection } from './types';
 // New members of existing joint services without their own DB row. Never
 // override a council's explicit inactive status. No persistent writes.
 export function jointService(code: string, row: unknown) {
-  return row === null && ['E07000199', 'E07000144', 'E07000149', 'E07000235', 'E07000237'].includes(code);
+  return row === null && ['E07000199', 'E07000144', 'E07000149', 'E07000234', 'E07000235', 'E07000236', 'E07000237'].includes(code);
 }
 
 // Coalesce concurrent callers on one warm instance. Evict failures immediately.

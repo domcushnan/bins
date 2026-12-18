@@ -198,6 +198,7 @@ import { maidstoneAdapter }            from './adapters/maidstone';
 
 import { warwickAdapter }              from './adapters/warwick';
 import { newarkSherwoodAdapter }       from './adapters/newark-sherwood';
+import { bromsgroveAdapter, redditchAdapter } from './adapters/bromsgrove-redditch';
 import { norfolkJointAdapter } from './adapters/norfolk-joint';
 import { lichfieldAdapter }            from './adapters/lichfield';
 
@@ -486,6 +487,8 @@ const registry: Record<string, BinAdapter> = {
   'E07000141': southKestevenAdapter,      // South Kesteven
   'E07000197': staffordAdapter,           // Stafford
   'E07000099': northHertfordshireAdapter, // North Hertfordshire
+  'E07000234': bromsgroveAdapter,         // Bromsgrove
+  'E07000236': redditchAdapter,           // Redditch
   'E07000235': malvernHillsAdapter,       // Malvern Hills
   'E07000237': worcesterAdapter,          // Worcester
   'E07000238': wychavonAdapter,           // Wychavon
