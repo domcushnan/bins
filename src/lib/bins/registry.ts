@@ -1,3 +1,4 @@
+import {wiganPicker,northSomersetPicker} from './adapters/postcode-calendar';
 import {residentCode} from './resident-rounds';
 import {castlePointAdapter} from './adapters/castle-point';
 import {hertsmereAdapter} from './adapters/hertsmere';
@@ -227,7 +228,6 @@ import { salfordAdapter }              from './adapters/salford';
 import { stockportAdapter }            from './adapters/stockport';
 import { tamesideAdapter }             from './adapters/tameside';
 import { traffordAdapter }             from './adapters/trafford';
-import { wiganAdapter }                from './adapters/wigan';
 
 import { cheshireEastAdapter }         from './adapters/cheshire-east';
 import { cheshireWestAdapter }         from './adapters/cheshire-west';
@@ -334,7 +334,6 @@ import { alternatingRounds } from './adapters/alternating-rounds';
 import { cityOfLondonAdapter } from './adapters/city-of-london';
 import { scillyAdapter } from './adapters/scilly';
 import { cornwallAdapter }             from './adapters/cornwall';
-import { northSomersetAdapter }        from './adapters/north-somerset';
 import { southGloucestershireAdapter } from './adapters/south-gloucestershire';
 import { swindonAdapter }              from './adapters/swindon';
 
@@ -628,7 +627,7 @@ const registry: Record<string, BinAdapter> = {
   'E08000007': stockportAdapter,          // Stockport
   'E08000008': tamesideAdapter,           // Tameside
   'E08000009': traffordAdapter,           // Trafford
-  'E08000010': wiganAdapter,              // Wigan
+  'E08000010': wiganPicker,              // Wigan
 
   'E06000049': cheshireEastAdapter,       // Cheshire East
   'E06000050': cheshireWestAdapter,       // Cheshire West and Chester
@@ -741,7 +740,7 @@ const registry: Record<string, BinAdapter> = {
   'E09000001': cityOfLondonAdapter,
   'E06000053': scillyAdapter,
   'E06000052': cornwallAdapter,           // Cornwall
-  'E06000024': northSomersetAdapter,      // North Somerset
+  'E06000024': northSomersetPicker,      // North Somerset
   'E06000025': southGloucestershireAdapter, // South Gloucestershire
   'E06000030': swindonAdapter,            // Swindon
 
