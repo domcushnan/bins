@@ -1,0 +1,21 @@
+// Also applies to old cache rows which predate any event-level metadata.
+const projected = new Set([
+  'E09000033', 'S12000036', 'W06000024', 'E08000009', 'E09000030',
+  'E07000071', 'E09000011', 'E09000013', 'E09000017', 'E09000019',
+  'E09000023', 'S12000023', 'S12000027', 'E06000030',
+]);
+
+export function dateNotice(code: string): string | null {
+  if (code === 'N09000003') {
+    return 'The council gives one next date per bin. Later dates are estimates based on its collection frequency.';
+  }
+  if (code === 'W06000014') {
+    return 'Some dates are estimated from the regular collection pattern. Garden waste requires a subscription.';
+  }
+  if (code === 'E07000085') {
+    return 'This calendar covers rubbish and recycling. Food and garden waste have separate calendars.';
+  }
+  return projected.has(code)
+    ? 'These dates are estimated from regular collection patterns. Holiday changes may be missing.'
+    : null;
+}

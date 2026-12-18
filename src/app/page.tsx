@@ -1,5 +1,6 @@
 'use client';
 
+import { dateNotice } from '@/lib/bins/date-source';
 import SnapshotPicker from '@/components/SnapshotPicker';
 import { fromSnapshot, type Snapshot } from '@/lib/bins/snapshot';
 import CouncilDetail from '@/components/CouncilDetail';
@@ -417,6 +418,7 @@ export default function BinsPage() {
           const first = days[0];
           const rest = days.slice(1);
           const today = londonDateKey(now);
+          const notice = dateNotice(data.gss_code);
           const powys = data.gss_code === 'W06000023';
           const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : undefined) : null;
           const labelFor = (c: BinCollection) => {
@@ -453,10 +455,9 @@ export default function BinsPage() {
                 </div>
               </div>
 
-              {['E09000033','S12000036','W06000024','E08000009','E09000030'].includes(data.gss_code) && (
+              {notice && (
                 <div className="k-card k-message">
-                  <p>These dates are estimated from regular collection patterns. Check holiday changes with the council.</p>
-                  <CouncilLink code={data.gss_code} />
+                  <p>{notice}</p>
                 </div>
               )}
               {/* Stale fallback: council failed, showing an older copy */}
