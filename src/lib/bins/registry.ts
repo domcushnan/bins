@@ -105,6 +105,10 @@ import { welwynHatfieldAdapter }       from './adapters/welwyn-hatfield';
 import { dartfordAdapter }             from './adapters/dartford';
 import { stevenageAdapter }            from './adapters/stevenage';
 
+import { graveshamAdapter }            from './adapters/gravesham';
+import { rushmoorAdapter }             from './adapters/rushmoor';
+import { hartAdapter }                 from './adapters/hart';
+
 // ── English councils — London ──────────────────────────────────────────────
 import { barkingDagenhamAdapter }      from './adapters/barking-dagenham';
 import { barnetAdapter }               from './adapters/barnet';
@@ -439,6 +443,10 @@ const registry: Record<string, BinAdapter> = {
   'E07000241': welwynHatfieldAdapter,     // Welwyn Hatfield
   'E07000107': dartfordAdapter,           // Dartford
   'E07000243': stevenageAdapter,          // Stevenage
+
+  'E07000109': graveshamAdapter,          // Gravesham
+  'E07000092': rushmoorAdapter,           // Rushmoor
+  'E07000089': hartAdapter,               // Hart
 
   // ── London ───────────────────────────────────────────────────────────────
   'E09000002': barkingDagenhamAdapter,    // Barking and Dagenham
