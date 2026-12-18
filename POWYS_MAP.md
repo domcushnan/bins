@@ -62,3 +62,5 @@ The December build has 17,563 unique numbered matches in 1,130 postcodes. These 
 The same licence, sources and checks apply to Waverley. Use the Surrey extract and E07000216 boundary with --code E07000216 to build waverley-buildings.json. The December build contains 5,455 candidates across 633 postcodes.
 
 Surrey Heath (E07000214) and Woking (E07000217) use the same open data licence and Surrey extract with separate boundaries. The December builds include 683 candidates across 49 postcodes and 2,244 across 189 postcodes respectively. Pass the applicable district to --code. Both checks used the Joint Waste Solutions household portal. The additional items service covers batteries, small electricals and textiles. Only the sampled Woking calendar showed Garden.
+
+Mid Sussex (E07000228) uses the West Sussex extract under the same terms. Use --code E07000228 and its own ONS district boundary. The December index contains 26,420 candidate homes across 1,764 postcodes. The observed calendar had both recycling and refuse on the same date. Preserve the individual visits even when the usual alternation changes.

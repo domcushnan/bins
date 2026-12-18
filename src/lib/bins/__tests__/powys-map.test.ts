@@ -286,3 +286,14 @@ it('keeps joint waste services distinct and garden dates specific to the observe
     expect(mapEvents(data,input.uprn,now,area).at(-1)?.bin_type).toBe(area==='E07000217'?'garden':undefined);
   }
 });
+
+it('preserves coincident Mid Sussex refuse and recycling and the separate garden visit',()=>{
+  const area='E07000228';
+  const data={...input,council:area,dates:[
+    row('2027-01-11','DOMESTIC GARDEN WASTE SERVICE'),
+    row('2027-01-18','DOMESTIC FOOD WASTE SERVICE'),
+    row('2027-01-18','DOMESTIC RECYCLING WASTE COLLECTION SERVICE'),
+    row('2027-01-18','DOMESTIC REFUSE WASTE COLLECTION SERVICE'),
+  ]};
+  expect(mapEvents(data,input.uprn,now,area).map(c=>c.bin_type)).toEqual(['garden','food','recycling','general']);
+});

@@ -55,6 +55,7 @@ import type {PostcodeMatch} from './postcodes';
 
 import type {NumberedArea} from './map-codes';
 const buildingSources={
+  E07000228:()=>import('./mid-sussex-buildings.json'),
   E07000214:()=>import('./surrey-heath-buildings.json'),
   E07000217:()=>import('./woking-buildings.json'),
   E07000216:()=>import('./waverley-buildings.json'),

@@ -25,6 +25,12 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
 const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E07000228:{
+    'domestic food waste service':['food','unknown','Food waste'],
+    'domestic recycling waste collection service':['recycling','unknown','Recycling'],
+    'domestic refuse waste collection service':['general','unknown','General waste'],
+    'domestic garden waste service':['garden','unknown','Garden waste'],
+  },
   E07000214:jointWaste,
   E07000217:{...jointWaste,garden:['garden','unknown','Garden waste']},
   E07000216:{
@@ -181,7 +187,7 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
     const url=new URL('https://ukbinday.co.uk/api/v2/'+area+'/view/'+id);
     url.searchParams.set('postcode',postcode);
     if(houseNumber)url.searchParams.set('house_number',houseNumber);
-    const r=await fetch(url,{signal:AbortSignal.timeout(area==='E07000217'?45000:24000),cache:'no-store',redirect:'error'});
+    const r=await fetch(url,{signal:AbortSignal.timeout(area==='E07000217'||area==='E07000228'?45000:24000),cache:'no-store',redirect:'error'});
     if(!r.ok){
       const hint=r.headers.get('retry-after');
       const until=hint && /^\d+$/.test(hint)?Date.now()+Number(hint)*1000:Date.parse(hint??'');
