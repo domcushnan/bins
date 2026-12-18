@@ -6,6 +6,7 @@ import type { BinAddress, BinCollection, CollectionWindow } from './types';
 // council record. Retain administrative disables and existing configured integrations.
 // Exclude form submissions that would write a record on the council's side.
 const independent = new Set([
+  'E07000068', // Brentwood public recycling map
   'E06000053', // Isles of Scilly, St Mary's street timetable
   'E07000216', // Waverley
   'E07000074', 'E07000102', 'E07000042', // Maldon, Three Rivers, Mid Devon

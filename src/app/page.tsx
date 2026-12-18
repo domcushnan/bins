@@ -480,6 +480,7 @@ export default function BinsPage() {
             : data.gss_code === 'S12000017' && londonDateKey(now)<='2027-01-01'
             ? 'Highland Christmas changes for 2026. Collections due on 25 December move to 21–24 December. Those due on 1 January move to 29–31 December. The council gives no exact day for these collections.'
             : dateNotice(data.gss_code);
+          const brentwood=data.gss_code==='E07000068';
           const rossendale=data.gss_code==='E07000125';
           const dundee = data.gss_code === 'S12000042';
           const midlothian = data.gss_code === 'S12000019';
@@ -493,13 +494,13 @@ export default function BinsPage() {
           const somerset = data.gss_code === 'E06000066';
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
-          const firstStatus = first ? collectionStatus(first.dateKey, now, city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (perth || powys || dundee) ? 450 : (newry || edinburgh || somerset) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || somerset) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c)+(stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -580,6 +581,7 @@ export default function BinsPage() {
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {city ? <p className="k-next-note">{city.instructions}</p>
+                    : brentwood ? <p className="k-next-note">{data.collections[0]?.notes} · Put bins out by 7:30am.</p>
                     : rossendale ? <p className="k-next-note">Put bins out by 6:45am.</p>
                     : northMap ? <p className="k-next-note">Put bins out by 7am.</p>
                     : stage.weekdayOnly && !powys ? <p className="k-next-note">{denbighshire?'Put containers out by 6:30am and leave them until 5pm.':'Put bags out from 7pm the night before and before 7am on collection day.'}</p>
