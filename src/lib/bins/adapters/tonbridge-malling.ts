@@ -21,6 +21,7 @@
  */
 
 import type { BinAdapter } from './base';
+import { publicForm } from './_public-form';
 import type { BinAddress, BinCollection } from '../types';
 import { BROWSER_UA, normalisePostcode, parseUkDate, redactUrl } from '../parsing';
 import { decodeHtmlText, londonToday } from './_localgov-strict';
@@ -131,7 +132,7 @@ export function parseCollectionsTable(html: string, now: Date = new Date()): Bin
   for (const row of table[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
     const cells = [...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(c => c[1]);
     if (cells.length < 2) continue;
-    const date = parseUkDate(decodeHtmlText(cells[0]), now);
+    const date = parseUkDate(decodeHtmlText(cells[0]).replace(/^Next collection date *: */i,''), now);
     if (!date || date < today) continue;
     const collections = /<div[^>]*class="collections"[^>]*>([\s\S]*?)<\/div>/i.exec(cells[1])?.[1] ?? cells[1];
     for (const p of collections.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
@@ -143,7 +144,7 @@ export function parseCollectionsTable(html: string, now: Date = new Date()): Bin
         bin_type,
         date,
         colour: colourFor(name),
-        frequency: bin_type === 'food' ? 'weekly' : 'fortnightly',
+        frequency: 'unknown', dateSource: 'council',
         notes: name,
       });
     }
@@ -214,7 +215,7 @@ async function searchPostcode(session: XfpSession, postcode: string): Promise<Xf
   return page;
 }
 
-export const tonbridgeMallingAdapter: BinAdapter = {
+const sessionAdapter: BinAdapter = {
   async lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
     const postcode = normalisePostcode(rawPostcode);
     const page = await searchPostcode(new XfpSession(), postcode);
@@ -240,3 +241,29 @@ export const tonbridgeMallingAdapter: BinAdapter = {
 };
 
 export { GSS_CODE as TONBRIDGE_MALLING_GSS_CODE };
+
+// Hosted fetch cannot reach the XFP form. Use the ordinary interactive
+// form there, keeping one browser session through selection and results.
+async function browserForm(raw:string,id?:string) {
+  const postcode=normalisePostcode(raw);
+  return publicForm(FORM_URL,async page=>{
+    const form='form.form--form-builder ';
+    await page.type(form+'input[type=text]',postcode);
+    await page.focus(form+'[name=callback]');
+    await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.keyboard.press('Enter')]);
+    const offers=optionsToAddresses(parseXfpPage(await page.content()),postcode);
+    const chosen=offers.find(o=>o.uprn===id);
+    if (!chosen) return {offers,selection:null};
+    const selected=await page.select(form+'select',chosen.uprn);
+    if (selected[0]!==chosen.uprn) throw new Error('Address no longer offered');
+    await page.focus(form+'[name=next]');
+    await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.keyboard.press('Enter')]);
+    return {offers,selection:{address:chosen.display,collections:parseCollectionsTable(await page.content())}};
+  });
+}
+
+export const tonbridgeMallingAdapter:BinAdapter=process.env.VERCEL==='1'?{
+  async lookupAddresses(pc){return (await browserForm(pc)).offers;},
+  async lookupSelection(pc,id){return (await browserForm(pc,id)).selection;},
+  async getCollections({postcode,uprn}){return (await browserForm(postcode,uprn)).selection?.collections??[];},
+}:sessionAdapter;

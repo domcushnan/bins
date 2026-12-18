@@ -297,7 +297,7 @@ const TM_NONE = tmPage(`<input type="text" name="${TM_FIELD}" value="${PC}" />
 const TM_RESULT = tmPage(`<table class="data-table waste-collections-table"><thead><tr><th>Next collection date</th><th>Service</th></tr></thead><tbody>
 <tr><td>Wed 16 December</td><td><div class="collections"><p>Brown garden waste</p></div></td></tr>
 <tr><td>Thu 24 December</td><td><div class="collections"><p>Food waste</p><p>Green recycling</p></div><div class="bins"><div class="bin"><img src="/g.png" /></div></div></td></tr>
-<tr><td>Mon 4 January</td><td><div class="collections"><p>Food waste</p><p>Black domestic waste</p></div></td></tr>
+<tr><td><span class="mobile-th">Next collection date<span>:</span> </span>Mon 4 January</td><td><div class="collections"><p>Food waste</p><p>Black domestic waste</p></div></td></tr>
 </tbody></table>`);
 
 describe('Tonbridge and Malling', () => {
