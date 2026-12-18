@@ -1,6 +1,6 @@
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
-import type {BinAdapter} from './base';
+import {printedOptions} from './printed-options';
 
 // West Oxfordshire 2026/27 household calendars. Each row lists the
 // printed green dates for one reference and grey dates for its partner.
@@ -68,12 +68,4 @@ export function westOxfordshireOptions(postcode:string,now=new Date()){
   }
   return choices;
 }
-const select=(pc:string,id:string)=>westOxfordshireOptions(pc).find(o=>o.choice.uprn===id);
-export const westOxfordshireRounds:BinAdapter={
-  async lookupAddresses(pc){return westOxfordshireOptions(pc).map(r=>r.choice);},
-  async lookupSelection(pc,id){
-    const r=select(pc,id);
-    return r?{address:r.address,collections:r.collections}:null;
-  },
-  async getCollections({postcode,uprn}){return select(postcode,uprn)?.collections??[];},
-};
+export const westOxfordshireRounds=printedOptions(westOxfordshireOptions);

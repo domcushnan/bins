@@ -1,6 +1,6 @@
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
-import type {BinAdapter} from './base';
+import {printedOptions} from './printed-options';
 
 // https://fdean.gov.uk/binday November 2026 revision. Both Friday recycling
 // rounds land on the same Saturday. No separate food dates were given.
@@ -35,12 +35,4 @@ export function deanOptions(postcode:string,now=new Date()){
   }
   return choices;
 }
-const select=(pc:string,id:string)=>deanOptions(pc).find(o=>o.choice.uprn===id);
-export const deanHolidays:BinAdapter={
-  async lookupAddresses(pc){return deanOptions(pc).map(r=>r.choice);},
-  async lookupSelection(pc,id){
-    const r=select(pc,id);
-    return r?{address:r.address,collections:r.collections}:null;
-  },
-  async getCollections({postcode,uprn}){return select(postcode,uprn)?.collections??[];},
-};
+export const deanHolidays=printedOptions(deanOptions);

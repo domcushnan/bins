@@ -1,6 +1,6 @@
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
-import type {BinAdapter} from './base';
+import {printedOptions} from './printed-options';
 
 // https://go.walsall.gov.uk/bins/christmas-waste-collections
 // Friday collections only. The third column explicitly dates the return visit.
@@ -24,12 +24,4 @@ export function walsallOptions(postcode:string,now=new Date()){
     return {choice:{display,postcode,uprn},address:display,collections};
   }).filter(r=>r.collections.length);
 }
-const select=(pc:string,id:string)=>walsallOptions(pc).find(o=>o.choice.uprn===id);
-export const walsallHolidays:BinAdapter={
-  async lookupAddresses(pc){return walsallOptions(pc).map(r=>r.choice);},
-  async lookupSelection(pc,id){
-    const r=select(pc,id);
-    return r?{address:r.address,collections:r.collections}:null;
-  },
-  async getCollections({postcode,uprn}){return select(postcode,uprn)?.collections??[];},
-};
+export const walsallHolidays=printedOptions(walsallOptions);

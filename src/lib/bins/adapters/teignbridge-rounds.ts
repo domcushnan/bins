@@ -1,7 +1,7 @@
 import dates from '../teignbridge-rounds.json';
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
-import type {BinAdapter} from './base';
+import {printedOptions} from './printed-options';
 
 // District calendars, December to March rows of each weekday's wk1 and wk2.
 // https://sharedfiles.strata.solutions/tdc/collectioncalendars/Tuesday_wk_1.pdf
@@ -34,12 +34,4 @@ export function teignbridgeOptions(postcode:string,now=new Date()){
   }
   return choices;
 }
-const select=(pc:string,id:string)=>teignbridgeOptions(pc).find(o=>o.choice.uprn===id);
-export const teignbridgeRounds:BinAdapter={
-  async lookupAddresses(pc){return teignbridgeOptions(pc).map(r=>r.choice);},
-  async lookupSelection(pc,id){
-    const r=select(pc,id);
-    return r?{address:r.address,collections:r.collections}:null;
-  },
-  async getCollections({postcode,uprn}){return select(postcode,uprn)?.collections??[];},
-};
+export const teignbridgeRounds=printedOptions(teignbridgeOptions);

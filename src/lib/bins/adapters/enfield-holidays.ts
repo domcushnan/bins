@@ -1,6 +1,6 @@
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
-import type {BinAdapter} from './base';
+import {printedOptions} from './printed-options';
 
 // https://www.enfield.gov.uk/services/rubbish-and-recycling/christmas-and-new-year-rubbish-and-recycling-collections
 // Normal dates and actual dates in service order. The resident must confirm
@@ -36,12 +36,4 @@ export function enfieldOptions(postcode:string,now=new Date()){
   }
   return choices;
 }
-const select=(pc:string,id:string)=>enfieldOptions(pc).find(o=>o.choice.uprn===id);
-export const enfieldHolidays:BinAdapter={
-  async lookupAddresses(pc){return enfieldOptions(pc).map(r=>r.choice);},
-  async lookupSelection(pc,id){
-    const r=select(pc,id);
-    return r?{address:r.address,collections:r.collections}:null;
-  },
-  async getCollections({postcode,uprn}){return select(postcode,uprn)?.collections??[];},
-};
+export const enfieldHolidays=printedOptions(enfieldOptions);
