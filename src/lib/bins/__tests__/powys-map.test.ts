@@ -431,3 +431,16 @@ it('suppresses suspended Stirling brown bins without guessing replacement dates'
   expect(events.map(e=>e.colour)).toEqual(['blue','grey','brown','green']);
   expect(mapEvents({...input,council,dates:[...dates,row('2027-01-01','Paper & Cardboard')]},input.uprn,now,council)).toEqual([]);
 });
+
+it('requires complete agreement with the Westminster street schedule and carries over council times',async()=>{
+  const {matchServices}=await import('../westminster-check');
+  const council='E09000033';
+  const dates=[row('2026-12-21','Residential rubbish and commercial waste'),row('2026-12-22','Food Recycling Collection'),
+    row('2026-12-22','Recycling Collection'),row('2027-01-04','Residential rubbish and commercial waste')];
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  const expected=events.slice(0,3).map(e=>({...e,collectionTimes:['08:00–14:00']}));
+  expect(matchServices(expected,events,now)).toEqual(expected);
+  expect(matchServices(expected,events.slice(1),now)).toEqual([]);
+  expect(matchServices(expected,[events[0],events[0],events[2]],now)).toEqual([]);
+  expect(matchServices(expected,events.concat({...events[0],date:'2026-12-25'}),now)).toEqual([]);
+});

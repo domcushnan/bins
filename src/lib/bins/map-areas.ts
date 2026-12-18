@@ -29,6 +29,8 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='E09000033')return plan.active===true && plan.adapter_type==='custom' &&
+    plan.scrape_status==='live' && typeof plan.notes==='string' && plan.notes.includes('USRN-based');
   if(code==='S12000008')return plan.active===true && plan.adapter_type==='custom' &&
     plan.scrape_status==='error' && plan.notes==='Uses Recollect widget (JSONP-only). Server-side fetch not possible. Stub adapter — no live data.';
   if(code==='S12000030')return plan.active===true && plan.adapter_type==='playwright' &&

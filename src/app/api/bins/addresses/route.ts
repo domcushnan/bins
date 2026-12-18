@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
     return fail('Database error', 'database_error', 500);
   }
 
-  if(!local && allowsMap(gss_code,council) && isMapArea(gss_code) && body.propertyMap===true){
+  if(!local && (gss_code!=='E09000033'||!body.detail) && allowsMap(gss_code,council) && isMapArea(gss_code) && body.propertyMap===true){
     const {mapPoints}=await import('@/lib/bins/powys-map');
     const addresses=await mapPoints(lookup.match);
     if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});

@@ -457,7 +457,7 @@ export default function BinsPage() {
                 ? 'Derry and Strabane · Choose the normal weekday for your black and blue bins. We can’t check your address. Only choose a day you know.'
                 : stage.gssCode===CITY_CODE && !privateFile
                 ? 'The City of London publishes timetables by service. Choose your estate, or tell us whether your private block has a bin store.'
-                : stage.gssCode==='E09000033' && !privateFile
+                : stage.gssCode==='E09000033' && !privateFile && !stage.addresses[0]?.uprn.startsWith('pm-')
                 ? 'Westminster kerbside rounds. Choose your street from the citywide list. These times may not apply to communal bins.'
                 : stage.gssCode==='S12000036' && !privateFile
                 ? 'Edinburgh lists collections by street. Check your street section and house number range before choosing.'
@@ -520,6 +520,8 @@ export default function BinsPage() {
                 </button>
               ))}
             </div>
+            {stage.gssCode==='E09000033' && !privateFile && stage.addresses[0]?.uprn.startsWith('pm-') &&
+              <button className="k-link" onClick={()=>search(undefined,false)}>Search by street name instead</button>}
             {['E06000053','S12000036','E07000069'].includes(stage.gssCode) && !stage.addresses[0]?.uprn.startsWith('pm-') && (
               <button className="k-link" onClick={() => setStage({name:'detail', kind:'street', council:stage.councilName, postcode:stage.postcode, gssCode:stage.gssCode})}>Search by street name</button>
             )}
@@ -565,7 +567,9 @@ export default function BinsPage() {
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? data.gss_code==='S12000008'
+            ? data.gss_code==='E09000033'
+              ? 'UK Bin Day dates match Westminster’s estimated kerbside timetable for this street over the next two weeks. Communal bins may differ. Put bags out up to 30 minutes before the collection period.'
+              : data.gss_code==='S12000008'
               ? 'Dates via UK Bin Day, unconfirmed for this home. Put food out with general waste only after your changeover week. Garden waste requires a permit.'
               : data.gss_code==='S12000030'
               ? 'Dates via UK Bin Day, unconfirmed for this home. Brown bins pause from 21 December to 3 January. Garden waste requires a permit. Glass dates may be missing.'
@@ -807,6 +811,8 @@ export default function BinsPage() {
             {previous?.name==='addresses' && previous.gssCode==='E07000148' &&
               <p>The council’s standard calendar may not apply to communal bins. No dates have been inferred.</p>}
             <p>{stage.error.detail}</p>
+            {previous?.name==='addresses' && previous.gssCode==='E09000033' && previous.addresses[0]?.uprn.startsWith('pm-') &&
+              <p><button className="k-link" onClick={()=>search(undefined,false)}>Search by street name instead</button></p>}
             {previous?.name==='addresses' && ((previous.gssCode==='E07000172' && previous.addresses[0]?.uprn.startsWith('bx-')) || (previous.gssCode==='E07000173' && previous.addresses[0]?.uprn.startsWith('gd-'))) && !privateFile &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Estimate from your usual bin day instead</button></p>}
             {previous?.name==='addresses' && previous.gssCode==='E07000125' && previous.addresses[0]?.uprn.startsWith('pm-') &&

@@ -27,6 +27,11 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
 const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E09000033:{
+    'residential rubbish and commercial waste':['general','unknown','Household rubbish'],
+    'food recycling collection':['food','unknown','Food recycling'],
+    'recycling collection':['recycling','unknown','Recycling'],
+  },
   S12000008:{
     'trolley+food':['recycling','unknown','Recycling trolley'],
     'general waste+food (+food only after transition week)':['general','unknown','General waste'],
@@ -288,6 +293,10 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
   const task=(async()=>{
     const url=new URL('https://ukbinday.co.uk/api/v2/'+area+'/view/'+id);
     url.searchParams.set('postcode',postcode);
+    const west=area==='E09000033' && street
+      ? await (await import('./westminster-check')).streetSchedule(postcode,street) : null;
+    if(area==='E09000033' && !west)return null;
+    if(west)url.searchParams.set('usrn',west.usrn);
     if(houseNumber)url.searchParams.set('house_number',houseNumber);
     if(street){
       url.searchParams.set('street',street);
@@ -314,7 +323,8 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
       throw new Error('Stale calendar');
     const asAt=new Date();
     const visits=mapEvents(data,id,asAt,area);
-    const collections=area==='E07000125'?matchRossendale(postcode,visits,asAt):
+    const collections=west?(await import('./westminster-check')).matchServices(west.rows,visits,asAt):
+      area==='E07000125'?matchRossendale(postcode,visits,asAt):
       area==='E08000034'?matchKirkleesCalendar(postcode,visits,asAt):visits;
     if(!collections.length)return null;
     return {collections,cached_at:new Date(asOf).toISOString(),expires_at:new Date(Math.min(now+3600000,validUntil)).toISOString()};
