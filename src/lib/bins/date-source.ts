@@ -12,6 +12,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'E07000077') return 'Uttlesford lists the weekday, day and month. We match these to dates within the next 60 days.';
   if (code === 'E07000062') return 'Hastings lists upcoming dates by address. Its longer calendar covers rubbish and recycling only. Garden waste is for subscribers.';
   if (code === 'E07000210') return 'Only upcoming dates listed by Mole Valley are shown. Some services may still show a past date at the council.';
   if (code === 'E08000032') return 'Only published dates are shown. Garden collections apply to subscribers. Follow the council’s food waste instructions if you have a caddy.';
