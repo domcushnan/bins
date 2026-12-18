@@ -81,6 +81,15 @@ export function jointService(code: string, row: unknown) {
       plan.base_url === 'https://plymouth-self.achieveservice.com' &&
       plan.notes === 'Main site Cloudflare-challenged; Achieve form definition not reachable, so no postcode address lookup yet.';
   }
+  // Match the historical planned entry for the missing browser adapter.
+  // A new probe, a previous success or any change of status takes priority.
+  if (code === 'S12000005' && row && typeof row === 'object') {
+    const plan = row as Record<string,unknown>;
+    return plan.gss_code === code && plan.active === false && plan.adapter_type === 'playwright' &&
+      plan.scrape_status === 'planned' && plan.last_success === null &&
+      plan.last_scraped === '2026-05-24T19:39:29.254+00:00' &&
+      plan.notes === 'JS-rendered form, platform unknown — headless browser likely needed';
+  }
   return row === null && independent.has(code);
 }
 
