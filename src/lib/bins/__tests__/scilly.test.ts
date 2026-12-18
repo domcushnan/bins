@@ -68,3 +68,24 @@ it('distinguishes off-island services without assigning St Mary’s dates',async
   }
   for(const pc of ['TR21 0JX','TR25','TR22 1PL','TR25 0QLX'])expect(islandService(pc)).toBeNull();
 });
+
+it('binds only confirmed Pilots Retreat numbers to the current council street',async()=>{
+  const pc='TR21 0PB';
+  let html=table.replace('Sample Lane','Pilots Retreat');
+  vi.stubGlobal('fetch',async()=>new Response(html));
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-19T11:00Z'));
+    const homes=await scillyAdapter.lookupAddresses(pc,'pilots');
+    expect(homes.map(h=>h.display)).toEqual(['1 Pilots Retreat','2 Pilots Retreat','12 Pilots Retreat','Pilots Retreat']);
+    const id=homes[2].uprn;
+    const selected=await scillyAdapter.lookupSelection!(pc,id);
+    expect(selected?.collections.filter(c=>c.dateSource==='holiday').map(c=>c.date))
+      .toEqual([...Array(4).fill('2026-12-29'),...Array(4).fill('2027-01-04')]);
+    expect(await scillyAdapter.lookupSelection!('TR21 0JX',id)).toBeNull();
+    html=html.replace('Test Road (east)','Pilots Retreat').replace('Pilots Retreat</td></tr>','Other</td></tr>');
+    expect((await scillyAdapter.lookupSelection!(pc,id))?.collections.every(c=>c.dateSource==='estimate')).toBe(true);
+    html=table;
+    expect(await scillyAdapter.lookupSelection!(pc,id)).toBeNull();
+  }finally{vi.useRealTimers();vi.unstubAllGlobals();}
+});

@@ -338,6 +338,7 @@ export default function BinsPage() {
   const island=stage.name==='no-addresses' && code==='E06000053' && !privateFile ? islandService(stage.postcode) : null;
   const islandStreets=stage.name==='addresses' && stage.gssCode==='E06000053' && !privateFile
     ? stage.addresses.filter(a=>streetKey(a.display).includes(streetKey(streetQuery))) : null;
+  const islandHomes=islandStreets && stage.name==='addresses' && stage.addresses.some(a=>/^\d+ /.test(a.display));
   const showSteps = stage.name === 'input';
 
   return (
@@ -538,6 +539,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('pm-') ? 'Which address?' :
                (['E07000122','E07000125','E07000219'].includes(stage.gssCode) || stage.addresses[0]?.uprn.startsWith('nm27-')) && !privateFile ? 'Which collection calendar?' :
                ['E08000034','E06000046','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
+               islandHomes ? 'Which address or street?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
               <small>{stage.addresses[0]?.uprn.startsWith('sw26-') && !privateFile
                 ? <>Uplands · Choose your green or pink week after selecting your home. Select your exact address if you normally put bags out for Wednesday. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/uplands-open.json">Open address data (ODbL)</a>. Contains OS data © Crown copyright and database right 2026.</>
@@ -600,7 +602,8 @@ export default function BinsPage() {
                 : stage.gssCode==='E08000034' && !privateFile
                 ? 'Kirklees · Choose your usual collection day and the bin due on the date shown. Bins uses your choice to match a council calendar. No address has been checked. If you’re unsure, don’t guess.'
                 : stage.gssCode === 'E06000053'
-                ? 'St Mary’s household rounds cover the whole island. Choose your exact street or road section.'
+                ? islandHomes ? 'St Mary’s · Some homes in this postcode are listed first. If yours is missing, choose your exact street from the island list. Household rounds only.'
+                : 'St Mary’s household rounds cover the whole island. Choose your exact street or road section.'
                 : stage.gssCode === 'E09000030' && !stage.addresses[0]?.uprn.startsWith('pm-')
                 ? 'Nearby timed streets only. Choose your exact road section and property range. If yours is missing, do not choose a neighbouring street.'
                 : stage.gssCode === 'E07000069' && !stage.addresses[0]?.uprn.startsWith('pm-')
@@ -641,11 +644,11 @@ export default function BinsPage() {
             {((stage.gssCode==='E07000172' && stage.addresses[0]?.uprn.startsWith('bx-')) || (stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-'))) && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Address missing? Estimate from your usual bin day</button>}
             {islandStreets && <>
-              <label htmlFor="street-filter">Filter streets and areas (optional)</label>
+              <label htmlFor="street-filter">{islandHomes?'Filter homes, streets and areas':'Filter streets and areas'} (optional)</label>
               <input className="k-input" id="street-filter" type="search" value={streetQuery}
                 onChange={e=>setStreetQuery(e.target.value)} />
               <p className="k-hint" role="status">{islandStreets.length
-                ? islandStreets.length+' of '+stage.addresses.length+' streets and areas'
+                ? islandStreets.length+' of '+stage.addresses.length+(islandHomes?' options':' streets and areas')
                 : 'No matches. Try another spelling or clear the filter.'}</p>
             </>}
             {!privateFile && stage.addresses[0]?.uprn.startsWith('kc27-home-') && <>
@@ -1060,7 +1063,8 @@ export default function BinsPage() {
                       ? <div key={c.bin_type}>{labelFor(c)} · {c.collectionTimes.join(', ')}</div> : null)}</div>
                     : derry ? <p className="k-next-note">Put bins at the kerbside by 7am.</p>
                     : powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Powys council checker</a></p>
-                    : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.</p>
+                    : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.
+                      {days.some(day=>day.collections.some(c=>c.dateSource==='holiday')) && <> The <a href="https://scilly.gov.uk/node/6085">council’s holiday timetable</a> covers all four containers on this Friday round. Other weeks are estimates.</>}</p>
                     : (perth || dundee) ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
                     : (halfSixRound || data.gss_code==='E07000086') && firstStatus==='today-after-cutoff'
                     ? <p className="k-next-note">Today’s 6:30am deadline has passed. The crew may already have visited.</p>

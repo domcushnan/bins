@@ -55,7 +55,20 @@ async function choices(postcode:string){
   // input goes to the council. Refresh it independently of individual streets.
   const res=await fetch(timetable,{next:{revalidate:86400},signal:AbortSignal.timeout(9000)});
   if(!res.ok) throw new Error('St Marys timetable HTTP '+res.status);
-  return scillyRounds(await res.text()).map(({display,weekday})=>({
+  const rounds=scillyRounds(await res.text());
+  // Individual site numbers confirmed in Council of the Isles of Scilly
+  // records P/26/002/TWA, P/25/040/HH and P/26/070/HH respectively.
+  // Never interpolate missing houses or store planning or occupant details.
+  const street=rounds.find(r=>normal(r.display)==='pilots retreat');
+  if(street && postcode.toUpperCase().replace(/\s/g,'')==='TR210PB'){
+    for(const number of [1,2,12]){
+      const display=number+' '+street.display;
+      if(!rounds.some(r=>normal(r.display)===normal(display))){
+        rounds.push({display,weekday:street.weekday});
+      }
+    }
+  }
+  return rounds.map(({display,weekday})=>({
     display,postcode,weekday,uprn:'sc-'+createHash('sha256')
       .update(postcode.replace(/\s/g,'').toUpperCase()+'/'+normal(display)).digest('hex').slice(0,32),
   }));
@@ -68,7 +81,7 @@ export const scillyAdapter:BinAdapter={
   async lookupAddresses(postcode,detail){
     if(!stMarys(postcode)) return [];
     const q=normal(detail??'');
-    if(detail && q.length<2) return [];
+    if(detail && q.length<2 && !/^\d$/.test(q)) return [];
     return (await choices(postcode)).filter(c=>normal(c.display).includes(q))
       .sort((a,b)=>a.display.localeCompare(b.display,'en-GB',{numeric:true}))
       .map(({display,uprn})=>({display,uprn,postcode}));
