@@ -1,5 +1,6 @@
 'use client';
 
+import {blackpoolCycle} from '@/lib/bins/blackpool-cycle';
 import {havantArea,havantChoice} from '@/lib/bins/havant';
 import {somersetChanges} from '@/lib/bins/somerset-notice';
 import BucksPicker from '@/components/BucksPicker';
@@ -211,7 +212,7 @@ type Stage =
   | { name: 'addresses'; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; greenReminder?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; blackpoolBins?:boolean; greenReminder?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -752,7 +753,9 @@ export default function BinsPage() {
           const trafford=data.gss_code==='E08000009' && !privateFile && !data.stale;
           const green=trafford?traffordFood(data.collections,londonDateKey(now)):[];
           const uplands=data.gss_code==='W06000011' && data.uprn.startsWith('sw26-') && !privateFile;
-          const extra=uplands?uplandsBags(data.collections,stage.uplandsWeek):stage.greenReminder?green:[];
+          const cycle=data.gss_code==='E06000009' && data.uprn.startsWith('pm-') && !privateFile && !data.stale
+            ? blackpoolCycle(data.collections,londonDateKey(now)):[];
+          const extra=stage.blackpoolBins?cycle:uplands?uplandsBags(data.collections,stage.uplandsWeek):stage.greenReminder?green:[];
           const days = upcomingCollectionDays([...data.collections,...extra], now);
           const later=data.gss_code==='E09000017' && data.provider==='uk-bin-day'
             ? upcomingCollectionDays(data.laterTimetable??[],now) : [];
@@ -906,7 +909,7 @@ export default function BinsPage() {
               : ['S12000028','S12000011','S12000047'].includes(data.gss_code)
               ? 'Dates via UK Bin Day for your selected location. These dates have not been independently confirmed.'
               : data.gss_code==='E06000009'
-              ? 'Short calendar via UK Bin Day. Your next general waste or other collections may fall beyond the dates shown.'
+              ? 'Short calendar via UK Bin Day. The first two visits may not cover every bin. Garden collections may be missing.'
               : data.gss_code==='E06000007' && data.collections.some(c=>c.bin_type==='food' && c.dateSource==='calendar')
               ? 'Bin dates via UK Bin Day. Food reminders follow the council’s weekly timetable and holiday changes on listed bin days. Garden waste needs a subscription.'
               : ['E06000007','E07000064'].includes(data.gss_code)
@@ -1018,6 +1021,12 @@ export default function BinsPage() {
                   {horizon && <p>{horizon}</p>}
                 </div>
               )}
+              {cycle.length>0 && <section className="k-card k-message" aria-label="Blackpool regular collections">
+                <label><input type="checkbox" checked={!!stage.blackpoolBins}
+                  onChange={e=>setStage({...stage,blackpoolBins:e.target.checked})} /> I use grey, brown and blue bins. Show later estimates.</label>
+                <p>For three-weekly wheeled bins and a weekly food caddy only. Excludes red sacks and communal bins.</p>
+                {stage.blackpoolBins && <p role="status">Later dates follow your first two visits and the <a href="https://www.blackpool.gov.uk/campaigns/christmas-opening-times-and-bin-collections">holiday timetable</a>. Only the original dates are saved.</p>}
+              </section>}
               {uplands && days.length>0 && <section className="k-card k-message">
                 <label>Which week is 23 December on your calendar?
                   <select className="k-input" style={{width:'100%',marginBlock:8}} value={stage.uplandsWeek??''}
@@ -1088,6 +1097,7 @@ export default function BinsPage() {
                     : southAyr ? <p className="k-next-note">Put containers out before 5:45am, ideally the night before.</p>
                     : putOutOnly ? <p className="k-next-note">Leave bins out until collected. The pickup date is unconfirmed.</p>
                     : data.uprn.startsWith('kc27-') ? <p className="k-next-note">Leave garden bags at your property boundary by 7am.</p>
+                    : data.gss_code==='E06000009' ? <p className="k-next-note">Put bins out by 7am.</p>
                     : data.uprn.startsWith('reg26-') ? <p className="k-next-note">{data.gss_code==='E07000137'?'Put bins out by 5:30am.':data.gss_code==='E06000006'?'Put bins out before 7am.':'Check your collection time locally.'}</p>
                     : (data.uprn.startsWith('pr26-') || data.uprn.startsWith('sh26-') || data.uprn.startsWith('fy26-')) ? <p className="k-next-note">Put containers out by 7am.</p>
                     : data.gss_code==='E06000018' && data.provider==='binable'

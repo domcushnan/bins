@@ -52,6 +52,11 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if(code==='E07000139' && c.bin_type==='general' && c.colour==='black') return 'Black bin (general waste)';
   if(code==='E06000007' && c.bin_type==='food' && c.dateSource==='calendar')return 'Food waste (council timetable)';
   if(code==='E06000007') return ({general:'Black bin (general waste)',recycling:'Blue bin (recycling)',garden:'Green bin (subscribers)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type];
+  if(code==='E06000009' && c.dateSource==='estimate'){
+    const label=c.bin_type==='food'?'Food caddy':c.colour==='grey'?'Grey lid (general waste)':
+      c.colour==='brown'?'Brown lid (paper and card)':'Blue lid (glass, cans and plastics)';
+    return label+' (estimated)';
+  }
   if(code==='E06000009' && c.bin_type==='general' && c.notes==='Grey bin or red sack')return 'General waste (grey bin or red sack)';
   if(code==='E06000009' && c.bin_type==='recycling'){
     if(c.colour==='brown')return 'Brown lid (paper and card)';
