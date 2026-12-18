@@ -9,6 +9,7 @@ import NorthMap from '@/components/NorthMap';
 import WelshRounds from '@/components/WelshRounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
 import CausewayPicker from '@/components/CausewayPicker';
+import SavedCalendar from '@/components/SavedCalendar';
 import SnapshotPicker from '@/components/SnapshotPicker';
 import { fromSnapshot, type Snapshot } from '@/lib/bins/snapshot';
 import CouncilDetail from '@/components/CouncilDetail';
@@ -204,6 +205,7 @@ export default function BinsPage() {
   const [code, setCode] = useState('');
   const [previous, setPrevious] = useState<Stage | null>(null);
   const [stage, setStage] = useState<Stage>({ name: 'input' });
+  const [useSaved, setUseSaved] = useState(false);
   const [postcode, setPostcode] = useState('');
   const now = useNow();
   const [account, setAccount] = useAccount();
@@ -271,6 +273,7 @@ export default function BinsPage() {
   }
 
   function reset() {
+    setUseSaved(false);
     setPrivateFile(null);
     setCode('');
     setPrevious(null);
@@ -303,6 +306,14 @@ export default function BinsPage() {
       </header>
 
       <main className="k-main">
+
+        {useSaved ? <>
+          <SavedCalendar key={code+postcode} code={code} postcode={postcode} />
+          <button className="k-link" onClick={()=>setUseSaved(false)}>← Back to Bins</button>
+        </> : <>
+        {!privateFile && postcode && code && process.env.NEXT_PUBLIC_BINS_SCHEDULE_COUNCILS?.split(',').includes(code) &&
+          ['unsupported','no-addresses','detail','addresses','error'].includes(stage.name) &&
+          <p><button type="button" className="k-link" onClick={()=>setUseSaved(true)}>Check a saved calendar with WhenIsBins</button></p>}
 
         {/* Stage: input */}
         {stage.name === 'input' && (
@@ -707,6 +718,7 @@ export default function BinsPage() {
           </div>
         )}
 
+        </>}
       </main>
 
       <footer className="k-footer">

@@ -25,9 +25,13 @@ export default function PrivacyPage() {
           <p>
             To find your bin days, your postcode goes to postcodes.io to find your council, and
             usually to the council’s website. We cache dates to reduce repeated requests.
-            Property maps use OpenStreetMap tiles. When you request dates for a Powys map
-            point we send its property reference and your search postcode to <a href="https://ukbinday.co.uk/about">UK Bin Day</a>.
-            You can use weekday estimates without sending a property reference.
+            Property maps use OpenStreetMap tiles. When you request dates for a map point labelled UK Bin Day we send its property reference and your search postcode to <a href="https://ukbinday.co.uk/about">UK Bin Day</a>.
+            Where offered, weekday estimates do not require a property reference.
+          </p>
+          <p>
+            If you opt into the separate WhenIsBins check, we share your postcode and then the
+            property you select or enter with <a href="https://whenisbins.com/termsandconditions">WhenIsBins</a>.
+            It may contact your council and retain a calendar. We do not add those details to your account.
           </p>
           <p>
             The same applies when you use the site through an AI assistant. Your assistant&rsquo;s
