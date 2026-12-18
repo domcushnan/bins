@@ -38,6 +38,7 @@ export interface CollectionWindow {
 }
 
 export interface BinSchedule {
+  northArea?: 'arran' | 'mainland-cumbrae'
   collectionWindows?: CollectionWindow[]
   council: string
   gss_code: string

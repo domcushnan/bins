@@ -84,6 +84,7 @@ export async function POST(req: NextRequest) {
     if(!choice) return fail('Choose an available point','not_synced',404);
     return NextResponse.json({gss_code,council:location.match.council_name,postcode:choice.address.postcode,
       uprn,address:choice.address.display,collections:choice.collections,stored:true,
+      northArea:choice.arran?'arran':'mainland-cumbrae',
       cached_at:new Date(asOf).toISOString(),expires_at:new Date(Date.parse(asOf)+7*86400000).toISOString()});
   }
   if (localLookup()) {

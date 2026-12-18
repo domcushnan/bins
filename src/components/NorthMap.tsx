@@ -4,6 +4,7 @@ import type {BinAddress} from '@/lib/bins/types';
 import 'leaflet/dist/leaflet.css';
 
 export default function NorthMap({choices,select}:{choices:BinAddress[];select:(a:BinAddress)=>void}){
+  const overview=useRef<(()=>void)|null>(null);
   const host=useRef<HTMLDivElement>(null);
   const [chosen,setChosen]=useState<number>();
   const [failed,setFailed]=useState(false);
@@ -17,6 +18,8 @@ export default function NorthMap({choices,select}:{choices:BinAddress[];select:(
       if(disposed)return;
       const view=L.map(node,{minZoom:14,maxZoom:21}).setView([centre.centreLat,centre.centreLng],18);
       map=view;
+      const bounds=L.latLngBounds(choices.flatMap(a=>a.point?[L.latLng(a.point.lat,a.point.lng)]:[]));
+      overview.current=()=>view.fitBounds(bounds,{padding:[24,24],maxZoom:18});
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
         attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         maxNativeZoom:19,maxZoom:21
@@ -35,13 +38,14 @@ export default function NorthMap({choices,select}:{choices:BinAddress[];select:(
         });
       });
     }).catch(()=>setFailed(true));
-    return ()=>{disposed=true;map?.remove();};
+    return ()=>{disposed=true;overview.current=null;map?.remove();};
   },[choices]);
   return <section>
     <h2 className="k-section-title">Select your home on the map
       <small>North Ayrshire · Zoom in and choose the dot on your building. Nearby postcodes are included. If your home is missing or unclear, don’t choose a neighbour.</small>
     </h2>
     <div ref={host} aria-label="Nearby property locations" style={{height:355,borderRadius:16,isolation:'isolate'}} />
+    <button type="button" className="k-link" onClick={()=>overview.current?.()}>Show all nearby points</button>
     {failed && <p role="alert">Some map details could not load. Only continue if you can identify your building.</p>}
     {chosen!==undefined && <button type="button" className="k-btn" style={{marginTop:14}} onClick={()=>select(choices[chosen])}>Show bin days for the orange point</button>}
     <p className="k-hint">Up to 250 nearby locations. Contains OS data © Crown copyright and database right 2026. North Ayrshire Council, <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>

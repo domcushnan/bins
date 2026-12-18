@@ -43,7 +43,7 @@ export function northOptions(match:PostcodeMatch,now=new Date()){
     if(Math.abs(dy)>1200) continue;
     const distance=Math.hypot(dy,(x/1e6-longitude)*62800);
     if(distance>1200 || !schedules[k]?.length)continue;
-    choices.push({distance,collections:schedules[k],address:{
+    choices.push({distance,arran:data.schedules[k][0]==='Arran',collections:schedules[k],address:{
       postcode,uprn:'na-'+y+'-'+x,display:'Collection point near '+postcode,
       point:{lat:y/1e6,lng:x/1e6,centreLat:latitude,centreLng:longitude}
     }});

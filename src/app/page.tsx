@@ -464,7 +464,9 @@ export default function BinsPage() {
           const denbighshire=stage.weekdayOnly && data.gss_code==='W06000004';
           const northMap=data.gss_code==='S12000021' && data.uprn.startsWith('na-');
           const notice = northMap
-            ? 'North Ayrshire Council open data from '+formatCollectionDate(data.cached_at.slice(0,10))+'. Next published dates for your selected location only. Brown bins pause from 25 December 2026 through 10 January 2027.'
+            ? 'North Ayrshire Council open data from '+formatCollectionDate(data.cached_at.slice(0,10))+'. Next published dates for your selected location only.'+
+              (data.northArea==='arran'?' Arran uses a single blue bin for mixed recycling.':
+                today<='2027-01-10'?' Brown bins pause from 25 December 2026 through 10 January 2027.':'')
             : stage.weekdayOnly
             ? 'Your address has not been checked. Holiday dates use the published timetable for your usual weekday. Other dates are estimated. '+
               (data.collections.some(c=>c.bin_type==='general')?'Refuse dates depend on the cycle you chose.':'Refuse dates are not included.')
