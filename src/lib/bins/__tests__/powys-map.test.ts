@@ -267,3 +267,11 @@ it('requires a Lancaster number, separates cache entries and preserves the recyc
   expect(fetcher.mock.calls.map(([u])=>u.searchParams.get('house_number'))).toEqual(['9998','9999']);
   expect(mapEvents({...body,dates:[...body.dates,row('2026-12-23','Unknown')]},input.uprn,now,area)).toEqual([]);
 });
+it('isolates Waverley numbered homes and recycling labels from Lancaster',async()=>{
+  const place={postcode:'GU7 1BP',gss_code:'E07000216',council_name:'Waverley',latitude:51.18,longitude:-0.61};
+  expect((await mapPoints(place)).length).toBeGreaterThan(1);
+  expect(await mapPoints({...place,gss_code:'E07000121'})).toEqual([]);
+  const body={...input,council:place.gss_code,dates:[row('2026-12-29','Recycling')]};
+  expect(mapEvents(body,input.uprn,now,place.gss_code as 'E07000216')[0].notes).toBe('Recycling');
+  expect(mapEvents({...body,council:'E07000121'},input.uprn,now,'E07000121')).toEqual([]);
+});

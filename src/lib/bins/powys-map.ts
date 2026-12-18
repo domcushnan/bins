@@ -1,3 +1,4 @@
+import {numberedArea} from '@/lib/bins/map-codes';
 import type {MapArea} from './map-areas';
 import {isMapArea} from './map-areas';
 const layers={
@@ -30,7 +31,7 @@ const layers={
 // Packed triples avoid retaining hundreds of thousands of nested arrays.
 // Use doubles throughout as property references can exceed 32 bits.
 const indices=new Map<MapArea,Promise<Float64Array>>();
-async function index(code:Exclude<MapArea,'E07000121'>){
+async function index(code:Exclude<MapArea,'E07000216'|'E07000121'>){
   let result=indices.get(code);
   if(!result){
     result=layers[code]().then(data=>{
@@ -52,9 +53,14 @@ async function index(code:Exclude<MapArea,'E07000121'>){
 import type {BinAddress} from './types';
 import type {PostcodeMatch} from './postcodes';
 
-let buildings:Record<string,[string,string,string][]>|undefined;
-async function numberedHomes(postcode:string):Promise<BinAddress[]>{
-  buildings??=JSON.parse((await import('./lancaster-buildings.json')).default.buildings);
+import type {NumberedArea} from './map-codes';
+const byArea:Partial<Record<NumberedArea,Record<string,[string,string,string][]>>>={};
+async function numberedHomes(code:NumberedArea,postcode:string):Promise<BinAddress[]>{
+  if(!byArea[code]){
+    const source=code==='E07000216'?await import('./waverley-buildings.json'):await import('./lancaster-buildings.json');
+    byArea[code]=JSON.parse(source.default.buildings);
+  }
+  const buildings=byArea[code];
   if(!buildings||!Object.hasOwn(buildings,postcode))return [];
   return buildings[postcode].map(([number,street,id])=>({
     display:number+' '+street+', '+postcode,postcode,uprn:'pm-'+id,
@@ -66,7 +72,7 @@ async function numberedHomes(postcode:string):Promise<BinAddress[]>{
 export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
   const {postcode,latitude,longitude}=match;
   if(!isMapArea(match.gss_code)||latitude==null||longitude==null)return [];
-  if(match.gss_code==='E07000121')return numberedHomes(postcode);
+  if(numberedArea(match.gss_code))return numberedHomes(match.gss_code,postcode);
   const points=await index(match.gss_code);
   const scale=111200*Math.cos(latitude*Math.PI/180);
   const nearby=[];

@@ -1,5 +1,6 @@
 'use client';
 
+import {numberedArea} from '@/lib/bins/map-codes';
 import {surreyLabel} from '@/lib/bins/surrey';
 import {residentCode,residentDeadline,residentInfo} from '@/lib/bins/resident-rounds';
 import { CITY_CODE, cityService } from '@/lib/bins/adapters/city-of-london';
@@ -492,7 +493,7 @@ export default function BinsPage() {
               </label>
             )}
             {stage.gssCode === 'N09000010' && stage.addresses[0]?.uprn.startsWith('nmd-') && <p className="k-hint">Some calendars are unavailable. Choose your address to check its calendar.</p>}
-            {stage.gssCode==='E07000121' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
+            {numberedArea(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <p className="k-hint">Only numbered homes with a unique open-map match appear here. If yours is missing, don’t select a neighbour.
                 Choosing a home shares its number, postcode and property reference with UK Bin Day. <br/>
                 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
@@ -560,7 +561,7 @@ export default function BinsPage() {
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? data.gss_code==='E07000121'
+            ? numberedArea(data.gss_code)
               ? 'Dates via UK Bin Day for a home matched using open mapping. Check your address carefully. Later dates may be missing.'
               : data.gss_code==='E07000134'
               ? 'Next visits via UK Bin Day. Several recycling containers can be due together. Later collections may be missing.'

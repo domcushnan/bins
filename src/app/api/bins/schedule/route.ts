@@ -1,3 +1,4 @@
+import {numberedArea} from '@/lib/bins/map-codes';
 import {allowsMap,isMapArea} from '@/lib/bins/map-areas';
 import {residentAdapter} from '@/lib/bins/adapters/alternating-rounds';
 import {residentCode} from '@/lib/bins/resident-rounds';
@@ -196,11 +197,11 @@ export async function POST(req: NextRequest) {
     if(place.status!=='found'||place.match.gss_code!==gss_code) return fail('Invalid postcode','invalid_postcode',400);
     const {mapPoints}=await import('@/lib/bins/powys-map');
     const choice=(await mapPoints(place.match)).find(o=>o.uprn===uprn);
-    if(gss_code==='E07000121' && choice?.display!==address)return fail('Choose a listed address','invalid_request',400);
+    if(numberedArea(gss_code) && choice?.display!==address)return fail('Choose a listed address','invalid_request',400);
     if(!choice) return fail('Choose a property on the map','invalid_request',400);
     try{
       const {mapLookup}=await import('@/lib/bins/uk-bin-day');
-      const entry=await mapLookup(uprn.slice(3),choice.postcode,gss_code,gss_code==='E07000121'?choice.display.split(' ')[0]:undefined);
+      const entry=await mapLookup(uprn.slice(3),choice.postcode,gss_code,numberedArea(gss_code)?choice.display.split(' ')[0]:undefined);
       if(!entry?.collections.length) return fail('No calendar for this point','map_no_dates',404);
       return NextResponse.json({gss_code,uprn,council:place.match.council_name,address:choice.display,
         postcode:choice.postcode,...entry});

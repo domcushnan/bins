@@ -1,3 +1,4 @@
+import {numberedArea} from '@/lib/bins/map-codes';
 import {residentInfo} from './resident-rounds';
 import { somersetLabel } from './somerset-notice';
 import type { BinCollection } from './types';
@@ -75,7 +76,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if (code === 'S12000005' && c.notes) return c.notes;
   if (code === 'E07000009' && c.notes) return c.notes;
   if (code==='E09000030') return c.bin_type==='recycling' ? 'Clear recycling sacks' : 'Black rubbish sacks';
-  if (code==='E07000121' && c.notes) return c.notes;
+  if (numberedArea(code) && c.notes) return c.notes;
   if (code==='E07000173' && c.dateSource==='council' && c.notes) return c.notes;
   if (code==='E07000172' && c.dateSource==='council' && c.notes) return c.notes;
   const round=residentInfo(code);

@@ -29,6 +29,9 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='E07000216')return plan.active===false && plan.adapter_type==='planned' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
+    plan.notes==='Only a Whitespace portal, which refuses Vercel; no adapter.';
   if(code==='E07000121')return plan.active===false && plan.adapter_type==='whitespace' &&
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Works from a home connection but the Whitespace portal returns 403 to Vercel; inactive, no workaround.';
