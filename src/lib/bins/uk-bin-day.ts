@@ -84,6 +84,8 @@ const namedServices:Record<import('./weekday-codes').WeekdayCode|NumberedArea|Ad
     'trash':['general','unknown','Black bags'],
   },
   E09000023:{
+    'refuse':['general','black','Refuse'],
+    'garden waste':['garden','unknown','Garden waste'],
     'food waste':['food','unknown','Food waste'],
     'recycling':['recycling','unknown','Recycling'],
   },

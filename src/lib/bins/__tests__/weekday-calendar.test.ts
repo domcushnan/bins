@@ -33,3 +33,18 @@ it('uses only the unique Pendle zone consistent with all three bin colours',()=>
   expect(calendar.find(x=>x.date==='2027-01-02')?.colour).toBe('grey');
   expect(calendar.every(x=>x.dateSource==='calendar'&&x.date!=='2026-12-25'&&x.date!=='2027-01-01')).toBe(true);
 });
+
+it('matches Lewisham refuse and garden rounds without adding services to another home',()=>{
+  const council='E09000023';
+  const dates=['Food waste','Garden waste','Recycling','Refuse']
+    .map(label=>({date:'2027-01-05',type:{label}}));
+  const visits=mapEvents({council,uprn:'12345678',dates},'12345678',now,council);
+  expect(visits.map(v=>v.bin_type).sort()).toEqual(['food','garden','general','recycling']);
+  const rows=visits.map(v=>({...v,dateSource:'estimate' as const}));
+  expect(matchWeekdays(council,rows,visits,now)?.map(v=>v.dateSource)).toEqual(Array(4).fill('calendar'));
+  const basic=rows.filter(v=>v.bin_type==='food'||v.bin_type==='recycling');
+  expect(matchWeekdays(council,basic,visits,now)).toHaveLength(2);
+  expect(matchWeekdays(council,rows,visits.filter(v=>v.bin_type!=='general'),now)).toBeNull();
+  expect(mapEvents({council,uprn:'12345678',dates:[...dates,{date:'2027-01-05',type:{label:'Unknown'}}]},
+    '12345678',now,council)).toEqual([]);
+});
