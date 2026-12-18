@@ -73,15 +73,6 @@ export function jointService(code: string, row: unknown) {
       plan.base_url === 'https://www.eastcambs.gov.uk' &&
       plan.notes === 'Council site answers 403 to plain requests; no adapter.';
   }
-  // Only the untouched pre-adapter seed. A failed hosted form must
-  // remain unavailable if the council challenges the normal browser.
-  if (code === 'E06000007' && row && typeof row === 'object') {
-    const plan = row as Record<string,unknown>;
-    return plan.gss_code === code && plan.active === false && plan.adapter_type === 'planned' &&
-      plan.scrape_status === 'error' && plan.last_success === null && plan.last_scraped === null &&
-      plan.base_url === 'https://www.warrington.gov.uk' &&
-      plan.notes === 'Bin lookup page serves a Cloudflare challenge to cloud requests; no workaround.';
-  }
   return row === null && independent.has(code);
 }
 

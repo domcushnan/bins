@@ -37,12 +37,12 @@ it('rejects stale, distant and invalid days and respects explicit garden dates',
   expect(rows).toEqual([{date:'2027-01-01',bin_type:'garden',colour:'green',dateSource:'council',frequency:'unknown'}]);
 });
 
-it('respects a changed placeholder and an administrative disable', () => {
+it('keeps the hosted lookup disabled after a production failure', () => {
   const code = 'E06000007';
   const row = {gss_code:code,active:false,adapter_type:'planned',scrape_status:'error',
     last_success:null,last_scraped:null,base_url:'https://www.warrington.gov.uk',
     notes:'Bin lookup page serves a Cloudflare challenge to cloud requests; no workaround.'};
-  expect(jointService(code,row)).toBe(true);
+  expect(jointService(code,row)).toBe(false);
   expect(jointService(code,{...row,notes:'paused'})).toBe(false);
   expect(jointService(code,{...row,last_scraped:'2026-12-17'})).toBe(false);
 });
