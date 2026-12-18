@@ -4,11 +4,13 @@ import type {BinCollection} from './types';
 
 import {cities,codes,binableArea} from './binable-areas';
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
-export const requestSchema = z.object({
-  consent:z.literal(true), code:z.enum(codes),
+const addressFields = z.object({
+  code:z.enum(codes),
   postcode:z.string().trim().toUpperCase().regex(/^(NG|NE|S|NR|CV|BN|EH|SO|PO)\d{1,2} ?\d[A-Z]{2}$/),
   street:field.max(90).regex(/\p{L}/u),houseNumber:field.max(15).regex(/^\d+[a-zA-Z]?$/),
-}).strict().refine(v=>binableArea(v.code,v.postcode));
+});
+export const requestSchema=addressFields.extend({consent:z.literal(true)}).strict().refine(v=>binableArea(v.code,v.postcode));
+export const brightonSchema=addressFields.extend({code:z.literal('E06000043')}).strict().refine(v=>binableArea(v.code,v.postcode));
 
 export function payload(input:z.infer<typeof requestSchema>){
   return {city:cities[input.code],country:'GB',zip:input.postcode.replace(' ',''),

@@ -3,7 +3,7 @@ import { localLookup } from '../local';
 
 // A fresh anonymous browser per lookup. Never store cookies, form tokens or
 // signed links. Stop on refusal from the service hosting the form.
-export async function publicForm<T>(url:string, readForm:(page:Page,step:(name:"postcode"|"search"|"addresses"|"calendar")=>void)=>Promise<T>, viewport?:{width:number,height:number}): Promise<T> {
+export async function publicForm<T>(url:string, readForm:(page:Page,step:(name:"postcode"|"search"|"addresses"|"calendar")=>void)=>Promise<T>, viewport?:{width:number,height:number},onRefusal?:(status:number,retry?:string)=>void): Promise<T> {
   const puppeteer = (await import('puppeteer-core')).default;
   const chromium = (await import('@sparticuz/chromium')).default;
   const browser = localLookup() ? await puppeteer.launch({channel:'chrome',headless:true}) :
@@ -27,8 +27,9 @@ export async function publicForm<T>(url:string, readForm:(page:Page,step:(name:"
     page.on('response', r=>{
       if (origins.some(origin=>r.url().startsWith(origin+'/')) &&
         ['xhr','fetch','document'].includes(r.request().resourceType())) statuses.add(r.status());
-      if (origins.some(origin=>r.url().startsWith(origin+'/')) && [401,403,429].includes(r.status()) &&
+      if (origins.some(origin=>r.url().startsWith(origin+'/')) && ([401,403,429].includes(r.status())||(onRefusal && r.status()===503)) &&
         ['xhr','fetch','document'].includes(r.request().resourceType())) {
+        onRefusal?.(r.status(),r.headers()['retry-after']);
         console.warn("Council form declined",new URL(url).hostname,r.status());
         void page.close().catch(()=>{});
       }

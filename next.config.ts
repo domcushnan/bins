@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
   // can reach a browser-based adapter.
   outputFileTracingIncludes: {
     '/api/bins/addresses': chromium,
+    '/api/bins/brighton': chromium,
     '/api/bins/schedule': calendarRuntime,
     '/api/bins/debug': calendarRuntime,
     '/api/cron/bins-refresh': calendarRuntime,

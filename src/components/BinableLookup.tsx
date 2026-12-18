@@ -9,6 +9,9 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
   const [error,setError]=useState('');
   const [pending,setPending]=useState(false);
   const [manual,setManual]=useState(false);
+  const [alternative,setAlternative]=useState(false);
+  const brighton=code==='E06000043' && !saved;
+  const direct=brighton && !alternative;
   const hasList=!saved && !!suggestions?.length;
   const choosing=hasList && !manual;
   const number=saved?.address.split(' ')[0]??'';
@@ -25,8 +28,8 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
       if(choosing && !suggestions.includes(home))return;
       const street=choosing?home.slice(home.indexOf(' ')+1):String(form.get('street')).trim();
       const houseNumber=choosing?home.split(' ')[0]:String(form.get('houseNumber')).trim();
-      if(!form.has('consent'))return;
-      if(!saved){
+      if(!direct && !form.has('consent'))return;
+      if(!saved && !direct){
         const copy=recentDeviceSelection({provider:'binable',gss_code:code,postcode:pc,uprn:'',
           address:houseNumber+' '+street+', '+pc});
         if(copy){onResult(copy,true);return;}
@@ -34,8 +37,8 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
       setError('');
       setPending(true);
       try{
-        const res=await fetch('/api/bins/binable',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({code,postcode:pc,street,houseNumber,consent:form.has('consent')})});
+        const res=await fetch(direct?'/api/bins/brighton':'/api/bins/binable',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({code,postcode:pc,street,houseNumber,consent:direct?undefined:form.has('consent')})});
         if(!res.ok){
           const retry=Number(res.headers.get('Retry-After'));
           setError(res.status===429?(retry>0?'Lookups paused. Try again in '+Math.ceil(retry/60)+' min or later.':'Too many lookups. Please try again later.'):
@@ -44,7 +47,7 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
           return;
         }
         const data=await res.json();
-        onResult({...data,provider:'binable',council:city,gss_code:code,postcode:pc,uprn:'',
+        onResult({...data,provider:direct?undefined:'binable',council:direct?'Brighton & Hove':city,gss_code:code,postcode:pc,uprn:'',
           address:houseNumber+' '+street+', '+pc});
       }catch{setError('Couldn’t load your calendar. Please try again later.');}
       finally{setPending(false);}
@@ -68,12 +71,17 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
         {hasList && <button type="button" className="k-link" onClick={()=>{setManual(!manual);setError('');}}>
           {manual?'Choose from the address list':'Enter my address manually'}
         </button>}
+        {direct?<p className="k-hint">Check this address with Brighton &amp; Hove City Council. Only exact matches are shown. Dates may be reused for up to an hour.</p>:<>
         <p className="k-hint">For numbered homes. Flats and shared bins may have a different schedule. <a href="https://binable.app/en/privacy" target="_blank" rel="noreferrer">Binable privacy</a></p>
-        <label><input key={String(manual)} type="checkbox" name="consent" required/> Share this address with Binable and its collection provider to get dates.</label>
+        <label><input key={String(manual)} type="checkbox" name="consent" required/> Share this address with Binable and its collection provider to get dates.</label></>}
         <button className="k-btn" style={{marginTop:16}}>{pending?'Checking calendar…':'Show bin days'}</button>
       </fieldset>
     </form>
     {error && <p role="alert">{error}</p>}
+    {brighton && <p><button type="button" className="k-link" disabled={pending}
+      onClick={()=>{setAlternative(!alternative);setError('');}}>
+      {direct?'Use Binable instead':'Check with the council instead'}
+    </button></p>}
     <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{saved?'Back to saved dates':code==='S12000036'?'Use the street timetable instead':code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
     <button type="button" className="k-link" disabled={pending} onClick={reset}>← Try another postcode</button>
   </section>;
