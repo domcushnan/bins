@@ -32,11 +32,16 @@ export function sheffieldDates(months:{heading:string,cells:string[]}[], now=new
 }
 
 async function read(pc:string,id?:string) {
-  return publicForm(url,async page=>{
+  return publicForm(url,async (page,step)=>{
+    step('postcode');
     const field='#propertySearchAddress';
     await page.waitForSelector(field,{visible:true});
+    // The field appears before initial service configuration finishes loading.
+    await page.waitForNetworkIdle({idleTime:700,concurrency:1,timeout:4500}).catch(()=>{});
     await page.type(field,pc,{delay:70});
+    step('search');
     await page.locator('::-p-aria(Find address[role="button"])').click();
+    step('addresses');
     const rows='.property-address-box';
     await page.waitForSelector(rows,{visible:true});
     const choices=labelChoices('shef',pc,await page.$$eval(rows,els=>els.map(e=>(e as HTMLElement).innerText)));
@@ -45,6 +50,7 @@ async function read(pc:string,id?:string) {
     const row=(await page.$$(rows))[chosen.index];
     if (!row || await row.evaluate(e=>(e as HTMLElement).innerText.trim().replace(/\s+/g,' '))!==chosen.display)
       throw new Error('Property list changed');
+    step('calendar');
     await row.click();
     await page.locator('::-p-text(View collection calendar)').click();
     await page.waitForFunction(()=>Array.from(document.querySelectorAll('.calendar-page table'))
