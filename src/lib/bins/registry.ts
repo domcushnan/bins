@@ -1,3 +1,4 @@
+import { rotherAdapter } from './adapters/rother';
 import { storedOnly } from './stored-only';
 // ── Welsh councils ─────────────────────────────────────────────────────────
 import { powysAdapter }                from './adapters/powys';
@@ -485,6 +486,7 @@ const registry: Record<string, BinAdapter> = {
   'E07000083': tewkesburyAdapter,         // Tewkesbury
   'E07000239': wyreForestAdapter,         // Wyre Forest
 
+  'E07000064': rotherAdapter,             // Rother
   'E07000087': farehamAdapter,            // Fareham
 
   // ── Greater Manchester ────────────────────────────────────────────────────
