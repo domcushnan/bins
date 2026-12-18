@@ -16,7 +16,13 @@ const response=z.object({
 
 // Colours are council-specific. In particular a grey bin is paper in
 // South Ayrshire but residual waste in East Renfrewshire.
-const scottishServices:Record<'S12000028'|'S12000011',Record<string,[BinCollection['bin_type'],string,string]>>={
+const scottishServices:Record<'S12000028'|'S12000011'|'S12000047',Record<string,[BinCollection['bin_type'],string,string]>>={
+  S12000047:{
+    'paper and cardboard / grey bin':['recycling','grey','Grey bin (paper and cardboard)'],
+    'food and garden waste / brown bin':['food','brown','Brown bin (food and garden waste)'],
+    'landfill / blue bin':['general','blue','Blue bin (landfill)'],
+    'cans and plastics / green bin':['recycling','green','Green bin (cans and plastics)'],
+  },
   S12000028:{
     'grey bin':['recycling','grey','Grey bin (paper and card)'],
     'green/green lidded bin':['general','green','Green bin (general waste)'],
@@ -38,11 +44,18 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
   if(!result.success || result.data.council!==area || result.data.uprn!==id) return [];
   const today=londonDateKey(now);
   const events:BinCollection[]=[];
-  for(const {date,type} of result.data.dates){
-    if(collectionDateKey(date)!==date||date<today) continue;
+  for(const {date:reported,type} of result.data.dates){
+    if(collectionDateKey(reported)!==reported)continue;
+    // Both authorities explicitly move these two Fridays to Sundays.
+    // Apply the move before filtering so Saturday still shows Sunday's visit.
+    const festive=area==='W06000013'||area==='S12000047';
+    const date=festive && reported==='2026-12-25'?'2026-12-27':
+      festive && reported==='2027-01-01'?'2027-01-03':reported;
+    const dateSource=date===reported?'council':'holiday';
+    if(date<today)continue;
     const label=type.label.trim();
     const add=(bin_type:BinCollection['bin_type'])=>events.push({
-      date,bin_type,frequency:'unknown',colour:'unknown',dateSource:'council',
+      date,bin_type,frequency:'unknown',colour:'unknown',dateSource,
     });
     if(area==='S12000006'){
       const service=({
@@ -54,11 +67,11 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
       const [colour,notes]=service;
       events.push({date,colour,notes,bin_type:colour==='grey'?'general':'recycling',frequency:'unknown',dateSource:'council'});
     }
-    else if(area==='S12000028'||area==='S12000011'){
+    else if(area==='S12000028'||area==='S12000011'||area==='S12000047'){
       const labels=scottishServices[area];
       if(!Object.hasOwn(labels,label.toLowerCase()))return [];
       const [bin_type,colour,notes]=labels[label.toLowerCase()];
-      events.push({date,bin_type,colour,notes,frequency:'unknown',dateSource:'council'});
+      events.push({date,bin_type,colour,notes,frequency:'unknown',dateSource});
     }
     else if(area==='E07000047'){
       if(/^Recycling and Food Collection Service$/i.test(label)){add('recycling');add('food');}
@@ -67,7 +80,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
       else return [];
     }
     else if(area!=='W06000023'){
-      const services:Record<Exclude<MapArea,'W06000023'|'S12000006'|'S12000028'|'S12000011'|'E07000047'>,Record<string,BinCollection['bin_type']>>={
+      const services:Record<Exclude<MapArea,'W06000023'|'S12000006'|'S12000028'|'S12000011'|'E07000047'|'S12000047'>,Record<string,BinCollection['bin_type']>>={
         S12000010:{'food waste':'food',recycling:'recycling','non recyclable waste':'general'},
         E06000007:{'black bin':'general','blue bin':'recycling','green bin':'garden','food waste':'food'},
         E07000139:{'orange lidded caddy':'food','black':'general','green lidded':'recycling','purple lidded':'recycling','brown':'garden'},
@@ -77,6 +90,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
         E07000065:{rubbish:'general',recycling:'recycling',food:'food','garden waste':'garden'},
         E06000059:{rubbish:'general',recycling:'recycling','food waste':'food','garden waste':'garden'},
         E08000034:{'green wheelie bin':'recycling','grey wheelie bin':'general','brown wheelie bin':'garden'},
+        W06000013:{recycling:'recycling',refuse:'general','garden waste':'garden','food waste':'food'},
         E07000140:{refuse:'general',recycling:'recycling',garden:'garden','food waste':'food'},
         E08000025:{rubbish:'general',recycling:'recycling','garden waste':'garden','food waste':'food'},
         E08000023:{household:'general',recycling:'recycling'},

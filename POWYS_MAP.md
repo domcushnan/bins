@@ -39,6 +39,8 @@ Use the same inputs, licence notices and build command for each area. Replace th
 | South Holland | E07000140.json | 54,627 |
 | South Ayrshire | S12000028.json | 52,801 |
 | East Renfrewshire | S12000011.json | 47,862 |
+| Bridgend | W06000013.json | 72,639 |
+| Fife | S12000047.json | 189,971 |
 | Hull | E06000010.json | 140,042 |
 | North Somerset | E06000024.json | 106,922 |
 

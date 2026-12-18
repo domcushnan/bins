@@ -395,7 +395,7 @@ export default function BinsPage() {
         {stage.name === 'addresses' && stage.gssCode === 'N09000004' && !privateFile &&
           <CausewayPicker choices={stage.addresses} select={a => handleAddressSelect(a, stage.gssCode)} />}
         {stage.name === 'addresses' && stage.addresses[0]?.point && !privateFile &&
-          <NorthMap providerArea={stage.addresses[0]?.uprn.startsWith('pm-')?stage.councilName:undefined} fallbackLabel={stage.gssCode==='E08000034'?'choose your day and bin instead':undefined} fallback={['E08000023','E08000034'].includes(stage.gssCode)?()=>search(undefined,false):stage.gssCode==='W06000023' ? ()=>setStage({name:'unsupported',councilName:stage.councilName}):undefined} choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
+          <NorthMap providerArea={stage.addresses[0]?.uprn.startsWith('pm-')?stage.councilName:undefined} fallbackLabel={stage.gssCode==='E08000034'?'choose your day and bin instead':undefined} fallback={['E08000023','E08000034'].includes(stage.gssCode)?()=>search(undefined,false):['W06000023','W06000013'].includes(stage.gssCode) && weeklyRounds(stage.gssCode,0,now).length ? ()=>setStage({name:'unsupported',councilName:stage.councilName}):undefined} choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name === 'addresses' && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004') || privateFile) && (
           <div>
             <h2 className="k-section-title">
@@ -486,11 +486,13 @@ export default function BinsPage() {
           const notice = matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? data.gss_code==='E08000025'
+            ? data.gss_code==='W06000013'
+              ? 'Next dates via UK Bin Day. Food waste is part of kerbside recycling. Communal collections can differ.'
+              : data.gss_code==='E08000025'
               ? 'Dates via UK Bin Day. Some services may be missing. Check for disruption before putting your bins out.'
               : data.gss_code==='E07000140'
               ? 'Partial dates via UK Bin Day. Weekly food waste and separate recycling collections may be missing.'
-              : ['S12000028','S12000011'].includes(data.gss_code)
+              : ['S12000028','S12000011','S12000047'].includes(data.gss_code)
               ? 'Dates via UK Bin Day for your selected location. These dates have not been independently confirmed.'
               : data.gss_code==='E06000009'
               ? 'Short calendar via UK Bin Day. Your next grey bin or other collections may fall beyond the dates shown.'
@@ -528,7 +530,7 @@ export default function BinsPage() {
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const firstStatus = first ? collectionStatus(first.dateKey, now, round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || somerset || fulham) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
-          const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c)+(matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
+          const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c)+(providerPoint && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
@@ -619,7 +621,7 @@ export default function BinsPage() {
                     : southTyne ? <p className="k-next-note">Put bins out by 7:30am.</p>
                     : pendle ? <p className="k-next-note">Put bins out the night before collection.</p>
                     : rossendale ? <p className="k-next-note">Put bins out by 6:45am.</p>
-                    : northMap ? <p className="k-next-note">Put bins out by 7am.</p>
+                    : (northMap || (providerPoint && ['W06000013','S12000047'].includes(data.gss_code))) ? <p className="k-next-note">Put bins out by 7am.</p>
                     : stage.weekdayOnly && !powys ? <p className="k-next-note">{denbighshire?'Put containers out by 6:30am and leave them until 5pm.':'Put bags out from 7pm the night before and before 7am on collection day.'}</p>
                     : westminster ? <div className="k-next-note">{first.collections.map(c=>c.collectionTimes?.length
                       ? <div key={c.bin_type}>{labelFor(c)} · {c.collectionTimes.join(', ')}</div> : null)}</div>
@@ -689,8 +691,8 @@ export default function BinsPage() {
             <p>{stage.error.detail}</p>
             {previous?.name==='addresses' && previous.gssCode==='E08000034' && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Choose your day and bin instead</button></p>}
-            {previous?.name==='addresses' && previous.gssCode==='W06000023' && previous.addresses[0]?.uprn.startsWith('pm-') &&
-              <p><button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:'Powys'})}>Use weekday estimates instead</button></p>}
+            {previous?.name==='addresses' && ['W06000023','W06000013'].includes(previous.gssCode) && weeklyRounds(previous.gssCode,0,now).length>0 && previous.addresses[0]?.uprn.startsWith('pm-') &&
+              <p><button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:previous.councilName})}>Use weekday estimates instead</button></p>}
             {code && <CouncilLink code={code} />}
             {previous && <p><button className="k-link" onClick={() => setStage(previous)}>Change selection</button></p>}
             <button onClick={reset} className="k-link">← Try again</button>

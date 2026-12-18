@@ -133,3 +133,21 @@ it('retains deliberate administrative disables',async()=>{
     expect(allowsMap(gss_code,{gss_code,active:false,notes:'Disabled for review'})).toBe(false);
   }
 });
+
+it('moves only the two announced Fridays for Bridgend and Fife, including on Saturday',()=>{
+  for(const [council,label] of [['W06000013','Refuse'],['S12000047','Landfill / Blue Bin']] as const){
+    const dates=['2026-12-24','2026-12-25','2026-12-31','2027-01-01','2027-01-08'].map(d=>row(d,label));
+    const body={...input,council,dates};
+    const results=mapEvents(body,input.uprn,now,council);
+    expect(results.map(v=>v.date)).toEqual(['2026-12-24','2026-12-27','2026-12-31','2027-01-03','2027-01-08']);
+    expect(results.map(v=>v.dateSource)).toEqual(['council','holiday','council','holiday','council']);
+    expect(mapEvents(body,input.uprn,new Date('2026-12-26T13:00Z'),council)).toEqual(results.slice(1));
+  }
+});
+it('keeps Fife brown as one combined visit and preserves the blue landfill service',()=>{
+  const council='S12000047';
+  const dates=['Food and Garden Waste / Brown Bin','Landfill / Blue Bin'].map(l=>row('2026-12-29',l));
+  const rows=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(rows.map(e=>[e.bin_type,e.colour])).toEqual([['food','brown'],['general','blue']]);
+  expect(rows[0].notes).toContain('garden waste');
+});

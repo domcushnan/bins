@@ -1,4 +1,4 @@
-export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007','E07000139','E07000064','E06000009','E07000041','E07000065','E06000059','E08000034','E07000047','E07000140','S12000028','S12000011','E08000025'] as const;
+export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007','E07000139','E07000064','E06000009','E07000041','E07000065','E06000059','E08000034','E07000047','E07000140','S12000028','S12000011','E08000025','W06000013','S12000047'] as const;
 export type MapArea=typeof mapAreas[number];
 export function isMapArea(code:string):code is MapArea {
   return mapAreas.some(area=>area===code);
@@ -41,6 +41,12 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(code==='E07000140')return plan.active===false && plan.adapter_type==='planned' &&
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Address lookup is behind a Cloudflare challenge; no adapter.';
+  if(code==='W06000013')return plan.active===false && plan.adapter_type==='custom' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped==='2026-12-18T03:31:25.801+00:00' &&
+    plan.notes==="Blocked (Dec 2026): the council's bin portal (bridgendportal.azurewebsites.net) rejects automated clients, including headless browsers, with a firewall 404. Not bypassed by design. | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading \"No addresses found\".";
+  if(code==='S12000047')return plan.active===false && plan.adapter_type==='planned' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped==='2026-05-24T20:04:30.084+00:00' &&
+    plan.notes==="Verint Cloud Services eForms. Unlike GM Verint councils, Fife enforces citizen auth at API gateway. Form name is bin_calendar. Needs browser-based auth flow.";
   if(plan.active===true)return true;
   if (code === 'E06000007' && row && typeof row === 'object') {
     const plan = row as Record<string,unknown>;
