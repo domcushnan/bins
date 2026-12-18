@@ -331,7 +331,9 @@ export default function BinsPage() {
             fallback={()=>setStage({name:'schedule',data:stage.data,fromDevice:true})}
             onResult={data=>setStage({name:'schedule',data})}/>
           : !privateFile && !skipBinable && binableArea(code,postcode) &&
-          ['detail','addresses','unsupported','no-addresses'].includes(stage.name) ?
+          ((code==='E07000148' && stage.name==='error' && !previous) ||
+            (['detail','addresses','unsupported','no-addresses'].includes(stage.name) &&
+              !(code==='E07000148' && stage.name==='addresses'))) ?
           <BinableLookup key={code+postcode} code={code} postcode={postcode} reset={reset}
             fallback={()=>setSkipBinable(true)} onResult={data=>setStage({name:'schedule',data})}/>
           : useSaved ? <>
@@ -530,7 +532,9 @@ export default function BinsPage() {
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const providerPoint=data.uprn.startsWith('pm-');
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
-          const notice = data.provider==='binable'
+          const notice = data.gss_code==='E07000148' && data.uprn.startsWith('nor-')
+            ? 'Norwich household calendar. Food waste is collected on both weeks. The dates include bank holiday changes. Garden subscriptions are separate.'
+            : data.provider==='binable'
             ? (data.gss_code==='E08000039'?'Next date for each bin via Binable. More dates may be available from Sheffield.':
               (['E06000018','E08000021'].includes(data.gss_code)?'Dates from ReCollect via Binable.':'Dates via Binable.')+
               ' Check the address carefully. The council has not independently confirmed the match. Extra services may be missing.')
@@ -736,7 +740,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !data.provider && !providerPoint && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>
@@ -751,6 +755,8 @@ export default function BinsPage() {
         {stage.name === 'error' && (
           <div className="k-card k-message">
             <h2>{stage.error.title}</h2>
+            {previous?.name==='addresses' && previous.gssCode==='E07000148' &&
+              <p>The council’s standard calendar may not apply to communal bins. No dates have been inferred.</p>}
             <p>{stage.error.detail}</p>
             {previous?.name==='addresses' && previous.gssCode==='E08000034' && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Choose your day and bin instead</button></p>}

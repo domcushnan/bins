@@ -38,8 +38,17 @@ const independent = new Set([
   'E07000105', 'E07000111', 'E07000116', // Ashford, Sevenoaks, Tunbridge Wells
   'E07000032', 'E07000195', // Amber Valley, Newcastle-under-Lyme
 ]);
+export function norwichMap(code:string,row:unknown){
+  if(code!=='E07000148'||!row||typeof row!=='object')return false;
+  const plan=row as Record<string,unknown>;
+  return plan.gss_code===code && plan.active===false && plan.adapter_type==='whitespace' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
+    plan.notes==='Works from a home connection but the Whitespace portal returns 403 to Vercel; inactive, no workaround.';
+}
+
 export function jointService(code: string, row: unknown) {
   if(Object.hasOwn(WRITES_ON_LOOKUP,code)) return false;
+  if(norwichMap(code,row))return true;
   if((code==='E08000023'||code==='E06000045') && row && typeof row==='object'){
     const entry=row as Record<string,unknown>;
     return entry.gss_code===code && entry.active===true && entry.adapter_type==='custom';

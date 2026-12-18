@@ -1,7 +1,7 @@
 import {allowsMap,isMapArea} from '@/lib/bins/map-areas';
 import {residentAdapter} from '@/lib/bins/adapters/alternating-rounds';
 import {residentCode} from '@/lib/bins/resident-rounds';
-import { jointService, jointSchedule } from '@/lib/bins/shared-service';
+import { norwichMap, jointService, jointSchedule } from '@/lib/bins/shared-service';
 import { storedOnly } from '@/lib/bins/stored-only';
 import { readSnapshot } from '@/lib/bins/stored-reader';
 import { fromSnapshot } from '@/lib/bins/snapshot';
@@ -205,7 +205,9 @@ export async function POST(req: NextRequest) {
   }
   const offline = !localLookup() && residentAdapter(gss_code,council);
   if (offline || jointService(gss_code, council)) {
-    const adapter = offline || getAdapter(gss_code);
+    const adapter = norwichMap(gss_code,council)
+      ? (await import('@/lib/bins/adapters/norwich-map')).norwichMapAdapter
+      : offline || getAdapter(gss_code);
     if (!adapter) return fail('No shared service', 'council_unsupported', 404);
     try {
       const lookup = await lookupPostcode(postcode);
