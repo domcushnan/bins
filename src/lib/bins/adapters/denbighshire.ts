@@ -41,9 +41,6 @@ interface DenbighshireCalendar {
   recyclingDate: string;
   gardenDate: string;
   ahpDate: string;
-  tradeDate: string;
-  tradeRefuseDate: string;
-  tradeRecyclingDate: string;
 }
 
 function parseDdMmYyyy(raw: string): string | null {
@@ -59,13 +56,10 @@ const CALENDAR_FIELDS: Array<{
   notes: string;
   frequency: BinCollection['frequency'];
 }> = [
-  { key: 'refuseDate',         bin_type: 'general',   colour: 'black',  notes: 'General refuse',          frequency: 'fortnightly' },
-  { key: 'recyclingDate',      bin_type: 'recycling', colour: 'blue',   notes: 'Recycling (Trolibocs)',   frequency: 'weekly' },
+  { key: 'refuseDate',         bin_type: 'general',   colour: 'black',  notes: 'General refuse',          frequency: 'unknown' },
+  { key: 'recyclingDate',      bin_type: 'recycling', colour: 'blue',   notes: 'Recycling',   frequency: 'weekly' },
   { key: 'gardenDate',         bin_type: 'garden',    colour: 'green',  notes: 'Garden waste',            frequency: 'fortnightly' },
-  { key: 'ahpDate',            bin_type: 'other',     colour: 'unknown', notes: 'Assisted Household Pickup', frequency: 'unknown' },
-  { key: 'tradeDate',          bin_type: 'other',     colour: 'unknown', notes: 'Trade waste',             frequency: 'unknown' },
-  { key: 'tradeRefuseDate',    bin_type: 'general',   colour: 'unknown', notes: 'Trade refuse',            frequency: 'unknown' },
-  { key: 'tradeRecyclingDate', bin_type: 'recycling', colour: 'unknown', notes: 'Trade recycling',         frequency: 'unknown' },
+  { key: 'ahpDate',            bin_type: 'other',     colour: 'unknown', notes: 'Absorbent hygiene products', frequency: 'unknown' },
 ];
 
 function apiHeaders(session: DenbighshireSession): Record<string, string> {
@@ -124,6 +118,7 @@ const sessionImpl = sessionFlowAdapter<DenbighshireSession>({
         colour: field.colour,
         frequency: field.frequency,
         notes: field.notes,
+        dateSource: 'council',
       });
     }
     return out.sort((a, b) => a.date.localeCompare(b.date));

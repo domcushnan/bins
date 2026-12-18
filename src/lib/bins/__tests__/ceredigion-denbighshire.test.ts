@@ -157,7 +157,7 @@ function stubDenbighshire(opts: { spacedOnly?: boolean } = {}) {
         gardenDate: '',
         ahpDate: '',
         tradeDate: '',
-        tradeRefuseDate: '',
+        tradeRefuseDate: '15/01/2030',
         tradeRecyclingDate: '',
       });
     }

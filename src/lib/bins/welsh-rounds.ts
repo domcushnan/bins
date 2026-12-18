@@ -1,0 +1,56 @@
+import { formatCollectionDate, londonDateKey } from './collection-time';
+import type { BinCollection } from './types';
+
+// Published household changes, not property lookups.
+// https://www.denbighshire.gov.uk/en/bins-and-recycling/bin-collections.aspx
+// https://www.bridgend.gov.uk/residents/recycling-and-waste/bank-holiday-collections/
+export const roundDays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+export const roundCodes=['W06000004','W06000013'];
+const den=['2026-12-19','2026-12-21','2026-12-22','2026-12-23','2026-12-24',
+  '2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-02'];
+const bridgend=['','','','2026-12-24','2026-12-27',
+  '2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-03'];
+
+export function weeklyRounds(code:string,day:number,now:Date) {
+  const today=londonDateKey(now);
+  if (!roundCodes.includes(code) || !roundDays[day] || today<'2026-12-18' || today>'2027-01-31') return [];
+  const published=code==='W06000004'?den:bridgend;
+  const rows=[];
+  // Index by normal week so the early and late collections never move the cycle.
+  for (let week=-5;week<=11;week++) {
+    const usual=new Date(Date.UTC(2026,11,21+day+7*week)).toISOString().slice(0,10);
+    const confirmed=published[week*5+day];
+    rows.push({week,date:confirmed||usual,confirmed:!!confirmed});
+  }
+  return rows;
+}
+
+export function refuseChoices(code:string,day:number,now:Date) {
+  const denbighshire=code==='W06000004';
+  const past=weeklyRounds(code,day,now).filter(r=>r.date<londonDateKey(now));
+  if(!past.length) return [];
+  const choices=past.slice(denbighshire?-4:-2).reverse().map(r=>({
+    value:r.date,label:(denbighshire?'Wheelie bin · ':'Refuse bags · ')+formatCollectionDate(r.date),
+  }));
+  if(denbighshire) choices.push({value:'weekly',label:'Weekly black reusable bag or pink sack'});
+  return choices;
+}
+
+export function roundCollections(code:string,day:number,refuse:string,now:Date):BinCollection[] {
+  const rows=weeklyRounds(code,day,now);
+  if(refuse && !refuseChoices(code,day,now).some(o=>o.value===refuse)) return [];
+  const period=code==='W06000004'?4:2;
+  const last=rows.find(r=>r.date===refuse);
+  const visits:BinCollection[]=[];
+  for(const row of rows.filter(r=>r.date>=londonDateKey(now)).slice(0,6)){
+    const add=(bin_type:BinCollection['bin_type'],frequency:BinCollection['frequency'])=>{
+      visits.push({date:row.date,bin_type,frequency,colour:bin_type==='food'?'brown':'unknown',
+        dateSource:row.confirmed?'holiday':'estimate'});
+    };
+    add('recycling','weekly');
+    add('food','weekly');
+    if (refuse==='weekly') add('general','weekly');
+    else if(last && (row.week-last.week)%period===0) add('general',period===2?'fortnightly':'unknown');
+  }
+  return visits;
+}
