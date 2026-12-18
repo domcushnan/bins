@@ -72,3 +72,10 @@ it('downgrades Teignbridge after its checked household rounds end',()=>{
   expect(result('2027-03-25')).toBe('calendar');
   expect(result('2027-04-01')).toBe('unresolved');
 });
+
+it('shows partial coverage once the checked Swansea black bags have gone',()=>{
+  const result=(date:string)=>coverageResult('W06000011','verified',date);
+  expect(result('2026-12-23')).toBe('verified');
+  expect(result('2026-12-24')).toBe('partial');
+  expect(result('2027-01-01')).toBe('unresolved');
+});

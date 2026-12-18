@@ -25,6 +25,8 @@ export function withinCoverageWindow(code:string,today:string){
 export function coverageResult(code:string,result:string,today:string){
   // After Larne's final blue and brown visits, only partial schedules remain.
   if(code==='N09000008' && result==='verified' && today>'2027-01-06' && withinCoverageWindow(code,today))return 'partial';
+  // Only the pink collection remains after the black and green bag visit.
+  if(code==='W06000011' && result==='verified' && today>'2026-12-23' && withinCoverageWindow(code,today))return 'partial';
   // Other printed calendars outlast the checked Teignbridge rounds.
   if(code==='E07000045' && result==='verified' && today>'2027-03-23' && withinCoverageWindow(code,today)){
     return today==='2027-03-24'?'partial':'calendar';

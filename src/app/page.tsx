@@ -562,7 +562,7 @@ export default function BinsPage() {
                islandHomes ? 'Which address or street?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
               <small>{stage.addresses[0]?.uprn.startsWith('sw26-') && !privateFile
-                ? <>Uplands · Choose your green or pink week after selecting your home. Select your exact address if you normally put bags out for Wednesday. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/uplands-open.json">Open address data (ODbL)</a>. Contains OS data © Crown copyright and database right 2026.</>
+                ? <>Uplands · We’ll ask for your bag colour if your round is unconfirmed. Select your exact address if you normally put bags out for Wednesday. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/uplands-open.json">Open address data (ODbL)</a>. Contains OS data © Crown copyright and database right 2026.</>
                 : stage.addresses[0]?.uprn.startsWith('nl26-') && !privateFile
                 ? <>Northleach · Choose your exact address only if you use the Thursday household round. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/northleach-open.json">Open address data (ODbL)</a></>
                 : stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile
@@ -770,7 +770,8 @@ export default function BinsPage() {
           const uplands=data.gss_code==='W06000011' && data.uprn.startsWith('sw26-') && !privateFile;
           const cycle=data.gss_code==='E06000009' && data.uprn.startsWith('pm-') && !privateFile && !data.stale
             ? blackpoolCycle(data.collections,londonDateKey(now)):[];
-          const extra=stage.blackpoolBins?cycle:uplands?uplandsBags(data.collections,stage.uplandsWeek):stage.greenReminder?green:[];
+          const matchedBags=uplands && data.collections.some(c=>c.bin_type==='recycling');
+          const extra=stage.blackpoolBins?cycle:uplands && !matchedBags?uplandsBags(data.collections,stage.uplandsWeek):stage.greenReminder?green:[];
           const days = upcomingCollectionDays([...data.collections,...extra], now);
           const later=data.gss_code==='E09000017' && data.provider==='uk-bin-day'
             ? upcomingCollectionDays(data.laterTimetable??[],now) : [];
@@ -799,6 +800,8 @@ export default function BinsPage() {
           const notice = data.gss_code==='E06000043' && !data.provider && !privateFile
             ? 'Next collections from Brighton & Hove City Council. Garden waste is for subscribers only.'
             : stage.street ? <>Council calendar {stage.street.name} for <a href={stage.street.url}>your street</a>. Put bins out by 7am. Green bins are for subscribers only. Shared bins may differ.</>
+            : matchedBags
+            ? <>Uplands · This home matched green week on 23 December. The <a href="https://swanseabaynews.com/bin-day-christmas-changes-in-swansea-npt-and-carmarthenshire/">holiday timetable</a> moves pink week from 30 to 31 December. Put food out each week. Keep paper separate from metal, glass and foil.</>
             : data.uprn.startsWith('tdc26-home-')
             ? <>Teignbridge · The next food, paper and refuse dates checked on 18 December matched one council calendar. Dates through March follow that calendar. Garden waste is for subscribers only. Put bins out by 6am.</>
             : data.uprn.startsWith('cd26-')
@@ -1056,7 +1059,7 @@ export default function BinsPage() {
                 <p>For three-weekly wheeled bins and a weekly food caddy only. Excludes red sacks and communal bins.</p>
                 {stage.blackpoolBins && <p role="status">Later dates follow your first two visits and the <a href="https://www.blackpool.gov.uk/campaigns/christmas-opening-times-and-bin-collections">holiday timetable</a>. Only the original dates are saved.</p>}
               </section>}
-              {uplands && days.length>0 && <section className="k-card k-message">
+              {uplands && !matchedBags && days.length>0 && <section className="k-card k-message">
                 <label>Which week is 23 December on your calendar?
                   <select className="k-input" style={{width:'100%',marginBlock:8}} value={stage.uplandsWeek??''}
                     onChange={e=>{

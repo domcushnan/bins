@@ -1,10 +1,19 @@
+import {createHash} from 'node:crypto';
+import {uplandsBags} from '../uplands-bags';
+import type {BinCollection} from '../types';
 import {streets} from '../../../../public/uplands-open.json';
 import {londonDateKey} from '../collection-time';
 import type {BinAdapter} from './base';
 
 // Council Castle & Uplands guide /media/528 and 2025-26 student guide /media/734.
 // https://swanseabaynews.com/bin-day-christmas-changes-in-swansea-npt-and-carmarthenshire/
-// Only weekly food is independent of pink/green rotation.
+// Only weekly food is independent of pink/green rotation. Separate postcode
+// and house number checks on 18 December identified two green-week homes.
+// Hash the complete open label so a change of street invalidates the match.
+const greenOn23=new Set([
+  '155d6b75749d7fbdb453d3ef',
+  '1f893cb3156a3ac3d60a4472',
+]);
 export const uplandsEnd='2026-12-31';
 export function uplandsHomes(pc:string){
   const postcode=pc.toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
@@ -16,10 +25,14 @@ export function uplandsHomes(pc:string){
 export const uplands:BinAdapter={
   async lookupAddresses(pc){return uplandsHomes(pc);},
   async getCollections({postcode,uprn}){
-    if(!uplandsHomes(postcode).some(a=>a.uprn===uprn))return [];
+    const home=uplandsHomes(postcode).find(a=>a.uprn===uprn);
+    if(!home)return [];
+    const key=createHash('sha256').update(home.postcode+'/'+home.display).digest('hex').slice(0,24);
     const today=londonDateKey(new Date());
-    return ['2026-12-23',uplandsEnd].filter(d=>d>=today).map(date=>({
+    const food:BinCollection[]=['2026-12-23',uplandsEnd].filter(d=>d>=today).map(date=>({
       date,bin_type:'food',dateSource:'holiday',frequency:'weekly',colour:'unknown',
     }));
+    if(!greenOn23.has(key))return food;
+    return [...food,...uplandsBags(food,'green')].sort((a,b)=>a.date.localeCompare(b.date));
   },
 };
