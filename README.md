@@ -118,7 +118,7 @@ Supabase active flags, address cache, schedule cache or health writes on
 the two lookup routes. Use a clean checkout without database credentials.
 Accounts and other routes still require their own configuration. Some
 adapters have extra dependencies and some councils are unavailable.
-Powys opens a temporary Chrome window at each step. Let it finish.
+In local mode, Powys opens a temporary Chrome window at each step. Let it finish. The [hosted Powys map](POWYS_MAP.md) uses OS Open UPRN points and the public UK Bin Day schedule API after a resident selects a location.
 A 403, challenge or unmatched property is a failed lookup. Cloud operation
 and republication require separate verification. Never expose this dev server.
 

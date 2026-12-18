@@ -118,6 +118,7 @@ export default async function BinsStatusPage() {
       <main className="k-main k-main--wide">
         <div className="s-guide">
           <p><b>Estimates</b> include dates calculated from collection patterns. <b>Unconfirmed</b> means the app displayed dates that still need a source check. <b>Calendar only</b> means you choose a round without an address match.</p>
+          <p>Powys uses a map and <a href="https://ukbinday.co.uk/api-docs">UK Bin Day</a>. Two selected properties matched the council calendar. For Blaby and North Norfolk we compared upcoming collections with UK Bin Day for one property each.</p>
           <p>Automated checks run separately. They test individual services and can miss problems with specific addresses.</p>
           {loadFailed && <p role="alert">Automated check results are unavailable. The browser checks are still shown.</p>}
           <p><a href="https://www.surreylgrhub.gov.uk/frequently-asked-questions">Surrey changes</a> from 1 April 2027. Each of the 11 collection areas shows its successor council.</p>
