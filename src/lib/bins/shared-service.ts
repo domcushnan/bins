@@ -72,6 +72,13 @@ export function jointService(code: string, row: unknown) {
       plan.base_url==='https://www.brentwood.gov.uk' &&
       plan.notes==='Map gives a usual weekday and a route PDF only; no dated lookup.';
   }
+  if(code==='E07000122' && row && typeof row==='object'){
+    const plan=row as Record<string,unknown>;
+    return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&
+      plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped===null &&
+      plan.base_url==='https://www.pendle.gov.uk/binday' &&
+      plan.notes==='Map gives weekday and frequency pattern only, not published dates.';
+  }
   if(code==='E07000125' && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;
     return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&

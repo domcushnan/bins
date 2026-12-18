@@ -271,6 +271,7 @@ import { sunderlandAdapter }           from './adapters/sunderland';
 import { bradfordAdapter }             from './adapters/bradford';
 import { calderdaleAdapter }           from './adapters/calderdale';
 import { brentwoodAdapter } from './adapters/brentwood';
+import { pendleAdapter } from './adapters/pendle';
 import { rossendaleAdapter } from './adapters/rossendale';
 import { nuneatonAdapter } from './adapters/nuneaton';
 import { kirkleesAdapter }             from './adapters/kirklees';
@@ -671,6 +672,7 @@ const registry: Record<string, BinAdapter> = {
   'E08000032': bradfordAdapter,           // Bradford
   'E08000033': calderdaleAdapter,         // Calderdale
   'E07000068': brentwoodAdapter,
+  'E07000122': pendleAdapter,
   'E07000125': rossendaleAdapter,
   'E07000219': nuneatonAdapter,
   'E08000034': kirkleesAdapter,           // Kirklees

@@ -23,6 +23,12 @@ export function collectionLabel(code: string, c: BinCollection): string {
   }
   if (code==='S12000036') return (c.notes || BIN_LABEL[c.bin_type])+
     (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)');
+  if (code==='E07000122') {
+    if(c.bin_type==='garden')return 'Green garden bin · subscribers only';
+    if(c.bin_type==='general')return 'Grey refuse bin';
+    if(c.colour==='blue')return 'Blue bin · Paper and cardboard';
+    if(c.colour==='brown')return 'Brown bin · Glass, plastic, cans and foil';
+  }
   if (code==='E07000125') {
     if(c.bin_type==='general') return 'Green bin · General waste';
     if(c.bin_type==='food') return 'Food caddy';
