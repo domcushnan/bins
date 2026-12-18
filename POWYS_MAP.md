@@ -97,3 +97,10 @@ The open building method found 3,898 numbered candidates in 290 postcodes. DH3 1
 ### Castle Point, 18 December 2026
 
 579 candidates in 56 postcodes from the Essex extract. SS7 4JQ matched one [council street calendar](https://apps.castlepoint.gov.uk/cpapps/index.cfm?fa=mystreet). Six dates matched UK Bin Day. Separate food and glass from the grouped labels, use the council recycling key for blue and pink sacks and apply the [three-week garden closure](https://www.castlepoint.gov.uk/garden-waste-wheeled-bin-collection-terms-conditions) before displaying the 18 entries. [Present by 7am](https://www.castlepoint.gov.uk/missed-collections). Council schedules are street-level and do not establish individual garden subscriptions.
+
+### East Ayrshire and Stirling, 18 December 2026
+
+[Scotland extract](https://download.geofabrik.de/europe/united-kingdom/scotland.html) with the same open join. Both samples are UK Bin Day only. Offer these numbered choices when the existing adapter reports an error.
+
+* East Ayrshire KA3 2TZ. Only 163 candidates in 19 postcodes. Apply the [Christmas and New Year amendments](https://www.east-ayrshire.gov.uk/Housing/RubbishAndRecycling/Collection-days/bin-collections-christmas-new-year.aspx) once. The transition week is a marker. Show food on explicitly combined recycling days and with general waste only after a full transition week. If the marker is absent, general-day food remains unconfirmed. See the [collection rule](https://www.east-ayrshire.gov.uk/Housing/RubbishAndRecycling/Collection-days/bin-collection-days.aspx) and [new service colours](https://www.east-ayrshire.gov.uk/Housing/RubbishAndRecycling/your-bins-and-containers/bins.aspx).
+* Stirling G63 9DU. Only 185 candidates in 41 postcodes. Fifteen entries. Respect the [brown bin pause](https://www.stirling.gov.uk/service-updates/festive-break-20262027-service-updates/waste-and-recycling-collections/) from 21 December through 3 January. No household glass dates supplied.

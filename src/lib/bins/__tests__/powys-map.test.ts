@@ -411,3 +411,23 @@ it('expands Castle Point sacks without adding garden waste in the three closed w
   expect(events.filter(e=>e.bin_type==='garden').map(e=>e.date)).toEqual(['2027-01-15','2027-01-21','2027-01-28']);
   expect(events.filter(e=>e.bin_type==='glass').map(e=>e.date)).toEqual(['2026-12-24','2027-01-09','2027-01-21']);
 });
+
+it('moves East Ayrshire holiday visits and starts general-day food after the transition week',()=>{
+  const council='S12000008';
+  const general='General Waste+Food (+food only after transition week)';
+  const dates=[row('2026-12-25',general),row('2027-03-19',general),row('2027-03-24','Trolley+Food'),
+    row('2027-04-02',general),row('2027-04-09','Paper/Card+Food'),row('2027-03-22','Transition Week')];
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(events[0]).toMatchObject({date:'2026-12-27',dateSource:'holiday',bin_type:'general'});
+  expect(events.some(e=>e.date==='2027-03-22')).toBe(false);
+  expect(events.filter(e=>e.bin_type==='food').map(e=>e.date)).toEqual(['2027-03-24','2027-04-02','2027-04-09']);
+  expect(mapEvents({...input,council,dates:[...dates,row('2027-04-05','Transition Week')]},input.uprn,now,council)).toEqual([]);
+});
+it('suppresses suspended Stirling brown bins without guessing replacement dates',()=>{
+  const council='S12000030';
+  const dates=[row('2026-12-23','Plastic, cans and cartons'),row('2026-12-24','Food and Garden'),
+    row('2026-12-30','Non-recyclable Waste'),row('2027-01-07','Food and Garden'),row('2027-01-13','Paper & Cardboard')];
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(events.map(e=>e.colour)).toEqual(['blue','grey','brown','green']);
+  expect(mapEvents({...input,council,dates:[...dates,row('2027-01-01','Paper & Cardboard')]},input.uprn,now,council)).toEqual([]);
+});

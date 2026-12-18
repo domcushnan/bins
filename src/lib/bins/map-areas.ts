@@ -29,6 +29,10 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='S12000008')return plan.active===true && plan.adapter_type==='custom' &&
+    plan.scrape_status==='error' && plan.notes==='Uses Recollect widget (JSONP-only). Server-side fetch not possible. Stub adapter — no live data.';
+  if(code==='S12000030')return plan.active===true && plan.adapter_type==='playwright' &&
+    plan.scrape_status==='error' && plan.notes==='Salesforce Experience Cloud, route-number based — no public API';
   if(code==='E07000069')return plan.active===false && plan.adapter_type==='planned' &&
     plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Lookup is by street name only (no postcode or property search); would need the street-search flow. No adapter.';

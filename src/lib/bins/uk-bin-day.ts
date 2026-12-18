@@ -27,6 +27,20 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
 const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  S12000008:{
+    'trolley+food':['recycling','unknown','Recycling trolley'],
+    'general waste+food (+food only after transition week)':['general','unknown','General waste'],
+    'paper/card+food':['recycling','blue','Blue lid · Paper and card'],
+    'plastic/cans+food':['recycling','red','Red lid · Plastics and cans'],
+    'glass+food':['glass','purple','Purple lid · Glass'],
+    'garden waste':['garden','brown','Garden waste (permit holders)'],
+  },
+  S12000030:{
+    'plastic, cans and cartons':['recycling','blue','Blue bin · Plastic, cans and cartons'],
+    'non-recyclable waste':['general','grey','Grey bin · Non-recyclable waste'],
+    'food and garden':['food','brown','Brown bin · Food and permitted garden waste'],
+    'paper & cardboard':['recycling','green','Green bin · Paper and cardboard'],
+  },
   E07000069:{
     'recycling (food/garden/pink sack/glass)':['recycling','pink','Blue and pink sacks'],
     'organic and residual (food/garden/non-recyclable (black sack))':['general','black','Black sacks'],
@@ -141,13 +155,18 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
   if(!result.success || result.data.council!==area || result.data.uprn!==id) return [];
   const today=londonDateKey(now);
   const events:BinCollection[]=[];
+  const transitions=area==='S12000008'
+    ? result.data.dates.filter(e=>e.type.label.trim().toLowerCase()==='transition week')
+    : [];
+  const change=transitions[0]?.date;
+  if(transitions.length>1 || (change && (collectionDateKey(change)!==change || new Date(change).getUTCDay()!==1)))return [];
   for(const {date:reported,type} of result.data.dates){
     if(collectionDateKey(reported)!==reported)continue;
     // Some upstream records use sentinel dates centuries in the future.
     if(daysBetween(today,reported)>1096)return [];
     // These authorities explicitly move these two Fridays to Sundays.
     // Apply the move before filtering so Saturday still shows Sunday's visit.
-    const festive=area==='E08000028'||area==='W06000013'||area==='S12000047';
+    const festive=area==='S12000008'||area==='E08000028'||area==='W06000013'||area==='S12000047';
     const date=festive && reported==='2026-12-25'?'2026-12-27':
       festive && reported==='2027-01-01'?'2027-01-03':reported;
     const dateSource=date===reported?'council':'holiday';
@@ -167,10 +186,24 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       events.push({date,colour,notes,bin_type:colour==='grey'?'general':'recycling',frequency:'unknown',dateSource:'council'});
     }
     else if(area==='S12000028'||area==='S12000011'||area==='S12000047'||area==='E07000134'||area==='E08000028'||area==='E08000009'||numberedArea(area)){
+      if(area==='S12000008' && label.toLowerCase()==='transition week')continue;
       const labels=namedServices[area];
       if(!Object.hasOwn(labels,label.toLowerCase()))return [];
       const [bin_type,colour,notes]=labels[label.toLowerCase()];
+      if(area==='S12000030'){
+        // The council suspends brown collections. No universal replacement day.
+        if(colour==='brown' && date>='2026-12-21' && date<='2027-01-03')continue;
+        if(date==='2026-12-25'||date==='2027-01-01')return [];
+      }
       events.push({date,bin_type,colour,notes,frequency:'unknown',dateSource});
+      if(area==='S12000008'){
+        // The marker starts a full transition week. Only the new service
+        // pairs food with general waste. Never turn the marker into a visit.
+        const withFood=bin_type==='general'
+          ? change && daysBetween(change,reported)>=7
+          : label.toLowerCase().endsWith('+food');
+        if(withFood)events.push({date,bin_type:'food',colour:'green',notes:'Food waste caddy',frequency:'unknown',dateSource});
+      }
       if(area==='E07000069'){
         // The provider uses a combined label even during the garden closure.
         events.push({date,bin_type:'food',colour:'green',frequency:'unknown',dateSource});

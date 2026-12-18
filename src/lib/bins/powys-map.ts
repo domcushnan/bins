@@ -55,6 +55,8 @@ import type {PostcodeMatch} from './postcodes';
 
 import type {NumberedArea} from './map-codes';
 const buildingSources={
+  S12000008:()=>import('./east-ayrshire-buildings.json'),
+  S12000030:()=>import('./stirling-buildings.json'),
   E07000069:()=>import('./castle-point-buildings.json'),
   E08000037:()=>import('./gateshead-buildings.json'),
   W06000018:()=>import('./caerphilly-buildings.json'),
