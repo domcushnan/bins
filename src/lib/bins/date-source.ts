@@ -48,7 +48,7 @@ export function dateNotice(code: string): string | null {
   if (code === 'E07000074' || code === 'E07000042') return 'The council lists the next collection for each service. Garden waste is for subscribers.';
   if (code === 'E06000007') return 'Warrington lists days and months. The year is inferred within the next 150 days. Green bins are for garden waste subscribers.';
   if (code === 'E06000026') return 'Plymouth lists upcoming collections by bin. Communal bins may be emptied on demand. Garden waste dates depend on registration.';
-  if (code === 'N09000010') return 'Thursday Zone 1 calendar through 22 April 2027. Brown bins take food and garden waste.';
+  if (code === 'N09000010') return 'Check the reference on your selected council calendar. Dates run through April 2027. Brown bins take food and garden waste.';
   if (code === 'S12000018') return 'My Inverclyde lists the next two visits. The 2026 Christmas and New Year changes are included.';
   if (code === 'S12000019') return 'The property calendar includes changes from the council’s 2026 Christmas and New Year notice.';
   if (code === 'S12000042') return 'Dundee calendar dates include the 2026 festive changes. Check later holidays for updates. Brown bins require a permit.';

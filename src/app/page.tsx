@@ -447,7 +447,7 @@ export default function BinsPage() {
               {(residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
                stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
-               ['E07000122','E07000125','E07000219'].includes(stage.gssCode) && !privateFile ? 'Which collection calendar?' :
+               (['E07000122','E07000125','E07000219'].includes(stage.gssCode) || stage.addresses[0]?.uprn.startsWith('nm27-')) && !privateFile ? 'Which collection calendar?' :
                ['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
               <small>{stage.gssCode==='N09000005' && !privateFile
@@ -464,6 +464,8 @@ export default function BinsPage() {
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
                 : stage.gssCode==='E07000122' && !privateFile
                 ? 'Pendle · Choose your zone, or match your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.'
+                : stage.gssCode==='N09000010' && stage.addresses[0]?.uprn.startsWith('nm27-')
+                ? 'Match the REF at the top left of your 2026–27 council calendar. These are district options. Your address has not been checked. If your code is missing or unknown, don’t guess.'
                 : stage.gssCode==='E07000125' && !privateFile
                 ? 'Rossendale · Match your council calendar heading. Zone means fortnightly general waste. Weekly means weekly general waste. Choose separate weeks only if your paper and containers alternate. Your address has not been checked. If unsure, don’t guess.'
                 : stage.gssCode==='E07000148' && stage.addresses[0]?.uprn.startsWith('nor-')
@@ -489,7 +491,7 @@ export default function BinsPage() {
                 <input type="checkbox" checked={includeFood} onChange={e=>setIncludeFood(e.target.checked)} /> Include weekly food waste if your household already gets it on this day
               </label>
             )}
-            {stage.gssCode === 'N09000010' && <p className="k-hint">Dates are currently available for Thursday Zone 1 only. Choose your address to check its calendar.</p>}
+            {stage.gssCode === 'N09000010' && stage.addresses[0]?.uprn.startsWith('nmd-') && <p className="k-hint">Some calendars are unavailable. Choose your address to check its calendar.</p>}
             <div className="k-card k-addresses">
               {stage.addresses.filter(a=>privateFile || stage.gssCode!=='E07000090' ||
                 a.uprn.endsWith('-food')===includeFood).map((addr, i) => (
@@ -742,7 +744,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>

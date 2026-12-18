@@ -1,3 +1,4 @@
+import {newryPrintedAdapter} from './newry-calendars';
 import {residentCode,residentInfo,type ResidentCode} from '../resident-rounds';
 import type {BinAdapter} from './base';
 import type {BinCollection} from '../types';
@@ -41,9 +42,16 @@ const changes:Record<Code,Record<string,string>>={
 
 // Only use an offline picker, never a submission-capable property adapter.
 export function residentAdapter(code:string,row:unknown){
-  if(!residentCode(code)||!row||typeof row!=='object') return null;
+  if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
+  if(code==='N09000010'){
+    return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='planned' &&
+      plan.last_success===null && plan.last_scraped==='2026-05-24T19:39:54.64+00:00' &&
+      plan.notes==='BLOCKED: JS-rendered postcode form only, no PDF or API — requires reverse-engineering form endpoint'
+      ? newryPrintedAdapter : null;
+  }
+  if(!residentCode(code)) return null;
   const allowed=code==='E07000171'
     ? plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='planned' &&
       plan.last_success===null && plan.last_scraped===null && plan.base_url==='https://api.eu.recollect.net' &&

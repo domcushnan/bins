@@ -113,6 +113,8 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  if(gss_code==='N09000010' && !uprn.startsWith('nm27-'))
+    return fail('Choose your council calendar reference', 'invalid_request',400);
   if(!(isMapArea(gss_code)&&uprn.startsWith('pm-')) && ((residentCode(gss_code) && !uprn.startsWith(gss_code+'-')) ||
      (gss_code==='E08000023' && !uprn.startsWith('E08000023-')) ||
      (gss_code==='E07000122' && !uprn.startsWith('pd27-')) ||

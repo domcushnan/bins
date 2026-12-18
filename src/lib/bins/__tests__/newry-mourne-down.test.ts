@@ -1,3 +1,5 @@
+import {newryOptions,newryPrintedAdapter} from '../adapters/newry-calendars';
+import {residentAdapter} from '../adapters/alternating-rounds';
 import { expect, it } from 'vitest';
 import { newryDates } from '../adapters/newry-mourne-down';
 import { jointService } from '../shared-service';
@@ -25,6 +27,24 @@ it('keeps the hosted form disabled after a refusal', () => {
     last_success:null,last_scraped:'2026-05-24T19:39:54.64+00:00',
     notes:'BLOCKED: JS-rendered postcode form only, no PDF or API — requires reverse-engineering form endpoint'};
   expect(jointService(code,row)).toBe(false);
+  expect(residentAdapter(code,row)).toBe(newryPrintedAdapter);
+  expect(residentAdapter(code,{...row,notes:'paused'})).toBeNull();
   expect(jointService(code,{...row,notes:'paused'})).toBe(false);
   expect(jointService(code,{...row,last_scraped:'2026-12-17'})).toBe(false);
+});
+it('keeps holiday variants and brown bin pairings distinct even on the same street',()=>{
+  const options=newryOptions('BT35 8LA',now);
+  expect(options).toHaveLength(7);
+  const dates=(ref:string)=>options.find(o=>o.choice.uprn.endsWith(ref))!.collections;
+  expect(dates('FRI-V1').slice(0,4).map(v=>v.date)).toEqual(['2026-12-18','2026-12-19','2026-12-19','2027-01-02']);
+  expect(dates('FRI-Z1').slice(0,4).map(v=>v.date)).toEqual(['2026-12-18','2026-12-28','2026-12-28','2027-01-04']);
+  expect(dates('FRI-Z2')[1]).toMatchObject({date:'2026-12-18',colour:'brown'});
+  expect(dates('WED-Z1')[1]).toMatchObject({date:'2026-12-23',colour:'brown'});
+  expect(dates('WED-Z2')[2]).toMatchObject({date:'2026-12-30',colour:'brown'});
+  expect(dates('MON-Z1').at(-1)?.date).toBe('2027-04-19');
+  expect(newryOptions('BT35 8LA',new Date('2027-04-24'))).toEqual([]);
+});
+it('rejects codes from another postcode and unreviewed editions',async()=>{
+  for (const id of ['nm27-BT330HB-FRI-Z2','nm27-BT358LA-FRI-V2'])
+    expect(await newryPrintedAdapter.lookupSelection!('BT35 8LA',id)).toBeNull();
 });

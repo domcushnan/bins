@@ -2,42 +2,14 @@ import { createHash } from 'node:crypto';
 import { localLookup } from '../local';
 import { plannedAdapter } from '../factories/planned';
 import type { BinAdapter } from './base';
-import type { BinCollection } from '../types';
+import { calendars, newryDates } from './newry-calendars';
 import { publicForm } from './_public-form';
 import { labelChoices } from './_label-choices';
-import { londonDateKey } from '../collection-time';
+export { newryDates };
 
 export const GSS_CODE = 'N09000010';
 const form = 'https://www.newrymournedown.org/weekly-bin-collections';
 const origin = new URL(form).origin;
-
-// The dates in the PDF are outlined shapes. Key reviewed grids by both
-// route and file digest. A new edition must never inherit last year's grid.
-const calendars = new Map([
-  ['/bin-collections/THU-Z1.pdf', {
-    digest:'28e82b15cd420b66171ca3ee9851f630550a904c9949666afaec34823a79758a',
-    blackBrown:['2026-12-24','2027-01-07','2027-01-21','2027-02-04','2027-02-18',
-      '2027-03-04','2027-03-18','2027-04-01','2027-04-15'],
-    blue:['2026-12-31','2027-01-14','2027-01-28','2027-02-11','2027-02-25',
-      '2027-03-11','2027-03-25','2027-04-08','2027-04-22'],
-  }],
-]);
-
-export function newryDates(path:string, digest:string, now=new Date()) {
-  const grid = calendars.get(path);
-  if (!grid || grid.digest !== digest) return [];
-  const visits: BinCollection[] = [];
-  const today = londonDateKey(now);
-  for (const date of grid.blackBrown) {
-    if (date < today) continue;
-    visits.push({date, bin_type:'general',colour:'black',frequency:'unknown',dateSource:'calendar'},
-      {date,bin_type:'garden',colour:'brown',frequency:'unknown',dateSource:'calendar',notes:'Brown bin (food and garden waste)'});
-  }
-  for (const date of grid.blue) {
-    if (date >= today) visits.push({date,bin_type:'recycling',colour:'blue',frequency:'unknown',dateSource:'calendar'});
-  }
-  return visits.sort((a,b)=>a.date.localeCompare(b.date));
-}
 
 const checks = new Map<string,{until:number,digest:string}>();
 async function calendar(path:string) {
