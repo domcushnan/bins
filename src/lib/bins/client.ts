@@ -3,6 +3,7 @@
  * flow (addresses → schedule) and its error wording can be tested without a DOM.
  */
 
+import {weekdayCalendar} from './weekday-codes';
 import type { BinAddress, BinSchedule, BinsErrorCode } from './types';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -138,7 +139,7 @@ export async function fetchSchedule(
         uprn: address.uprn,
         postcode: address.postcode,
         address: address.display,
-        ...(includeCalendar && (gssCode==='E08000009'||gssCode==='E09000017')?{includeCalendar:true}:{}),
+        ...(includeCalendar && (weekdayCalendar(gssCode)||gssCode==='E08000009'||gssCode==='E09000017')?{includeCalendar:true}:{}),
       }),
     });
   } catch {

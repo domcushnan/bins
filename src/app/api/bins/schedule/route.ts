@@ -1,3 +1,5 @@
+import {weekdayCalendar} from '@/lib/bins/weekday-codes';
+import {withWeekdayCalendar} from '@/lib/bins/weekday-calendar';
 import {requiresStreet,numberedArea} from '@/lib/bins/map-codes';
 import {allowsMap,isMapArea} from '@/lib/bins/map-areas';
 import {residentAdapter} from '@/lib/bins/adapters/alternating-rounds';
@@ -170,6 +172,8 @@ export async function POST(req: NextRequest) {
   // Only enrich a council-matched selection after the resident opts in.
   // Keep the normal council cache independent of third-party results.
   async function respond(schedule:BinSchedule){
+    if(weekdayCalendar(gss_code) && body.includeCalendar===true)
+      return NextResponse.json(await withWeekdayCalendar(schedule,postcode));
     if(gss_code==='E09000017' && body.includeCalendar===true){
       const {withHillingdonDates}=await import('@/lib/bins/hillingdon-calendar');
       return NextResponse.json(await withHillingdonDates(schedule,postcode));

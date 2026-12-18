@@ -48,3 +48,18 @@ export const pendleAdapter:BinAdapter={
     return pendleOptions(postcode).find(o=>o.choice.uprn===uprn)?.collections??[];
   },
 };
+
+// Use the household service sequence only to identify a unique printed zone.
+// A provider may report the ordinary weekday over the festive period.
+const moved:Record<string,string>={
+  '2026-12-21':'2026-12-19','2026-12-22':'2026-12-21','2026-12-23':'2026-12-22',
+  '2026-12-24':'2026-12-23','2026-12-25':'2026-12-24','2027-01-01':'2027-01-02',
+};
+export function matchPendle(postcode:string,visits:BinCollection[],now:Date){
+  const colours=new Set(visits.map(v=>v.colour));
+  if(!['brown','grey','blue'].every(c=>colours.has(c)))return [];
+  const options=pendleOptions(postcode,now).filter(o=>visits.every(v=>
+    o.collections.some(r=>r.colour===v.colour && r.bin_type===v.bin_type &&
+      (r.date===v.date || (Object.hasOwn(moved,v.date)&&r.date===moved[v.date])))));
+  return options.length===1?options[0].collections:[];
+}

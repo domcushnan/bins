@@ -20,14 +20,34 @@ const response=z.object({
 
 // Colours are council-specific. In particular a grey bin is paper in
 // South Ayrshire but residual waste in East Renfrewshire.
-type ProviderArea=MapArea|'E09000017'|'E08000009';
+type ProviderArea=import('./weekday-codes').WeekdayCode|MapArea|'E09000017'|'E08000009';
 const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'food waste':['food','unknown','Food waste'],
   recycling:['recycling','unknown','Recycling'],
   rubbish:['general','unknown','Rubbish'],
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
-const namedServices:Record<NumberedArea|'E09000017'|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+const namedServices:Record<import('./weekday-codes').WeekdayCode|NumberedArea|'E09000017'|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E07000122:{
+    'brown collection':['recycling','brown','Brown recycling'],
+    'blue collection':['recycling','blue','Paper and cardboard'],
+    'grey collection':['general','grey','General waste'],
+    'food waste collection':['food','unknown','Food waste'],
+    'green collection':['garden','green','Garden waste'],
+  },
+  W06000014:{
+    'food':['food','unknown','Food waste'],
+    'recycling':['recycling','unknown','Recycling'],
+    'trash':['general','unknown','Black bags'],
+  },
+  E09000023:{
+    'food waste':['food','unknown','Food waste'],
+    'recycling':['recycling','unknown','Recycling'],
+  },
+  E09000019:{
+    'non-recyclable rubbish':['general','unknown','General waste'],
+    'mixed recycling':['recycling','unknown','Mixed recycling'],
+  },
   E09000017:{
     'dry mixed recycling':['recycling','unknown','Recycling'],
     'food waste':['food','unknown','Food waste'],
@@ -282,7 +302,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       const [colour,notes]=service;
       events.push({date,colour,notes,bin_type:colour==='grey'?'general':'recycling',frequency:'unknown',dateSource:'council'});
     }
-    else if(area==='E09000017'||area==='S12000028'||area==='S12000011'||area==='S12000047'||area==='E07000134'||area==='E08000028'||area==='E08000009'||numberedArea(area)){
+    else if(area==='W06000014'||area==='E09000023'||area==='E09000019'||area==='E09000017'||area==='S12000028'||area==='S12000011'||area==='S12000047'||area==='E07000134'||area==='E08000028'||area==='E08000009'||numberedArea(area)){
       if(area==='S12000008' && label.toLowerCase()==='transition week')continue;
       if(area==='E07000089' && label.toLowerCase()==='christmas collection dates')continue;
       const labels=namedServices[area];
@@ -424,6 +444,7 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
     const asAt=new Date();
     const visits=mapEvents(data,id,asAt,area);
     const collections=west?(await import('./westminster-check')).matchServices(west.rows,visits,asAt):
+      area==='E07000122'?(await import('./adapters/pendle')).matchPendle(postcode,visits,asAt):
       area==='E07000125'?matchRossendale(postcode,visits,asAt):
       area==='E08000034'?matchKirkleesCalendar(postcode,visits,asAt):visits;
     if(!collections.length)return null;

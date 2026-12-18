@@ -1,5 +1,6 @@
 'use client';
 
+import {weekdayCalendar} from '@/lib/bins/weekday-codes';
 import {requiresStreet,numberedArea} from '@/lib/bins/map-codes';
 import {surreyLabel} from '@/lib/bins/surrey';
 import {residentCode,residentDeadline,residentInfo} from '@/lib/bins/resident-rounds';
@@ -278,7 +279,7 @@ export default function BinsPage() {
     setStage({ name: 'schedule-loading', address: address.display });
 
     const result = await fetchSchedule(gssCode, address, fetch,
-      stage.name==='addresses' && (gssCode==='E08000009'||gssCode==='E09000017') && !weekdayOnly);
+      stage.name==='addresses' && (weekdayCalendar(gssCode)||gssCode==='E08000009'||gssCode==='E09000017') && !weekdayOnly);
     if (result.kind === 'error') setStage({ name: 'error', error: result.error });
     else setStage({ name: 'schedule', data: result.schedule });
   }
@@ -475,7 +476,7 @@ export default function BinsPage() {
                 ? <>{stage.councilName} · For alternating household and recycling bins only. Choose your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.</>
                 : ['E06000017','E07000090'].includes(stage.gssCode) && !privateFile
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
-                : stage.gssCode==='E07000122' && !privateFile
+                : stage.gssCode==='E07000122' && !stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile
                 ? 'Pendle · Choose your zone, or match your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.'
                 : stage.gssCode==='N09000010' && stage.addresses[0]?.uprn.startsWith('nm27-')
                 ? 'Match the REF at the top left of your 2026–27 council calendar. These are district options. Your address has not been checked. If your code is missing or unknown, don’t guess.'
@@ -495,8 +496,8 @@ export default function BinsPage() {
                 ? 'Council-wide results. Check your street and area.'
                 : <>{stage.councilName} · {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</>}</small>
             </h2>
-            {stage.gssCode==='E09000017' && !privateFile && <div className="k-hint">
-              <p>Choosing an address shares its property reference and postcode with UK Bin Day to check the next date for each service.</p>
+            {(weekdayCalendar(stage.gssCode)||stage.gssCode==='E09000017') && !privateFile && <div className="k-hint">
+              <p>Choosing an address shares its property reference and postcode with UK Bin Day to check dates against the council timetable.</p>
               <label><input type="checkbox" checked={weekdayOnly} onChange={e=>setWeekdayOnly(e.target.checked)} /> Use only the council timetable</label>
             </div>}
             {stage.gssCode==='E08000009' && !privateFile && <div className="k-hint">
@@ -516,7 +517,7 @@ export default function BinsPage() {
                 Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>}
             {['W06000024','E07000171','W06000004','E09000013'].includes(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Use the estimated timetable instead</button>}
-            {stage.gssCode==='E07000125' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
+            {['E07000122','E07000125'].includes(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Choose my council calendar instead</button>}
             {stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-') && !privateFile &&
               <p className="k-hint">Choose your home to request a four-week calendar. Gedling records this lookup. Trade collections are excluded.</p>}
@@ -580,6 +581,8 @@ export default function BinsPage() {
               data.gss_code==='E08000039'?'Next date for each bin via Binable. More dates may be available from Sheffield.':
               (['E06000018','E08000021'].includes(data.gss_code)?'Dates from ReCollect via Binable.':'Dates via Binable.')+
               ' Check the address carefully. The council has not independently confirmed the match. Extra services may be missing.')
+            : data.provider==='uk-bin-day' && weekdayCalendar(data.gss_code)
+            ? 'Matched dates agree with UK Bin Day and the council timetable. Council holiday changes take priority.'
             : data.provider==='uk-bin-day' && data.gss_code==='E09000017'
             ? 'The next dates match UK Bin Day and the council timetable. Later weekly dates are estimates. Flats and businesses may have different arrangements.'
             : data.provider==='uk-bin-day'
@@ -640,6 +643,8 @@ export default function BinsPage() {
               ? 'Dates via UK Bin Day. We could not confirm this calendar with Canterbury City Council. Today’s collections may be missing.'
               : data.gss_code==='E08000010'
               ? 'Next visit for each bin via UK Bin Day. Today’s collections may be missing. Check your address carefully.'
+              : data.gss_code==='E07000122'
+              ? 'The bin sequence from UK Bin Day matches one Pendle calendar. Dates follow the printed council calendar, including Christmas changes. Check your zone if unsure.'
               : data.gss_code==='E07000125'
               ? 'Refuse and recycling via UK Bin Day match the council timetable. Food caddy dates follow the council calendar. Check your own calendar for separate paper and container weeks. Garden waste is separate.'
               : numberedArea(data.gss_code)
@@ -700,7 +705,9 @@ export default function BinsPage() {
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const putOutOnly=data.gss_code==='S12000011' && first?.collections.some(c=>c.dateSource==='holiday');
           const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly ? 1440 : sandwell || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
-          const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +(data.gss_code==='E09000017' && data.provider==='uk-bin-day'
+          const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +(weekdayCalendar(data.gss_code) && data.provider==='uk-bin-day'
+            ? (c.dateSource==='calendar'?' · Matched date':'')
+            : data.gss_code==='E09000017' && data.provider==='uk-bin-day'
             ? (c.dateSource==='calendar'?' · Matched date':c.dateSource==='holiday'?' · Holiday timetable':' (estimated)')
             : (providerPoint || data.provider==='uk-bin-day') && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
@@ -879,7 +886,7 @@ export default function BinsPage() {
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Estimate from your usual bin day instead</button></p>}
             {previous?.name==='addresses' && ['W06000024','E07000171','W06000004','E09000013'].includes(previous.gssCode) && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Use the estimated timetable instead</button></p>}
-            {previous?.name==='addresses' && previous.gssCode==='E07000125' && previous.addresses[0]?.uprn.startsWith('pm-') &&
+            {previous?.name==='addresses' && ['E07000122','E07000125'].includes(previous.gssCode) && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Choose my council calendar instead</button></p>}
             {previous?.name==='addresses' && previous.gssCode==='E08000034' && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Choose your day and bin instead</button></p>}
