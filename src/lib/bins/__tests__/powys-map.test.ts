@@ -346,6 +346,12 @@ it('keeps Canterbury garden subscription, food and recycling entries on the same
   const dates=['Food','Garden','Recycling'].map(label=>row('2027-01-22',label));
   const visits=mapEvents({...input,council:area,dates},input.uprn,now,area);
   expect(visits.map(v=>v.notes)).toEqual(['Food waste','Garden waste (subscribers)','Recycling']);
+  expect(visits.map(c=>collectionLabel(area,c))).toEqual([
+    'Food waste','Green bin · Garden waste (subscribers)','Recycling · Red and blue bins or boxes',
+  ]);
+  const refuse=mapEvents({...input,council:area,dates:[row('2027-01-05','General')]},input.uprn,now,area);
+  expect(collectionLabel(area,refuse[0])).toBe('General waste · Black bin or purple sacks');
+  expect(collectionLabel('W06000023',refuse[0])).toBe('General waste');
   expect(mapEvents({...input,council:area,dates:[...dates,row('2027-01-22','Blue Bin')]},input.uprn,now,area)).toEqual([]);
 });
 
