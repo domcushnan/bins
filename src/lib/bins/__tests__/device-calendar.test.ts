@@ -36,3 +36,19 @@ it('distinguishes selected map points even when their postcode and label match',
   for(const override of [{gss_code:'E06000018'},{uprn:'12345'},{postcode:'SY22 6AF'}])
     expect(readCopy(JSON.stringify({...point,...override}),now)).toBeNull();
 });
+
+it('retains Westminster time windows and detects time-only changes',()=>{
+  const point={...home,provider:undefined,uprn:'pm-123456789012',council:'Westminster',gss_code:'E09000033',
+    address:'12 Fictional Road, W2 2SB',postcode:'W2 2SB'};
+  const at=(collectionTimes:string[])=>({...point,collections:[{...home.collections[1],collectionTimes}]});
+  const restore=(times:string[])=>readCopy(JSON.stringify(at(times)),now);
+  expect(restore(['10:30–12:30'])?.collections[0].collectionTimes).toEqual(['10:30–12:30']);
+  expect(restore(['24:00–28:59'])).toBeNull();
+  expect(compareVisits(at(['10:30–12:30']),at(['11:00–13:00']),now)).toEqual({added:1,missing:1});
+});
+it('can restore weekly Swale food reminders',()=>{
+  const point={...home,provider:undefined,uprn:'pm-123456789012',council:'Swale',gss_code:'E07000113',
+    address:'12 Fictional Road, ME13 7EG',postcode:'ME13 7EG',
+    collections:[{...home.collections[1],bin_type:'food',frequency:'weekly'}]};
+  expect(readCopy(JSON.stringify(point),now)?.collections[0].frequency).toBe('weekly');
+});

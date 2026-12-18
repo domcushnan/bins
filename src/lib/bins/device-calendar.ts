@@ -13,7 +13,8 @@ const copy=z.object({
     date:z.string().refine(d=>collectionDateKey(d)===d),
     colour:z.string().max(42),notes:z.string().max(140).optional(),
     bin_type:z.enum(['general','recycling','food','garden','glass','other']),
-    frequency:z.enum(['unknown','fortnightly']),dateSource:z.enum(['calendar','holiday','council']),
+    collectionTimes:z.array(z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d–(?:[01]\d|2[0-3]):[0-5]\d$/)).max(24).optional(),
+    frequency:z.enum(['unknown','weekly','fortnightly']),dateSource:z.enum(['calendar','holiday','council']),
   })).min(1).max(2000),
 });
 export const DEVICE_KEY='bins:binable:home:1';
@@ -50,7 +51,7 @@ export function compareVisits(a:BinSchedule,b:BinSchedule,now=new Date()){
   if(!sameHome(a,b))return null;
   const today=londonDateKey(now);
   const keys=(s:BinSchedule)=>new Set(s.collections.filter(c=>c.date>=today)
-    .map(c=>[c.date,c.bin_type,c.colour,c.notes??null].join('/')));
+    .map(c=>[c.date,c.bin_type,c.colour,c.notes??null,...(c.collectionTimes??[]).slice().sort()].join('/')));
   const old=keys(a), current=keys(b);
   return {added:[...current].filter(k=>!old.has(k)).length,
     missing:[...old].filter(k=>!current.has(k)).length};

@@ -1,4 +1,5 @@
 'use client';
+import {numberedArea,requiresStreet} from '@/lib/bins/map-codes';
 import {useEffect,useState} from 'react';
 import {DEVICE_KEY,readCopy,sameHome,compareVisits,lifetime} from '@/lib/bins/device-calendar';
 import type {BinSchedule} from '@/lib/bins/types';
@@ -56,14 +57,16 @@ export default function DeviceCalendar({current,open,refresh}:Props){
         if(latest && sameHome(saved,latest))open(latest);
         else setSaved(latest);
       }}>View saved dates</button>}
-      {saved.uprn && <p className="k-hint">Checking for changes sends the saved property reference and postcode to UK Bin Day. A cached calendar may be returned.</p>}
+      {saved.uprn && <p className="k-hint">Checking for changes sends the property reference and postcode{requiresStreet(saved.gss_code)
+        ? saved.gss_code==='E09000033'?', house number, street and street reference':', house number and street'
+        : numberedArea(saved.gss_code)?' and house number':''} to UK Bin Day. A cached calendar may be returned.</p>}
       <p><button type="button" className="k-link" onClick={()=>refresh(saved)}>Check for changes</button></p>
       <button type="button" className="k-link" onClick={()=>write(null)}>Forget this home</button>
     </>}
     {changes && <p role="status">{changes.added===0&&changes.missing===0?'Upcoming visits are unchanged.':
       changes.added+(changes.added===1?' new visit, ':' new visits, ')+changes.missing+' no longer listed. The calendar may cover a different period.'}</p>}
     {canSave && <>
-      <p className="k-hint">Keep one {current.uprn?'property reference and postcode':'address'} and its dates in this browser for 24 hours from lookup. Anyone using this browser can see them. Expired copies are removed when you next open Bins.</p>
+      <p className="k-hint">Keep one {current.uprn?'address, property reference and postcode':'address'} and its dates in this browser for 24 hours from lookup. Anyone using this browser can see them. Expired copies are removed when you next open Bins.</p>
       <button className="k-link" type="button" onClick={()=>write(eligible)}>{saved?'Replace saved home and dates':'Save dates on this device'}</button>
     </>}
     {message && <p role="status">{message}</p>}
