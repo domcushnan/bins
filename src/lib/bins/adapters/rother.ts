@@ -10,9 +10,15 @@ async function fragment(fields: Record<string, string>) {
   const res = await safeFetch('https://www.rother.gov.uk/wp-admin/admin-ajax.php', {
     tag: 'rother', method: 'POST', body: new URLSearchParams(fields),
   });
-  if (!res?.ok) throw new Error('Rother lookup unavailable');
-  const json = await res.json();
-  if (json.success !== true || typeof json.data !== 'string') throw new Error('Unexpected Rother response');
+  if (!res?.ok) {
+    console.warn('Rother form unavailable', res?.status ?? 'network failure');
+    throw new Error('Rother lookup unavailable');
+  }
+  const json = await res.json().catch(() => null);
+  if (json?.success !== true || typeof json.data !== 'string') {
+    console.warn('Rother unexpected form response', res.status);
+    throw new Error('Unexpected Rother response');
+  }
   return json.data as string;
 }
 
