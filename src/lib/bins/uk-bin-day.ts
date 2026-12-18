@@ -1,6 +1,7 @@
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
 import {isAddressMap,type AddressMap,requiresStreet,numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
+import {fulhamDate} from './fulham-holidays';
 import {southHollandVisits} from './south-holland';
 import {towerVisit} from './tower-christmas';
 import {bolsoverVisits} from './bolsover';
@@ -334,7 +335,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     const eastRen=area==='S12000011';
     if(eastRen && type.label.trim().toLowerCase()==='brown' &&
       reported>='2026-12-25' && reported<'2027-01-08')continue;
-    const date=area==='S12000028'?southAyrshireDate(reported,type.label):
+    const date=area==='E09000013'?fulhamDate(reported):
+      area==='S12000028'?southAyrshireDate(reported,type.label):
       area==='E09000030'?towerVisit(reported,type.label,result.data.dates):
       eastRen && reported==='2026-12-25'?'2026-12-26':
       eastRen && reported==='2027-01-01'?'2027-01-02':

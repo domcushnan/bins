@@ -9,6 +9,7 @@
  * Pure functions only; every "now" is passed in so tests can fix the clock.
  */
 
+import {fulhamDate} from './fulham-holidays';
 import { haveringRounds } from './havering-rounds';
 import { somersetEvent } from './somerset-notice';
 import type { BinCollection, CollectionWindow } from './types';
@@ -260,6 +261,7 @@ export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean 
   if(code==='S12000036') return dates.some(d=>!d.dateSource || d.date==='2026-12-25' || d.date==='2027-01-01');
   if(code==='E09000033') return dates.some(d=>!d.dateSource || !Array.isArray(d.collectionTimes));
   if(code==='E09000030') return dates.some(d=>d.dateSource!=='estimate' && d.dateSource!=='council' && d.dateSource!=='holiday');
+  if(code==='E09000013' && dates.some(d=>fulhamDate(d.date)!==d.date))return true;
   if(['S12000045','S12000010','S12000006','E07000208','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000046','E06000017','E06000060','E07000090'].includes(code)) return dates.some(d=>!d.dateSource);
   if(code==='E06000066') return dates.some(d=>somersetEvent(d)!==d);
   if(code==='E06000033') return dates.some(southendPaused);

@@ -1,3 +1,4 @@
+import {fulhamDate} from '../fulham-holidays';
 import {nottinghamDates} from '../nottingham-dates';
 import {residentCode,residentDeadline} from '../resident-rounds';
 import { createHash } from 'node:crypto';
@@ -29,6 +30,10 @@ export interface CalendarInput {
  */
 export function buildCalendar({ council, code = '', stale = false, collections, uidSeed, siteUrl, now = new Date() }: CalendarInput): string {
   if(code==='E06000018')collections=nottinghamDates(collections,'').collections;
+  if(code==='E09000013')collections=collections.map(c=>{
+    const date=fulhamDate(c.date);
+    return date===c.date?c:{...c,date,dateSource:'holiday'};
+  });
   const byDay = new Map<string, string[]>();
   for (const raw of collections) {
     const c = code==='E06000066' ? somersetEvent(raw) : raw;

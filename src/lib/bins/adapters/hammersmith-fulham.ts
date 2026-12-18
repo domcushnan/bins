@@ -24,6 +24,7 @@
  * were found…" message; we treat both signals as empty.
  */
 
+import {fulhamHoliday as holiday} from '../fulham-holidays';
 import { load } from 'cheerio';
 import { londonDateKey } from '../collection-time';
 import type { BinAddress, BinCollection } from '../types';
@@ -60,12 +61,6 @@ function inferBinType(text: string): BinCollection['bin_type'] {
 // H&F Council, December 2026
 // https://nextdoor.co.uk/agency-detail/england/london/hammersmith-council/
 // https://fulhamwire.co.uk/fulham-bin-collection-days/
-const holiday: Record<string,string> = {
-  '2026-12-24':'2026-12-24', '2026-12-25':'2026-12-27', '2026-12-26':'2026-12-27',
-  '2026-12-28':'2026-12-28', '2026-12-29':'2026-12-29', '2026-12-30':'2026-12-30',
-  '2026-12-31':'2026-12-31', '2027-01-01':'2027-01-02', '2027-01-02':'2027-01-02',
-  '2027-01-04':'2027-01-04',
-};
 const weekdays=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 
 export function fulhamCollections(html:string,now=new Date()): BinCollection[] {

@@ -1,5 +1,6 @@
 'use client';
 
+import FulhamTimetable from '@/components/FulhamTimetable';
 import {southHollandGaps} from '@/lib/bins/south-holland';
 import {blackpoolCycle} from '@/lib/bins/blackpool-cycle';
 import {havantArea,havantChoice} from '@/lib/bins/havant';
@@ -877,7 +878,7 @@ export default function BinsPage() {
               : data.gss_code==='W06000004'
               ? 'Next dates via UK Bin Day, not independently confirmed. Later visits may be missing. Garden waste needs a subscription.'
               : data.gss_code==='E09000013'
-              ? 'Next dates via UK Bin Day. Use the postcode timetable for estimates beyond these dates. Communal services may differ.'
+              ? 'Next dates via UK Bin Day. Communal services may differ.'+(data.collections.some(c=>c.dateSource==='holiday')?' Dates moved for Christmas or New Year follow the borough timetable.':'')
               : data.gss_code==='E06000057'
               ? 'General waste and recycling via UK Bin Day. Other services may be missing.'
               : data.gss_code==='E07000143'
@@ -1007,7 +1008,7 @@ export default function BinsPage() {
             ? (c.dateSource==='calendar'?' · Matched date':'')
             : data.gss_code==='E09000017' && data.provider==='uk-bin-day'
             ? (c.dateSource==='calendar'?' · Matched date':'')
-            : (providerPoint || data.provider==='uk-bin-day' || data.gss_code==='E07000208') && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
+            : ((providerPoint && !fulham) || data.provider==='uk-bin-day' || data.gss_code==='E07000208') && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
@@ -1183,6 +1184,8 @@ export default function BinsPage() {
               {isToday && !rest.length && !windows.length && !stage.weekdayOnly && (
                 <p className="k-hint">No dates after today are listed. Check again for later collections.</p>
               )}
+              {fulham && providerPoint && !privateFile && !data.stale && first &&
+                <FulhamTimetable key={data.uprn+data.cached_at+today} home={data}/>}
               {data.gss_code==='E06000066' && today<='2027-01-09' && (
                 <details className="k-card k-message k-somerset">
                   <summary>Check Somerset holiday changes</summary>
