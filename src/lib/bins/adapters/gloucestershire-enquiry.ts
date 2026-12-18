@@ -18,8 +18,8 @@ export function enquiryDates(text:string,now=new Date()){
         new Date(date).toUTCString().slice(0,3)!==line.slice(0,3)) continue;
     const bin_type=/^\d+ Litre Refuse$/i.test(notes)?'general':
       /^Outdoor Food Caddy$/i.test(notes)?'food':
-      /^(Black|Green) Recycling Box$|^(White|Blue) Bag$/i.test(notes)?'recycling':
-      /^(?:\d+ Litre )?Garden Waste(?: Bin)?$/i.test(notes)?'garden':null;
+      /^(Black|Green) Recycling Box$|^\d+ Litre Recycling$|^(White|Blue) Bag$/i.test(notes)?'recycling':
+      /^(?:\d+ Litre )?Garden(?: Waste)?(?: Bin)?$/i.test(notes)?'garden':null;
     if(!bin_type) continue;
     const colour=notes.match(/^(Black|Green|White|Blue) /)?.[1].toLowerCase()??'unknown';
     results.set(notes+date,{notes,date,bin_type,colour,frequency:'unknown'});
@@ -85,3 +85,4 @@ function enquiry(host:string):BinAdapter{
 }
 export const cotswoldAdapter=enquiry('cotswold');
 export const deanAdapter=enquiry('fdean');
+export const westOxonAdapter=enquiry('westoxon');

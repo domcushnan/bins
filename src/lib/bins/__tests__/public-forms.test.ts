@@ -65,3 +65,19 @@ it('does not add Stroud food dates if the same-day instruction is missing',async
   const rows=parseStroudCollections('<strong id="nextRubbishDateContainer">Wednesday 30 December 2026</strong>',now);
   expect(rows.map(r=>r.bin_type)).toEqual(['general']);
 });
+
+it('keeps the stated West Devon holiday date and splits combined services only when explicit',async()=>{
+  const {devonTiles}=await import('../adapters/devon-collections');
+  const tile='Your recycling and food collection is Weekly on a Friday. Your next scheduled collection is today, Friday, 18 December 2026.';
+  const refuse='Your refuse collection is Fortnightly on a Friday. Your next scheduled collection is Tuesday, 29 December 2026.';
+  const rows=devonTiles([tile,tile,refuse,'Previous collection was 24 December 2026'],now);
+  expect(rows.map(r=>[r.bin_type,r.date])).toEqual([
+    ['recycling','2026-12-18'],['food','2026-12-18'],['general','2026-12-29'],
+  ]);
+});
+
+it('retains different West Oxfordshire recycling containers and collapses repeated garden dates',async()=>{
+  const {enquiryDates}=await import('../adapters/gloucestershire-enquiry');
+  const rows=enquiryDates('Garden Bin\nWed, 13 January\nGarden Bin\nWed, 13 January\n240 Litre Recycling\nThu, 31 December\nBlack Recycling Box\nThu, 31 December',now);
+  expect(rows.map(r=>r.notes)).toEqual(['240 Litre Recycling','Black Recycling Box','Garden Bin']);
+});

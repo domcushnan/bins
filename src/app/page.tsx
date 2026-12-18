@@ -422,7 +422,7 @@ export default function BinsPage() {
           const powys = data.gss_code === 'W06000023';
           const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : undefined) : null;
           const labelFor = (c: BinCollection) => {
-            if (['E07000079','E07000080'].includes(data.gss_code) && c.notes) return c.notes;
+            if (['E07000079','E07000080','E07000181'].includes(data.gss_code) && c.notes) return c.notes;
             if (data.gss_code === 'S12000033' && c.notes === 'Food and Garden Bin') return 'Food and garden waste';
             if (['E07000200','E07000203'].includes(data.gss_code) && c.notes === 'Paper And Card Collection') return 'Paper and card';
             if (data.gss_code === 'S12000038') {
@@ -463,7 +463,7 @@ export default function BinsPage() {
                 </div>
               </div>
 
-              {['E07000079','E07000080'].includes(data.gss_code) && <p className="k-hint">The council lists the weekday, day and month. We match those to the next matching date within 60 days.</p>}
+              {['E07000079','E07000080','E07000181'].includes(data.gss_code) && <p className="k-hint">The council lists the weekday, day and month. We match those to the next matching date within 60 days.</p>}
               {notice && (
                 <div className="k-card k-message">
                   <p>{notice}</p>

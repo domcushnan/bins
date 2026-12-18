@@ -24,7 +24,8 @@ import { isleOfAngleseyAdapter }       from './adapters/isle-of-anglesey';
 import { merthyrTydfilAdapter }        from './adapters/merthyr-tydfil';
 
 // ── Scottish councils ─────────────────────────────────────────────────────
-import { cotswoldAdapter, deanAdapter } from './adapters/gloucestershire-enquiry';
+import { southHamsAdapter, westDevonAdapter } from './adapters/devon-collections';
+import { cotswoldAdapter, deanAdapter, westOxonAdapter } from './adapters/gloucestershire-enquiry';
 import { highPeakAdapter, moorlandsAdapter } from './adapters/peak-dashboard';
 import { baberghAdapter, midSuffolkAdapter } from './adapters/suffolk-joint';
 import { aberdeenAdapter }             from './adapters/aberdeen';
@@ -313,8 +314,11 @@ import type { BinAdapter }             from './adapters/base';
 
 const registry: Record<string, BinAdapter> = {
   // ── Scotland ─────────────────────────────────────────────────────────────
+  'E07000044': southHamsAdapter,
+  'E07000047': westDevonAdapter,
   'E07000079': cotswoldAdapter,
   'E07000080': deanAdapter,
+  'E07000181': westOxonAdapter,
   'E07000037': highPeakAdapter,
   'E07000198': moorlandsAdapter,
   'E07000200': baberghAdapter,

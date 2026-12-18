@@ -5,7 +5,8 @@ import type { BinAddress, BinCollection } from './types';
 // council record. Any explicit database record takes priority, even inactive.
 // Exclude form submissions that would write a record on the council's side.
 const independent = new Set([
-  'E07000079', 'E07000080', // Cotswold and Forest of Dean
+  'E07000044', 'E07000047', // South Hams and West Devon
+  'E07000079', 'E07000080', 'E07000181', // Cotswold, Forest of Dean, West Oxfordshire
   'E07000170', 'E07000174', 'E07000036', // Ashfield, Mansfield, Erewash
   'E07000146', 'E07000241', 'E07000243', // West Norfolk, Welwyn Hatfield, Stevenage
   'E07000082', 'E07000083', 'E07000239', // Stroud, Tewkesbury, Wyre Forest
