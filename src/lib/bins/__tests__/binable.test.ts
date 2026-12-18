@@ -168,3 +168,19 @@ it('applies the Chichester garden pause to garden waste alone',()=>{
   expect(events.filter(c=>c.bin_type==='garden').map(c=>c.date)).toEqual(['2026-12-18','2027-01-04']);
   expect(events.filter(c=>c.bin_type==='food').map(c=>c.date)).toEqual(group.dates);
 });
+
+it('matches Edinburgh glass only for a listed street and both dates, and scopes food to the garden pause',()=>{
+  const base=payload(requestSchema.parse({...input,postcode:'EH13 0RQ',code:'S12000036'}));
+  function read(street:string,refuse='2026-12-30',bio=['2026-12-23','2026-12-30','2027-01-06','2027-01-13']){
+    const address={...base,street};
+    return binableEvents({address,provider:{name:'The City of Edinburgh Council'},
+      collections:{bio:{dates:bio},residualWaste:{dates:[refuse]},reusableMaterials:{dates:['2026-12-23']}}},address,now);
+  }
+  const rows=read('BONALY WESTER');
+  expect(rows.filter(c=>c.bin_type==='glass').map(c=>c.date)).toEqual(['2026-12-23']);
+  expect(rows.filter(c=>c.bin_type==='food').map(c=>c.date)).toEqual(['2026-12-23','2026-12-30','2027-01-06']);
+  expect(rows.at(-1)?.bin_type).toBe('other');
+  for(const wrong of [read('Bonaly Road'),read('Bonaly Wester','2026-12-31'),read('Moira Terrace')])
+    expect(wrong.some(c=>c.bin_type==='glass')).toBe(false);
+  expect(read('Bonaly Wester',undefined,['2026-12-23','2027-01-06']).some(c=>c.bin_type==='food')).toBe(false);
+});

@@ -1,3 +1,4 @@
+import {edinburghKerbside} from './edinburgh-kerbside';
 import {z} from 'zod';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinCollection} from './types';
@@ -94,5 +95,5 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
       if(date>=today || paired)events.push({...(notes?{notes}:{}),date,bin_type,colour,dateSource:'calendar',frequency:'unknown'});
     }
   }
-  return events.sort((a,b)=>a.date.localeCompare(b.date));
+  return (edinburgh?edinburghKerbside(address.street,events):events).sort((a,b)=>a.date.localeCompare(b.date));
 }
