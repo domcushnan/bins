@@ -1,5 +1,6 @@
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
+import type {MapArea} from './map-areas';
 import {z} from 'zod';
 import {collectionDateKey,londonDateKey} from './collection-time';
 import type {BinCollection} from './types';
@@ -7,14 +8,14 @@ import {checkRateLimit} from './rate-limit';
 import {dedupeCollections} from './parsing';
 
 const response=z.object({
-  council:z.literal('W06000023'),uprn:z.string(),deeplink:z.null().optional(),
+  council:z.string(),uprn:z.string(),deeplink:z.null().optional(),
   cached:z.boolean().optional(),cached_at:z.string().nullish(),
   dates:z.array(z.object({date:z.string(),type:z.object({label:z.string()})})).max(500),
 });
 
-export function powysEvents(body:unknown,id:string,now=new Date()):BinCollection[]{
+export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W06000023'):BinCollection[]{
   const result=response.safeParse(body);
-  if(!result.success || result.data.uprn!==id) return [];
+  if(!result.success || result.data.council!==area || result.data.uprn!==id) return [];
   const today=londonDateKey(now);
   const events:BinCollection[]=[];
   for(const {date,type} of result.data.dates){
@@ -23,7 +24,17 @@ export function powysEvents(body:unknown,id:string,now=new Date()):BinCollection
     const add=(bin_type:BinCollection['bin_type'])=>events.push({
       date,bin_type,frequency:'unknown',colour:'unknown',dateSource:'council',
     });
-    if(/^General Rubbish \/ Wheelie bin$/i.test(label)) add('general');
+    if(area!=='W06000023'){
+      const services:Record<Exclude<MapArea,'W06000023'>,Record<string,BinCollection['bin_type']>>={
+        E08000023:{household:'general',recycling:'recycling'},
+        E06000024:{rubbish:'general',food:'food',recycling:'recycling','garden waste':'garden'},
+        E06000025:{'black bin':'general','food bin':'food',recycling:'recycling','garden waste':'garden'},
+      };
+      const labels=services[area];
+      if(!Object.hasOwn(labels,label.toLowerCase())) return [];
+      add(labels[label.toLowerCase()]);
+    }
+    else if(/^General Rubbish \/ Wheelie bin$/i.test(label)) add('general');
     else if(/^Recycling and Food Waste$/i.test(label)){add('recycling');add('food');}
     else if(/^Garden Waste$/i.test(label)) add('garden');
     else if(/^Purple Bags?$/i.test(label)) events.push({date,bin_type:'other',frequency:'unknown',
@@ -36,15 +47,15 @@ export function powysEvents(body:unknown,id:string,now=new Date()):BinCollection
 let resume=0;
 type Entry={collections:BinCollection[],cached_at:string,expires_at:string};
 const memo=new Map<string,{expires:number,task:Promise<Entry>}>();
-export async function powysLookup(id:string,postcode:string){
+export async function mapLookup(id:string,postcode:string,area:MapArea='W06000023'){
   if(!/^\d{5,12}$/.test(id)) return null;
-  const key=id+'/'+postcode+'/'+londonDateKey(new Date());
+  const key=area+'/'+id+'/'+postcode+'/'+londonDateKey(new Date());
   const now=Date.now();
   const saved=memo.get(key);
   if(saved && saved.expires>now) return saved.task;
   if(now<resume || !checkRateLimit('uk-bin-day',20,60000).allowed) throw new Error('Provider busy');
   const task=(async()=>{
-    const url=new URL('https://ukbinday.co.uk/api/v2/W06000023/view/'+id);
+    const url=new URL('https://ukbinday.co.uk/api/v2/'+area+'/view/'+id);
     url.searchParams.set('postcode',postcode);
     const r=await fetch(url,{signal:AbortSignal.timeout(24000),cache:'no-store',redirect:'error'});
     if(!r.ok){
@@ -58,7 +69,7 @@ export async function powysLookup(id:string,postcode:string){
     const asOf=data.cached && typeof data.cached_at==='string' ? Date.parse(data.cached_at) : now;
     if(!Number.isFinite(asOf) || now-asOf>7*86400000 || asOf>now+60000)
       throw new Error('Stale calendar');
-    return {collections:powysEvents(data,id),cached_at:new Date(asOf).toISOString(),expires_at:new Date(now+3600000).toISOString()};
+    return {collections:mapEvents(data,id,new Date(),area),cached_at:new Date(asOf).toISOString(),expires_at:new Date(now+3600000).toISOString()};
   })();
   if(memo.size>=128) memo.delete(memo.keys().next().value!);
   memo.set(key,{expires:now+3600000,task});

@@ -1,7 +1,7 @@
 import {lookupPostcode} from '../postcodes';
 import {afterEach,expect,it,vi} from 'vitest';
-import {powysEvents,powysLookup} from '../uk-bin-day';
-import {powysPoints} from '../powys-map';
+import {mapEvents,mapLookup} from '../uk-bin-day';
+import {mapPoints} from '../powys-map';
 
 const now=new Date('2026-12-18T08:00Z');
 const row=(date:string,label:string)=>({date,type:{label}});
@@ -12,29 +12,29 @@ const input={uprn:'12345678',council:'W06000023',dates:[
 ]};
 afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();});
 it('splits explicitly combined food and recycling and does not project later dates',()=>{
-  const rows=powysEvents(input,input.uprn,now);
+  const rows=mapEvents(input,input.uprn,now);
   expect(rows.map(e=>e.bin_type)).toEqual(['general','recycling','food']);
   expect(rows.every(e=>e.date==='2026-12-21'&&e.dateSource==='council')).toBe(true);
 });
 it('rejects other properties, other authorities, unsupported labels and link-only responses',()=>{
   for(const change of [{council:'E06000010'},{uprn:'12345679'},{dates:[row('2026-12-21','unknown')]},{deeplink:{}}])
-    expect(powysEvents({...input,...change},input.uprn,now)).toEqual([]);
+    expect(mapEvents({...input,...change},input.uprn,now)).toEqual([]);
 });
-it('offers only distinct nearby Powys locations',()=>{
+it('offers only distinct nearby Powys locations',async()=>{
   const place={postcode:'SY22 6FG',gss_code:'W06000023',council_name:'Powys',latitude:52.775,longitude:-3.07};
-  const choices=powysPoints(place);
+  const choices=await mapPoints(place);
   expect(choices.length).toBeGreaterThan(0);
   expect(choices.length).toBeLessThanOrEqual(250);
   expect(new Set(choices.map(a=>a.uprn)).size).toBe(choices.length);
-  expect(powysPoints({...place,gss_code:'E06000010'})).toEqual([]);
-  expect(powysPoints({...place,latitude:undefined})).toEqual([]);
+  expect(await mapPoints({...place,gss_code:'E06000010'})).toEqual([]);
+  expect(await mapPoints({...place,latitude:undefined})).toEqual([]);
 });
 it('coalesces requests, rejects stale results and retains the original cache time',async()=>{
   vi.useFakeTimers();vi.setSystemTime(now);
   const call=vi.fn().mockResolvedValueOnce(Response.json({...input,cached:true,cached_at:'2026-10-01T00:00:00Z'}))
     .mockResolvedValueOnce(Response.json(input));
   vi.stubGlobal('fetch',call);
-  const lookup=()=>powysLookup(input.uprn,'ZZ1 1ZZ');
+  const lookup=()=>mapLookup(input.uprn,'ZZ1 1ZZ');
   await expect(lookup()).rejects.toThrow('Stale calendar');
   const [a,b]=await Promise.all([lookup(),lookup()]);
   expect(a?.collections.length).toBe(3);
@@ -49,5 +49,17 @@ it('keeps the coordinates when the live postcode flow resolves Powys',async()=>{
     postcode:'SY22 6FG',admin_district:'Powys',codes:{admin_district:'W06000023'},
     latitude:52.728601,longitude:-3.104761,
   }}));
-  expect(lookup.status==='found' && powysPoints(lookup.match).length).toBe(250);
+  expect(lookup.status==='found' && (await mapPoints(lookup.match)).length).toBe(250);
+});
+
+it('keeps labels and references scoped to their selected council',()=>{
+  for(const [area,label,type] of [
+    ['E06000025','BLACK BIN','general'],['E06000024','Garden waste','garden'],
+    ['E08000023','household','general'],
+  ] as const){
+    const data={...input,council:area,dates:[row('2026-12-28',label)]};
+    expect(mapEvents(data,input.uprn,now,area)).toMatchObject([{date:'2026-12-28',bin_type:type}]);
+    expect(mapEvents(data,input.uprn,now)).toEqual([]);
+    expect(mapEvents({...data,dates:[...data.dates,row('2026-12-29','constructor')]},input.uprn,now,area)).toEqual([]);
+  }
 });

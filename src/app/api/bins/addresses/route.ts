@@ -1,3 +1,4 @@
+import {allowsMap,isMapArea} from '@/lib/bins/map-areas';
 import {residentAdapter} from '@/lib/bins/adapters/alternating-rounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
 import { jointService, jointAddresses } from '@/lib/bins/shared-service';
@@ -88,6 +89,11 @@ export async function POST(req: NextRequest) {
     return fail('Database error', 'database_error', 500);
   }
 
+  if(!local && allowsMap(gss_code,council) && isMapArea(gss_code) && body.propertyMap===true){
+    const {mapPoints}=await import('@/lib/bins/powys-map');
+    const addresses=await mapPoints(lookup.match);
+    if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
+  }
   const offline = !localLookup() && residentAdapter(gss_code,council);
   if (offline || jointService(gss_code, council)) {
     const adapter = offline || getAdapter(gss_code);
@@ -146,11 +152,7 @@ export async function POST(req: NextRequest) {
 
   // The interactive page can offer a map. Never return unlabelled points
   // to a list-only client or auto-submit a nearby property.
-  if(!local && gss_code==='W06000023' && body.propertyMap===true){
-    const {powysPoints}=await import('@/lib/bins/powys-map');
-    const addresses=powysPoints(lookup.match);
-    if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
-  }
+
   // Hosted Powys form is unavailable. Prefer saved properties above, then
   // use the published holiday table while current. Keep local lookups intact.
   if (!local && gss_code==='W06000023' && weeklyRounds(gss_code,0,new Date()).length) {

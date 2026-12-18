@@ -15,3 +15,15 @@ python3 scripts/perth-points.py uprn.zip powys.geojson src/lib/bins/powys-points
 The existing stored-only path takes precedence. The interactive lookup sends a user-selected reference and postcode to the [UK Bin Day public schedule API](https://ukbinday.co.uk/api-docs) only after the map button is pressed. Do not use its restricted address search. A miss can initiate a provider lookup. In-process caching lasts up to one hour, with concurrent lookups sharing a request. The provider has a separate cache. A cache timestamp is not a guarantee of council freshness. Browser, consent, authentication or other blockers returned as links are never followed. There is no scheduled crawl. Free API access does not establish rights to republish a bulk dataset.
 
 Verify a sample against the public council picker after changing data sources. The provider can return different horizons for each service. Never generate missing dates from frequency, infer garden subscriptions or transfer collections between points. Residents can choose separate weekday estimates when the map does not identify their home.
+
+## Additional property layers
+
+Use the same inputs, licence notices and build command for each area. Replace the boundary, output filename and code together. The app loads the requested area on demand. The council and property must both match the response. Unknown services reject the entire result.
+
+| Area | Code and output basename | Distinct selectable locations |
+|---|---|---:|
+| South Tyneside | E08000023.json | 70,394 |
+| South Gloucestershire | E06000025.json | 159,551 |
+| North Somerset | E06000024.json | 106,922 |
+
+These counts include non-household points and exclude shared coordinates. They are not counts of verified households. South Tyneside retains its day and bin questions if the home is unclear. No address-to-postcode relationship is inferred.

@@ -7,7 +7,7 @@ p=argparse.ArgumentParser()
 p.add_argument('archive',type=Path)
 p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
-p.add_argument('--code',choices=['S12000048','W06000023'],default='S12000048')
+p.add_argument('--code',choices=['S12000048','W06000023','E08000023','E06000025','E06000024'],default='S12000048')
 args=p.parse_args()
 source=json.loads(args.boundary.read_text())
 assert source['crs']['properties']['name']=='EPSG:27700' and len(source['features'])==1
@@ -30,5 +30,5 @@ with zipfile.ZipFile(args.archive) as archive:
                 points[round(float(lat)*1000000),round(float(lon)*1000000)].add(int(key))
 records=['%d,%d,%s'%(y,x,'.'.join(map(str,sorted(ids)))) for (y,x),ids in sorted(points.items()) if len(ids)==1]
 print('Retained',len(records),'Points',len(points),'references',sum(map(len,points.values())),'coincident',sum(len(s)>1 for s in points.values()))
-if not 50000<len(points)<150000:raise ValueError('Check point count')
+if not 50000<len(points)<220000:raise ValueError('Check point count')
 args.output.write_text(json.dumps({'points':';'.join(records)})+'\n')

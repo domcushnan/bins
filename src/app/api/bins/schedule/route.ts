@@ -1,3 +1,4 @@
+import {allowsMap,isMapArea} from '@/lib/bins/map-areas';
 import {residentAdapter} from '@/lib/bins/adapters/alternating-rounds';
 import {residentCode} from '@/lib/bins/resident-rounds';
 import { jointService, jointSchedule } from '@/lib/bins/shared-service';
@@ -112,11 +113,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if((residentCode(gss_code) && !uprn.startsWith(gss_code+'-')) ||
+  if(!(isMapArea(gss_code)&&uprn.startsWith('pm-')) && ((residentCode(gss_code) && !uprn.startsWith(gss_code+'-')) ||
      (gss_code==='E08000023' && !uprn.startsWith('E08000023-')) ||
      (gss_code==='E07000122' && !uprn.startsWith('pd27-')) ||
      (gss_code==='E07000125' && !uprn.startsWith('rs27-')) ||
-     (gss_code==='E08000034' && !uprn.startsWith('kw27-')) || (gss_code==='E07000219' && !uprn.startsWith('nb27-'))){
+     (gss_code==='E08000034' && !uprn.startsWith('kw27-')) || (gss_code==='E07000219' && !uprn.startsWith('nb27-')))){
     return fail('Choose the day and bin on your last collection', 'invalid_request',400);
   }
 
@@ -128,7 +129,7 @@ export async function POST(req: NextRequest) {
   // shared policy, and an expired row may be needed as a marked fallback.
   const now = new Date();
   const [cacheRes, councilNameRes] = await Promise.all([
-    force
+    force || (isMapArea(gss_code)&&uprn.startsWith('pm-'))
       ? Promise.resolve({ data: null, error: null })
       : binsDb
           .from('bin_cache')
@@ -177,6 +178,22 @@ export async function POST(req: NextRequest) {
     return fail('Database error', 'database_error', 500);
   }
 
+  if(allowsMap(gss_code,council) && isMapArea(gss_code) && uprn.startsWith('pm-')){
+    const place=await lookupPostcode(postcode);
+    if(place.status!=='found'||place.match.gss_code!==gss_code) return fail('Invalid postcode','invalid_postcode',400);
+    const {mapPoints}=await import('@/lib/bins/powys-map');
+    const choice=(await mapPoints(place.match)).find(o=>o.uprn===uprn);
+    if(!choice) return fail('Choose a property on the map','invalid_request',400);
+    try{
+      const {mapLookup}=await import('@/lib/bins/uk-bin-day');
+      const entry=await mapLookup(uprn.slice(3),choice.postcode,gss_code);
+      if(!entry?.collections.length) return fail('No upcoming dates','empty_schedule',404);
+      return NextResponse.json({gss_code,uprn,council:place.match.council_name,address:choice.display,
+        postcode:choice.postcode,...entry});
+    }catch{
+      return fail('Calendar unavailable','adapter_failed',502);
+    }
+  }
   const offline = !localLookup() && residentAdapter(gss_code,council);
   if (offline || jointService(gss_code, council)) {
     const adapter = offline || getAdapter(gss_code);
@@ -199,22 +216,7 @@ export async function POST(req: NextRequest) {
     return fail('Council not supported', 'council_unsupported', 404);
   }
 
-  if(gss_code==='W06000023' && uprn.startsWith('pm-')){
-    const place=await lookupPostcode(postcode);
-    if(place.status!=='found'||place.match.gss_code!==gss_code) return fail('Invalid postcode','invalid_postcode',400);
-    const {powysPoints}=await import('@/lib/bins/powys-map');
-    const choice=powysPoints(place.match).find(o=>o.uprn===uprn);
-    if(!choice) return fail('Choose a property on the map','invalid_request',400);
-    try{
-      const {powysLookup}=await import('@/lib/bins/uk-bin-day');
-      const entry=await powysLookup(uprn.slice(3),choice.postcode);
-      if(!entry?.collections.length) return fail('No upcoming dates','empty_schedule',404);
-      return NextResponse.json({gss_code,uprn,council:place.match.council_name,address:choice.display,
-        postcode:choice.postcode,...entry});
-    }catch{
-      return fail('Calendar unavailable','adapter_failed',502);
-    }
-  }
+
   const binCouncil = council as BinCouncil;
 
   // 3. Get adapter

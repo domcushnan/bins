@@ -1,13 +1,30 @@
-import data from './powys-points.json';
+import type {MapArea} from './map-areas';
+import {isMapArea} from './map-areas';
+const layers={
+  W06000023:()=>import('./powys-points.json'),
+  E08000023:()=>import('./E08000023.json'),
+  E06000025:()=>import('./E06000025.json'),
+  E06000024:()=>import('./E06000024.json'),
+};
+const indices=new Map<MapArea,Promise<number[][]>>();
+async function index(code:MapArea){
+  let result=indices.get(code);
+  if(!result){
+    result=layers[code]().then(data=>data.default.points.split(';').map(row=>row.split(',').map(Number)));
+    indices.set(code,result);
+    result.catch(()=>indices.delete(code));
+  }
+  return result;
+}
 import type {BinAddress} from './types';
 import type {PostcodeMatch} from './postcodes';
 
 // OS Open UPRN, Dec 2026. ONS LAD26 boundaries. See POWYS_MAP.md.
 // No postcode membership is inferred from proximity.
-const points=data.points.split(';').map(row=>row.split(',').map(Number));
-export function powysPoints(match:PostcodeMatch):BinAddress[]{
+export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
   const {postcode,latitude,longitude}=match;
-  if(match.gss_code!=='W06000023'||latitude==null||longitude==null)return [];
+  if(!isMapArea(match.gss_code)||latitude==null||longitude==null)return [];
+  const points=await index(match.gss_code);
   const scale=111200*Math.cos(latitude*Math.PI/180);
   const nearby=[];
   for(const [y,x,id] of points){
