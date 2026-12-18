@@ -118,6 +118,7 @@ export async function POST(req: NextRequest) {
 
   if(gss_code==='N09000010' && !uprn.startsWith('nm27-'))
     return fail('Choose your council calendar reference', 'invalid_request',400);
+  const sunderland = gss_code==='E08000024' && /^sun-\d{5,12}$/.test(uprn);
   const broxtowe=gss_code==='E07000172' && /^bx-\d{1,12}$/.test(uprn);
   const gedling=gss_code==='E07000173' && /^gd-[0-9a-f]{32}$/.test(uprn);
   if(!gedling && !broxtowe && !(isMapArea(gss_code)&&uprn.startsWith('pm-')) && ((residentCode(gss_code) && !uprn.startsWith(gss_code+'-')) ||
@@ -136,7 +137,7 @@ export async function POST(req: NextRequest) {
   // shared policy, and an expired row may be needed as a marked fallback.
   const now = new Date();
   const [cacheRes, councilNameRes] = await Promise.all([
-    force || gedling || broxtowe || (isMapArea(gss_code)&&uprn.startsWith('pm-'))
+    force || sunderland || gedling || broxtowe || (isMapArea(gss_code)&&uprn.startsWith('pm-'))
       ? Promise.resolve({ data: null, error: null })
       : binsDb
           .from('bin_cache')
@@ -198,6 +199,21 @@ export async function POST(req: NextRequest) {
   if (councilError) {
     console.error('[bins/schedule] Council lookup error:', councilError.message);
     return fail('Database error', 'database_error', 500);
+  }
+
+  if (sunderland && allowsMap(gss_code,council)) {
+    const place = await lookupPostcode(postcode);
+    if (place.status!=='found' || place.match.gss_code!==gss_code) return fail('Invalid postcode','invalid_postcode',400);
+    try {
+      const {sunderlandSelection} = await import('@/lib/bins/adapters/sunderland');
+      const result = await sunderlandSelection(place.match.postcode,uprn);
+      if (!result || result.address!==address) return fail('Choose a listed address','invalid_request',400);
+      if (!result.collections.length) return fail('No upcoming household dates','empty_schedule',404);
+      return NextResponse.json({gss_code,uprn,council:place.match.council_name,postcode:place.match.postcode,...result},
+        {headers:{'Cache-Control':'private, no-store'}});
+    } catch {
+      return fail('Council calendar unavailable','adapter_failed',502);
+    }
   }
 
   if(allowsMap(gss_code,council) && isMapArea(gss_code) && uprn.startsWith('pm-')){

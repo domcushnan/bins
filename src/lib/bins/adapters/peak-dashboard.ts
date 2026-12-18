@@ -67,7 +67,7 @@ export function peakEventDates(events: PeakEvent[], now = new Date()) {
 }
 
 /** The JSON array passed to the Syncfusion widget that follows `marker` in the page. */
-function embeddedArray(html: string, marker: string, after: string): unknown[] | null {
+export function embeddedArray(html: string, marker: string, after: string): unknown[] | null {
   const at = html.indexOf(marker);
   if (at < 0) return null;
   const re = new RegExp('isJson\\((\\[[\\s\\S]*?\\])\\),\\s*"' + after + '"');
@@ -101,15 +101,26 @@ export function peakEvents(html: string): PeakEvent[] {
   return (embeddedArray(html, 'ejs.schedule.Schedule', 'minimumEventDuration') ?? []) as PeakEvent[];
 }
 
-const tokenOf = (html: string) =>
+export const tokenOf = (html: string) =>
   /name="__RequestVerificationToken" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? null;
 
 /** One anonymous dashboard session: keeps its cookies and follows redirects itself. */
-class Session {
+export class DashboardSession {
+  private static resume = new Map<string,number>();
+
+  private checkPause() {
+    if ((DashboardSession.resume.get(this.origin) ?? 0)>Date.now()) throw new Error('Dashboard busy');
+  }
+
   private jar = new Map<string, string>();
   constructor(private origin: string, private tag: string) {}
 
   private keep(res: Response) {
+    const hint = res.headers.get('retry-after');
+    if (hint || res.status===429 || res.status===503) {
+      const until = hint && /^\d+$/.test(hint) ? Date.now()+Number(hint)*1000 : Date.parse(hint ?? '');
+      DashboardSession.resume.set(this.origin, Math.max(DashboardSession.resume.get(this.origin) ?? 0, until || 0, Date.now()+60000));
+    }
     const list = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
     for (const c of list) {
       const kv = c.split(';')[0];
@@ -126,6 +137,8 @@ class Session {
   async get(path: string): Promise<string> {
     let url = new URL(path, this.origin).toString();
     for (let hop = 0; hop < 4; hop++) {
+      this.checkPause();
+      if (new URL(url).origin !== this.origin) throw new Error('Unexpected dashboard redirect');
       const res = await safeFetch(url, { tag: this.tag, headers: this.headers(), redirect: 'manual' });
       if (res) this.keep(res);
       const location = res && res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
@@ -139,6 +152,7 @@ class Session {
   }
 
   async post(handler: string, form: Record<string, string>): Promise<string> {
+    this.checkPause();
     const url = `${this.origin}/PublicDashboard?handler=${handler}`;
     const res = await safeFetch(url, {
       tag: this.tag,
@@ -165,7 +179,7 @@ export function dashboard(host: 'highpeak' | 'staffsmoorlands' | 'portsmouth'): 
 
   async function search(raw: string) {
     const postcode = normalisePostcode(raw);
-    const session = new Session(origin, tag);
+    const session = new DashboardSession(origin, tag);
     const start = await session.get('/PublicDashboard');
     const token = tokenOf(start);
     if (!token) throw new Error(`${tag}: no form token`);

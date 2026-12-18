@@ -806,7 +806,9 @@ export default function BinsPage() {
           const horizon=data.provider==='binable' ? binableHorizon(data.collections,today)
             : providerPoint && serviceHorizon(data.gss_code,data.collections,today);
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
-          const notice = data.gss_code==='E06000043' && !data.provider && !privateFile
+          const notice = data.gss_code==='E08000024' && data.uprn.startsWith('sun-') && !privateFile
+            ? 'Upcoming household waste and recycling from Sunderland City Council for this address. Garden waste and other services are separate.'
+            : data.gss_code==='E06000043' && !data.provider && !privateFile
             ? 'Next collections from Brighton & Hove City Council. Garden waste is for subscribers only.'
             : stage.street ? <>Council calendar {stage.street.name} for <a href={stage.street.url}>your street</a>. Put bins out by 7am. Green bins are for subscribers only. Shared bins may differ.</>
             : matchedBags

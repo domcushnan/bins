@@ -89,6 +89,16 @@ export async function POST(req: NextRequest) {
     return fail('Database error', 'database_error', 500);
   }
 
+  if (!local && gss_code==='E08000024' && allowsMap(gss_code,council)) {
+    try {
+      const {sunderlandAdapter} = await import('@/lib/bins/adapters/sunderland');
+      const addresses = await sunderlandAdapter.lookupAddresses(lookup.match.postcode);
+      if (addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'},
+        {headers:{'Cache-Control':'private, no-store'}});
+    } catch {
+      // Preserve the separately labelled open map if the city dashboard is unavailable.
+    }
+  }
   if(!local && (gss_code!=='E09000033'||!body.detail) && allowsMap(gss_code,council) && isMapArea(gss_code) && body.propertyMap===true){
     const {mapPoints}=await import('@/lib/bins/powys-map');
     const addresses=await mapPoints(lookup.match);
