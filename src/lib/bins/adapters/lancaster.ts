@@ -29,13 +29,11 @@ import {
   inferBinType,
   normalisePostcode,
   parseUkDate,
-  redactUrl,
   safeFetch,
 } from '../parsing';
 
 const GSS_CODE = 'E07000121';
 const ROOT = 'https://lcc-wrp.whitespacews.com/';
-const TAG = 'lancaster';
 const ID_PREFIX = 'lwrp-';
 
 export interface LancasterProperty {
@@ -147,6 +145,7 @@ export function parseLancasterCollections(html: string, now: Date = new Date()):
 
 /** One portal visit: a cookie jar plus GET/POST helpers. */
 class PortalSession {
+  constructor(readonly root:string) {}
   private cookies = new Map<string, string>();
 
   private remember(res: Response) {
@@ -165,31 +164,32 @@ class PortalSession {
   }
 
   async request(url: string, body?: string): Promise<string> {
+    if(new URL(url).origin!==new URL(this.root).origin) throw new Error('Unexpected portal origin');
     const res = await safeFetch(url, {
+      redirect:'error',
       method: body ? 'POST' : 'GET',
       body,
       headers: this.headers(
-        body ? { 'Content-Type': 'application/x-www-form-urlencoded', Referer: ROOT } : {},
+        body ? { 'Content-Type': 'application/x-www-form-urlencoded', Referer: this.root } : {},
       ),
-      tag: TAG,
     });
-    if (!res) throw new Error(`Lancaster bins portal unreachable (${redactUrl(url)})`);
+    if (!res) throw new Error(`Resident portal unreachable`);
     this.remember(res);
-    if (!res.ok) throw new Error(`Lancaster bins portal HTTP ${res.status} (${redactUrl(url)})`);
+    if (!res.ok) throw new Error(`Resident portal HTTP ${res.status}`);
     return res.text();
   }
 }
 
 /** Steps 1-3. Returns the property list (possibly empty). */
 async function searchPostcode(session: PortalSession, postcode: string): Promise<LancasterProperty[]> {
-  const menu = await session.request(ROOT);
+  const menu = await session.request(session.root);
   const link = /href="([^"]*[?&;]serviceID=A(?:&[^"]*)?)"/.exec(menu)?.[1];
-  if (!link) throw new Error('Lancaster bins portal: no "View my collections" link');
-  const formPage = await session.request(new URL(decodeEntities(link), ROOT).toString());
+  if (!link) throw new Error('Resident portal: no "View my collections" link');
+  const formPage = await session.request(new URL(decodeEntities(link), session.root).toString());
   const action = /<form\b[^>]*action="([^"]*mop\.php[^"]*)"/i.exec(formPage)?.[1];
-  if (!action) throw new Error('Lancaster bins portal: no property lookup form');
+  if (!action) throw new Error('Resident portal: no property lookup form');
   const html = await session.request(
-    new URL(decodeEntities(action), ROOT).toString(),
+    new URL(decodeEntities(action), session.root).toString(),
     new URLSearchParams({
       address_name_number: '',
       address_street: '',
@@ -199,28 +199,31 @@ async function searchPostcode(session: PortalSession, postcode: string): Promise
   );
   const properties = parseLancasterProperties(html);
   if (properties.length === 0 && !/No properties found/i.test(html)) {
-    throw new Error('Lancaster bins portal: unexpected property search page');
+    throw new Error('Resident portal: unexpected property search page');
   }
   return properties;
 }
 
-export const lancasterAdapter: BinAdapter = {
-  async lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
-    const postcode = normalisePostcode(rawPostcode);
-    const properties = await searchPostcode(new PortalSession(), postcode);
-    return properties.map(p => ({ uprn: p.id, display: p.display, postcode }));
-  },
+export function residentPortal(root:string,parseCollections:(html:string)=>BinCollection[]|null):BinAdapter {
+  return {
+    async lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
+      const postcode = normalisePostcode(rawPostcode);
+      const properties = await searchPostcode(new PortalSession(root), postcode);
+      return properties.map(p => ({ uprn: p.id, display: p.display, postcode }));
+    },
 
-  async getCollections(address: BinAddress): Promise<BinCollection[]> {
-    const postcode = normalisePostcode(address.postcode);
-    const session = new PortalSession();
-    const match = (await searchPostcode(session, postcode)).find(p => p.id === address.uprn);
-    if (!match) throw new Error('Lancaster bins portal: property no longer listed for its postcode');
-    const page = await session.request(new URL(match.href, ROOT).toString());
-    const collections = parseLancasterCollections(page);
-    if (collections === null) throw new Error('Lancaster bins portal: unexpected collections page');
-    return collections;
-  },
-};
+    async getCollections(address: BinAddress): Promise<BinCollection[]> {
+      const postcode = normalisePostcode(address.postcode);
+      const session = new PortalSession(root);
+      const match = (await searchPostcode(session, postcode)).find(p => p.id === address.uprn);
+      if (!match) throw new Error('Resident portal: property no longer listed for its postcode');
+      const page = await session.request(new URL(match.href, session.root).toString());
+      const collections = parseCollections(page);
+      if (collections === null) throw new Error('Resident portal: unexpected collections page');
+      return collections;
+    },
+  };
+}
 
+export const lancasterAdapter = residentPortal(ROOT,parseLancasterCollections);
 export { GSS_CODE as LANCASTER_GSS_CODE };

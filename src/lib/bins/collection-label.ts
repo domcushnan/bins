@@ -11,6 +11,7 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if (code==='N09000008' && c.notes) return c.notes;
   if (code==='E06000011' && c.bin_type==='garden') return 'Food and garden waste';
   if (code==='E08000035' && c.notes==='BrownFoodGardenCombined') return 'Food and garden waste';
   if (code==='W06000014') {
