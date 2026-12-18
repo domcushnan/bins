@@ -516,6 +516,8 @@ export default function BinsPage() {
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
                 : stage.gssCode==='E07000122' && !stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile
                 ? 'Pendle · Choose your zone, or match your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.'
+                : stage.addresses[0]?.uprn.startsWith('mea-home-')
+                ? 'Mid and East Antrim · Only one checked home is listed here. Select only your exact address. Black and brown bins only.'
                 : stage.addresses[0]?.uprn.startsWith('nm27-home-')
                 ? 'Choose your exact address. Some homes are missing. If yours is missing, use the reference printed on your council calendar.'
                 : stage.gssCode==='N09000010' && stage.addresses[0]?.uprn.startsWith('nm27-')
@@ -581,6 +583,8 @@ export default function BinsPage() {
                 ? islandStreets.length+' of '+stage.addresses.length+' streets and areas'
                 : 'No matches. Try another spelling or clear the filter.'}</p>
             </>}
+            {!privateFile && stage.addresses[0]?.uprn.startsWith('mea-home-') &&
+              <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/antrim-open.json">Open address data</a></p>}
             {!privateFile && stage.addresses[0]?.uprn.startsWith('nm27-home-') && <>
               <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/newry-open.json">Open address data</a></p>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('nm27-home-'))})}>Use my printed calendar instead</button>
@@ -649,6 +653,8 @@ export default function BinsPage() {
           const horizon=providerPoint && serviceHorizon(data.gss_code,data.collections,today);
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
           const notice = stage.street ? <>Council calendar {stage.street.name} for <a href={stage.street.url}>your street</a>. Put bins out by 7am. Green bins are for subscribers only. Shared bins may differ.</>
+            : data.uprn.startsWith('mea-home-')
+            ? <>Black and brown bins only. Checked 18 December 2026, through {formatCollectionDate(data.collections[data.collections.length-1].date)}. Bryson recycling boxes are on a separate timetable and are missing here.</>
             : data.uprn.startsWith('nm27-home-')
             ? 'Matched to a checked home. THURS Z1 council calendar checked 18 December 2026, through 22 April 2027. Brown bins take food and garden waste.'
             : data.uprn.startsWith('shr-home-')
@@ -959,7 +965,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !stage.street && !data.uprn.startsWith('shr-home-') && !data.uprn.startsWith('bwd-') && !data.uprn.startsWith('ip27-') && !data.uprn.startsWith('fen-') && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !stage.street && !data.uprn.startsWith('shr-home-') && !data.uprn.startsWith('bwd-') && !data.uprn.startsWith('ip27-') && !data.uprn.startsWith('fen-') && !data.uprn.startsWith('mea-home-') && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>

@@ -1,3 +1,4 @@
+import {antrimChecked,antrimStored} from './antrim-checked';
 import {shropshireChecked,shropshireStored} from './shropshire-checked';
 import {blackburnStored} from './blackburn-rounds';
 import {ipswichFestive,ipswichPlan} from './ipswich-festive';
@@ -58,6 +59,10 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
       ? blackburnStored:null;
   }
   if(code==='E07000202')return ipswichPlan(plan) && londonDateKey(new Date())<='2027-01-14'?ipswichFestive:null;
+  if(code==='N09000008'){
+    return plan.active===true && plan.adapter_type==='custom' && plan.scrape_status==='planned' &&
+      postcode && antrimChecked(postcode).length ? antrimStored:null;
+  }
   if(code==='N09000010'){
     return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='planned' &&
       plan.last_success===null && plan.last_scraped==='2026-05-24T19:39:54.64+00:00' &&
