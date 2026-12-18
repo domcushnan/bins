@@ -2,6 +2,7 @@
 // freshness. Fixed clocks and made-up schedules only; no council is contacted.
 import { describe, expect, it } from 'vitest';
 import {
+  scheduleDates,
   cacheTtlMs,
   canServeStale,
   collectionStatus,
@@ -140,5 +141,28 @@ describe('cache freshness and holiday changes', () => {
     expect(canServeStale(row, new Date('2026-10-10T09:00:00Z'))).toBe(true);
     expect(canServeStale(row, new Date('2026-10-16T09:00:00Z'))).toBe(false); // older than 14 days
     expect(canServeStale({ ...row, schedule: [bin('2026-10-05')] }, new Date('2026-10-10T09:00:00Z'))).toBe(false);
+  });
+});
+
+describe('Hyndburn calendars cached under the previous parser',()=>{
+  const visit=(date:string,colour='brown'):BinCollection=>({
+    ...bin(date,'recycling'),colour,frequency:'monthly',dateSource:'council',
+  });
+  const read=(rows:BinCollection[])=>scheduleDates('E07000120',rows).collections;
+  it('uses only dates for the same colour and leaves input and dates untouched',()=>{
+    const rows=[visit('2027-01-28'),visit('2027-01-14','blue'),visit('2026-12-31'),visit('2027-02-11','blue')];
+    expect(read(rows)).toEqual(rows.map(c=>({...c,frequency:'four-weekly'})));
+    expect(read(read(rows))).toEqual(read(rows));
+    expect(scheduleDates('S12000006',rows).collections).toEqual(rows);
+    expect(rows.every(c=>c.frequency==='monthly')).toBe(true);
+  });
+  it('does not guess from missing, unrelated, ambiguous or invalid dates',()=>{
+    for(const rows of [
+      [visit('2027-01-01')],
+      [visit('2027-01-01'),visit('2027-01-29','blue')],
+      [visit('2027-01-01'),visit('2027-01-30')],
+      [visit('2027-01-01'),visit('2027-01-29'),visit('2027-02-28')],
+      [visit('2027-02-30'),visit('2027-03-30')],
+    ])expect(read(rows).every(c=>c.frequency==='unknown')).toBe(true);
   });
 });

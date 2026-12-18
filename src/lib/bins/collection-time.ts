@@ -220,11 +220,29 @@ export function southendPaused(c:Pick<BinCollection,'date'|'bin_type'>) {
   return c.bin_type==='garden' && c.date>='2026-12-22' && c.date<='2027-01-11';
 }
 
+// Older Hyndburn responses used "monthly" for any 28–31 day gap.
+// Recover the interval only from two known dates for the same container.
+// Preserve the cache contents, expiry, visit order and date provenance.
+function hyndburnIntervals(rows:BinCollection[]):BinCollection[]{
+  if(!rows.some(c=>c.frequency==='monthly'))return rows;
+  const confirmed=new Set<string>();
+  for(const colour of ['blue','brown']){
+    const dates=[...new Set(rows.filter(c=>c.bin_type==='recycling' && c.colour===colour)
+      .map(c=>c.date))].sort();
+    if(dates.length===2 && dates.every(d=>collectionDateKey(d)===d) && daysBetween(dates[0],dates[1])===28)
+      confirmed.add(colour);
+  }
+  return rows.map(c=>c.frequency!=='monthly'?c:{
+    ...c,frequency:c.bin_type==='recycling' && confirmed.has(c.colour)?'four-weekly':'unknown',
+  });
+}
+
 // Single-day rows and two-day windows share the existing JSON cache.
 // Never advertise the window start as a definite visit.
 export function scheduleDates(code:string,rows:BinCollection[]){
   if(code==='E08000009') return {collections:rows.filter(c=>c.bin_type!=='other'||(c.date!=='2026-12-25' && c.date!=='2027-01-01'))};
   if(code==='E09000016') return {collections:haveringRounds(rows)};
+  if(code==='E07000120') return {collections:hyndburnIntervals(rows)};
   if(code!=='S12000036') return {collections:rows};
   const windows=new Map<string,CollectionWindow>();
   for(const row of rows){

@@ -847,6 +847,8 @@ export default function BinsPage() {
               (data.collections.some(c=>c.bin_type==='general')?'Refuse dates depend on the cycle you chose.':'Refuse dates are not included.')
             : data.gss_code === 'S12000017' && londonDateKey(now)<='2027-01-01'
             ? 'Highland Christmas changes for 2026. Collections due on 25 December move to 21–24 December. Those due on 1 January move to 29–31 December. The council gives no exact day for these collections.'
+            : data.gss_code==='E07000208' && today<='2027-01-03'
+            ? 'Holiday dates follow the Epsom and Ewell timetable. Garden waste collections pause from 21 December to 3 January.'
             : dateNotice(data.gss_code);
           const brentwood=data.gss_code==='E07000068';
           const towerGap=providerPoint && data.gss_code==='E09000030' && today<='2027-01-04';
@@ -879,7 +881,7 @@ export default function BinsPage() {
             ? (c.dateSource==='calendar'?' · Matched date':'')
             : data.gss_code==='E09000017' && data.provider==='uk-bin-day'
             ? (c.dateSource==='calendar'?' · Matched date':c.dateSource==='holiday'?' · Holiday timetable':' (estimated)')
-            : (providerPoint || data.provider==='uk-bin-day') && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
+            : (providerPoint || data.provider==='uk-bin-day' || data.gss_code==='E07000208') && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
