@@ -316,3 +316,13 @@ it('requests only the selected Rossendale street and returns matching council fo
   expect(fetcher).not.toHaveBeenCalled();
   expect((await mapLookup(input.uprn,'BB4 6NT',area,'99','Example Road'))?.collections).toHaveLength(30);
 });
+
+it('requires four distinct Wigan streams and never projects same-day visits from the next ones',()=>{
+  const area='E08000010';
+  const dates=[row('2026-12-24','Brown Bin'),row('2026-12-31','Blue Bin'),row('2027-01-08','Black Bin'),row('2027-01-15','Green Bin')];
+  const data={...input,council:area,dates};
+  const events=mapEvents(data,input.uprn,now,area);
+  expect(events.map(v=>[v.bin_type,v.colour])).toEqual([['recycling','brown'],['recycling','blue'],['general','black'],['garden','green']]);
+  expect(events[0].date).toBe('2026-12-24');
+  expect(mapEvents({...data,dates:[...dates.slice(1),dates[1]]},input.uprn,now,area)).toEqual([]);
+});

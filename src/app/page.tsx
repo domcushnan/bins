@@ -497,7 +497,7 @@ export default function BinsPage() {
             {stage.gssCode === 'N09000010' && stage.addresses[0]?.uprn.startsWith('nmd-') && <p className="k-hint">Some calendars are unavailable. Choose your address to check its calendar.</p>}
             {numberedArea(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <p className="k-hint">Only numbered homes with a unique open-map match appear here. If yours is missing, don’t select a neighbour.
-                Choosing a home shares its number, {stage.gssCode==='E07000125'?'street, ':''}postcode and property reference with UK Bin Day. <br/>
+                Choosing a home shares its number, {(stage.gssCode==='E07000125'||stage.gssCode==='E08000010')?'street, ':''}postcode and property reference with UK Bin Day. <br/>
                 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
                 Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>}
             {stage.gssCode==='E07000125' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
@@ -565,7 +565,9 @@ export default function BinsPage() {
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? data.gss_code==='E07000125'
+            ? data.gss_code==='E08000010'
+              ? 'Next visit for each bin via UK Bin Day. Today’s collections may be missing. Check your address carefully.'
+              : data.gss_code==='E07000125'
               ? 'Refuse and recycling via UK Bin Day match the council timetable. Food caddy dates follow the council calendar. Check your own calendar for separate paper and container weeks. Garden waste is separate.'
               : numberedArea(data.gss_code)
               ? 'Dates via UK Bin Day for a home matched using open mapping. Check your address carefully. Later dates may be missing.'

@@ -203,7 +203,7 @@ export async function POST(req: NextRequest) {
       const {mapLookup}=await import('@/lib/bins/uk-bin-day');
       const [number,...parts]=choice.display.split(',')[0].split(' ');
       const entry=await mapLookup(uprn.slice(3),choice.postcode,gss_code,
-        numberedArea(gss_code)?number:undefined,gss_code==='E07000125'?parts.join(' '):undefined);
+        numberedArea(gss_code)?number:undefined,(gss_code==='E07000125'||gss_code==='E08000010')?parts.join(' '):undefined);
       if(!entry?.collections.length) return fail('No calendar for this point','map_no_dates',404);
       return NextResponse.json({gss_code,uprn,council:place.match.council_name,address:choice.display,
         postcode:choice.postcode,...entry});

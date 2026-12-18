@@ -29,6 +29,10 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='E08000010')return plan.active===false && plan.adapter_type==='planned' &&
+    plan.scrape_status==='error' && plan.last_success==='2026-12-17T03:32:11.116+00:00' &&
+    plan.last_scraped==='2026-12-18T03:32:47.821+00:00' &&
+    plan.notes==='18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading "No addresses found".';
   if(code==='E07000125')return plan.active===false && plan.adapter_type==='planned' &&
     plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Directory search links to zone PDF calendars only.';

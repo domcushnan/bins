@@ -26,6 +26,12 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
 const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E08000010:{
+    'black bin':['general','black','Black bin · General waste'],
+    'brown bin':['recycling','brown','Brown bin · Mixed recycling'],
+    'blue bin':['recycling','blue','Blue bin · Paper and card'],
+    'green bin':['garden','green','Green bin · Food and garden'],
+  },
   E07000125:{
     'general waste':['general','green','General waste'],
     recycling:['recycling','unknown','Recycling'],
@@ -174,6 +180,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       colour:'purple',dateSource:'council',notes:'Purple bags'});
     else return []; // Never silently omit an unfamiliar service.
   }
+  // Do not treat a partial response as the four next visits.
+  if(area==='E08000010' && new Set(events.map(e=>e.colour)).size!==4)return [];
   // Two recycling containers can be due on the same day.
   const unique=new Map(events.map(e=>[[e.date,e.bin_type,e.colour,e.notes].join('|'),e]));
   return [...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
@@ -185,7 +193,7 @@ const memo=new Map<string,{expires:number,task:Promise<Entry|null>}>();
 export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string,street?:string){
   if(!/^\d{5,12}$/.test(id)) return null;
   if(numberedArea(area)?!/^[1-9]\d{0,3}$/.test(houseNumber??''):houseNumber!==undefined)return null;
-  if(area==='E07000125'?!/^[A-Za-z .’'-]{2,75}$/.test(street??''):street!==undefined)return null;
+  if((area==='E07000125'||area==='E08000010')?!/^[A-Za-z .’'-]{2,75}$/.test(street??''):street!==undefined)return null;
   const key=area+'/'+id+'/'+(street??'')+'/'+(houseNumber??'')+'/'+postcode+'/'+londonDateKey(new Date());
   const now=Date.now();
   const saved=memo.get(key);
