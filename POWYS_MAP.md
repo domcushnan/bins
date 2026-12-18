@@ -329,3 +329,15 @@ Nottingham stores number and street only. Sending a selection to Binable still r
 Run the numbered building builder for E09000020 with the Greater London Geofabrik extract. It discards references and writes 1,947 candidate labels across 472 postcodes. Only 384 on 12 streets across 31 postcodes have a checked garden area. The other postcodes offer the printed area choice only. An address match is no proof of subscription.
 
 [Council guide for 2026–27](https://www.rbkc.gov.uk/sites/default/files/media/documents/Waste%20Garden%20Calendar%202026%20to%202027.pdf), SHA-256 aba07f33f6979f2b5979a44d1aedcb1b9e4d89404d8df62abbce8efaa8b884ce. On page 2 the blue Wednesdays are North and orange Wednesdays South. The 12 exact street entries are on pages 6, 7, 9, 10, 12, 13, 17, 18 and 22. Only the remaining dates in the guide are included. Recheck street, service and colour assignments when replacing the guide. The two older domestic refuse documents returned 404 and were excluded.
+
+### Pendle supplementary building matches, 18 December 2026
+
+The extended footprint check added 12 numbered homes, bringing the open
+directory to 2,500 candidates across 123 postcodes. The BB12 9DA sample
+returned brown and food collections on the ordinary Thursday 24 December,
+grey on 31 December and blue on 7 January. Only the council’s printed
+[Zone 9 calendar](https://www.pendle.gov.uk/downloads/download/3061/recycling_calendars)
+matches all three colours after moving the first visit to Wednesday
+23 December. The calendar determines the dates. The service sequence
+identifies a likely zone and does not prove an independent council address
+assignment or garden subscription.

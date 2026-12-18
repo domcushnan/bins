@@ -806,3 +806,13 @@ it.each([
   dates.push(row('2027-01-08','Green/Green Lidded Bin'));
   expect(read().at(-1)).toMatchObject({date:'2027-01-08',dateSource:'council'});
 });
+
+it('offers distinct Pendle homes for BB12 9DA without crossing council boundaries',async()=>{
+  const place={postcode:'BB12 9DA',gss_code:'E07000122',council_name:'Pendle',latitude:53.824318,longitude:-2.296376};
+  const homes=await mapPoints(place);
+  expect(homes.length).toBeGreaterThanOrEqual(11);
+  expect(new Set(homes.map(h=>h.uprn)).size).toBe(homes.length);
+  expect(new Set(homes.map(h=>h.display)).size).toBe(homes.length);
+  expect(homes.every(h=>h.display.endsWith(', BB12 9DA'))).toBe(true);
+  expect(await mapPoints({...place,gss_code:'E07000125'})).toEqual([]);
+});

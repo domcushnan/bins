@@ -48,3 +48,16 @@ it('matches Lewisham refuse and garden rounds without adding services to another
   expect(mapEvents({council,uprn:'12345678',dates:[...dates,{date:'2027-01-05',type:{label:'Unknown'}}]},
     '12345678',now,council)).toEqual([]);
 });
+
+it('matches the Thursday Pendle colour sequence to Zone 9 including Christmas Eve changes',()=>{
+  const council='E07000122';
+  const dates=[['2026-12-24','Brown Collection'],['2026-12-24','Food Waste Collection'],
+    ['2026-12-31','Grey Collection'],['2027-01-07','Blue Collection']].map(([date,label])=>({date,type:{label}}));
+  const visits=mapEvents({council,uprn:'12345678',dates},'12345678',now,council);
+  const schedule=matchPendle('BB12 9DA',visits,now);
+  expect(schedule.find(x=>x.bin_type==='general')?.notes).toBe('Thursday · Zone 9 calendar');
+  expect(schedule.slice(0,6).map(x=>[x.date,x.colour])).toEqual([
+    ['2026-12-23','brown'],['2026-12-23','unknown'],['2026-12-31','grey'],
+    ['2026-12-31','unknown'],['2027-01-07','blue'],['2027-01-07','unknown'],
+  ]);
+});
