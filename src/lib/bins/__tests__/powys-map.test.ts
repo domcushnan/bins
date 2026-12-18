@@ -579,3 +579,17 @@ it('keeps East Renfrewshire put-out days separate from a confirmed visit and pau
   expect(visit(new Date('2026-12-26T11:00Z'))[0].notes).toContain('Put out from 7am');
   expect(visit(new Date('2027-01-03T11:00Z'))[0].date).toBe('2027-01-08');
 });
+
+it.each([
+  ['E07000064','garden','garden'],
+  ['E07000065','Garden','garden'],
+  ['E07000040','Green Waste','garden'],
+  ['E08000025','Mixed recycling','recycling'],
+  ['E08000025','Food','food'],
+] as const)('accepts the observed %s service %s only in its own mapping',(council,label,expected)=>{
+  const dates=[row('2026-12-28',label)];
+  expect(mapEvents({...input,council,dates},input.uprn,now,council).map(x=>x.bin_type)).toEqual([expected]);
+  expect(mapEvents({...input,dates},input.uprn,now)).toEqual([]);
+  dates.push(row('2026-12-29','Unrecognised'));
+  expect(mapEvents({...input,council,dates},input.uprn,now,council)).toEqual([]);
+});
