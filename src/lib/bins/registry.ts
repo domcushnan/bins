@@ -158,6 +158,8 @@ import { stroudAdapter }               from './adapters/stroud';
 import { tewkesburyAdapter }           from './adapters/tewkesbury';
 import { wyreForestAdapter }           from './adapters/wyre-forest';
 
+import { farehamAdapter }              from './adapters/fareham';
+
 // ── English councils — Greater Manchester ──────────────────────────────────
 import { boltonAdapter }               from './adapters/bolton';
 import { buryAdapter }                 from './adapters/bury';
@@ -477,6 +479,8 @@ const registry: Record<string, BinAdapter> = {
   'E07000082': stroudAdapter,             // Stroud
   'E07000083': tewkesburyAdapter,         // Tewkesbury
   'E07000239': wyreForestAdapter,         // Wyre Forest
+
+  'E07000087': farehamAdapter,            // Fareham
 
   // ── Greater Manchester ────────────────────────────────────────────────────
   'E08000001': boltonAdapter,             // Bolton
