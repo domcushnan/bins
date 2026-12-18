@@ -48,10 +48,15 @@ const changes:Record<Code,Record<string,string>>={
 
 // Only use an offline picker, never a submission-capable property adapter.
 export function residentAdapter(code:string,row:unknown,postcode?:string){
-  if(code==='E07000038' && row===null && londonDateKey(new Date())<=derbyshireEnd)return derbyshireChristmas;
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
+  if(code==='E07000038'){
+    return plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='error' &&
+      plan.last_success===null && plan.last_scraped===null &&
+      plan.notes==='Council site is behind a Cloudflare challenge; no adapter.' &&
+      londonDateKey(new Date())<=derbyshireEnd ? derbyshireChristmas:null;
+  }
   if(code==='E06000060'){
     // The guest sign-in remains unavailable. Only use the public timetable.
     return plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='error' &&

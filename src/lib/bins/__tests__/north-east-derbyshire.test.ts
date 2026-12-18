@@ -7,15 +7,21 @@ const code='E07000038';
 const pc='S42 5LF';
 afterEach(()=>vi.useRealTimers());
 
-it('keeps the temporary timetable confined to the missing North East Derbyshire plan',()=>{
+it('keeps the temporary timetable confined to the recorded North East Derbyshire plan',()=>{
   vi.useFakeTimers().setSystemTime(new Date('2026-12-18T14:00Z'));
-  expect(residentAdapter(code,null,pc)).toBe(derbyshireChristmas);
+  const plan={gss_code:code,active:false,adapter_type:'planned',scrape_status:'error',last_success:null,
+    last_scraped:null,notes:'Council site is behind a Cloudflare challenge; no adapter.'};
+  expect(residentAdapter(code,plan,pc)).toBe(derbyshireChristmas);
+  expect(residentAdapter(code,{...plan,notes:'Paused'},pc)).toBeNull();
+  expect(residentAdapter(code,{...plan,active:true},pc)).toBeNull();
+  expect(residentAdapter(code,null,pc)).toBeNull();
   expect(residentAdapter(code,{gss_code:code,active:false},pc)).toBeNull();
   expect(residentAdapter('E07000033',null,pc)).toBeNull();
   expect(estimateRisk(code)).toBe('estimated');
   expect(dateNotice(code)).toContain('address has not been checked');
   vi.setSystemTime(new Date('2026-12-30T00:00Z'));
   expect(residentAdapter(code,null,pc)).toBeNull();
+  expect(residentAdapter(code,plan,pc)).toBeNull();
   expect(derbyshireChoices(pc)).toEqual([]);
 });
 
