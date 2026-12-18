@@ -593,3 +593,16 @@ it.each([
   dates.push(row('2026-12-29','Unrecognised'));
   expect(mapEvents({...input,council,dates},input.uprn,now,council)).toEqual([]);
 });
+
+it.each([
+  ['E07000171','DN22 7RD','Black Glass Recycling Bin','glass'],
+  ['W06000004','LL18 6LN','garden','garden'],
+  ['E09000013','SW6 5ED','Waste','general'],
+] as const)('offers postcode-specific homes and keeps dated %s services separate from estimates',async(council,postcode,label,service)=>{
+  const opts=await mapPoints({gss_code:council,postcode,council_name:'Test',latitude:52,longitude:-1});
+  expect(opts.length).toBeGreaterThan(1);
+  expect(opts.every(x=>x.display.endsWith(', '+postcode))).toBe(true);
+  const dates=[row('2027-01-27',label)];
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(events.map(x=>[x.date,x.bin_type,x.dateSource])).toEqual([['2027-01-27',service,'council']]);
+});

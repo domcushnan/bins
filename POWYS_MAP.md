@@ -166,3 +166,9 @@ These layers use the same build method on the district's existing OS point tripl
 ### East Renfrewshire festive exceptions
 
 The G76 7JD provider sample included Christmas Day and New Year's Day visits. [Bin Day](https://binday.org.uk/council/east-renfrewshire) and [Bin Collection Days](https://bincollectiondays.co.uk/east-renfrewshire) report an interruption to brown collections from 25 December 2026 through 7 January 2027. Friday households should present other bins from 7am on 26 December and 2 January. These are reminders with uncertain pickup dates. The [council notice](https://www.eastrenfrewshire.gov.uk/article/8230/Festive-arrangements-2026-27) could not be independently read. Household confirmation remains outstanding.
+
+### Bassetlaw, Denbighshire and Hammersmith and Fulham
+
+On 18 December 2026 the open building join yielded 32,260 Bassetlaw candidates across 1,699 postcodes, 441 Denbighshire candidates across 69 postcodes and 1,333 Hammersmith and Fulham candidates across 238 postcodes. The selected numbered home is checked with UK Bin Day. Postcodes without such matches keep the existing timetable lookup. The dated results do not inherit any calculated weekly dates. A user may explicitly choose the earlier estimates.
+
+Newcastle NE4 5PE had 71 open choices. The first selected address returned 20 live entries via Binable. All matched a second dated feed from UK Bin Day for that home through 12 March. Both sources may use the same upstream calendar. Neither a direct ReCollect call nor a countywide verification is implied.

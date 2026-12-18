@@ -29,6 +29,15 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='E09000013')return plan.active===true && plan.adapter_type==='custom' && plan.scrape_status==='live';
+  if(code==='E07000171')return plan.active===false && plan.adapter_type==='planned' &&
+    plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped===null &&
+    plan.base_url==='https://api.eu.recollect.net' &&
+    plan.notes==='ReCollect address endpoint answers 401; adapter held back pending a decision.';
+  if(code==='W06000004')return plan.active===false && plan.adapter_type==='planned' &&
+    plan.scrape_status==='error' && String(plan.last_success).startsWith('2026-12-17T') &&
+    String(plan.last_scraped).startsWith('2026-12-18T03:31:13.') &&
+    plan.notes==='18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading "No addresses found".';
   if(code==='E06000057')return plan.active===false && plan.adapter_type==='custom' &&
     plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped==='2026-05-24T19:41:07.687+00:00' &&
     plan.notes==='WAF (Barracuda/Cloudflare) blocks all server-side requests to both bincollection.northumberland.gov.uk and main portal.';

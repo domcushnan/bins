@@ -500,6 +500,8 @@ export default function BinsPage() {
                 Choosing a home shares its number, {requiresStreet(stage.gssCode)?'street, ':''}postcode and property reference with UK Bin Day. <br/>
                 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
                 Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>}
+            {['E07000171','W06000004','E09000013'].includes(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
+              <button className="k-link" onClick={()=>search(undefined,false)}>Use the estimated timetable instead</button>}
             {stage.gssCode==='E07000125' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Choose my council calendar instead</button>}
             {stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-') && !privateFile &&
@@ -567,7 +569,13 @@ export default function BinsPage() {
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? data.gss_code==='E06000057'
+            ? data.gss_code==='E07000171'
+              ? 'Dates via UK Bin Day. Glass can have a different collection day. These dates have not been independently confirmed.'
+              : data.gss_code==='W06000004'
+              ? 'Next dates via UK Bin Day, not independently confirmed. Later visits may be missing. Garden waste needs a subscription.'
+              : data.gss_code==='E09000013'
+              ? 'Next dates via UK Bin Day. Use the postcode timetable for estimates beyond these dates. Communal services may differ.'
+              : data.gss_code==='E06000057'
               ? 'General waste and recycling via UK Bin Day. Other services may be missing.'
               : data.gss_code==='E07000143'
               ? 'Dates via UK Bin Day. Garden waste is for subscribers and may have a different collection day.'
@@ -658,11 +666,11 @@ export default function BinsPage() {
           const derry = data.gss_code === 'N09000005';
           const fulham = data.gss_code === 'E09000013';
           const sandwell = data.gss_code==='E08000028';
-          const earlyKerbside = gedling || ['E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
+          const earlyKerbside = gedling || ['E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const putOutOnly=data.gss_code==='S12000011' && first?.collections.some(c=>c.dateSource==='holiday');
-          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly ? 1440 : sandwell || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly ? 1440 : sandwell || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +((providerPoint || data.provider==='uk-bin-day') && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
@@ -760,6 +768,7 @@ export default function BinsPage() {
                     : pendle ? <p className="k-next-note">Put bins out the night before collection.</p>
                     : rossendale ? <p className="k-next-note">Put bins out by 6:45am.</p>
                     : (northMap || data.gss_code==='E09000016' || (providerPoint && ['E06000057','E07000131','E07000088','S12000030','E07000069','W06000013','S12000047','E07000115'].includes(data.gss_code))) ? <p className="k-next-note">Put bins out by 7am.</p>
+                    : providerPoint && data.gss_code==='W06000004' ? <p className="k-next-note">Put containers out by 6:30am and leave them until 5pm.</p>
                     : stage.weekdayOnly && !powys ? <p className="k-next-note">{denbighshire?'Put containers out by 6:30am and leave them until 5pm.':'Put bags out from 7pm the night before and before 7am on collection day.'}</p>
                     : westminster ? <div className="k-next-note">{first.collections.map(c=>c.collectionTimes?.length
                       ? <div key={c.bin_type}>{labelFor(c)} · {c.collectionTimes.join(', ')}</div> : null)}</div>
@@ -835,6 +844,8 @@ export default function BinsPage() {
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Search by street name instead</button></p>}
             {previous?.name==='addresses' && ((previous.gssCode==='E07000172' && previous.addresses[0]?.uprn.startsWith('bx-')) || (previous.gssCode==='E07000173' && previous.addresses[0]?.uprn.startsWith('gd-'))) && !privateFile &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Estimate from your usual bin day instead</button></p>}
+            {previous?.name==='addresses' && ['E07000171','W06000004','E09000013'].includes(previous.gssCode) && previous.addresses[0]?.uprn.startsWith('pm-') &&
+              <p><button className="k-link" onClick={()=>search(undefined,false)}>Use the estimated timetable instead</button></p>}
             {previous?.name==='addresses' && previous.gssCode==='E07000125' && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Choose my council calendar instead</button></p>}
             {previous?.name==='addresses' && previous.gssCode==='E08000034' && previous.addresses[0]?.uprn.startsWith('pm-') &&
