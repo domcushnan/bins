@@ -38,3 +38,8 @@ it('distinguishes the last Newry household date from the last printed date',()=>
   expect(result('2027-04-23')).toBe('calendar');
   expect(result('2027-04-24')).toBe('unresolved');
 });
+
+it('keeps the St Mary’s weekly estimates after the festive dates expire',()=>{
+  expect(coverageResult('E06000053','verified','2027-01-04')).toBe('verified');
+  expect(coverageResult('E06000053','verified','2027-01-05')).toBe('estimates');
+});

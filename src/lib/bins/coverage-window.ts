@@ -1,6 +1,7 @@
 // Last published day across the checked samples in each time-limited area.
 // Individual lookups can run out earlier and filter their dates separately.
 export const checkedThrough:Record<string,string>={
+    E06000053:'2027-01-04',
     S12000036:'2026-12-23',
     E07000228:'2027-01-09',
     E07000181:'2027-03-31',
@@ -19,6 +20,7 @@ export function withinCoverageWindow(code:string,today:string){
 
 export function coverageResult(code:string,result:string,today:string){
   if(withinCoverageWindow(code,today))return result;
+  if(code==='E06000053')return 'estimates';
   // The household feed continues after the last checked glass date.
   if(code==='S12000036')return 'pending';
   // The Friday calendars outlast the verified Thursday property mapping by one day.
