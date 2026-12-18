@@ -3,7 +3,40 @@ import {useEffect,useRef,useState} from 'react';
 import type {BinAddress} from '@/lib/bins/types';
 import 'leaflet/dist/leaflet.css';
 
-export default function NorthMap({choices,select,manual,fallback,providerArea,fallbackLabel}:{fallbackLabel?:string;providerArea?:string;fallback?:()=>void;manual?:()=>void;choices:BinAddress[];select:(a:BinAddress)=>void}){
+import {offeredPoint} from '@/lib/bins/offered-point';
+
+type Props = {fallbackLabel?:string;providerArea?:string;fallback?:()=>void;manual?:()=>void;choices:BinAddress[];select:(a:BinAddress)=>void};
+
+function ProviderNotice() {
+  return <p className="k-hint">When you choose Show bin days, we send the selected property reference and postcode to <a href="https://ukbinday.co.uk/about" target="_blank" rel="noreferrer">UK Bin Day</a> for the schedule.</p>;
+}
+
+export default function NorthMap(props:Props) {
+  const [byNumber,setByNumber] = useState(false);
+  const [value,setValue] = useState('');
+  const match = offeredPoint(props.choices,value);
+  if (!props.providerArea) return <PointMap {...props}/>;
+  return <section>
+    <button className="k-link" type="button" onClick={()=>{
+      setValue('');
+      setByNumber(!byNumber);
+    }}>{byNumber?'Choose on the map instead':'I know my property reference (UPRN)'}</button>
+    {byNumber ? <div className="k-card">
+      <h2 className="k-section-title"><label htmlFor="nearby-uprn">Unique Property Reference Number</label></h2>
+      <p className="k-hint" id="nearby-help">Use your own UPRN, not a house number. We check up to 250 points near {props.choices[0]?.postcode}, including neighbouring postcodes. Some flats and shared locations are missing.</p>
+      <input className="k-input" id="nearby-uprn" inputMode="numeric" autoComplete="off"
+        aria-describedby="nearby-help nearby-result" value={value} onChange={e=>setValue(e.target.value)}/>
+      <p role="status" className="k-hint" id="nearby-result">{!value.trim()?'':match?
+        'Found a nearby point. Check the number belongs to your home.':
+        'No exact match among these points. Check your UPRN or postcode.'}</p>
+      <ProviderNotice />
+      <button type="button" className="k-btn" disabled={!match}
+        onClick={()=>match && props.select(match)}>Show bin days for this UPRN</button>
+    </div> : <PointMap {...props}/>}
+  </section>;
+}
+
+function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Props){
   const overview=useRef<(()=>void)|null>(null);
   const host=useRef<HTMLDivElement>(null);
   const [chosen,setChosen]=useState<number>();
@@ -49,7 +82,7 @@ export default function NorthMap({choices,select,manual,fallback,providerArea,fa
     <div ref={host} aria-label="Nearby property locations" style={{height:355,borderRadius:16,isolation:'isolate'}} />
     <button type="button" className="k-link" onClick={()=>overview.current?.()}>Show all nearby points</button>
     {failed && <p role="alert">Some map details could not load. Only continue if you can identify your building.</p>}
-    {providerArea && <p className="k-hint">When you choose Show bin days, we send the selected property reference and postcode to <a href="https://ukbinday.co.uk/about" target="_blank" rel="noreferrer">UK Bin Day</a> for the schedule.</p>}
+    {providerArea && <ProviderNotice />}
     {chosen!==undefined && <button type="button" className="k-btn" style={{marginTop:14}} onClick={()=>select(choices[chosen])}>Show bin days for the orange point</button>}
     <p className="k-hint">Up to 250 nearby locations. Contains OS data © Crown copyright and database right 2026. {manual||providerArea?'Source: Office for National Statistics licensed under the Open Government Licence v.3.0.':'North Ayrshire Council.'} <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
   </section>;
