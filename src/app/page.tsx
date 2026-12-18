@@ -1,5 +1,6 @@
 'use client';
 
+import { BIN_LABEL, collectionLabel } from '@/lib/bins/collection-label';
 import { dateNotice } from '@/lib/bins/date-source';
 import SnapshotPicker from '@/components/SnapshotPicker';
 import { fromSnapshot, type Snapshot } from '@/lib/bins/snapshot';
@@ -25,16 +26,6 @@ import {
 import { AccountPill, SaveAddress, useAccount } from '@/components/AccountBits';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const BIN_LABEL: Record<string, string> = {
-  general:   'General waste',
-  recycling: 'Recycling',
-  garden:    'Garden waste',
-  food:      'Food waste',
-  glass:     'Glass',
-  clinical:  'Clinical waste',
-  other:     'Other',
-};
 
 const COLOUR_SWATCH: Record<string, string> = {
   black:  '#1a1a1a',
@@ -423,28 +414,7 @@ export default function BinsPage() {
             : dateNotice(data.gss_code);
           const powys = data.gss_code === 'W06000023';
           const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : undefined) : null;
-          const labelFor = (c: BinCollection) => {
-            if (data.gss_code === 'S12000048' && c.notes) return c.notes;
-            if (data.gss_code === 'E09000018' && c.notes && ['glass','recycling'].includes(c.bin_type)) return c.notes;
-            if (data.gss_code === 'E07000108' && c.notes?.startsWith('Paper/Card')) return 'Paper and card';
-            if (['E07000079','E07000080','E07000181'].includes(data.gss_code) && c.notes) return c.notes;
-            if (data.gss_code === 'S12000033' && c.notes === 'Food and Garden Bin') return 'Food and garden waste';
-            if (['E07000200','E07000203'].includes(data.gss_code) && c.notes === 'Paper And Card Collection') return 'Paper and card';
-            if (data.gss_code === 'S12000017' && c.bin_type==='recycling' && c.notes) return c.notes;
-            if (data.gss_code === 'S12000038') {
-              if (c.colour === 'blue') return 'Paper and cardboard';
-              if (c.colour === 'green' && c.bin_type === 'recycling') return 'Plastics, cans and glass';
-              if (c.colour === 'brown') return 'Food and permitted garden waste';
-            }
-            if (data.gss_code === 'N09000001') {
-              if (/^brown bins?$/i.test(c.notes ?? '')) return 'Garden and food waste';
-              if (/^wheelie boxes$/i.test(c.notes ?? '')) return 'Recycling boxes';
-            }
-            if (data.gss_code === 'N09000011' && /garden and food waste/i.test(c.notes ?? '')) {
-              return 'Garden and food waste';
-            }
-            return BIN_LABEL[c.bin_type] ?? c.bin_type;
-          };
+          const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c);
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const punchline = !powys && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';

@@ -1,18 +1,13 @@
 import { createHash } from 'node:crypto';
 import type { BinCollection } from '@/lib/bins/types';
 
-const LABEL: Record<string, string> = {
-  general: 'General waste',
-  recycling: 'Recycling',
-  garden: 'Garden waste',
-  food: 'Food waste',
-  glass: 'Glass',
-  clinical: 'Clinical waste',
-  other: 'Other',
-};
+import { collectionLabel } from '../collection-label';
+import { dateNotice, estimateRisk } from '../date-source';
 
 export interface CalendarInput {
   council: string;
+  code?: string;
+  stale?: boolean;
   collections: BinCollection[];
   /** Stable per-person seed for event UIDs, so calendar apps update rather than duplicate. */
   uidSeed: string;
@@ -28,15 +23,31 @@ export interface CalendarInput {
  *
  * The feed carries the council's name but not the address.
  */
-export function buildCalendar({ council, collections, uidSeed, siteUrl, now = new Date() }: CalendarInput): string {
+export function buildCalendar({ council, code = '', stale = false, collections, uidSeed, siteUrl, now = new Date() }: CalendarInput): string {
   const byDay = new Map<string, string[]>();
   for (const c of collections) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date)) continue;
+    const parsed = new Date(c.date + 'T00:00:00Z');
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== c.date) continue;
     const list = byDay.get(c.date) ?? [];
-    const label = LABEL[c.bin_type] ?? c.bin_type;
+    const label = collectionLabel(code, c);
     if (!list.includes(label)) list.push(label);
     byDay.set(c.date, list);
   }
+
+  const risk = estimateRisk(code);
+  const warning = [
+    stale && 'Older copy',
+    risk === 'estimated' && 'Estimated',
+    risk === 'mixed' && 'May include estimates',
+  ].filter(Boolean).join(' · ');
+  const prefix = warning ? warning + ' — ' : '';
+  const source = [
+    council,
+    dateNotice(code),
+    stale && 'The latest council check failed. Dates may have changed.',
+    siteUrl,
+  ].filter(Boolean).join(' ');
 
   const seed = createHash('sha256').update(uidSeed).digest('hex').slice(0, 16);
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -55,7 +66,7 @@ export function buildCalendar({ council, collections, uidSeed, siteUrl, now = ne
   for (const [day, bins] of [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const start = day.replace(/-/g, '');
     const end = nextDay(day).replace(/-/g, '');
-    const summary = `Bins: ${bins.join(', ')}`;
+    const summary = `${prefix}Bins: ${bins.join(', ')}`;
     lines.push(
       'BEGIN:VEVENT',
       `UID:${start}-${seed}@bins`,
@@ -63,13 +74,13 @@ export function buildCalendar({ council, collections, uidSeed, siteUrl, now = ne
       `DTSTART;VALUE=DATE:${start}`,
       `DTEND;VALUE=DATE:${end}`,
       `SUMMARY:${escapeText(summary)}`,
-      `DESCRIPTION:${escapeText(`${bins.join(', ')}. Most councils ask for bins out by 7am. Dates from ${council}, checked by ${siteUrl}`)}`,
+      `DESCRIPTION:${escapeText(`${bins.join(', ')}. Most councils ask for bins out by 7am. ${source}`)}`,
       `URL:${siteUrl}`,
       'TRANSP:TRANSPARENT',
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
       'TRIGGER:-PT5H',
-      `DESCRIPTION:${escapeText(`Bins out tonight: ${bins.join(', ')}`)}`,
+      `DESCRIPTION:${escapeText(`${prefix}Bins out tonight: ${bins.join(', ')}`)}`,
       'END:VALARM',
       'END:VEVENT',
     );

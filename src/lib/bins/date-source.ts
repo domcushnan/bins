@@ -5,6 +5,11 @@ const projected = new Set([
   'E09000023', 'S12000023', 'S12000027', 'E06000030',
 ]);
 
+export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
+  if (projected.has(code)) return 'estimated';
+  return code === 'N09000003' || code === 'W06000014' ? 'mixed' : null;
+}
+
 export function dateNotice(code: string): string | null {
   if (code === 'E07000087') return 'Fareham lists a weekday for food waste. Only collections with published dates are shown.';
   if (code === 'N09000003') {

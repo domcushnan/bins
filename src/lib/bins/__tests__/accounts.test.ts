@@ -240,3 +240,27 @@ describe('Google sign-in', () => {
     await expect(finishGoogle('code', 'v', 'https://bins.example.com', tokenFetch(good, 400))).rejects.toThrow();
   });
 });
+
+describe('calendar accuracy', () => {
+  const input = {
+    council: 'Test council', siteUrl: 'https://bins.example.com', uidSeed: 'test',
+    collections: ['2027-02-28', '2027-02-29', '2027-13-01'].map(date => ({
+      date, bin_type: 'recycling' as const, colour: 'blue', frequency: 'weekly' as const,
+    })),
+  };
+  it('rejects impossible days and preserves separate recycling streams', () => {
+    const text = buildCalendar({...input, code: 'S12000038'});
+    expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    expect(text).toContain('SUMMARY:Bins: Paper and cardboard');
+    expect(text).toContain('DTEND;VALUE=DATE:20270301');
+  });
+  it.each([
+    ['E09000033', 'Estimated'], ['N09000003', 'May include estimates'],
+  ])('qualifies both the event and alarm for %s', (code, label) => {
+    const text = buildCalendar({...input, code, stale: true}).replace(/\r\n /g, '');
+    expect(text).toContain(`SUMMARY:Older copy · ${label} — Bins:`);
+    expect(text).toContain(`DESCRIPTION:Older copy · ${label} — Bins out tonight:`);
+    expect(text).toContain('latest council check failed');
+    expect(text).not.toContain('Dates from');
+  });
+});

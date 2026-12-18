@@ -1,0 +1,34 @@
+import type { BinCollection } from './types';
+
+export const BIN_LABEL: Record<string, string> = {
+  general:   'General waste',
+  recycling: 'Recycling',
+  garden:    'Garden waste',
+  food:      'Food waste',
+  glass:     'Glass',
+  clinical:  'Clinical waste',
+  other:     'Other',
+};
+
+export function collectionLabel(code: string, c: BinCollection): string {
+  if (code === 'S12000048' && c.notes) return c.notes;
+  if (code === 'E09000018' && c.notes && ['glass','recycling'].includes(c.bin_type)) return c.notes;
+  if (code === 'E07000108' && c.notes?.startsWith('Paper/Card')) return 'Paper and card';
+  if (['E07000079','E07000080','E07000181'].includes(code) && c.notes) return c.notes;
+  if (code === 'S12000033' && c.notes === 'Food and Garden Bin') return 'Food and garden waste';
+  if (['E07000200','E07000203'].includes(code) && c.notes === 'Paper And Card Collection') return 'Paper and card';
+  if (code === 'S12000017' && c.bin_type==='recycling' && c.notes) return c.notes;
+  if (code === 'S12000038') {
+    if (c.colour === 'blue') return 'Paper and cardboard';
+    if (c.colour === 'green' && c.bin_type === 'recycling') return 'Plastics, cans and glass';
+    if (c.colour === 'brown') return 'Food and permitted garden waste';
+  }
+  if (code === 'N09000001') {
+    if (/^brown bins?$/i.test(c.notes ?? '')) return 'Garden and food waste';
+    if (/^wheelie boxes$/i.test(c.notes ?? '')) return 'Recycling boxes';
+  }
+  if (code === 'N09000011' && /garden and food waste/i.test(c.notes ?? '')) {
+    return 'Garden and food waste';
+  }
+  return BIN_LABEL[c.bin_type] ?? c.bin_type;
+}

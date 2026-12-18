@@ -39,6 +39,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
   }
 
   const body = buildCalendar({
+    code: schedule?.gss_code ?? saved?.gss_code ?? undefined,
+    stale: schedule?.stale,
     council: schedule?.council ?? '',
     collections: schedule?.collections ?? [],
     uidSeed: user.id,
