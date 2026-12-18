@@ -256,8 +256,8 @@ describe('Lewisham parsing', () => {
     const out = roundsToCollections(parseRounds(ROUNDS_WEEKLY), NOW, 14);
     expect(out.map(c => [c.date, c.bin_type])).toEqual([
       ['2026-12-17', 'recycling'],
-      ['2026-12-22', 'general'],
-      ['2026-12-24', 'recycling'],
+      ['2026-12-21', 'general'],
+      ['2026-12-23', 'recycling'],
       ['2026-12-29', 'general'],
       ['2026-12-31', 'recycling'],
     ]);
@@ -266,14 +266,14 @@ describe('Lewisham parsing', () => {
   it('steps fortnightly rounds from the council date', () => {
     const out = roundsToCollections(parseRounds(ROUNDS_FORTNIGHTLY), NOW, 28);
     expect(out.filter(c => c.bin_type === 'general').map(c => c.date)).toEqual(['2026-12-28', '2027-01-11']);
-    expect(out.filter(c => c.bin_type === 'food').map(c => c.date)).toEqual(['2026-12-21', '2026-12-28', '2027-01-04', '2027-01-11']);
+    expect(out.filter(c => c.bin_type === 'food').map(c => c.date)).toEqual(['2026-12-19', '2026-12-28', '2027-01-04', '2027-01-11']);
     expect(out.every(c => c.date >= '2026-12-17')).toBe(true);
   });
 
   it('moves a stale fortnightly date forward and skips one with no date', () => {
     const stale = roundsToCollections(
       { rounds: [{ name: 'Refuse', frequency: 'fortnightly', weekday: 1 }], nextDate: '2026-12-07' }, NOW, 14);
-    expect(stale.map(c => c.date)).toEqual(['2026-12-21']);
+    expect(stale.map(c => c.date)).toEqual(['2026-12-19']);
     const none = roundsToCollections(
       { rounds: [{ name: 'Refuse', frequency: 'fortnightly', weekday: 1 }], nextDate: null }, NOW, 14);
     expect(none).toEqual([]);
@@ -305,7 +305,7 @@ describe('lewishamAdapter', () => {
     expect(addresses).toHaveLength(1);
     const out = await lewishamAdapter.getCollections(addresses[0]);
     expect(out.length).toBeGreaterThan(0);
-    expect(out[0].date).toBe('2026-12-21');
+    expect(out[0].date).toBe('2026-12-19');
   });
 
   it('throws when the council is unavailable', async () => {

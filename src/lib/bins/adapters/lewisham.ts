@@ -22,6 +22,7 @@
  * gives. A fortnightly round without that date is left out rather than guessed.
  */
 
+import {lewishamDays} from './_london-holidays';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { dedupeCollections, normalisePostcode, parseUkDate, safeFetch } from '../parsing';
@@ -156,14 +157,28 @@ export function roundsToCollections(
     } else if (round.frequency === 'fortnightly' && nextDate) {
       step = 14 * DAY_MS;
       first = Date.parse(`${nextDate}T00:00:00Z`);
-      while (first < today) first += step;
-      while (first - step >= today) first -= step;
+      // Never invent visits before the council's next visit. An already
+      // adjusted anchor belongs to the original round for later intervals.
+      if(new Date(first).getUTCDay()!==round.weekday){
+        const normal=Object.keys(lewishamDays).find(d=>lewishamDays[d]===nextDate && new Date(d).getUTCDay()===round.weekday);
+        if(!normal) continue;
+        first=Date.parse(normal);
+      }
+      while (first < today-DAY_MS) first += step;
     } else {
       // Monthly or fortnightly without an anchor date: we cannot place it.
       continue;
     }
 
-    for (let t = first; t <= end; t += step) out.push({ ...base, date: isoOf(t) });
+    // Include New Year's Day delayed to Saturday, even on Saturday itself.
+    if(round.frequency==='weekly') first-=step;
+    for(let t=first;t<=end+2*DAY_MS;t+=step){
+      const normal=isoOf(t);
+      const date=lewishamDays[normal]??normal;
+      if(date<isoOf(today)||date>isoOf(end)) continue;
+      const direct=round.frequency==='fortnightly' && date===nextDate;
+      out.push({...base,date,dateSource:direct?'council':lewishamDays[normal]?'holiday':'estimate'});
+    }
   }
 
   return dedupeCollections(out).sort((a, b) => a.date.localeCompare(b.date));

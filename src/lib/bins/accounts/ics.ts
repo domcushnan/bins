@@ -37,7 +37,8 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
     byDay.set(c.date, list);
   }
 
-  const risk = estimateRisk(code);
+  const labelled=['E09000011','E09000017','E09000023'].includes(code);
+  const risk = labelled && collections.every(c=>c.dateSource && c.dateSource!=='estimate') ? null : estimateRisk(code);
   const warning = [
     stale && 'Older copy',
     risk === 'estimated' && 'Estimated',

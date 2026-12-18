@@ -29,7 +29,9 @@
 
 import type { BinAddress, BinCollection } from '../types';
 import { jsonApiAdapter } from '../factories/json-api';
-import { dedupeCollections } from '../parsing';
+import {hillingdonDays} from './_london-holidays';
+import {londonDateKey} from '../collection-time';
+import { dedupeCollections, parseNextWeekday } from '../parsing';
 
 export const HILLINGDON_GSS_CODE = 'E09000017';
 
@@ -99,50 +101,17 @@ const DAY_NAMES: Record<string, number> = {
   thursday: 4, friday: 5, saturday: 6,
 };
 
-const MONTHS: Record<string, string> = {
-  january: '01', february: '02', march: '03', april: '04',
-  may: '05', june: '06', july: '07', august: '08',
-  september: '09', october: '10', november: '11', december: '12',
-  jan: '01', feb: '02', mar: '03', apr: '04',
-  jun: '06', jul: '07', aug: '08',
-  sep: '09', oct: '10', nov: '11', dec: '12',
-};
-
-/** Build next N (default 8) ISO dates falling on `dayOfWeek` starting today. */
-function nextWeekdayDates(dayOfWeek: number, count = 8): string[] {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const daysUntil = (dayOfWeek - today.getDay() + 7) % 7;
-  const first = new Date(today);
-  first.setDate(today.getDate() + daysUntil);
-
-  const out: string[] = [];
-  const cursor = new Date(first);
-  for (let i = 0; i < count; i++) {
-    out.push(cursor.toISOString().slice(0, 10));
-    cursor.setDate(cursor.getDate() + 7);
+export function hillingdonWeekly(day:number,now=new Date()){
+  const today=londonDateKey(now);
+  const rows:Pick<BinCollection,'date'|'dateSource'>[]=[];
+  for(let offset=-3;offset<=56 && rows.length<8;offset++){
+    const dt=new Date(Date.parse(today)+offset*86400000);
+    if(dt.getUTCDay()!==day) continue;
+    const normal=dt.toISOString().slice(0,10);
+    const date=hillingdonDays[normal]??normal;
+    if(date>=today) rows.push({date,dateSource:hillingdonDays[normal]?'holiday':'estimate'});
   }
-  return out;
-}
-
-/** Parse "Tuesday 26 May" or "Tue 26 May 2026" → ISO YYYY-MM-DD. */
-function parseGardenDate(raw: string): string | null {
-  if (!raw) return null;
-  const cleaned = raw.replace(/\s*\(.*?\)\s*/g, ' ').trim();
-  const m = cleaned.match(/(\d{1,2})\s+([A-Za-z]+)(?:\s+(\d{4}))?/);
-  if (!m) return null;
-  const month = MONTHS[m[2].toLowerCase()];
-  if (!month) return null;
-  const day = m[1].padStart(2, '0');
-
-  if (m[3]) return `${m[3]}-${month}-${day}`;
-  // Year omitted — pick the next future occurrence.
-  const now = new Date();
-  let year = now.getFullYear();
-  const candidate = new Date(`${year}-${month}-${day}T00:00:00Z`);
-  const todayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-  if (candidate < todayUtc) year += 1;
-  return `${year}-${month}-${day}`;
+  return rows;
 }
 
 function buildAddressDisplay(row: HillingdonPostcodeRow, fallbackPc: string): string {
@@ -221,8 +190,8 @@ export const hillingdonAdapter = jsonApiAdapter({
     const dow = DAY_NAMES[dayName];
     if (dow === undefined) return [];
 
-    const weeklyDates = nextWeekdayDates(dow, 8);
-    const gardenIso = parseGardenDate(data.gardenWasteCollectionDate ?? '');
+    const weeklyDates = hillingdonWeekly(dow);
+    const gardenIso = parseNextWeekday((data.gardenWasteCollectionDate ?? '').split('(')[0]);
 
     const out: BinCollection[] = [];
     for (const raw of labels) {
@@ -241,7 +210,7 @@ export const hillingdonAdapter = jsonApiAdapter({
             bin_type,
             date: gardenIso,
             colour,
-            frequency: 'fortnightly',
+            frequency: 'unknown', dateSource:'council',
             notes: label,
           });
         }
@@ -249,10 +218,10 @@ export const hillingdonAdapter = jsonApiAdapter({
       }
 
       // Project this label onto the next 8 weekly collection dates.
-      for (const iso of weeklyDates) {
+      for (const visit of weeklyDates) {
         out.push({
           bin_type,
-          date: iso,
+          ...visit,
           colour,
           frequency: 'weekly',
           notes: label,
