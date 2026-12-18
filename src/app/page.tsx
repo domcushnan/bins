@@ -483,7 +483,7 @@ export default function BinsPage() {
         {stage.name === 'addresses' && stage.gssCode === 'N09000004' && !privateFile &&
           <CausewayPicker choices={stage.addresses} select={a => handleAddressSelect(a, stage.gssCode)} />}
         {stage.name === 'addresses' && stage.addresses[0]?.point && !privateFile &&
-          <NorthMap key={stage.gssCode+stage.postcode} providerArea={stage.addresses[0]?.uprn.startsWith('pm-')?stage.councilName:undefined} fallbackLabel={stage.gssCode==='E08000034'?'choose your day and bin instead':undefined} fallback={['E08000023','E08000034'].includes(stage.gssCode)?()=>search(undefined,false):['W06000023','W06000013'].includes(stage.gssCode) && weeklyRounds(stage.gssCode,0,now).length ? ()=>setStage({name:'unsupported',councilName:stage.councilName}):undefined} choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
+          <NorthMap key={stage.gssCode+stage.postcode} providerArea={stage.addresses[0]?.uprn.startsWith('pm-')?stage.councilName:undefined} fallbackLabel={stage.gssCode==='E08000034'?'choose your day and bin instead':undefined} fallback={['W06000024','E09000013','W06000004','E08000023','E08000034'].includes(stage.gssCode)?()=>search(undefined,false):['W06000023','W06000013'].includes(stage.gssCode) && weeklyRounds(stage.gssCode,0,now).length ? ()=>setStage({name:'unsupported',councilName:stage.councilName}):undefined} choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name === 'addresses' && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004') || privateFile) && (
           <div>
             <h2 className="k-section-title">
@@ -545,7 +545,7 @@ export default function BinsPage() {
                 Choosing a home shares its number, {requiresStreet(stage.gssCode)?'street, ':''}postcode and property reference with UK Bin Day. <br/>
                 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
                 Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>}
-            {['W06000024','E07000171','W06000004','E09000013'].includes(stage.gssCode) && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
+            {stage.gssCode==='E07000171' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Use the estimated timetable instead</button>}
             {stage.gssCode==='E09000030' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Use signed street time bands instead</button>}

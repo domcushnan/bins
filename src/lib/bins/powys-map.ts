@@ -1,7 +1,10 @@
-import {hasMapLabels,numberedArea,type LabelledMap} from '@/lib/bins/map-codes';
+import {isAddressMap,hasMapLabels,numberedArea,type LabelledMap} from '@/lib/bins/map-codes';
 import type {MapArea} from './map-areas';
 import {isMapArea} from './map-areas';
 const layers={
+  W06000004:()=>import('./W06000004.json'),
+  E09000013:()=>import('./E09000013.json'),
+  W06000024:()=>import('./W06000024.json'),
   E07000033:()=>import('./E07000033.json'),
   E08000028:()=>import('./E08000028.json'),
   E07000134:()=>import('./E07000134.json'),
@@ -62,10 +65,7 @@ const buildingSources={
   E07000193:()=>import('./east-staffs-buildings.json'),
   E06000037:()=>import('./west-berkshire-buildings.json'),
   E07000221:()=>import('./stratford-buildings.json'),
-  W06000024:()=>import('./merthyr-buildings.json'),
   E07000171:()=>import('./bassetlaw-buildings.json'),
-  E09000013:()=>import('./fulham-buildings.json'),
-  W06000004:()=>import('./denbighshire-buildings.json'),
   E06000057:()=>import('./northumberland-buildings.json'),
   E07000143:()=>import('./breckland-buildings.json'),
   E07000135:()=>import('./oadby-buildings.json'),
@@ -93,6 +93,9 @@ const buildingSources={
   E07000121:()=>import('./lancaster-buildings.json'),
 };
 const labelledSources={
+  W06000004:()=>import('./denbighshire-buildings.json'),
+  E09000013:()=>import('./fulham-buildings.json'),
+  W06000024:()=>import('./merthyr-buildings.json'),
   E07000033:()=>import('./E07000033-buildings.json'),
   E08000023:()=>import('./E08000023-buildings.json'),
   E07000134:()=>import('./E07000134-buildings.json'),
@@ -181,7 +184,10 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
     });
     const streets=new Set(named.filter(h=>h.rank<250).map(h=>h.street));
     for(const {point,rank,street} of named){
-      if(rank<250 || !streets.has(street))continue;
+      if(rank<250)continue;
+      // Retain the existing postcode directory alongside the nearest pins.
+      if(isAddressMap(match.gss_code)){included.push(point);continue;}
+      if(!streets.has(street))continue;
       const neighbours=named.filter(h=>h.point!==point && h.street===street &&
         Math.hypot((h.point.y-point.y)*111200,(h.point.x-point.x)*scale)<=100*1e6);
       if(neighbours.length>=2)included.push(point);

@@ -598,8 +598,6 @@ it.each([
 
 it.each([
   ['E07000171','DN22 7RD','Black Glass Recycling Bin','glass'],
-  ['W06000004','LL18 6LN','garden','garden'],
-  ['E09000013','SW6 5ED','Waste','general'],
 ] as const)('offers postcode-specific homes and keeps dated %s services separate from estimates',async(council,postcode,label,service)=>{
   const opts=await mapPoints({gss_code:council,postcode,council_name:'Test',latitude:52,longitude:-1});
   expect(opts.length).toBeGreaterThan(1);
@@ -607,6 +605,26 @@ it.each([
   const dates=[row('2027-01-27',label)];
   const events=mapEvents({...input,council,dates},input.uprn,now,council);
   expect(events.map(x=>[x.date,x.bin_type,x.dateSource])).toEqual([['2027-01-27',service,'council']]);
+});
+
+it.each([
+  ['W06000024','CF48 2LF',51.772859,-3.399253,72,'Household Waste','general'],
+  ['W06000004','LL18 6LN',53.305342,-3.416598,40,'garden','garden'],
+  ['E09000013','SW6 5ED',51.475256,-0.210435,34,'Waste','general'],
+] as const)('keeps listed homes alongside nearby pins in %s',async(council,postcode,latitude,longitude,count,label,service)=>{
+  const opts=await mapPoints({gss_code:council,postcode,council_name:'Test',latitude,longitude});
+  expect(opts.filter(x=>x.display.endsWith(', '+postcode))).toHaveLength(count);
+  expect(opts.every(x=>x.point)).toBe(true);
+  expect(opts.length).toBeGreaterThan(count);
+  expect(await mapLookup(input.uprn,postcode,council,'10','Example Street')).toBeNull();
+  const events=(name:string)=>mapEvents({...input,council,dates:[row('2027-01-27',name)]},input.uprn,now,council);
+  expect(events(label)).toMatchObject([{date:'2027-01-27',bin_type:service,dateSource:'council'}]);
+  expect(events('Unknown')).toEqual([]);
+});
+it('offers pins without inventing an address in Merthyr',async()=>{
+  const opts=await mapPoints({gss_code:'W06000024',postcode:'CF48 1AF',latitude:51.742726,longitude:-3.383505,council_name:'Test'});
+  expect(opts).toHaveLength(250);
+  expect(opts.every(x=>x.point && x.display==='Selected property near CF48 1AF')).toBe(true);
 });
 
 it('moves the two festive Fridays and skips suspended Merthyr garden visits',()=>{
@@ -620,7 +638,6 @@ it('moves the two festive Fridays and skips suspended Merthyr garden visits',()=
 });
 it('offers numbered homes and keeps the reported dates and council-specific labels',async()=>{
   for(const [council,postcode,service,kind] of [
-    ['W06000024','CF48 2LF','Household Waste','general'],
     ['E07000221','WR11 8AF','Food waste','food'],
     ['E06000037','RG14 2BB','FoodWaste','food'],
   ] as const){
