@@ -286,3 +286,19 @@ The council [directory](https://www.nuneatonandbedworth.gov.uk/bin-day) uses str
 | [The Lawns](https://www.nuneatonandbedworth.gov.uk/directory-record/269843/the-lawns) | Friday A | CV12 0NG | 15 |
 
 Recheck each council record when replacing the [printed calendars](https://www.nuneatonandbedworth.gov.uk/bin-calendars). Current coverage ends in September 2027. Shared bins may have different arrangements. Garden dates are subscriber only. The street choice does not establish a private subscription.
+
+### Welsh address expansion, 18 December 2026
+
+The following totals supersede earlier building counts. These are open address candidates before any map limits or council fallback rules. They do not establish service eligibility.
+
+| Area | Candidates | Postcodes | Added candidates | Newly covered postcodes |
+|---|---:|---:|---:|---:|
+| Powys | 729 | 60 | 123 | 10 |
+| Bridgend | 596 | 44 | 24 | 4 |
+| Denbighshire | 475 | 70 | 34 | 1 |
+| Merthyr Tydfil | 4,779 | 269 | 91 | 3 |
+| Caerphilly | 12,935 | 783 | 468 | 21 |
+
+Run [the builder](public/numbered-buildings.py) with the Wales extract and the matching district boundary and --code. The supplementary pass checks raw OS Open UPRN points including coincident locations and a 100 m boundary margin. A footprint must intersect exactly one point, strictly inside the footprint and in the district. The address can come from the building or a single tagged node. Conflicting labels, unit and business tags, duplicate references and duplicate postcode/number pairs are filtered. Two further labels on the same street and postcode must lie within approximately 130 m. Generic building tags can still include non-household premises. The service lookup uses the chosen property only.
+
+For SY21 7RL the Powys form offered 25 choices. One newly labelled home matched both its reference and normalised address and returned 15 service entries. SY22 6FG still needs the map or reference. No council address list is bundled.

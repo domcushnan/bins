@@ -47,7 +47,7 @@
 # ONS May 2026 BFC single district GeoJSON, EPSG:27700.
 # Usage: python numbered-buildings.py uprn.zip boundary.geojson out.json lancashire.osm.pbf
 """Build a property map from OS Open UPRN CSV and ONS May 2026 BFC (EPSG:27700)."""
-import argparse,collections,json,zipfile
+import argparse,collections,json,zipfile,math
 from pathlib import Path
 import shapely, osmium, re
 from shapely.geometry import Polygon
@@ -67,6 +67,8 @@ border=shapely.geometry.shape(feature['geometry'])
 shapely.prepare(border)
 west,south,east,north=border.bounds
 points=collections.defaultdict(set)
+welsh=args.code in {'W06000023','W06000013','W06000004','W06000024','W06000018'}
+raw=[]
 with zipfile.ZipFile(args.archive) as archive:
     for name in archive.namelist():
         if not name.lower().endswith('.csv'):continue
@@ -74,8 +76,12 @@ with zipfile.ZipFile(args.archive) as archive:
             next(f)
             for line in f:
                 key,x,y,lat,lon=line.split(b',')
-                if not south<float(y)<north or not west<float(x)<east:continue
-                if not shapely.contains_xy(border,float(x),float(y)):continue
+                if not south-100<float(y)<north+100 or not west-100<float(x)<east+100:continue
+                inside=shapely.contains_xy(border,float(x),float(y))
+                # Keep even shared locations and a margin across the district
+                # boundary for rejecting ambiguous additional footprints.
+                if welsh:raw.append((float(lon),float(lat),key.decode(),args.code if inside else ''))
+                if not inside:continue
                 if not key.isdigit():raise ValueError('Invalid property reference')
                 points[round(float(lat)*1000000),round(float(lon)*1000000)].add(int(key))
 rows=[(y,x,str(next(iter(ids)))) for (y,x),ids in sorted(points.items()) if len(ids)==1]
@@ -106,7 +112,70 @@ def join(pbf,rows):
   addresses=[(n,street,key) for n,street,key in group if counts[n]==1 and keys[key]==1]
   if addresses:out[pc]=sorted(addresses,key=lambda row:(row[1],int(row[0])))
  return out
+types={'house','detached','semidetached_house','terrace','bungalow','residential','yes'}
+excluded={'addr:unit','addr:flats','addr:housename','shop','office','amenity','tourism','industrial','brand','craft','healthcare','building:flats','building:units','building:use','disused:shop','name'}
+def label(t):
+ if any(k in t for k in excluded):return None
+ num=t.get('addr:housenumber','')
+ st=t.get('addr:street','').strip()
+ pc=''.join(t.get('addr:postcode','').upper().split())
+ if not re.fullmatch('[A-Z]{1,2}[0-9]{2,3}[A-Z]{2}',pc) or not re.fullmatch('[1-9][0-9]{0,3}',num):return None
+ if not 2<=len(st)<=72 or not all(ch.isalpha() or ch in " .’'-" for ch in st):return None
+ return pc[:-3]+' '+pc[-3:],num,st
+def supplement(pbf,rows):
+ tree=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in rows]))
+ nodes=[]
+ for n in osmium.FileProcessor(pbf,osmium.osm.NODE).with_filter(osmium.filter.KeyFilter('addr:housenumber','addr:housename','addr:unit','amenity','office','shop','tourism')):
+  nodes.append((n.location.lon,n.location.lat,label(n.tags)))
+ lookup=shapely.STRtree(shapely.points([(x,y) for x,y,_ in nodes]))
+ for way in osmium.FileProcessor(pbf).with_locations().with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)).with_filter(osmium.filter.KeyFilter('building')):
+  t=way.tags
+  kind=t['building']
+  if kind not in types or not way.is_closed() or any(k in t for k in excluded):continue
+  try:poly=shapely.geometry.Polygon([(nd.lon,nd.lat) for nd in way.nodes])
+  except Exception:continue
+  if not poly.is_valid:continue
+  ids=tree.query(poly,predicate='intersects')
+  if len(ids)!=1:continue
+  x,y,key,code=rows[ids[0]]
+  if not code or not poly.contains(shapely.Point(x,y)):continue
+  near=lookup.query(poly,predicate='intersects')
+  if len(near)>1:continue
+  tagged=label(t)
+  if len(near):
+   candidate=nodes[near[0]][2]
+   if not candidate or (tagged and tagged!=candidate):continue
+   if not tagged and any(k in t for k in ('addr:housenumber','addr:postcode','addr:street')):continue
+   tagged=candidate
+  if not tagged:continue
+  yield code,*tagged,key,kind,len(near),x,y
+def additions(regular,entries):
+ refs={r[2] for group in regular.values() for r in group}
+ occupied={(pc,n) for pc,group in regular.items() for n,_,_ in group}
+ counts=collections.Counter(e[4] for e in entries)
+ names=collections.Counter((e[1],e[2]) for e in entries)
+ unique=[r for r in entries if counts[r[4]]==names[r[1],r[2]]==1]
+ streets=collections.defaultdict(list)
+ for row in unique:streets[row[1],row[3]].append(row)
+ added=collections.defaultdict(list)
+ for code,pc,num,st,key,kind,node,x,y in unique:
+  if key in refs or (pc,num) in occupied:continue
+  # Avoid relying on a lone address tag or on proximity to a postcode centroid.
+  peers=[r for r in streets[pc,st] if r[4]!=key and math.hypot((x-r[7])*70000,(y-r[8])*111200)<130]
+  if len(peers)<2:continue
+  added[pc].append([num,st,key])
+ return added
+
 result=join(args.pbf,rows)
+if welsh:
+    # The original numbered directory is kept. Additional labels can also be
+    # inside the footprint on a unique tagged node. Never join by nearest pin.
+    additional=additions(result,list(supplement(str(args.pbf),raw)))
+    for pc,extra in additional.items():
+        group=result.setdefault(pc,[])
+        group.extend(extra)
+        group.sort(key=lambda row:(row[1],int(row[0])))
+    result=dict(sorted(result.items()))
 if args.code=='E07000202':
     # Only whole streets independently checked against one council round.
     rounds={result[p][0][1]:day for p,day in [('IP1 5BT',2),('IP2 0TN',5),('IP2 9NF',5),('IP3 9UN',4),('IP3 8RQ',4)]}

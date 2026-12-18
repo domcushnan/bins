@@ -686,3 +686,17 @@ it('keeps corroborating same-street labels outside the nearest 250 in Hull',asyn
   expect(points).toHaveLength(267);
   expect(points.slice(250).every(p=>p.display.endsWith(', HU3 6QU'))).toBe(true);
 });
+
+it.each([
+  ['SY21 7RL','W06000023',25,52.666863,-3.142035],
+  ['CF31 4AX','W06000013',7,51.506531,-3.582727],
+  ['LL15 2NQ','W06000004',32,53.061523,-3.371381],
+  ['CF48 1HZ','W06000024',47,51.75296,-3.410576],
+  ['CF83 2SB','W06000018',46,51.578505,-3.233601],
+] as const)('keeps unique Welsh building labels scoped to %s',async(postcode,gss_code,count,latitude,longitude)=>{
+  const options=await mapPoints({postcode,gss_code,council_name:'Test',latitude,longitude});
+  const named=options.filter(o=>o.display.endsWith(', '+postcode));
+  expect(named).toHaveLength(count);
+  expect(new Set(named.map(o=>o.uprn)).size).toBe(count);
+  expect(new Set(named.map(o=>o.display)).size).toBe(count);
+});
