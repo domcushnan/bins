@@ -99,3 +99,17 @@ it('recognises next dates only in the relevant council vocabulary',()=>{
     expect(mapEvents({...input,council,dates},input.uprn,now,'E06000009')).toEqual([]);
   }
 });
+
+it('extends only a unique, uninterrupted two-colour Kirklees match',async()=>{
+  const {matchKirkleesCalendar}=await import('../adapters/kirklees');
+  const council='E08000034';
+  const dates=[row('2026-12-21','Green wheelie bin'),row('2027-01-04','Grey wheelie bin')];
+  const direct=mapEvents({...input,council,dates},input.uprn,now,council);
+  const result=matchKirkleesCalendar('HD9 7HA',direct,now);
+  expect(result.slice(0,2)).toEqual(direct);
+  expect(result[2]).toMatchObject({date:'2027-01-11',bin_type:'recycling',dateSource:'calendar'});
+  expect(result.slice(2).every(e=>e.dateSource==='calendar')).toBe(true);
+  expect(result.some(e=>e.date==='2026-12-28')).toBe(false);
+  for(const partial of [direct.slice(0,1),[direct[0],{...direct[1],date:'2027-01-18'}],direct.slice().reverse()])
+    expect(matchKirkleesCalendar('HD9 7HA',partial,now)).toEqual(partial);
+});

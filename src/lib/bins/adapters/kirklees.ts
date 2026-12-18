@@ -67,3 +67,14 @@ export const kirkleesAdapter:BinAdapter={
   async lookupSelection(pc,id){return kirkleesSelection(pc,id);},
   async getCollections({postcode,uprn}){return kirkleesSelection(postcode,uprn)?.collections??[];},
 };
+
+// Match only a complete prefix of a single printed calendar, never a
+// weekday alone. Preserve the original provenance of all direct visits.
+export function matchKirkleesCalendar(postcode:string,visits:BinCollection[],now:Date){
+  const core=visits.filter(v=>v.bin_type==='general'||v.bin_type==='recycling');
+  if(!core.some(v=>v.bin_type==='general')||!core.some(v=>v.bin_type==='recycling'))return visits;
+  const matches=options(postcode,now).filter(({collections})=>core.every((v,i)=>
+    collections[i]?.date===v.date && collections[i].bin_type===v.bin_type));
+  if(matches.length!==1)return visits;
+  return visits.concat(matches[0].collections.slice(core.length)).sort((a,b)=>a.date.localeCompare(b.date));
+}

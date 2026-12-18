@@ -56,7 +56,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
     return 'Recycling';
   }
   if (code==='E07000219') return c.bin_type==='general'?'Black waste bin':c.bin_type==='garden'?'Green garden bin · subscribers only':'Brown recycling bin';
-  if (code==='E08000034') return c.bin_type==='general'?'Grey waste bin':'Green recycling bin';
+  if (code==='E08000034') return c.bin_type==='garden'?'Brown garden bin':c.bin_type==='general'?'Grey waste bin':'Green recycling bin';
   if ((code === 'S12000019' || code === 'S12000042') && c.notes) return c.notes;
   if (code === 'N09000010' && c.notes) return c.notes;
   if (code === 'S12000005' && c.notes) return c.notes;

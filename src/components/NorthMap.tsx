@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {BinAddress} from '@/lib/bins/types';
 import 'leaflet/dist/leaflet.css';
 
-export default function NorthMap({choices,select,manual,fallback,providerArea}:{providerArea?:string;fallback?:()=>void;manual?:()=>void;choices:BinAddress[];select:(a:BinAddress)=>void}){
+export default function NorthMap({choices,select,manual,fallback,providerArea,fallbackLabel}:{fallbackLabel?:string;providerArea?:string;fallback?:()=>void;manual?:()=>void;choices:BinAddress[];select:(a:BinAddress)=>void}){
   const overview=useRef<(()=>void)|null>(null);
   const host=useRef<HTMLDivElement>(null);
   const [chosen,setChosen]=useState<number>();
@@ -44,7 +44,7 @@ export default function NorthMap({choices,select,manual,fallback,providerArea}:{
     <h2 className="k-section-title">Select your home on the map
       <small>{providerArea?providerArea:manual?'Perth and Kinross':'North Ayrshire'} · Zoom in and choose the dot on your building. Nearby postcodes are included. If your home is missing or unclear, don’t choose a neighbour.</small>
     </h2>
-    {fallback && <p className="k-hint">Shared locations and some flats are omitted. If you can’t identify your home, <button type="button" className="k-link" onClick={fallback}>use weekday estimates instead</button>.</p>}
+    {fallback && <p className="k-hint">Shared locations and some flats are omitted. If you can’t identify your home, <button type="button" className="k-link" onClick={fallback}>{fallbackLabel??'use weekday estimates instead'}</button>.</p>}
     {manual && <p className="k-hint">Some points are businesses or other sites without household collections. Shared points are omitted. <button type="button" className="k-link" onClick={manual}>Use my property number instead</button></p>}
     <div ref={host} aria-label="Nearby property locations" style={{height:355,borderRadius:16,isolation:'isolate'}} />
     <button type="button" className="k-link" onClick={()=>overview.current?.()}>Show all nearby points</button>

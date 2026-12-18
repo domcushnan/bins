@@ -1,4 +1,4 @@
-export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007','E07000139','E07000064','E06000009','E07000041','E07000065','E06000059'] as const;
+export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007','E07000139','E07000064','E06000009','E07000041','E07000065','E06000059','E08000034'] as const;
 export type MapArea=typeof mapAreas[number];
 export function isMapArea(code:string):code is MapArea {
   return mapAreas.some(area=>area===code);
@@ -33,6 +33,7 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(Object.hasOwn(retired,code))return plan.active===false && plan.adapter_type==='custom' &&
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Works from a home connection but '+retired[code]+'; inactive, no workaround.';
+  if(code==='E08000034')return plan.active===true && plan.adapter_type==='custom';
   if(plan.active===true)return true;
   if (code === 'E06000007' && row && typeof row === 'object') {
     const plan = row as Record<string,unknown>;

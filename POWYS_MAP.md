@@ -33,6 +33,7 @@ Use the same inputs, licence notices and build command for each area. Replace th
 | Dorset | E06000059.json | 253,336 |
 | Exeter | E07000041.json | 52,611 |
 | Wealden | E07000065.json | 88,574 |
+| Kirklees | E08000034.json | 206,328 |
 | Hull | E06000010.json | 140,042 |
 | North Somerset | E06000024.json | 106,922 |
 

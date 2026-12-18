@@ -1,5 +1,6 @@
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
+import {matchKirkleesCalendar} from './adapters/kirklees';
 import type {MapArea} from './map-areas';
 import {z} from 'zod';
 import {collectionDateKey,londonDateKey} from './collection-time';
@@ -44,6 +45,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
         E07000041:{refuse:'general',recycling:'recycling','food waste':'food','garden waste':'garden'},
         E07000065:{rubbish:'general',recycling:'recycling',food:'food','garden waste':'garden'},
         E06000059:{rubbish:'general',recycling:'recycling','food waste':'food','garden waste':'garden'},
+        E08000034:{'green wheelie bin':'recycling','grey wheelie bin':'general','brown wheelie bin':'garden'},
         E08000023:{household:'general',recycling:'recycling'},
         E06000010:{'black bin':'general','brown bin':'garden','blue bin':'recycling'},
         E06000024:{rubbish:'general',food:'food',recycling:'recycling','garden waste':'garden'},
@@ -52,7 +54,9 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
       const labels=services[area];
       if(!Object.hasOwn(labels,label.toLowerCase())) return [];
       const bin_type=labels[label.toLowerCase()];
-      if(area==='E06000009'){
+      if(area==='E08000034'){
+        events.push({date,colour:label.toLowerCase().split(' ')[0],bin_type,frequency:'unknown',dateSource:'council'});
+      }else if(area==='E06000009'){
         const colour=label.toLowerCase()==='paper & card'?'brown':
           bin_type==='food'?'unknown':label.toLowerCase().split(' ')[0];
         events.push({date,colour,bin_type,frequency:'unknown',dateSource:'council'});
@@ -98,7 +102,10 @@ export async function mapLookup(id:string,postcode:string,area:MapArea='W0600002
     const asOf=data.cached && typeof data.cached_at==='string' ? Date.parse(data.cached_at) : now;
     if(!Number.isFinite(asOf) || now-asOf>7*86400000 || asOf>now+60000)
       throw new Error('Stale calendar');
-    return {collections:mapEvents(data,id,new Date(),area),cached_at:new Date(asOf).toISOString(),expires_at:new Date(now+3600000).toISOString()};
+    const asAt=new Date();
+    const visits=mapEvents(data,id,asAt,area);
+    const collections=area==='E08000034'?matchKirkleesCalendar(postcode,visits,asAt):visits;
+    return {collections,cached_at:new Date(asOf).toISOString(),expires_at:new Date(now+3600000).toISOString()};
   })();
   if(memo.size>=128) memo.delete(memo.keys().next().value!);
   memo.set(key,{expires:now+3600000,task});
