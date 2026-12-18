@@ -58,9 +58,9 @@ describe('Shropshire', () => {
     expect(shropshireCalendar(cards,'9002',[row,later],NOW)).toEqual(cards);
     expect(shropshireCalendar(cards,'9001',[row,{...later,actual_scheduled_day:'friday'}],NOW)).toEqual(cards);
   });
-  it('honours the configured service state',()=>{
+  it('does not attempt hosted form lookup even with the original active row',()=>{
     const row={gss_code:'E06000051',active:true,adapter_type:'custom'};
-    expect(jointService(row.gss_code,row)).toBe(true);
+    expect(jointService(row.gss_code,row)).toBe(false);
     expect(jointService(row.gss_code,{...row,active:false})).toBe(false);
   });
 });

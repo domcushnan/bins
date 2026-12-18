@@ -801,7 +801,7 @@ const registry: Record<string, BinAdapter> = {
 
 export function getAdapter(gss_code: string): BinAdapter | null {
   // Hosted browser failures. Leave the private worker and stored path available.
-  if (['E07000064','E08000010','E06000024','E07000193'].includes(gss_code) && !localLookup()) return null;
+  if (['E07000064','E08000010','E06000024','E07000193','E06000051'].includes(gss_code) && !localLookup()) return null;
   if (storedOnly(gss_code)) return null;
   // The hosted RPC cannot supply property choices. Keep direct local and
   // stored lookups separate from the resident-selected estimate.
