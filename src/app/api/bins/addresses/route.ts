@@ -95,6 +95,15 @@ export async function POST(req: NextRequest) {
     if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
   }
   const offline = !localLookup() && residentAdapter(gss_code,council);
+  if (offline && gss_code==='E07000172' && body.propertyMap!==false) {
+    try {
+      const {broxtoweAddresses}=await import('@/lib/bins/adapters/broxtowe');
+      const addresses=await broxtoweAddresses(postcode);
+      if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
+    } catch {
+      // Preserve the explicitly labelled weekday estimates if the picker fails.
+    }
+  }
   if (offline || jointService(gss_code, council)) {
     const adapter = norwichMap(gss_code,council)
       ? (await import('@/lib/bins/adapters/norwich-map')).norwichMapAdapter

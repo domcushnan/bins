@@ -492,6 +492,8 @@ export default function BinsPage() {
               </label>
             )}
             {stage.gssCode === 'N09000010' && stage.addresses[0]?.uprn.startsWith('nmd-') && <p className="k-hint">Some calendars are unavailable. Choose your address to check its calendar.</p>}
+            {stage.gssCode==='E07000172' && stage.addresses[0]?.uprn.startsWith('bx-') && !privateFile &&
+              <button className="k-link" onClick={()=>search(undefined,false)}>Address missing? Estimate from your usual bin day</button>}
             <div className="k-card k-addresses">
               {stage.addresses.filter(a=>privateFile || stage.gssCode!=='E07000090' ||
                 a.uprn.endsWith('-food')===includeFood).map((addr, i) => (
@@ -531,12 +533,14 @@ export default function BinsPage() {
           const round=data.uprn.startsWith(data.gss_code+'-') ? residentInfo(data.gss_code) : null;
           const southTyne=data.gss_code==='E08000023';
           const wolves=data.gss_code==='E08000031';
-          const regionalPicker=data.gss_code==='E07000193'||data.gss_code==='E06000024'||data.gss_code==='E08000010';
+          const broxtowe=data.gss_code==='E07000172' && data.uprn.startsWith('bx-');
+          const regionalPicker=broxtowe||data.gss_code==='E07000193'||data.gss_code==='E06000024'||data.gss_code==='E08000010';
           const wolvesHoliday=wolves && today<='2026-12-31' && data.collections.some(c=>
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const providerPoint=data.uprn.startsWith('pm-');
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
-          const notice = data.gss_code==='E07000148' && data.uprn.startsWith('nor-')
+          const notice = broxtowe ? 'Next collection for each bin listed by Broxtowe. The council includes bank holiday changes.'
+            : data.gss_code==='E07000148' && data.uprn.startsWith('nor-')
             ? 'Norwich household calendar. Food waste is collected on both weeks. The dates include bank holiday changes. Garden subscriptions are separate.'
             : data.provider==='binable'
             ? (data.gss_code==='E08000039'?'Next date for each bin via Binable. More dates may be available from Sheffield.':
@@ -762,6 +766,8 @@ export default function BinsPage() {
             {previous?.name==='addresses' && previous.gssCode==='E07000148' &&
               <p>The council’s standard calendar may not apply to communal bins. No dates have been inferred.</p>}
             <p>{stage.error.detail}</p>
+            {previous?.name==='addresses' && previous.gssCode==='E07000172' && previous.addresses[0]?.uprn.startsWith('bx-') && !privateFile &&
+              <p><button className="k-link" onClick={()=>search(undefined,false)}>Estimate from your usual bin day instead</button></p>}
             {previous?.name==='addresses' && previous.gssCode==='E08000034' && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Choose your day and bin instead</button></p>}
             {previous?.name==='addresses' && ['W06000023','W06000013'].includes(previous.gssCode) && weeklyRounds(previous.gssCode,0,now).length>0 && previous.addresses[0]?.uprn.startsWith('pm-') &&

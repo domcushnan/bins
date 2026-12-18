@@ -22,6 +22,7 @@
 
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
+import { jointAddresses, jointSchedule } from "../shared-service";
 import { dedupeCollections, parseUkDate } from '../parsing';
 import { decodeHtmlText, londonToday } from './_localgov-strict';
 import { renderFormClient } from './_renderform-lookup';
@@ -99,3 +100,26 @@ export const broxtoweAdapter: BinAdapter = {
     return parseBroxtoweCollections(await client.fetchResultPage(address));
   },
 };
+
+// Keep the interactive picker separate from both background sweeps and the
+// resident's estimated round. Only advance to Bin Details for an offered ID.
+const pickerKey = BROXTOWE_GSS_CODE + '/property';
+const picker: BinAdapter = {
+  async lookupAddresses(postcode) {
+    const compact = (s:string)=>s.toUpperCase().replace(/\s/g,'');
+    const rows = await broxtoweAdapter.lookupAddresses(postcode);
+    return rows.filter(row=>compact(row.display).endsWith(compact(postcode)))
+      .map(row=>({...row,uprn:'bx-'+row.uprn}));
+  },
+  getCollections(row) {
+    return broxtoweAdapter.getCollections({...row,uprn:row.uprn.slice(3)});
+  },
+};
+
+export function broxtoweAddresses(postcode:string) {
+  return jointAddresses(picker,pickerKey,postcode);
+}
+
+export function broxtoweSelection(postcode:string,id:string) {
+  return jointSchedule(picker,pickerKey,postcode,id);
+}

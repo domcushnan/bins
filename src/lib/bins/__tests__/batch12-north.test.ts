@@ -8,7 +8,7 @@ import {
   parseDerbyshireDalesCollections,
   WRITES_ON_LOOKUP as DD_WRITES,
 } from '../adapters/derbyshire-dales';
-import { broxtoweAdapter, parseBroxtoweCollections } from '../adapters/broxtowe';
+import { broxtoweAddresses, broxtoweSelection, broxtoweAdapter, parseBroxtoweCollections } from '../adapters/broxtowe';
 import { hyndburnAdapter, parseHyndburnCollections } from '../adapters/hyndburn';
 import { parseRenderFormAddresses, spacedPostcode } from '../adapters/_renderform-lookup';
 import { aesEncrypt } from '../adapters/_itouchvision';
@@ -140,6 +140,26 @@ const BX_RESULT = `<div><h2 class="bartec"><b>Premises Collections</b></h2>
 </table></div><script>document.title = "Bin Details";</script>`;
 
 describe('Broxtowe', () => {
+  it('only reads Bin Details for a postcode-matched option and coalesces repeated clicks',async()=>{
+    freezeTime();
+    const requests=stubRenderForm('FF5683',[
+      {Key:'U900000001',Value:'1 Test Street, ZZ1 2ZZ'},
+      {Key:'U900000002',Value:'2 Test Street, ZZ1 1ZZ'},
+    ],BX_RESULT);
+    const offers=await broxtoweAddresses(PC);
+    expect(offers.map(a=>a.uprn)).toEqual(['bx-900000002']);
+    expect(await broxtoweSelection(PC,'bx-900000001')).toBeNull();
+    expect(requests).toHaveBeenCalledTimes(1);
+    const pair=await Promise.all(offers.concat(offers).map(a=>broxtoweSelection(PC,a.uprn)));
+    expect(requests).toHaveBeenCalledTimes(3);
+    for (const result of pair) {
+      expect(result?.address).toBe(offers[0].display);
+      expect(result?.collections.map(c=>collectionLabel('E07000172',c))).toEqual([
+        'Green-lidded bin (recycling)','Glass bag','Black-lidded bin (general waste)',
+      ]);
+    }
+  });
+
   it('reads next collections from the table', () => {
     const out = parseBroxtoweCollections(BX_RESULT, NOW);
     expect(out.map((c) => [c.date, c.bin_type, c.colour])).toEqual([

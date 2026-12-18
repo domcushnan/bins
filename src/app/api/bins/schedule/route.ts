@@ -115,7 +115,8 @@ export async function POST(req: NextRequest) {
 
   if(gss_code==='N09000010' && !uprn.startsWith('nm27-'))
     return fail('Choose your council calendar reference', 'invalid_request',400);
-  if(!(isMapArea(gss_code)&&uprn.startsWith('pm-')) && ((residentCode(gss_code) && !uprn.startsWith(gss_code+'-')) ||
+  const broxtowe=gss_code==='E07000172' && /^bx-\d{1,12}$/.test(uprn);
+  if(!broxtowe && !(isMapArea(gss_code)&&uprn.startsWith('pm-')) && ((residentCode(gss_code) && !uprn.startsWith(gss_code+'-')) ||
      (gss_code==='E08000023' && !uprn.startsWith('E08000023-')) ||
      (gss_code==='E07000122' && !uprn.startsWith('pd27-')) ||
      (gss_code==='E07000125' && !uprn.startsWith('rs27-')) ||
@@ -131,7 +132,7 @@ export async function POST(req: NextRequest) {
   // shared policy, and an expired row may be needed as a marked fallback.
   const now = new Date();
   const [cacheRes, councilNameRes] = await Promise.all([
-    force || (isMapArea(gss_code)&&uprn.startsWith('pm-'))
+    force || broxtowe || (isMapArea(gss_code)&&uprn.startsWith('pm-'))
       ? Promise.resolve({ data: null, error: null })
       : binsDb
           .from('bin_cache')
@@ -215,7 +216,9 @@ export async function POST(req: NextRequest) {
       const lookup = await lookupPostcode(postcode);
       if (lookup.status !== 'found' || lookup.match.gss_code !== gss_code)
         return fail('Invalid postcode', 'invalid_postcode', 400);
-      const result = await jointSchedule(adapter, gss_code, lookup.match.postcode, uprn);
+      const result = broxtowe
+        ? await (await import('@/lib/bins/adapters/broxtowe')).broxtoweSelection(lookup.match.postcode,uprn)
+        : await jointSchedule(adapter, gss_code, lookup.match.postcode, uprn);
       if (!result) return fail('Choose an offered property','invalid_request',400);
       if (!result.collections.length) return fail('No dates','empty_schedule',404);
       return NextResponse.json({ council:lookup.match.council_name, gss_code, uprn, postcode:lookup.match.postcode,
