@@ -9,7 +9,7 @@
 
 import type { BinAdapter } from '../adapters/base';
 import type { BinAddress, BinCollection } from '../types';
-import { safeFetch, normalisePostcode, assertNotBlocked } from '../parsing';
+import { safeFetch, normalisePostcode, LookupBlockedError, assertNotBlocked } from '../parsing';
 
 export interface JsonApiAdapterConfig {
   gss_code: string;
@@ -112,6 +112,7 @@ export function jsonApiAdapter(config: JsonApiAdapterConfig): BinAdapter {
       try {
         return await config.parseAddresses(json, normalised);
       } catch (err) {
+        if (err instanceof LookupBlockedError) throw err;
         console.error(`[JsonApiAdapter:${config.gss_code}] parseAddresses threw:`, String(err));
         return [];
       }

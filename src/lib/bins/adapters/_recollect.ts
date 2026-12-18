@@ -8,8 +8,7 @@
  *   1. address-suggest → JSON [{type:"place_qualifier", qualifier_id, ...}]
  *   2. /pages/en-GB/place_calendar.json?place_id=qualifier.{id}
  *      → sections[class=QualifiedPlaces].rows[] with {label, place_id}
- *      The Recollect server returns HTTP 401 on this endpoint but the body
- *      still contains the rows — parse regardless of status.
+ *      Only successful public responses may supply choices.
  *   3. /places/{uuid}/services/{serviceId}/events?after&before
  *      → {events: [{day, flags:[{name, subject, event_type:"pickup"}]}]}
  *
@@ -21,7 +20,7 @@
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { jsonApiAdapter } from '../factories/json-api';
-import { dedupeCollections } from '../parsing';
+import { assertNotBlocked, dedupeCollections } from '../parsing';
 
 export interface RecollectFlagMap {
   [flagName: string]: { bin_type: BinCollection['bin_type']; colour: string };
@@ -77,9 +76,10 @@ export function recollectAdapter(config: RecollectAdapterConfig): BinAdapter {
       const res = await fetch(
         `${RECOLLECT_BASE}/api/areas/${config.area}/services/${config.serviceId}` +
           `/pages/en-GB/place_calendar.json?place_id=qualifier.${q.qualifier_id}`,
-        { headers },
+        { headers, signal: AbortSignal.timeout(15000) },
       ).catch(() => null);
-      if (!res) return [];
+      assertNotBlocked(res, null, 'Recollect address selection');
+      if (!res?.ok) return [];
 
       let page: PlaceCalendarPage;
       try { page = (await res.json()) as PlaceCalendarPage; } catch { return []; }

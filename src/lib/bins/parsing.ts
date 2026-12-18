@@ -251,7 +251,7 @@ export class LookupBlockedError extends Error {
 
 /** Statuses that mean "we were refused", not "nothing found". */
 export function isBlockingStatus(status: number): boolean {
-  return status === 403 || status === 429;
+  return status === 401 || status === 403 || status === 429;
 }
 
 // Markers that only appear on interstitial challenge/block pages, not on the
@@ -277,7 +277,7 @@ export function looksLikeChallengePage(body: string): boolean {
 
 /**
  * For address lookups: throw LookupBlockedError when the request never got an
- * answer (connection refused, DNS failure, timeout), was refused with a 403 or
+ * answer (connection refused, DNS failure, timeout), was refused with a 401, 403 or
  * 429, or got a bot-challenge page. Other statuses are left to the caller.
  */
 export function assertNotBlocked(

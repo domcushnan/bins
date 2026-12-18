@@ -26,7 +26,7 @@
 
 import type { BinAddress, BinCollection } from '../types';
 import { jsonApiAdapter } from '../factories/json-api';
-import { dedupeCollections } from '../parsing';
+import { assertNotBlocked, dedupeCollections } from '../parsing';
 import { proxyEndpoint } from '../proxy';
 
 export const CAERPHILLY_GSS_CODE = 'W06000018';
@@ -58,7 +58,7 @@ async function recollectFetch(url: string, _init?: RequestInit): Promise<Respons
       },
       body: JSON.stringify({ url, headers: RECOLLECT_HEADERS }),
     }).catch(() => null);
-    if (res?.ok) return res;
+    if (res) return res;
   }
   return fetch(url, { headers: RECOLLECT_HEADERS }).catch(() => null);
 }
@@ -137,10 +137,8 @@ export const caerphillyAdapter = jsonApiAdapter({
       `${RECOLLECT_BASE}/api/areas/${RECOLLECT_AREA}/services/${RECOLLECT_SERVICE_ID}` +
       `/pages/en-GB/place_calendar.json?place_id=qualifier.${qualifier.qualifier_id}`,
     );
-    // Since late 2026 Recollect answers this page request with HTTP 401 while
-    // still returning the full page JSON, so don't gate on res.ok — parse the
-    // body and let the QualifiedPlaces check below decide.
-    if (!calRes) return [];
+    assertNotBlocked(calRes, null, 'Caerphilly address selection');
+    if (!calRes?.ok) return [];
 
     let page: PlaceCalendarPage;
     try { page = (await calRes.json()) as PlaceCalendarPage; } catch { return []; }

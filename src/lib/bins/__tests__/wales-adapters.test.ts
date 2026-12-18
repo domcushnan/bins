@@ -16,14 +16,13 @@ afterEach(() => {
 describe('Caerphilly (Recollect)', () => {
   const PLACE = '00000000-0000-0000-0000-000000000001';
 
-  function stubRecollect() {
+  function stubRecollect(status = 200) {
     const fetchMock = vi.fn(async (input: string | URL) => {
       const url = String(input);
       if (url.includes('/address-suggest')) {
         return Response.json([{ type: 'place_qualifier', qualifier_id: '123', name: PC }]);
       }
       if (url.includes('/place_calendar.json')) {
-        // Recollect now answers this with 401 but still sends the page body.
         return Response.json({
           sections: [
             { class: 'QualifiedPlaces', rows: [
@@ -31,7 +30,7 @@ describe('Caerphilly (Recollect)', () => {
               { label: '2 Example Street', place_id: '00000000-0000-0000-0000-000000000002:12346:TestArea' },
             ] },
           ],
-        }, { status: 401 });
+        }, { status });
       }
       if (url.includes(`/places/${PLACE}/`)) {
         return Response.json({
@@ -51,7 +50,13 @@ describe('Caerphilly (Recollect)', () => {
     return fetchMock;
   }
 
-  it('reads addresses even when the place calendar page comes back as 401', async () => {
+  it.each([401,403,429])('stops on refused calendar response %i', async status=>{
+    const request = stubRecollect(status);
+    await expect(caerphillyAdapter.lookupAddresses(PC)).rejects.toThrow(/refused/);
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads addresses from a successful public calendar response', async () => {
     stubRecollect();
     const addresses = await caerphillyAdapter.lookupAddresses(PC);
     expect(addresses).toEqual([
