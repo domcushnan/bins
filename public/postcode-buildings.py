@@ -1,0 +1,142 @@
+# From repository root with osmium and shapely 2 installed, run python public/postcode-buildings.py uprn.zip regional-pbf-directory
+import json,sys,osmium,collections,math,shapely,re,base64,struct,zipfile,hashlib
+from pathlib import Path
+base=Path('src/lib/bins').resolve()
+groups={'wales':['W06000023','W06000004','W06000024','W06000013'],'lincolnshire':['E07000139','E07000140'],'lancashire':['E06000009'],'scotland':['S12000011','S12000028','S12000006','S12000010','S12000047'],'east-sussex':['E07000064','E07000065']}
+def sources(key):return dict(re.findall(r"(\w{9}):\(\)=>import\('\./([^']+\.json)'",(base/'powys-map.ts').read_text().split('const '+key+'={')[1].split('};')[0]))
+def load(g):
+ data=json.load(open(base/'map-postcodes'/(g+'.json')))
+ raw=json.load(open(base/sources('layers')[g]))['points']
+ assert hashlib.sha256(raw.encode()).hexdigest()==data['sha256']
+ codes=['']+data['codes'].split(',')
+ for row,(code,) in zip(raw.split(';'),struct.iter_unpack('<H',base64.b64decode(data['index']))):
+  y,x,i=row.split(',')
+  yield i,int(x)/1e6,int(y)/1e6,codes[code]
+def cell(x,y):return (math.floor(x*200),math.floor(y*200))
+def clip():
+ cells=collections.defaultdict(set)
+ for area,gs in groups.items():
+  for g in gs:
+   for _,x,y,_ in load(g):
+    a,b=cell(x,y)
+    cells[a,b].add(area)
+ expanded=collections.defaultdict(set)
+ for (a,b),v in cells.items():
+  for dx in [-1,0,1]:
+   for dy in [-1,0,1]:expanded[a+dx,b+dy].update(v)
+ out={k:open(k+'.csv','wb') for k in groups}
+ with zipfile.ZipFile(archive) as z:
+  with z.open(next(n for n in z.namelist() if n.endswith('.csv'))) as f:
+   next(f)
+   for row in f:
+    k,_,_,y,x=row.split(b',')
+    for region in expanded.get(cell(float(x),float(y)),()):out[region].write(row)
+ for f in out.values():f.close()
+
+def collect(area):
+ file=str(folder/(area+'.osm.pbf'))
+ print(area,'start',flush=True)
+ boxes=set()
+ for g in groups[area]:
+  for _,x,y,_ in load(g):boxes.add(cell(x,y))
+ avoid={'addr:flats','addr:unit','addr:housename','shop','amenity','tourism','office','building:flats','building:units','industrial','healthcare','craft','brand','disused:shop'}
+ kinds={'house','detached','semidetached_house','terrace','bungalow','residential','yes'}
+ def label(t):
+  if any(k in t for k in avoid) or t.get('addr:postcode'):return
+  n,street=t.get('addr:housenumber',''),t.get('addr:street','').strip()
+  if not re.fullmatch('[1-9][0-9]{0,3}',n) or not 2<=len(street)<=72 or not all(c.isalpha() or c in " .’'-" for c in street):return
+  return n,street
+ nodes=[]
+ for node in osmium.FileProcessor(file,osmium.osm.NODE).with_filter(osmium.filter.KeyFilter('addr:housenumber','addr:street','addr:postcode',*avoid)):
+  x,y=node.location.lon,node.location.lat
+  if cell(x,y) in boxes:nodes.append((x,y,label(node.tags)))
+ tree=shapely.STRtree(shapely.points([(x,y) for x,y,_ in nodes]))
+ print(area,'nodes',len(nodes),flush=True)
+ with open(area+'.geo','w') as out:
+  for way in osmium.FileProcessor(file).with_locations().with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)).with_filter(osmium.filter.KeyFilter('building')):
+   if not way.is_closed() or way.tags['building'] not in kinds or way.tags.get('addr:postcode'):continue
+   if cell(way.nodes[0].lon,way.nodes[0].lat) not in boxes:continue
+   t=way.tags
+   if any(k in t for k in avoid):continue
+   poly=shapely.geometry.Polygon([(v.lon,v.lat) for v in way.nodes])
+   if not poly.is_valid:continue
+   near=tree.query(poly,predicate='intersects')
+   desc=label(t)
+   if len(near)>1:continue
+   if len(near):
+    candidate=nodes[near[0]][2]
+    if not candidate or (desc and desc!=candidate) or (not desc and ('addr:housenumber' in t or 'addr:street' in t)):continue
+    desc=candidate
+   if not desc:continue
+   print(json.dumps([*desc,poly.wkb_hex]),file=out)
+ print(area,'done',flush=True)
+
+def join(area):
+ raw=[line.split(',') for line in open(area+'.csv')]
+ coords=[(float(a[4]),float(a[3])) for a in raw]
+ tree=shapely.STRtree(shapely.points(coords))
+ found=collections.defaultdict(list)
+ for row in open(area+'.geo'):
+  n,st,hexstr=json.loads(row)
+  poly=shapely.from_wkb(bytes.fromhex(hexstr))
+  ix=tree.query(poly,predicate='intersects')
+  if len(ix)!=1:continue
+  i=ix[0]
+  if not poly.contains(shapely.geometry.Point(coords[i])):continue
+  found[raw[i][0]].append((n,st))
+ for g in groups[area]:
+  old=json.loads(json.load(open(base/sources('labelledSources')[g]))['buildings'])
+  ids={ref for group in old.values() for _,_,ref in group}
+  used={(pc,n) for pc,group in old.items() for n,_,_ in group}
+  rows=[]
+  for k,x,y,pc in load(g):
+   if not pc or k not in found or len(found[k])!=1 or k in ids:continue
+   n,st=found[k][0]
+   rows.append((pc,n,st,k,x,y))
+  counts=collections.Counter((pc,n) for pc,n,*_ in rows)
+  bystreet=collections.defaultdict(list)
+  for pc,n,st,k,x,y in rows:
+   if counts[pc,n]==1 and (pc,n) not in used:
+    bystreet[pc,st].append((n,k,x,y))
+  more=collections.defaultdict(list)
+  for (pc,st),group in bystreet.items():
+   for n,k,x,y in group:
+    if sum(1 for _,_,xx,yy in group if math.hypot((x-xx)*70000,(y-yy)*111200)<130)<3:continue
+    more[pc].append([n,st,k])
+  for l in more.values():l.sort(key=lambda r:(r[1],int(r[0])))
+  print(g,sum(map(len,old.values())),len(rows),len(more),sum(map(len,more.values())),sorted([(len(v),k) for k,v in more.items() if k not in old],reverse=True)[:2],flush=True)
+  candidates[g]=more
+
+def publish(groups,filename):
+ result={}
+ blocked=['65cb5543d4a30d4443577a08f14b9ef5', '66875658126808a33d15b4f4c1e33ad6', '6a40e153a7942ff9991bc88952d8e155', '7137e923e1f61f9f51835f4f7525bf1d', 'c0aacdba9224d041bbc7c8f1d4fe952a']
+ ids=set()
+ keys=set()
+ for g,pcs in sorted(groups.items()):
+  for pc,rows in pcs.items():
+   if pc in ('TN35 4NP','TN40 2RA','SY21 7TG'):continue
+   keep=[r for r in rows if hashlib.sha256((pc+'/'+r[2]).encode()).hexdigest()[:32] not in blocked]
+   peers=collections.Counter(r[1] for r in keep)
+   for n,st,ref in keep:
+    if peers[st]<3:continue
+    assert ref not in ids and (pc,n) not in keys
+    ids.add(ref);keys.add((pc,n))
+    result.setdefault(g,{}).setdefault(pc,[]).append([n,st,ref])
+ print(len(ids),sum(map(len,result.values())),len(result))
+ filename.write_text(json.dumps({'buildings':json.dumps(result,separators=(',',':'),sort_keys=True)})+'\n')
+ return result
+
+if __name__=='__main__':
+ import tempfile,os
+ archive=Path(sys.argv[1]).resolve()
+ folder=Path(sys.argv[2]).resolve()
+ dest=Path('public/postcode-buildings.json').resolve()
+ candidates={}
+ with tempfile.TemporaryDirectory() as scratch:
+  os.chdir(scratch)
+  clip()
+  for area in groups:
+   collect(area)
+   join(area)
+  os.chdir(dest.parent.parent)
+ publish(candidates,dest)

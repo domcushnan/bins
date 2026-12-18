@@ -25,6 +25,7 @@ it('uses the checked Rother dates for one offered home only, including the separ
 });
 
 it.each([
+  ['TN40 2GR',50.854308,0.488192,50,'2026-12-22'],
   ['TN40 2RA',50.853415,0.496315,3,'2026-12-22'],
   ['TN40 1SX',50.842826,0.49139,74,'2026-12-22'],
 ] as const)('checks only the exact open choice in %s',async(postcode,latitude,longitude,count,food)=>{

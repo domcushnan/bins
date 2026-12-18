@@ -644,7 +644,7 @@ it.each([
   ['E07000221','WR11 8AF',52.159825,-1.887503,34,'Food waste','food'],
   ['E06000037','RG14 2BB',51.405364,-1.309358,75,'FoodWaste','food'],
   ['W06000024','CF48 2LF',51.772859,-3.399253,72,'Household Waste','general'],
-  ['W06000004','LL18 6LN',53.305342,-3.416598,40,'garden','garden'],
+  ['W06000004','LL18 6LN',53.305342,-3.416598,49,'garden','garden'],
   ['E09000013','SW6 5ED',51.475256,-0.210435,34,'Waste','general'],
 ] as const)('keeps listed homes alongside nearby pins in %s',async(council,postcode,latitude,longitude,count,label,service)=>{
   const opts=await mapPoints({gss_code:council,postcode,council_name:'Test',latitude,longitude});
@@ -735,7 +735,7 @@ it('keeps Denbighshire household dates when a specialist round is present',()=>{
 
 it.each([
   ['FY4 5DY','E06000009',9,53.776603,-3.016501],
-  ['TN33 0BD','E07000064',13,50.916017,0.49578],
+  ['TN33 0BD','E07000064',29,50.916017,0.49578],
   ['PE11 3HX','E07000140',67,52.782378,-0.168415],
 ] as const)('keeps unique English building labels scoped to %s',async(postcode,gss_code,count,latitude,longitude)=>{
   const options=await mapPoints({postcode,gss_code,council_name:'Test',latitude,longitude});

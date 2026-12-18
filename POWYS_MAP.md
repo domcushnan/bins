@@ -413,3 +413,13 @@ Contains OS data © Crown copyright and database right 2026.
 Contains Royal Mail data © Royal Mail copyright and Database right 2026.
 
 Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.
+
+### Supplemental numbered buildings, 18 December 2026
+
+The [additional database](public/postcode-buildings.json) adds 19,658 labels in 1,465 postcodes across 13 councils. It supplies no schedules. The JSON buildings string decodes to council code → postcode → triples of number, street and open UPRN. © OpenStreetMap contributors, available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The OS, ONS, Royal Mail and GeoPlace credits above also apply.
+
+Run `python public/postcode-buildings.py uprn.zip regional-pbf-directory` from the project root with osmium and shapely 2. Use December 2026 OS Open UPRN, the existing September ONSUD map index and Geofabrik extracts named wales, scotland, east-sussex, lancashire and lincolnshire with the .osm.pbf suffix. Recheck exclusions when refreshing. The script needs local temporary disk space for clipped points and geometry.
+
+An unpostcoded building or interior node must give one usable numeric label. The footprint must contain just one OS point, with a known postcode and two nearby supporting addresses on that street and postcode. Reject ambiguous numbers, previously listed references and known conflicts. Only display the addition for an exact postcode match in the validated point index. This can still be wrong for conversions and stale mapping. Keep the map available. Never transfer dates between neighbours.
+
+Six council postcode checks matched 276 of 281 candidate labels by reference and address. Exclusions include the five mismatches. The other labels are inferred from open data. One selected TN40 2GR property has three next visits from [Find My Nearest](https://www.rother.gov.uk/whenismybinday) © Rother District Council, checked 18 December. Never extrapolate from this snapshot.

@@ -172,6 +172,15 @@ const labelledSources={
   S12000047:()=>import('./fife-buildings.json'),
 };
 const mapBuildings:Partial<Record<LabelledMap,Record<string,[string,string,string][]>>>={};
+let supplemental:typeof mapBuildings|undefined;
+async function postcodeLabels(area:LabelledMap,postcode:string){
+  if(!supplemental){
+    const layer=await import('../../../public/postcode-buildings.json');
+    supplemental=JSON.parse(layer.default.buildings);
+  }
+  const homes=supplemental?.[area]?.[postcode]??[];
+  return new Map(homes.map(([n,street,id])=>[id,n+' '+street+', '+postcode]));
+}
 async function mapLabels(area:LabelledMap,postcode:string){
   if(!mapBuildings[area]){
     const layer=await labelledSources[area]();
@@ -219,6 +228,7 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
     if(distance<=3000) nearby.push({distance,y,x,id,
       postcodeMatch:target!==undefined && directory?.ids.readUInt16LE(i/3*2)===target});
   }
+  const extra=target && hasMapLabels(match.gss_code)?await postcodeLabels(match.gss_code,postcode):null;
   const labels=hasMapLabels(match.gss_code)?await mapLabels(match.gss_code,postcode):null;
   // Preserve the nearest pins even when no building has an address.
   // An isolated postcode tag beyond that set can be wrong (Welshpool).
@@ -252,7 +262,7 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
   }
   return included
     .map(({y,x,id,postcodeMatch})=>({
-      postcode,uprn:'pm-'+id,display:labels?.get(String(id))??'Selected property near '+postcode,
+      postcode,uprn:'pm-'+id,display:labels?.get(String(id))??(postcodeMatch?extra?.get(String(id)):undefined)??'Selected property near '+postcode,
       point:{...(postcodeMatch?{postcodeMatch:true}:{}),lat:y/1e6,lng:x/1e6,centreLat:latitude,centreLng:longitude},
     }));
 }
