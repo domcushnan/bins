@@ -37,3 +37,17 @@ it('rejects unrelated choices and respects administrative disablement',async()=>
   expect(roundOptions(havant,'PO9 3JP',new Date('2027-12-24'))).toEqual([]);
   for(const code of [rutland,havant]) expect(jointService(code,{active:false,notes:'Disabled'})).toBe(false);
 });
+it('retains the South Tyneside fortnightly phase across both moved Fridays',()=>{
+  const code='E08000023';
+  const rows=roundOptions(code,'NE33 4JU',today);
+  expect(rows).toHaveLength(8);
+  const selected=rows.find(r=>r.choice.display==='Friday · Blue recycling bin on 11 December')!;
+  expect(selected.collections.map(c=>[c.date,c.colour,c.dateSource])).toEqual([
+    ['2026-12-18','grey','estimate'],['2026-12-28','blue','holiday'],['2027-01-04','grey','holiday'],
+    ['2027-01-08','blue','estimate'],['2027-01-15','grey','estimate'],['2027-01-22','blue','estimate'],
+  ]);
+  const after=roundOptions(code,'NE33 4JU',new Date('2026-12-29')).find(r=>r.choice.uprn===selected.choice.uprn)!;
+  expect(after.choice.display).toContain('Blue recycling bin on 28 December');
+  expect(after.collections[0].date).toBe('2027-01-04');
+  expect(jointService(code,{gss_code:code,active:false,adapter_type:'custom'})).toBe(false);
+});

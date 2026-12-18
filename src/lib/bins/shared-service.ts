@@ -40,6 +40,10 @@ const independent = new Set([
 ]);
 export function jointService(code: string, row: unknown) {
   if(Object.hasOwn(WRITES_ON_LOOKUP,code)) return false;
+  if(code==='E08000023' && row && typeof row==='object'){
+    const entry=row as Record<string,unknown>;
+    return entry.gss_code===code && entry.active===true && entry.adapter_type==='custom';
+  }
   // Offline weekday calendar only. Leave the planned property integration inactive.
   if(code==='N09000005' && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;

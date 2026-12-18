@@ -29,6 +29,7 @@ const BROWSER_UA =
   '(KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
 
 const BIN_TYPE_MAP: Array<[RegExp, BinCollection['bin_type']]> = [
+  [/household|non.recycl/i, 'general'],
   [/recycl.*food|food.*recycl/i, 'recycling'],
   [/recycl/i, 'recycling'],
   [/food/i, 'food'],
@@ -39,6 +40,7 @@ const BIN_TYPE_MAP: Array<[RegExp, BinCollection['bin_type']]> = [
 ];
 
 const COLOUR_MAP: Array<[RegExp, string]> = [
+  [/^household$/i, 'grey'],
   [/black/i, 'black'],
   [/blue/i, 'blue'],
   [/green/i, 'green'],
@@ -131,6 +133,7 @@ const collectionImpl = jsonApiAdapter({
           date: iso,
           colour: inferColour(rawType),
           frequency: bin_type === 'food' ? 'weekly' : 'fortnightly',
+          dateSource: 'council',
           notes: rawType || undefined,
         });
       }

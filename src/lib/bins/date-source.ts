@@ -7,7 +7,7 @@ const projected = new Set([
 
 export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
   if (projected.has(code)) return 'estimated';
-  return ['N09000005','S12000036','W06000014','E09000011','E09000017','E09000023','E06000053','E06000017','E07000090'].includes(code) ? 'mixed' : null;
+  return ['N09000005','S12000036','W06000014','E09000011','E09000017','E09000023','E06000053','E06000017','E07000090','E08000023'].includes(code) ? 'mixed' : null;
 }
 
 export function dateNotice(code: string): string | null {
@@ -15,6 +15,7 @@ export function dateNotice(code: string): string | null {
   if (code === 'N09000005') return 'Based on your usual weekday. Your address has not been checked. The council calendar and holiday notice cover black and blue bins through 2 January 2027. Later dates are estimates. Brown bins and food caddies have separate rounds.';
   if (code === 'E09000001') return 'Estimated dates from the City of London timetable for your selected service. Your address has not been checked. No collections on Sundays or bank holidays. Check local notices for temporary changes.';
   if (code === 'S12000036') return 'Edinburgh dates are estimated from the selected street’s collection pattern. Holiday changes follow the council’s 2026–27 notice. Put bins and boxes out by 6am. Two-day windows are excluded from calendar exports.';
+  if (code === 'E08000023') return 'South Tyneside · Your address has not been checked. Dates are estimated from the bin you chose. Friday collections move to 28 December and 4 January over Christmas 2026. Garden and food services are not included.';
   if (code === 'E06000017') return 'Rutland rounds use the usual weekday and previous bin you chose. Your address has not been checked. Regular dates are estimated. The council’s Christmas timetable includes food caddies. Put bins out by 6:30am. Green bins are separate.';
   if (code === 'E07000090') return 'Havant rounds use the usual weekday and previous bin you chose. Your address has not been checked. Regular dates are estimated from the council’s collection weeks. Holiday changes use the council timetable. Food waste is optional here. Garden bins are separate.';
   if (code === 'E07000068') return 'Brentwood collection calendar through March 2027. Recycling sack colours, glass and garden rounds are not shown. Contains OS data © Crown copyright and database rights 2026.';

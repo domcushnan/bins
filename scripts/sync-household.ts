@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { createInterface } from 'node:readline/promises';
 import { powysAdapter } from '../src/lib/bins/adapters/powys';
+import { southTynesideAdapter } from '../src/lib/bins/adapters/south-tyneside';
 import { southamptonAdapter } from '../src/lib/bins/adapters/southampton';
 import { tonbridgeMallingAdapter } from '../src/lib/bins/adapters/tonbridge-malling';
 import { lookupPostcode } from '../src/lib/bins/postcodes';
@@ -12,7 +13,7 @@ import { localLookup } from '../src/lib/bins/local';
 import type { BinAdapter } from '../src/lib/bins/adapters/base';
 
 const adapters: Record<string,BinAdapter> = { W06000023:powysAdapter, E06000045:southamptonAdapter,
-  E07000115:tonbridgeMallingAdapter };
+  E08000023:southTynesideAdapter, E07000115:tonbridgeMallingAdapter };
 const root = resolve(process.env.BINS_STORE_DIR || join(homedir(),'.bins-private'));
 const file = (code:string,postcode:string) => join(root,code + '-' + postcode.replace(' ','') + '.bins.json');
 const profile = join(root,'selected.json');
@@ -35,6 +36,7 @@ async function select(raw: string) {
   const adapter=adapters[gss_code];
   if (!adapter) throw new Error('Unsupported worker council');
   const choices=await adapter.lookupAddresses(postcode);
+  if (gss_code==='E08000023' && !choices.some(a=>a.uprn)) throw new Error('No property options');
   if (!choices.length) throw new Error('No addresses');
   const rl=createInterface({ input:process.stdin, output:process.stdout });
   try {

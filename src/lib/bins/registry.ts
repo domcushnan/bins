@@ -802,5 +802,8 @@ const registry: Record<string, BinAdapter> = {
 export function getAdapter(gss_code: string): BinAdapter | null {
   if (gss_code === 'E07000064' && !localLookup()) return null; // Hosted requests refused
   if (storedOnly(gss_code)) return null;
+  // The hosted RPC cannot supply property choices. Keep direct local and
+  // stored lookups separate from the resident-selected estimate.
+  if (gss_code==='E08000023' && !localLookup()) return alternatingRounds(gss_code);
   return registry[gss_code] ?? null;
 }
