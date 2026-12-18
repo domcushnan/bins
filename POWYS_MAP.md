@@ -256,3 +256,18 @@ and UK Bin Day agree on all three services for 30 December, 7 and 14 January.
 The checker pairs Wednesday with 24 December, a Thursday. The [holiday notice](https://www.towerhamlets.gov.uk/News_events/2026/December/Service-updates-between-Christmas-and-the-new-year.aspx)
 moves Thursday to 23 December. Omit 20–27 December 2026 and flag the gap.
 Signed street time bands remain a separate estimated timetable.
+
+### Service end dates and household comparisons, 18 December 2026
+
+Chrome on production checked a numbered home among 52 listed matches for Birmingham
+B42 2PF and the one numbered match for Sandwell B71 4AB. Each picker also offered
+nearby unlabelled points. For each selected home every service and date in the
+UK Bin Day result matched a separate address lookup through Binable. The two
+services may share data. UK Bin Day identified the organic entries as food.
+This comparison covers only those homes and adds no new runtime requests.
+
+Birmingham showed 13 entries through 29 January, with food ending on 22 January.
+Sandwell showed six through 13 January, with food ending on 29 December.
+Powys SY22 6FG showed 15 through 15 March, with food and recycling ending on
+18 January. The page flags earlier ends to these weekly lists without assuming
+a later visit or a cancellation.
