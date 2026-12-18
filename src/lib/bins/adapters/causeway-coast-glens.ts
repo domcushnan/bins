@@ -10,11 +10,17 @@ export const GSS_CODE = 'N09000004';
 const areas = ['Coleraine', 'Ballymoney', 'Limavady', 'Moyle'];
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
+// Borough-wide update supersedes the printed calendars, including Limavady.
+// https://ballymoney.buzz/archives/3209
+const holiday: Record<string,string> = {
+  '2026-12-25':'2026-12-27',
+  '2027-01-01':'2027-01-02',
+};
 const moves: Record<string, Record<string,string>> = {
-  Coleraine: {'2027-01-01':'2027-01-02', '2027-07-12':'2027-07-10', '2027-07-13':'2027-07-11'},
-  Ballymoney: {'2027-01-01':'2027-01-02', '2027-07-12':'2027-07-10', '2027-07-13':'2027-07-11'},
+  Coleraine: {'2027-07-12':'2027-07-10', '2027-07-13':'2027-07-11'},
+  Ballymoney: {'2027-07-12':'2027-07-10', '2027-07-13':'2027-07-11'},
   Limavady: {'2027-07-12':'2027-07-09'},
-  Moyle: {'2027-01-01':'2027-01-02', '2027-07-12':'2027-07-10'},
+  Moyle: {'2027-07-12':'2027-07-10'},
 };
 
 export function causewayDates(id: string, now = new Date()) {
@@ -25,11 +31,12 @@ export function causewayDates(id: string, now = new Date()) {
   const start = Date.UTC(2026,11,14 + days.indexOf(day));
   for (let week=0; week<=54; week++) {
     const nominal = new Date(start + week*7*86400000).toISOString().slice(0,10);
-    if (nominal === '2026-12-25' || nominal > '2027-12-31') continue;
-    const date = moves[area][nominal] ?? nominal;
+    if (nominal > '2027-12-31') continue;
+    const date = holiday[nominal] ?? moves[area][nominal] ?? nominal;
     if (date < today) continue;
     const blue = (week%2 === 0) === (area === 'Limavady' || area === 'Moyle');
-    rows.push({date, bin_type:blue ? 'recycling' : 'general', colour:blue ? 'blue' : 'black', frequency:'fortnightly'});
+    rows.push({date, bin_type:blue ? 'recycling' : 'general', colour:blue ? 'blue' : 'black', frequency:'fortnightly',
+      dateSource: date === nominal ? 'estimate' : 'holiday'});
     if (rows.length === 10) break;
   }
   return rows;

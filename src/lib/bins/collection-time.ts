@@ -259,7 +259,7 @@ export function scheduleDates(code:string,rows:BinCollection[]){
 
 export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean {
   if(code==='E07000071') return dates.some(d=>d.dateSource!=='calendar');
-  if(code==='S12000036') return dates.some(d=>!d.dateSource || d.date==='2026-12-25' || d.date==='2027-01-01');
+  if(code==='S12000036' || code==='N09000004') return dates.some(d=>!d.dateSource || d.date==='2026-12-25' || d.date==='2027-01-01');
   if(code==='E09000033') return dates.some(d=>!d.dateSource || !Array.isArray(d.collectionTimes));
   if(code==='E09000030') return dates.some(d=>d.dateSource!=='estimate' && d.dateSource!=='council' && d.dateSource!=='holiday');
   if(code==='E07000041' && dates.some(c=>c.bin_type==='garden' && exeterGardenPause(c.date)))return true;
