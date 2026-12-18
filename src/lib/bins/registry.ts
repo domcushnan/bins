@@ -243,6 +243,11 @@ import { mansfieldAdapter }            from './adapters/mansfield';
 import { gedlingAdapter }              from './adapters/gedling';
 import { erewashAdapter }              from './adapters/erewash';
 
+import { hinckleyBosworthAdapter }     from './adapters/hinckley-bosworth';
+import { northWestLeicestershireAdapter }from './adapters/north-west-leicestershire';
+import { chesterfieldAdapter }         from './adapters/chesterfield';
+import { rugbyAdapter }                from './adapters/rugby';
+
 // ── English councils — South Yorkshire ────────────────────────────────────
 import { barnsleyAdapter }             from './adapters/barnsley';
 import { doncasterAdapter }            from './adapters/doncaster';
@@ -569,6 +574,11 @@ const registry: Record<string, BinAdapter> = {
   'E07000174': mansfieldAdapter,          // Mansfield
   'E07000173': gedlingAdapter,            // Gedling
   'E07000036': erewashAdapter,            // Erewash
+
+  'E07000132': hinckleyBosworthAdapter,   // Hinckley and Bosworth
+  'E07000134': northWestLeicestershireAdapter,// North West Leicestershire
+  'E07000034': chesterfieldAdapter,       // Chesterfield
+  'E07000220': rugbyAdapter,              // Rugby
 
   // ── South Yorkshire ───────────────────────────────────────────────────────
   'E08000038': barnsleyAdapter,           // Barnsley (new GSS post-2019 boundary review)
