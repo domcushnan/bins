@@ -46,7 +46,7 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
   }catch{return null;}
 }
 
-export function sameHome(a:BinSchedule,b:BinSchedule){
+export function sameHome(a:Selection,b:Selection){
   return a.uprn===b.uprn && a.gss_code===b.gss_code && a.postcode===b.postcode &&
     a.address.toLowerCase()===b.address.toLowerCase();
 }
@@ -58,4 +58,23 @@ export function compareVisits(a:BinSchedule,b:BinSchedule,now=new Date()){
   const old=keys(a), current=keys(b);
   return {added:[...current].filter(k=>!old.has(k)).length,
     missing:[...old].filter(k=>!current.has(k)).length};
+}
+
+type Selection=Pick<BinSchedule,'provider'|'gss_code'|'address'|'postcode'|'uprn'>;
+
+// Only a resident's existing opt-in copy is eligible. A named address and a
+// point with the same postcode are distinct. Zone choices aren't saved.
+export function recentSelection(raw:string|null,selection:Selection,now=new Date()){
+  const saved=readCopy(raw,now);
+  if(!saved || saved.gss_code==='E07000033' || !sameHome(saved,selection))return null;
+  if((saved.provider==='binable')!==(selection.provider==='binable'))return null;
+  const checked=new Date(saved.cached_at);
+  if(londonDateKey(checked)!==londonDateKey(now) ||
+    now.getTime()-checked.getTime()>=3600000 || Date.parse(saved.expires_at)<=now.getTime())return null;
+  return saved;
+}
+
+export function recentDeviceSelection(selection:Selection){
+  try{return recentSelection(localStorage.getItem(DEVICE_KEY),selection);}
+  catch{return null;}
 }

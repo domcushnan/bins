@@ -15,6 +15,7 @@ import WelshRounds from '@/components/WelshRounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
 import CausewayPicker from '@/components/CausewayPicker';
 import {binableArea} from '@/lib/bins/binable-areas';
+import {recentDeviceSelection} from '@/lib/bins/device-calendar';
 import DeviceCalendar from '@/components/DeviceCalendar';
 import BinableLookup from '@/components/BinableLookup';
 import SavedCalendar from '@/components/SavedCalendar';
@@ -277,7 +278,7 @@ export default function BinsPage() {
     setStage({name:'addresses', addresses, councilName:data.council, gssCode:data.gss_code, postcode:data.postcode});
   }
 
-  async function handleAddressSelect(address: BinAddress, gssCode: string, zone?:'A'|'B', home?:string) {
+  async function handleAddressSelect(address: BinAddress, gssCode: string, zone?:'A'|'B', home?:string, refresh=false) {
     if (stage.name === 'addresses' || stage.name === 'detail') setPrevious(stage);
     if (privateFile) {
       const data = fromSnapshot(privateFile,address.uprn);
@@ -288,6 +289,11 @@ export default function BinsPage() {
     if(gssCode==='E07000033' && !zone && londonDateKey(now)<='2027-01-08'){
       setStage({name:'bolsover',address});
       return;
+    }
+    if(!refresh && !zone && address.uprn.startsWith('pm-')){
+      const copy=recentDeviceSelection({provider:'uk-bin-day',gss_code:gssCode,uprn:address.uprn,
+        address:address.display,postcode:address.postcode});
+      if(copy){setStage({name:'schedule',data:copy,fromDevice:true});return;}
     }
     setStage({ name: 'schedule-loading', address: address.display });
 
@@ -316,7 +322,7 @@ export default function BinsPage() {
     setCode(data.gss_code);
     setPostcode(data.postcode);
     if(data.uprn.startsWith('pm-')){
-      void handleAddressSelect({uprn:data.uprn,postcode:data.postcode,display:data.address},data.gss_code);
+      void handleAddressSelect({uprn:data.uprn,postcode:data.postcode,display:data.address},data.gss_code,undefined,undefined,true);
       return;
     }
     setStage({name:'refresh-copy',data});
@@ -371,7 +377,7 @@ export default function BinsPage() {
         </div> : stage.name==='refresh-copy' && binableArea(code,postcode) ?
           <BinableLookup code={code} postcode={postcode} reset={reset} saved={stage.data}
             fallback={()=>setStage({name:'schedule',data:stage.data,fromDevice:true})}
-            onResult={data=>setStage({name:'schedule',data})}/>
+            onResult={(data,fromDevice)=>setStage({name:'schedule',data,fromDevice})}/>
           : !privateFile && !skipBinable && binableArea(code,postcode) &&
           (code!=='S12000036'||edinburghHome||(stage.name==='no-addresses' && !!stage.suggestions?.length)) &&
           ((code==='E07000148' && stage.name==='error' && !previous) ||
@@ -383,7 +389,7 @@ export default function BinsPage() {
               if(edinburghHome){setEdinburghHome(false);return;}
               setSkipBinable(true);
               if(code==='S12000036')void search(undefined,false);
-            }} onResult={data=>setStage({name:'schedule',data})}/>
+            }} onResult={(data,fromDevice)=>setStage({name:'schedule',data,fromDevice})}/>
           : useSaved ? <>
           <SavedCalendar key={code+postcode} code={code} postcode={postcode} />
           <button className="k-link" onClick={()=>setUseSaved(false)}>← Back to Bins</button>
@@ -731,7 +737,7 @@ export default function BinsPage() {
               ? 'Dates via UK Bin Day. The council postcode timetable does not confirm individual homes.'+
                 (today<'2027-03-29'?' Garden waste resumes from 29 March 2027.':'')
               : data.gss_code==='E07000171'
-              ? 'Dates via UK Bin Day. Glass can have a different collection day. These dates have not been independently confirmed.'
+              ? 'Dates via UK Bin Day. Glass can have a different collection day. Check your selected address carefully.'
               : data.gss_code==='W06000004'
               ? 'Next dates via UK Bin Day, not independently confirmed. Later visits may be missing. Garden waste needs a subscription.'
               : data.gss_code==='E09000013'

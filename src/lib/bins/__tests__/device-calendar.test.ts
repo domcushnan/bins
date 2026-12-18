@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest';
-import {readCopy,compareVisits,lifetime} from '../device-calendar';
+import {recentSelection,readCopy,compareVisits,lifetime} from '../device-calendar';
 import type {BinSchedule} from '../types';
 const now=new Date('2027-06-20T23:15:00Z');
 const home:BinSchedule={
@@ -66,4 +66,27 @@ it('rejects saved East Renfrewshire visits superseded by the festive notice',()=
   expect(restore('2027-01-01','grey')).toBeNull();
   expect(restore('2027-01-06','brown')).toBeNull();
   expect(restore('2027-01-08','brown')).toBeTruthy();
+});
+
+it('only reuses an opted-in exact selection before both expiry limits and London midnight',()=>{
+  const checked=new Date('2027-06-20T22:45Z');
+  const raw=JSON.stringify(home);
+  expect(recentSelection(raw,home,checked)?.collections).toHaveLength(3);
+  expect(recentSelection(null,home,checked)).toBeNull();
+  for(const change of [{address:'12 Fictional Road, NG7 1NW'},{postcode:'NG7 1NA'},
+    {gss_code:'E08000021'},{provider:undefined},{uprn:'pm-123456'}])
+    expect(recentSelection(raw,{...home,...change},checked)).toBeNull();
+  expect(recentSelection(raw,home,new Date('2027-06-20T23:00Z'))).toBeNull();
+  expect(recentSelection(JSON.stringify({...home,expires_at:checked.toISOString()}),home,checked)).toBeNull();
+  expect(recentSelection(JSON.stringify({...home,cached_at:'2027-06-20T21:45Z'}),home,checked)).toBeNull();
+});
+
+it('keeps selected points separate and never reuses a calendar with an unresolved zone',()=>{
+  const point={...home,provider:undefined,uprn:'pm-123456789012',gss_code:'W06000023',
+    address:'Selected property near SY22 6FG',postcode:'SY22 6FG'};
+  const at=new Date('2027-06-20T22:30Z');
+  expect(recentSelection(JSON.stringify(point),point,at)?.uprn).toBe(point.uprn);
+  expect(recentSelection(JSON.stringify(point),{...point,uprn:'pm-123456789013'},at)).toBeNull();
+  const zone={...point,gss_code:'E07000033'};
+  expect(recentSelection(JSON.stringify(zone),zone,at)).toBeNull();
 });

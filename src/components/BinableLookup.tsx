@@ -1,9 +1,10 @@
 'use client';
 import {cities,type BinableArea} from '@/lib/bins/binable-areas';
+import {recentDeviceSelection} from '@/lib/bins/device-calendar';
 import {useState} from 'react';
 import type {BinSchedule} from '@/lib/bins/types';
 
-type Props={suggestions?:string[];saved?:BinSchedule;code:BinableArea;postcode:string;onResult:(data:BinSchedule)=>void;fallback:()=>void;reset:()=>void};
+type Props={suggestions?:string[];saved?:BinSchedule;code:BinableArea;postcode:string;onResult:(data:BinSchedule,fromDevice?:boolean)=>void;fallback:()=>void;reset:()=>void};
 export default function BinableLookup({suggestions,saved,code,postcode,onResult,fallback,reset}:Props){
   const [error,setError]=useState('');
   const [pending,setPending]=useState(false);
@@ -24,6 +25,12 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
       if(choosing && !suggestions.includes(home))return;
       const street=choosing?home.slice(home.indexOf(' ')+1):String(form.get('street')).trim();
       const houseNumber=choosing?home.split(' ')[0]:String(form.get('houseNumber')).trim();
+      if(!form.has('consent'))return;
+      if(!saved){
+        const copy=recentDeviceSelection({provider:'binable',gss_code:code,postcode:pc,uprn:'',
+          address:houseNumber+' '+street+', '+pc});
+        if(copy){onResult(copy,true);return;}
+      }
       setError('');
       setPending(true);
       try{
