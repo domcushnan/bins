@@ -22,6 +22,7 @@ import {recentDeviceSelection} from '@/lib/bins/device-calendar';
 import DeviceCalendar from '@/components/DeviceCalendar';
 import BinableLookup from '@/components/BinableLookup';
 import SavedCalendar from '@/components/SavedCalendar';
+import MidSussexHolidays from '@/components/MidSussexHolidays';
 import SnapshotPicker from '@/components/SnapshotPicker';
 import { fromSnapshot, type Snapshot } from '@/lib/bins/snapshot';
 import CouncilDetail from '@/components/CouncilDetail';
@@ -429,6 +430,10 @@ export default function BinsPage() {
             <p className="k-hint">Use the full postcode, space or no space. We&rsquo;ll ask your council for the rest.</p>
           </form>
         )}
+
+        {!privateFile && (stage.name==='addresses' ? stage.gssCode : code)==='E07000228' &&
+          ['addresses','unsupported','no-addresses','error'].includes(stage.name) &&
+          <MidSussexHolidays key={postcode} today={londonDateKey(now)} />}
 
         {showSteps && <DeviceCalendar refresh={refreshCopy} open={data=>{
           setCode(data.gss_code);
