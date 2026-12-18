@@ -1,5 +1,6 @@
 import {createHmac,randomBytes} from 'node:crypto';
 import {binableEvents,payload,requestSchema} from '@/lib/bins/binable';
+import {storedOnly} from '@/lib/bins/stored-only';
 import {lookupPostcode} from '@/lib/bins/postcodes';
 import {checkRateLimit} from '@/lib/bins/rate-limit';
 import {londonDateKey} from '@/lib/bins/collection-time';
@@ -32,7 +33,7 @@ export async function POST(req:Request){
   if(!req.headers.get('content-type')?.startsWith('application/json')||
     Number(req.headers.get('content-length'))>1024)return answer(400);
   const parsed=requestSchema.safeParse(await req.json().catch(()=>null));
-  if(!parsed.success)return answer(400);
+  if(!parsed.success||storedOnly(parsed.data.code,parsed.data.postcode))return answer(400);
   const data=payload(parsed.data);
   const key=createHmac('sha256',salt).update(JSON.stringify(data).toLowerCase()).digest('hex');
   try{

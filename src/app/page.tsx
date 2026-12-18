@@ -9,6 +9,7 @@ import NorthMap from '@/components/NorthMap';
 import WelshRounds from '@/components/WelshRounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
 import CausewayPicker from '@/components/CausewayPicker';
+import {binableArea} from '@/lib/bins/binable-areas';
 import BinableLookup from '@/components/BinableLookup';
 import SavedCalendar from '@/components/SavedCalendar';
 import SnapshotPicker from '@/components/SnapshotPicker';
@@ -243,6 +244,7 @@ export default function BinsPage() {
     else if (result.kind === 'no-addresses') setStage({ name: 'no-addresses', councilName: result.councilName, postcode: cleaned });
     else {
       const { gssCode, councilName: council, addresses } = result;
+      if(result.stored)setSkipBinable(true);
       const step = nextStep(gssCode, addresses);
       const pc = addresses[0]?.postcode || postcode;
       if (step.kind === 'choose') setStage({ name: 'addresses', gssCode, councilName: surreyLabel(gssCode,council,londonDateKey(now)), addresses: step.choices, postcode: pc });
@@ -313,7 +315,7 @@ export default function BinsPage() {
 
       <main className="k-main">
 
-        {!privateFile && !skipBinable && ['E06000018','E08000021'].includes(code) &&
+        {!privateFile && !skipBinable && binableArea(code,postcode) &&
           ['detail','addresses','unsupported','no-addresses'].includes(stage.name) ?
           <BinableLookup key={code+postcode} code={code} postcode={postcode} reset={reset}
             fallback={()=>setSkipBinable(true)} onResult={data=>setStage({name:'schedule',data})}/>
@@ -509,7 +511,9 @@ export default function BinsPage() {
           const providerPoint=data.uprn.startsWith('pm-');
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
           const notice = data.provider==='binable'
-            ? 'Dates from ReCollect via Binable for the address entered. Check the address carefully. The council has not independently confirmed the match. Extra services may be missing.'
+            ? (data.gss_code==='E08000039'?'Next date for each bin via Binable. More dates may be available from Sheffield.':
+              (['E06000018','E08000021'].includes(data.gss_code)?'Dates from ReCollect via Binable.':'Dates via Binable.')+
+              ' Check the address carefully. The council has not independently confirmed the match. Extra services may be missing.')
             : data.provider==='uk-bin-day'
             ? 'Partial calendar via UK Bin Day. Green bin and food caddy dates are missing. Bin colours have not been independently checked for this property.'
             : matchedCalendar

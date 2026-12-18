@@ -819,7 +819,7 @@
     },
     "E08000021": {
       "name": "Newcastle upon Tyne",
-      "result": "estimates"
+      "result": "pending"
     },
     "E07000195": {
       "name": "Newcastle-under-Lyme",
@@ -907,7 +907,7 @@
     },
     "E06000018": {
       "name": "Nottingham",
-      "result": "unresolved"
+      "result": "pending"
     },
     "E07000219": {
       "name": "Nuneaton and Bedworth",

@@ -1,12 +1,13 @@
 'use client';
+import {cities,type BinableArea} from '@/lib/bins/binable-areas';
 import {useState} from 'react';
 import type {BinSchedule} from '@/lib/bins/types';
 
-type Props={code:string;postcode:string;onResult:(data:BinSchedule)=>void;fallback:()=>void;reset:()=>void};
+type Props={code:BinableArea;postcode:string;onResult:(data:BinSchedule)=>void;fallback:()=>void;reset:()=>void};
 export default function BinableLookup({code,postcode,onResult,fallback,reset}:Props){
   const [error,setError]=useState('');
   const [pending,setPending]=useState(false);
-  const city=code==='E06000018'?'Nottingham':'Newcastle upon Tyne';
+  const city=cities[code];
   const pc=postcode.toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
   return <section className="k-card">
     <h2 className="k-section-title">Find your collection dates<small>{city} · {pc}</small></h2>
@@ -42,7 +43,7 @@ export default function BinableLookup({code,postcode,onResult,fallback,reset}:Pr
       </fieldset>
     </form>
     {error && <p role="alert">{error}</p>}
-    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{code==='E08000021'?'Use weekday estimates instead':'Use the council reference instead'}</button></p>
+    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
     <button type="button" className="k-link" disabled={pending} onClick={reset}>← Try another postcode</button>
   </section>;
 }

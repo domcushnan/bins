@@ -13,6 +13,9 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if(code==='E08000039' && c.colour==='blue')return 'Blue bin (paper and card)';
+  if(code==='E08000039' && c.colour==='brown')return 'Brown bin (mixed recycling)';
+  if(code==='E08000039' && c.colour==='black')return 'Black bin (general waste)';
   if(code==='E08000009' && c.bin_type==='other')return 'Bin type unknown (estimated)';
   if((code==='E08000009'||code==='E07000134'||code==='E08000028'||code==='S12000011'||code==='S12000028'||code==='S12000047') && c.notes)return c.notes;
   if(code==='E08000021' && c.bin_type==='garden')return 'Garden waste (subscribers only)';

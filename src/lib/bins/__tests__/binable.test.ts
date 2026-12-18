@@ -54,3 +54,15 @@ it('keeps Newcastle garden dates separate and does not transfer the mapping to o
   expect(binableEvents(data,address,now)).toEqual([]);
   expect(binableEvents({...data,address:home},home,now).at(-1)).toMatchObject({bin_type:'garden',date:'2027-03-05'});
 });
+
+it('checks local provider, town and service mappings',()=>{
+  expect(requestSchema.safeParse({...input,code:'E07000219',postcode:'CV12 8AA'}).success).toBe(false);
+  for(const [city,key,bin,colour] of [
+    ['Sheffield','paper','recycling','blue'],['Sheffield','reusableMaterials','recycling','brown'],
+    ['Norwich','bio','food','unknown'],['Nuneaton','hedgeTreeTrimming','garden','green']]){
+    const home={...address,city};
+    const data={provider:{name:city+' Council'},address:home,collections:{[key]:{dates:['2026-12-21']}}};
+    expect(binableEvents(data,home,now)[0]).toMatchObject({bin_type:bin,colour});
+    expect(binableEvents({...data,provider},home,now)).toEqual([]);
+  }
+});
