@@ -161,6 +161,10 @@ import { kirkleesAdapter }             from './adapters/kirklees';
 import { leedsAdapter }                from './adapters/leeds';
 import { wakefieldAdapter }            from './adapters/wakefield';
 
+import { arunAdapter }                 from './adapters/arun';
+import { midSussexAdapter }            from './adapters/mid-sussex';
+import { maidstoneAdapter }            from './adapters/maidstone';
+
 // ── English councils — South Yorkshire ────────────────────────────────────
 import { barnsleyAdapter }             from './adapters/barnsley';
 import { doncasterAdapter }            from './adapters/doncaster';
@@ -396,6 +400,10 @@ const registry: Record<string, BinAdapter> = {
   'E08000034': kirkleesAdapter,           // Kirklees
   'E08000035': leedsAdapter,              // Leeds
   'E08000036': wakefieldAdapter,          // Wakefield
+
+  'E07000224': arunAdapter,               // Arun
+  'E07000228': midSussexAdapter,          // Mid Sussex
+  'E07000110': maidstoneAdapter,          // Maidstone
 
   // ── South Yorkshire ───────────────────────────────────────────────────────
   'E08000038': barnsleyAdapter,           // Barnsley (new GSS post-2019 boundary review)
