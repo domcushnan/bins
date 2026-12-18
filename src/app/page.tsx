@@ -481,7 +481,7 @@ export default function BinsPage() {
                 ? 'St Mary’s island-wide matches. Choose your exact street or road section. The council publishes rounds by area.'
                 : stage.gssCode === 'E09000030'
                 ? 'Nearby timed streets only. Choose your exact road section and property range. If yours is missing, do not choose a neighbouring street.'
-                : stage.gssCode === 'E07000069'
+                : stage.gssCode === 'E07000069' && !stage.addresses[0]?.uprn.startsWith('pm-')
                 ? 'Council-wide results. Check your street and area.'
                 : <>{stage.councilName} · {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</>}</small>
             </h2>
@@ -520,7 +520,7 @@ export default function BinsPage() {
                 </button>
               ))}
             </div>
-            {['E06000053','S12000036','E07000069'].includes(stage.gssCode) && (
+            {['E06000053','S12000036','E07000069'].includes(stage.gssCode) && !stage.addresses[0]?.uprn.startsWith('pm-') && (
               <button className="k-link" onClick={() => setStage({name:'detail', kind:'street', council:stage.councilName, postcode:stage.postcode, gssCode:stage.gssCode})}>Search by street name</button>
             )}
             <button onClick={reset} className="k-link">← Try another postcode</button>
@@ -565,7 +565,9 @@ export default function BinsPage() {
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? data.gss_code==='E08000037'
+            ? data.gss_code==='E07000069'
+              ? 'Castle Point street dates via UK Bin Day. Garden waste needs council sacks or a subscribed bin. Garden collections pause over Christmas.'
+              : data.gss_code==='E08000037'
               ? 'Household and recycling dates via UK Bin Day. These visits are unconfirmed for this home. Other services may be missing.'
               : data.gss_code==='W06000018'
               ? 'Dates via UK Bin Day, unconfirmed for this home. The provider groups food and garden waste together. Check winter garden collections separately.'
@@ -729,7 +731,7 @@ export default function BinsPage() {
                     : (southTyne || data.gss_code==='E08000024') ? <p className="k-next-note">Put bins out by 7:30am.</p>
                     : pendle ? <p className="k-next-note">Put bins out the night before collection.</p>
                     : rossendale ? <p className="k-next-note">Put bins out by 6:45am.</p>
-                    : (northMap || data.gss_code==='E09000016' || (providerPoint && ['W06000013','S12000047','E07000115'].includes(data.gss_code))) ? <p className="k-next-note">Put bins out by 7am.</p>
+                    : (northMap || data.gss_code==='E09000016' || (providerPoint && ['E07000069','W06000013','S12000047','E07000115'].includes(data.gss_code))) ? <p className="k-next-note">Put bins out by 7am.</p>
                     : stage.weekdayOnly && !powys ? <p className="k-next-note">{denbighshire?'Put containers out by 6:30am and leave them until 5pm.':'Put bags out from 7pm the night before and before 7am on collection day.'}</p>
                     : westminster ? <div className="k-next-note">{first.collections.map(c=>c.collectionTimes?.length
                       ? <div key={c.bin_type}>{labelFor(c)} · {c.collectionTimes.join(', ')}</div> : null)}</div>

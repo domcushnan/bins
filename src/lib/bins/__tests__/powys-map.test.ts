@@ -400,3 +400,14 @@ it('preserves Gateshead same-day recycling and two different weekend dates',()=>
     ['2026-12-18','recycling','council'],['2026-12-27','general','council'],['2027-01-02','recycling','council'],
   ]);
 });
+
+it('expands Castle Point sacks without adding garden waste in the three closed weeks',()=>{
+  const council='E07000069';
+  const dates=['2026-12-24','2027-01-04','2027-01-09','2027-01-15','2027-01-21','2027-01-28'].map((d,i)=>
+    row(d,i%2?'Organic and Residual (Food/Garden/non-recyclable (black sack))':'Recycling (Food/Garden/Pink sack/Glass)'));
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(events).toHaveLength(18);
+  expect(events.filter(e=>e.bin_type==='food')).toHaveLength(6);
+  expect(events.filter(e=>e.bin_type==='garden').map(e=>e.date)).toEqual(['2027-01-15','2027-01-21','2027-01-28']);
+  expect(events.filter(e=>e.bin_type==='glass').map(e=>e.date)).toEqual(['2026-12-24','2027-01-09','2027-01-21']);
+});

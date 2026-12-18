@@ -93,3 +93,7 @@ An independent UK Bin Day lookup of CF83 8DH returned 20 rows including a combin
 ### Gateshead, 18 December 2026
 
 The open building method found 3,898 numbered candidates in 290 postcodes. DH3 1FE returned seven UK Bin Day entries including same-day recycling, household waste on Sunday 27 December and recycling on Saturday 2 January. Dates and property coverage are unconfirmed. Use the supplied dates without projecting or shifting them again. The suggested 7.30am time comes from a [secondary guide](https://bincollections.co.uk/councils/). The council checker remains inactive.
+
+### Castle Point, 18 December 2026
+
+579 candidates in 56 postcodes from the Essex extract. SS7 4JQ matched one [council street calendar](https://apps.castlepoint.gov.uk/cpapps/index.cfm?fa=mystreet). Six dates matched UK Bin Day. Separate food and glass from the grouped labels, use the council recycling key for blue and pink sacks and apply the [three-week garden closure](https://www.castlepoint.gov.uk/garden-waste-wheeled-bin-collection-terms-conditions) before displaying the 18 entries. [Present by 7am](https://www.castlepoint.gov.uk/missed-collections). Council schedules are street-level and do not establish individual garden subscriptions.

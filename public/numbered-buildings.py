@@ -4,6 +4,7 @@
 # Source: Office for National Statistics licensed under the Open Government Licence v.3.0
 # Database and derivation method under https://opendatacommons.org/licenses/odbl/1-0/
 # Inputs used, 18 December 2026:
+# https://download.geofabrik.de/europe/united-kingdom/england/essex.html (E07000069)
 # https://download.geofabrik.de/europe/united-kingdom/wales.html (W06000018)
 # https://download.geofabrik.de/europe/united-kingdom/england/lancashire.html (E07000121, E07000125)
 # https://download.geofabrik.de/europe/united-kingdom/england/surrey.html (E07000214, E07000216, E07000217)
@@ -27,7 +28,7 @@ p.add_argument('archive',type=Path)
 p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('pbf',type=Path)
-p.add_argument('--code',choices=['E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
+p.add_argument('--code',choices=['E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
 args=p.parse_args()
 source=json.loads(args.boundary.read_text())
 assert source['crs']['properties']['name']=='EPSG:27700' and len(source['features'])==1

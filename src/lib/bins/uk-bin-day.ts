@@ -1,6 +1,7 @@
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
 import {requiresStreet,numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
+import {castleGardenOpen} from './castle-garden';
 import {matchRossendale} from './adapters/rossendale';
 import {matchKirkleesCalendar} from './adapters/kirklees';
 import type {MapArea} from './map-areas';
@@ -26,6 +27,10 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
 const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E07000069:{
+    'recycling (food/garden/pink sack/glass)':['recycling','pink','Blue and pink sacks'],
+    'organic and residual (food/garden/non-recyclable (black sack))':['general','black','Black sacks'],
+  },
   E08000037:{
     'household waste':['general','unknown','Household waste'],
     recycling:['recycling','unknown','Recycling'],
@@ -166,6 +171,12 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       if(!Object.hasOwn(labels,label.toLowerCase()))return [];
       const [bin_type,colour,notes]=labels[label.toLowerCase()];
       events.push({date,bin_type,colour,notes,frequency:'unknown',dateSource});
+      if(area==='E07000069'){
+        // The provider uses a combined label even during the garden closure.
+        events.push({date,bin_type:'food',colour:'green',frequency:'unknown',dateSource});
+        if(bin_type==='recycling')events.push({date,bin_type:'glass',colour:'green',frequency:'unknown',dateSource});
+        if(castleGardenOpen(date))events.push({date,bin_type:'garden',colour:'brown',frequency:'unknown',dateSource});
+      }
     }
     else if(area==='E07000047'){
       if(/^Recycling and Food Collection Service$/i.test(label)){add('recycling');add('food');}

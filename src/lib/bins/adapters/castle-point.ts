@@ -1,3 +1,4 @@
+import {castleGardenOpen} from '../castle-garden';
 import {load} from 'cheerio';
 import {londonDateKey} from '../collection-time';
 import {assertNotBlocked} from '../parsing';
@@ -71,7 +72,7 @@ export function streetCalendar(html:string,street:string,now=new Date()){
       if(/glass/i.test(key)) add('glass','green');
       if(/food waste/i.test(key)) add('food','green');
       // The explicit Christmas closure overrides the generic service list.
-      if(/garden waste/i.test(key) && (date<='2026-12-18'||date>='2027-01-11')) add('garden','brown');
+      if(/garden waste/i.test(key) && castleGardenOpen(date)) add('garden','brown');
     });
   });
   return rows;
