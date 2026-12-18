@@ -5,14 +5,15 @@
  * Two public JSON APIs on Azure:
  *   1. /api/addresssearch/bypostcode?Postcode={pc}&Language=ENG
  *      → { data: [{ uprn, addressLine1..3, town, postcode }], isValid }
- *   2. /api/bincollections/residential/getbyuprn/{uprn}/35
+ *   2. /api/bincollections/residential/getbyuprn/{uprn}
  *      → { BinCollections: [[{ BinType, FeatureType, JobScheduledStart }]] }
  *      Note: BinCollections is an array of arrays.
  */
 
 import type { BinAddress, BinCollection } from '../types';
-import { jsonApiAdapter } from '../factories/json-api';
-import { dedupeCollections } from '../parsing';
+import type { BinAdapter } from './base';
+import { collectionDateKey, londonDateKey } from '../collection-time';
+import { assertNotBlocked, dedupeCollections, safeFetch, normalisePostcode } from '../parsing';
 
 export const GSS_CODE = 'E06000055';
 
@@ -73,61 +74,66 @@ function inferColour(text: string): string {
   return 'unknown';
 }
 
-export const bedfordAdapter = jsonApiAdapter({
-  gss_code: GSS_CODE,
+async function readJson<T>(url: string): Promise<T> {
+  const res = await safeFetch(url, {
+    headers: { Accept: 'application/json', Referer: 'https://www.bedford.gov.uk/' },
+    redirect: 'error',
+  });
+  const body = await res?.text() ?? '';
+  assertNotBlocked(res, body, 'Bedford');
+  if (!res?.ok) throw new Error('Bedford lookup unavailable');
+  return JSON.parse(body);
+}
 
-  addressUrl: (postcode) =>
-    `${ADDRESS_API}?Postcode=${encodeURIComponent(postcode.replace(/\s+/g, ''))}&Language=ENG`,
+const compact = (s: string) => s.toUpperCase().replace(/\s+/g, '');
 
-  parseAddresses: (json, postcode): BinAddress[] => {
-    const data = json as BedfordAddressResponse;
-    if (!data.isValid || !Array.isArray(data.data)) return [];
-    return data.data
-      .map(a => ({
-        uprn: String(a.uprn),
-        display: [a.addressLine1, a.addressLine2, a.addressLine3, a.town]
-          .filter(Boolean).join(', ').trim(),
-        postcode: a.postcode ?? postcode,
-      }))
-      .filter(a => a.uprn && a.display);
-  },
+async function lookupAddresses(raw: string): Promise<BinAddress[]> {
+  const postcode = normalisePostcode(raw);
+  const query = new URLSearchParams({ Postcode: compact(postcode), Language: 'ENG' });
+  const result = await readJson<BedfordAddressResponse>(ADDRESS_API + '?' + query);
+  if (!result?.isValid || !Array.isArray(result.data)) return [];
+  const choices = new Map<string, BinAddress>();
+  for (const row of result.data) {
+    const uprn = String(row?.uprn ?? '').trim();
+    if (!/^\d{5,12}$/.test(uprn) || compact(row.postcode ?? '') !== compact(postcode)) continue;
+    const display = [row.addressLine1, row.addressLine2, row.addressLine3, row.town]
+      .filter(Boolean).join(', ').trim();
+    if (display && !choices.has(uprn)) choices.set(uprn, { uprn, display, postcode });
+  }
+  return [...choices.values()];
+}
 
-  collectionUrl: (address) =>
-    `${BARTEC_API}/${encodeURIComponent(String(address.uprn).replace(/\D/g, ''))}/35`,
-
-  parseCollections: (json): BinCollection[] => {
-    const data = json as BartecResponse;
-    const groups = data.BinCollections;
-    if (!Array.isArray(groups)) return [];
-
-    const today = new Date().toISOString().slice(0, 10);
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() + 56);
-    const cutoffStr = cutoff.toISOString().slice(0, 10);
-
-    const out: BinCollection[] = [];
-    for (const group of groups) {
-      if (!Array.isArray(group)) continue;
-      for (const entry of group) {
-        const iso = entry.JobScheduledStart?.slice(0, 10);
-        if (!iso || iso < today || iso > cutoffStr) continue;
-
-        const label = entry.BinType ?? entry.FeatureType ?? '';
-        out.push({
-          bin_type: inferBinType(label),
-          date: iso,
-          colour: inferColour(entry.FeatureType ?? label),
-          frequency: /caddy|food/i.test(label) ? 'weekly' : 'fortnightly',
-          notes: label || undefined,
-        });
-      }
+export function bedfordDates(data: BartecResponse, now = new Date()): BinCollection[] {
+  if (!Array.isArray(data?.BinCollections)) throw new Error('Unexpected Bedford calendar');
+  const today = londonDateKey(now);
+  const out: BinCollection[] = [];
+  for (const group of data.BinCollections) {
+    if (!Array.isArray(group)) continue;
+    for (const entry of group) {
+      const date = entry?.JobScheduledStart?.slice(0, 10);
+      const label = (entry?.BinType || entry?.FeatureType || '').trim();
+      if (!label || !date || !collectionDateKey(date) || date < today) continue;
+      const bin_type = inferBinType(label);
+      if (bin_type === 'clinical') continue;
+      out.push({
+        bin_type, date, colour: inferColour(label), dateSource: 'council',
+        frequency: 'unknown', notes: label,
+      });
     }
-    return dedupeCollections(out);
-  },
+  }
+  return dedupeCollections(out).sort((a, b) => a.date.localeCompare(b.date));
+}
 
-  requestInit: {
-    headers: { 'Accept': 'application/json', 'Referer': 'https://www.bedford.gov.uk/' },
+export const bedfordAdapter: BinAdapter = {
+  lookupAddresses,
+  async getCollections({ postcode, uprn }) {
+    if (!/^\d{5,12}$/.test(uprn)) return [];
+    const offered = await lookupAddresses(postcode);
+    if (!offered.some(row => row.uprn === uprn)) return [];
+    // The current public widget requests the identifier alone. Appending
+    // the former day count causes a 404 even on a property with dates.
+    return bedfordDates(await readJson<BartecResponse>(BARTEC_API + '/' + uprn));
   },
-});
+};
 
 export { GSS_CODE as BEDFORD_GSS_CODE };
