@@ -1,16 +1,17 @@
 // Also applies to old cache rows which predate any event-level metadata.
 const projected = new Set([
   'N09000004',
-  'E09000033', 'S12000036', 'W06000024', 'E08000009', 'E09000030',
+  'E09000033', 'W06000024', 'E08000009', 'E09000030',
   'E07000071', 'E09000013', 'E09000019',
 ]);
 
 export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
   if (projected.has(code)) return 'estimated';
-  return ['W06000014','E09000011','E09000017','E09000023','E06000053','E06000017','E07000090'].includes(code) ? 'mixed' : null;
+  return ['S12000036','W06000014','E09000011','E09000017','E09000023','E06000053','E06000017','E07000090'].includes(code) ? 'mixed' : null;
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'S12000036') return 'Edinburgh dates are estimated from the selected street’s collection pattern. Holiday changes follow the council’s 2026–27 notice. Put bins and boxes out by 6am. Two-day windows are excluded from calendar exports.';
   if (code === 'E06000017') return 'Rutland rounds use the usual weekday and previous bin you chose. Your address has not been checked. Regular dates are estimated. The council’s Christmas timetable includes food caddies. Put bins out by 6:30am. Green bins are separate.';
   if (code === 'E07000090') return 'Havant rounds use the usual weekday and previous bin you chose. Your address has not been checked. Regular dates are estimated from the council’s collection weeks. Holiday changes use the council timetable. Food waste is optional here. Garden bins are separate.';
   if (code === 'E08000034') return 'Kirklees calendar matched to your chosen day and bin colour. Your address has not been checked. Put bins out before 7am. No collections from 28 to 31 December 2026. Brown bins have a separate schedule.';

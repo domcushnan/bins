@@ -9,7 +9,7 @@
  * Pure functions only; every "now" is passed in so tests can fix the clock.
  */
 
-import type { BinCollection } from './types';
+import type { BinCollection, CollectionWindow } from './types';
 
 export const UK_TIME_ZONE = 'Europe/London';
 
@@ -218,7 +218,23 @@ export function southendPaused(c:Pick<BinCollection,'date'|'bin_type'>) {
   return c.bin_type==='garden' && c.date>='2026-12-22' && c.date<='2027-01-11';
 }
 
+// Single-day rows and two-day windows share the existing JSON cache.
+// Never advertise the window start as a definite visit.
+export function scheduleDates(code:string,rows:BinCollection[]){
+  if(code!=='S12000036') return {collections:rows};
+  const windows=new Map<string,CollectionWindow>();
+  for(const row of rows){
+    if(!row.windowEnd) continue;
+    const value=windows.get(row.date)??{first:row.date,second:row.windowEnd,services:[] as string[]};
+    const label=row.notes??row.bin_type;
+    if(!value.services.includes(label)) value.services.push(label);
+    windows.set(row.date,value);
+  }
+  return {collections:rows.filter(r=>!r.windowEnd),collectionWindows:[...windows.values()]};
+}
+
 export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean {
+  if(code==='S12000036') return dates.some(d=>!d.dateSource || d.date==='2026-12-25' || d.date==='2027-01-01');
   if(code==='E09000030') return dates.some(d=>d.dateSource!=='estimate');
   if(['E09000011','E09000017','E09000023','E06000053','E06000017','E07000090'].includes(code)) return dates.some(d=>!d.dateSource);
   if(code==='E06000033') return dates.some(southendPaused);

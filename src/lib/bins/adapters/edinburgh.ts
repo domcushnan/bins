@@ -24,8 +24,7 @@
  *     Fetch the record, read its calendar code / box day, find the street's
  *     food waste day, and generate dates (see edinburghSchedule).
  *
- * The calendar PDFs (one per code) show a strict two-week cycle with no
- * holiday shifts in 2026. Weeks count from Monday 5 January 2026 (week 0):
+ * The calendar PDFs give a two-week cycle, overridden by festive notices. Weeks count from Monday 5 January 2026 (week 0):
  *   kerbside "<Day>_1": grey bin even weeks, green recycling bin odd weeks
  *   kerbside "<Day>_2": grey bin odd weeks,  green recycling bin even weeks
  *   glass box: same week as the green bin, unless the code has a separate
@@ -141,7 +140,9 @@ export function edinburghStreams(fields: Record<string, string>, foodDay?: strin
 export function edinburghSchedule(streams: Stream[], from: Date): BinCollection[] {
   const start = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate());
   const out: BinCollection[] = [];
-  for (let t = start; t < start + HORIZON_DAYS * DAY_MS; t += DAY_MS) {
+  // https://www.edinburgh.gov.uk/festivedates
+  // Look back to the scheduled Friday when checking over the long weekend.
+  for (let t = start - 3 * DAY_MS; t < start + HORIZON_DAYS * DAY_MS; t += DAY_MS) {
     const offset = Math.round((t - CYCLE_ANCHOR) / DAY_MS);
     const week = Math.floor(offset / 7);
     const dow = ((offset % 7) + 7) % 7;
@@ -149,16 +150,27 @@ export function edinburghSchedule(streams: Stream[], from: Date): BinCollection[
     for (const s of streams) {
       if (s.day !== dow) continue;
       if (s.parity !== null && s.parity !== parity) continue;
+      const regular = new Date(t).toISOString().slice(0, 10);
+      const holiday = regular === '2026-12-25' || regular === '2027-01-01';
+      const food = s.bin_type === 'food';
+      const boxOnly = (s.bin_type === 'recycling' || s.bin_type === 'glass') && s.colour === 'unknown';
+      // Friday food goes on Monday. City-centre blue/red boxes and sacks move
+      // to Saturday. Wheelie bins and kerbside glass have a two-day window.
+      const window = holiday && !food && !boxOnly;
+      const first = holiday ? t + (food ? 3 : boxOnly ? 1 : 2) * DAY_MS : t;
+      if (first + (window ? DAY_MS : 0) < start || first >= start + HORIZON_DAYS * DAY_MS) continue;
       out.push({
         bin_type: s.bin_type,
-        date: new Date(t).toISOString().slice(0, 10),
+        date: new Date(first).toISOString().slice(0, 10),
+        ...(window ? {windowEnd:new Date(first + DAY_MS).toISOString().slice(0,10)} : {}),
+        dateSource:holiday?'holiday':'estimate',
         colour: s.colour,
         frequency: s.parity === null ? 'weekly' : 'fortnightly',
         notes: s.notes,
       });
     }
   }
-  return out;
+  return out.sort((a,b)=>a.date.localeCompare(b.date));
 }
 
 /** Today's date in Europe/London as a UTC-midnight Date. */

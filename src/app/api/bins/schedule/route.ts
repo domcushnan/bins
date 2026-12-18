@@ -9,7 +9,7 @@ import { getAdapter } from '@/lib/bins/registry';
 import { hasDebugToken } from '@/lib/bins/debug-token';
 import { binsDb } from '@/lib/bins/db';
 import { recordAdapterFailure, recordAdapterSuccess } from '@/lib/bins/adapter-health';
-import { cacheTtlMs, canServeStale, isCacheFresh, obsoleteSchedule } from '@/lib/bins/collection-time';
+import { scheduleDates, cacheTtlMs, canServeStale, isCacheFresh, obsoleteSchedule } from '@/lib/bins/collection-time';
 import type {
   BinCouncil,
   BinCacheRow,
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
       if (!collections.length) return fail('No dates', 'empty_schedule', 404);
       const now = new Date().toISOString();
       return NextResponse.json({ council: location.match.council_name, gss_code, uprn, postcode,
-        address, collections, cached_at: now, expires_at: now });
+        address, ...scheduleDates(gss_code,collections), cached_at: now, expires_at: now });
     } catch {
       return fail('Lookup failed', 'adapter_failed', 502);
     }
@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
     address: row.address ?? address,
     uprn,
     postcode: row.postcode,
-    collections: row.schedule,
+    ...scheduleDates(gss_code,row.schedule),
     cached_at: row.cached_at,
     expires_at: row.expires_at,
     ...(stale ? { stale: true } : {}),
@@ -253,7 +253,7 @@ export async function POST(req: NextRequest) {
     address,
     uprn,
     postcode,
-    collections,
+    ...scheduleDates(gss_code,collections),
     cached_at: cachedAt,
     expires_at: expiresAt,
   };

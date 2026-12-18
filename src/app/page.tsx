@@ -384,7 +384,9 @@ export default function BinsPage() {
             <h2 className="k-section-title">
               {['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
-              <small>{['E06000017','E07000090'].includes(stage.gssCode) && !privateFile
+              <small>{stage.gssCode==='S12000036' && !privateFile
+                ? 'Edinburgh lists collections by street. Check your street section and house number range before choosing.'
+                : ['E06000017','E07000090'].includes(stage.gssCode) && !privateFile
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
                 : stage.gssCode==='E08000034' && !privateFile
                 ? 'Kirklees · Choose your usual collection day and the bin due on the date shown. Bins uses your choice to match a council calendar. No address has been checked. If you’re unsure, don’t guess.'
@@ -442,15 +444,16 @@ export default function BinsPage() {
           const dundee = data.gss_code === 'S12000042';
           const midlothian = data.gss_code === 'S12000019';
           const powys = data.gss_code === 'W06000023';
+          const edinburgh = data.gss_code==='S12000036';
           const rutland = data.gss_code==='E06000017';
           const scilly = data.gss_code==='E06000053';
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
-          const firstStatus = first ? collectionStatus(first.dateKey, now, scilly ? 510 : (powys || dundee) ? 450 : newry ? 360 : (eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, scilly ? 510 : (powys || dundee) ? 450 : (newry || edinburgh) ? 360 : (eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c);
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const timedStreet=data.gss_code==='E09000030';
-          const punchline = !timedStreet && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !timedStreet && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -515,7 +518,7 @@ export default function BinsPage() {
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {windows.length && first.dateKey > windows[0].first ? 'Next confirmed date' : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>
@@ -534,7 +537,7 @@ export default function BinsPage() {
                     : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.</p>
                     : dundee ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
                     : (midlothian || rutland) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
-                    : newry ? <p className="k-next-note">Put bins at the kerbside by 6am on collection day.</p>
+                    : (newry || edinburgh) ? <p className="k-next-note">Put bins at the kerbside by 6am on collection day.</p>
                     : eastCambsBags ? <p className="k-next-note">Put bags and caddies out between 6pm the evening before and 6:30am on collection day.</p>
                     : !timedStreet && (isToday || firstStatus === 'tomorrow') && <p className="k-next-note">{CUTOFF_NOTE}</p>}
                   {data.gss_code === 'W06000024' && <p className="k-next-note">Dates calculated from the council’s weekly pattern. Check holiday changes with the council.</p>}
