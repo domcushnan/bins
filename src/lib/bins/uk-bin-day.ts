@@ -1,6 +1,7 @@
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
 import {isAddressMap,type AddressMap,requiresStreet,numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
+import {towerVisit} from './tower-christmas';
 import {bolsoverVisits} from './bolsover';
 import {warringtonFood} from './warrington-food';
 import {castleGardenOpen} from './castle-garden';
@@ -299,10 +300,12 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     const eastRen=area==='S12000011';
     if(eastRen && type.label.trim().toLowerCase()==='brown' &&
       reported>='2026-12-25' && reported<'2027-01-08')continue;
-    const date=eastRen && reported==='2026-12-25'?'2026-12-26':
+    const date=area==='E09000030'?towerVisit(reported,type.label,result.data.dates):
+      eastRen && reported==='2026-12-25'?'2026-12-26':
       eastRen && reported==='2027-01-01'?'2027-01-02':
       festive && reported==='2026-12-25'?'2026-12-27':
       festive && reported==='2027-01-01'?'2027-01-03':reported;
+    if(!date)continue;
     const dateSource=date===reported?'council':'holiday';
     if(date<today && !(area==='E08000009' && (date==='2026-12-25'||date==='2027-01-01')))continue;
     const label=type.label.trim();
@@ -327,9 +330,6 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       const labels=namedServices[area];
       if(!Object.hasOwn(labels,label.toLowerCase()))return [];
       const [bin_type,colour,notes]=labels[label.toLowerCase()];
-      // Tower Hamlets prints Wednesday 24 Dec against a Thursday round.
-      // The borough notice says 23 Dec. Do not guess the affected week.
-      if(area==='E09000030' && date>='2026-12-20' && date<='2026-12-27')continue;
       if(area==='S12000011' && (date==='2026-12-26'||date==='2027-01-02')){
         events.push({date,bin_type,colour,notes:'Put out from 7am · '+notes,frequency:'unknown',dateSource:'holiday'});
         continue;

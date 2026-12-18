@@ -798,7 +798,7 @@ export default function BinsPage() {
               ? 'Next visit for each bin via UK Bin Day. Today’s collections may be missing. Check your address carefully.'
               : data.gss_code==='E09000030'
               ? 'Household dates via UK Bin Day. Follow street signs for timed collections.' +
-                (today<='2026-12-27'?' Council dates conflict for 20–27 December. That week is hidden. Check Christmas arrangements before putting bins out.':'')
+                (today<='2027-01-04'?' Some dates conflict. Christmas changes use the borough timetable where later visits confirm the weekday. Unresolved visits are omitted.':'')
               : data.gss_code==='E07000122'
               ? 'UK Bin Day’s bin sequence matches the Pendle '+(data.collections.find(c=>c.bin_type==='general')?.notes ?? 'calendar')+'. Check your zone. Dates include the council’s Christmas changes.'
               : data.gss_code==='E07000125'
@@ -847,7 +847,7 @@ export default function BinsPage() {
             ? 'Highland Christmas changes for 2026. Collections due on 25 December move to 21–24 December. Those due on 1 January move to 29–31 December. The council gives no exact day for these collections.'
             : dateNotice(data.gss_code);
           const brentwood=data.gss_code==='E07000068';
-          const towerGap=providerPoint && data.gss_code==='E09000030' && today<='2026-12-27';
+          const towerGap=providerPoint && data.gss_code==='E09000030' && today<='2027-01-04';
           const pendle=data.gss_code==='E07000122';
           const rossendale=data.gss_code==='E07000125';
           const dundee = data.gss_code === 'S12000042';
@@ -946,7 +946,7 @@ export default function BinsPage() {
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {(data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Christmas week omitted' : putOutOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {(data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : putOutOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>

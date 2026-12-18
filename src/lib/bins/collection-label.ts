@@ -87,7 +87,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if (code === 'N09000010' && c.notes) return c.notes;
   if (code === 'S12000005' && c.notes) return c.notes;
   if (code === 'E07000009' && c.notes) return c.notes;
-  if (code==='E09000030' && c.dateSource==='council')return c.notes || BIN_LABEL[c.bin_type];
+  if (code==='E09000030' && (c.dateSource==='council'||c.dateSource==='holiday'))return c.notes || BIN_LABEL[c.bin_type];
   if (code==='E09000030') return c.bin_type==='recycling' ? 'Clear recycling sacks' : 'Black rubbish sacks';
   if ((numberedArea(code)||isAddressMap(code)) && c.notes) return c.notes;
   if (code==='E07000173' && c.dateSource==='council' && c.notes) return c.notes;

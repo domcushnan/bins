@@ -33,6 +33,8 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     if(s.gss_code==='S12000011' && collections.some(c=>
       c.date==='2026-12-25'||c.date==='2027-01-01'||
       (c.colour==='brown' && c.date>='2026-12-25' && c.date<'2027-01-08')))return null;
+    if(s.gss_code==='E09000030' && collections.some(c=>
+      ['2026-12-31','2027-01-01','2027-01-03','2027-01-04'].includes(c.date)))return null;
     if(!s.provider){
       if(!isMapArea(s.gss_code)||!/^pm-\d{5,12}$/.test(s.uprn)||
         (numberedArea(s.gss_code) || (hasMapLabels(s.gss_code) && !s.address.startsWith('Selected property near '))

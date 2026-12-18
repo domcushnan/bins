@@ -25,7 +25,7 @@ it('shows both sack types on Sunday and excludes unsupported holiday dates and o
   expect(feed).not.toContain('Example Street');
 });
 
-it('excludes the contested holiday week and preserves combined organics for numbered homes',async()=>{
+it('matches the Thursday move to two later weeks and preserves combined organics',async()=>{
   const {mapEvents}=await import('../uk-bin-day');
   const {collectionLabel}=await import('../collection-label');
   const council='E09000030',uprn='12345678';
@@ -33,10 +33,38 @@ it('excludes the contested holiday week and preserves combined organics for numb
     ['Food/Garden Waste','General Waste','Recycling'].map(label=>({date,type:{label}})));
   const get=()=>mapEvents({council,uprn,dates},uprn,new Date('2026-12-18T12:00Z'),council);
   const rows=get();
-  expect(rows).toHaveLength(9);
-  expect(rows[0].date).toBe('2026-12-30');
+  expect(rows).toHaveLength(12);
+  expect(rows[0].date).toBe('2026-12-23');
+  expect(rows.slice(0,3).every(r=>r.dateSource==='holiday')).toBe(true);
   expect(rows.slice(0,3).map(c=>collectionLabel(council,c))).toEqual(['Food/garden waste','General waste','Recycling']);
   expect(obsoleteSchedule(council,rows)).toBe(false);
   dates.push({date:'2027-01-14',type:{label:'Unknown'}});
   expect(get()).toEqual([]);
+});
+
+it('matches household services independently and never moves a Friday round twice',async()=>{
+  const {mapEvents}=await import('../uk-bin-day');
+  const council='E09000030',uprn='12345678';
+  const visits=(label:string,days:string[])=>days.map(date=>({date,type:{label}}));
+  const dates=[
+    ...visits('General Waste',['2026-12-21','2026-12-27','2027-01-04','2027-01-11','2027-01-18']),
+    ...visits('Recycling',['2026-12-24','2026-12-31','2027-01-08','2027-01-15']),
+    ...visits('Food/Garden Waste',['2026-12-23','2027-01-06','2027-01-13']),
+  ];
+  const get=(day:string)=>mapEvents({council,uprn,dates},uprn,new Date(day+'T12:00Z'),council);
+  expect(get('2026-12-18').filter(r=>r.date<'2027-01-05').map(c=>[c.date,c.bin_type,c.dateSource])).toEqual([
+    ['2026-12-20','general','holiday'],['2026-12-22','other','holiday'],['2026-12-24','recycling','council'],
+  ]);
+  expect(get('2026-12-21')[0]?.date).toBe('2026-12-22');
+});
+
+it('withholds a move without a unique matching weekday and two separate visits',async()=>{
+  const {towerVisit}=await import('../tower-christmas');
+  for(const extra of [
+    [],['2027-01-07'],['2027-01-07','2027-01-07'],['2027-01-06','2027-01-14'],
+    ['2027-01-07','2027-01-14','2026-12-23'],
+  ]){
+    const dates=['2026-12-24',...extra].map(date=>({date,type:{label:'Recycling'}}));
+    expect(towerVisit('2026-12-24','Recycling',dates)).toBeNull();
+  }
 });
