@@ -28,3 +28,20 @@ it('leaves managed, disabled and write-on-lookup authorities on the managed path
   expect(jointService('E07000193',null)).toBe(false);
   expect(jointService('E07000176',null)).toBe(false);
 });
+
+it('coalesces verified form sessions and never caches missing selections or empty dates',async()=>{
+  const lookupSelection=vi.fn()
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({address:'Example',collections:[]})
+    .mockResolvedValue({address:'Example',collections:[{date:'2027-01-01'}]});
+  const adapter={lookupSelection,lookupAddresses:vi.fn(),getCollections:vi.fn()};
+  const read=()=>jointSchedule(adapter,'E07000200','IP7 6LN','123');
+  expect(await read()).toBeNull();
+  expect((await read())?.collections).toEqual([]);
+  const [a,b]=await Promise.all([read(),read()]);
+  expect(a?.collections).toHaveLength(1);
+  expect(a).toEqual(b);
+  expect(await read()).toEqual(a);
+  expect(lookupSelection).toHaveBeenCalledTimes(3);
+  expect(adapter.lookupAddresses).not.toHaveBeenCalled();
+});

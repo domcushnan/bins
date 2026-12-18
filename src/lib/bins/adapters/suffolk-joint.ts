@@ -51,17 +51,24 @@ function district(host:string):BinAdapter{
       return read(page,rows);
     });
   }
+  async function lookupSelection(pc:string,uprn:string){
+    return lookup(pc,async (page,rows)=>{
+      const selected=rows.find(r=>r.uprn===uprn);
+      if(!selected) return null;
+      await page.select(select,uprn);
+      await page.waitForSelector('[id$="_fcd_submit"]:enabled',{visible:true});
+      await Promise.all([
+        page.waitForNavigation({waitUntil:'domcontentloaded'}),
+        submit(page,'fcd_submit'),
+      ]);
+      const table=await page.$$eval('tr',rs=>rs.map(r=>Array.from(r.cells,c=>c.innerText.trim())));
+      return {address:selected.display,collections:suffolkDates(table)};
+    });
+  }
   return {
+    lookupSelection,
     lookupAddresses(pc){return lookup(pc,async (_page,rows)=>rows);},
-    getCollections(a){
-      return lookup(a.postcode,async (page,rows)=>{
-        if(!rows.some(r=>r.uprn===a.uprn)) throw new Error('Property not offered');
-        await page.select(select,a.uprn);
-        await submit(page,'fcd_submit');
-        await page.waitForFunction(()=>Array.from(document.querySelectorAll('tr')).some(r=>/20\d\d/.test(r.cells[1]?.innerText||'')));
-        return suffolkDates(await page.$$eval('tr',rs=>rs.map(r=>Array.from(r.cells,c=>c.innerText.trim()))));
-      });
-    },
+    async getCollections(a){return (await lookupSelection(a.postcode,a.uprn))?.collections??[];},
   };
 }
 export const baberghAdapter=district('babergh.gov.uk');

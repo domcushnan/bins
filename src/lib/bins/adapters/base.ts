@@ -1,6 +1,9 @@
 import type { BinAddress, BinCollection } from '../types';
 
 export interface BinAdapter {
+  /** Validate the selection against fresh public options and read its dates
+   * in the same browser session. Null means the option wasn't offered. */
+  lookupSelection?(postcode:string, uprn:string):Promise<{address:string, collections:BinCollection[]}|null>
   externalOnly?: boolean;
   /**
    * Look up addresses for a given postcode.

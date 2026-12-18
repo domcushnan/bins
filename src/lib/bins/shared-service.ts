@@ -18,7 +18,7 @@ export function jointService(code: string, row: unknown) {
 }
 
 // Coalesce concurrent callers on one warm instance. Evict failures immediately.
-function memo<T>(ttl: number) {
+function memo<T>(ttl: number, keep:(rows:T[])=>boolean = rows=>!!rows.length) {
   const cache = new Map<string, {until:number, result:Promise<T[]>}>();
   return async (key:string, read:()=>Promise<T[]>) => {
     const hit = cache.get(key);
@@ -33,18 +33,28 @@ function memo<T>(ttl: number) {
       rows = await result;
       return {rows,until};
     } finally {
-      if (!rows.length && cache.get(key)?.result === result) cache.delete(key);
+      if (!keep(rows) && cache.get(key)?.result === result) cache.delete(key);
     }
   };
 }
 
 const addresses = memo<BinAddress>(3600000);
+const selections = memo<{address:string,collections:BinCollection[]}>(3600000,rows=>!!rows[0]?.collections.length);
 const dates = memo<BinCollection>(3600000);
 export async function jointAddresses(adapter:BinAdapter, code:string, postcode:string) {
   return (await addresses(code+'/'+postcode,()=>adapter.lookupAddresses(postcode))).rows;
 }
 
 export async function jointSchedule(adapter:BinAdapter, code:string, postcode:string, uprn:string) {
+  const lookup = adapter.lookupSelection;
+  if (lookup) {
+    const {rows,until}=await selections(code+'/'+postcode+'/'+uprn,async()=>{
+      const result=await lookup(postcode,uprn);
+      return result ? [result] : [];
+    });
+    if (!rows.length) return null;
+    return {...rows[0],cached_at:new Date(until-3600000).toISOString(),expires_at:new Date(until).toISOString()};
+  }
   const options = await jointAddresses(adapter,code,postcode);
   const selected = options.find(a=>a.uprn===uprn && a.postcode===postcode);
   if (!selected) return null;
