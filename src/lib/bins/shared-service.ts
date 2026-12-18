@@ -39,6 +39,14 @@ const independent = new Set([
 ]);
 export function jointService(code: string, row: unknown) {
   if(Object.hasOwn(WRITES_ON_LOOKUP,code)) return false;
+  // Only the untouched placeholder for the City's published estate services.
+  if(code==='E09000001' && row && typeof row==='object'){
+    const plan=row as Record<string,unknown>;
+    return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&
+      plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped===null &&
+      plan.base_url==='https://www.cityoflondon.gov.uk' &&
+      plan.notes==='No address lookup; fixed schedules by property type.';
+  }
   // Resident-selected calendars cover the two original login-only plans.
   if((code==='E07000090'||code==='E06000017') && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;

@@ -1,5 +1,6 @@
 'use client';
 
+import { CITY_CODE, cityService } from '@/lib/bins/adapters/city-of-london';
 import { BIN_LABEL, collectionLabel } from '@/lib/bins/collection-label';
 import { dateNotice } from '@/lib/bins/date-source';
 import CausewayPicker from '@/components/CausewayPicker';
@@ -382,9 +383,12 @@ export default function BinsPage() {
         {stage.name === 'addresses' && (stage.gssCode !== 'N09000004' || privateFile) && (
           <div>
             <h2 className="k-section-title">
-              {['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
+              {stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
+               ['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
-              <small>{stage.gssCode==='S12000036' && !privateFile
+              <small>{stage.gssCode===CITY_CODE && !privateFile
+                ? 'The City of London publishes timetables by service. Choose your estate, or tell us whether your private block has a bin store.'
+                : stage.gssCode==='S12000036' && !privateFile
                 ? 'Edinburgh lists collections by street. Check your street section and house number range before choosing.'
                 : ['E06000017','E07000090'].includes(stage.gssCode) && !privateFile
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
@@ -446,14 +450,15 @@ export default function BinsPage() {
           const powys = data.gss_code === 'W06000023';
           const edinburgh = data.gss_code==='S12000036';
           const rutland = data.gss_code==='E06000017';
+          const city=data.gss_code===CITY_CODE?cityService(data.postcode,data.uprn):undefined;
           const scilly = data.gss_code==='E06000053';
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
-          const firstStatus = first ? collectionStatus(first.dateKey, now, scilly ? 510 : (powys || dundee) ? 450 : (newry || edinburgh) ? 360 : (eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, city ? (city.cutoff ?? 1440) : scilly ? 510 : (powys || dundee) ? 450 : (newry || edinburgh) ? 360 : (eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c);
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const timedStreet=data.gss_code==='E09000030';
-          const punchline = !timedStreet && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -533,7 +538,8 @@ export default function BinsPage() {
                     </div>
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
-                  {powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
+                  {city ? <p className="k-next-note">{city.instructions}</p>
+                    : powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
                     : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.</p>
                     : dundee ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
                     : (midlothian || rutland) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>

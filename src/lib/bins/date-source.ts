@@ -1,6 +1,6 @@
 // Also applies to old cache rows which predate any event-level metadata.
 const projected = new Set([
-  'N09000004',
+  'E09000001','N09000004',
   'E09000033', 'W06000024', 'E08000009', 'E09000030',
   'E07000071', 'E09000013', 'E09000019',
 ]);
@@ -11,6 +11,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'E09000001') return 'Estimated dates from the City of London timetable for your selected service. Your address has not been checked. No collections on Sundays or bank holidays. Check local notices for temporary changes.';
   if (code === 'S12000036') return 'Edinburgh dates are estimated from the selected street’s collection pattern. Holiday changes follow the council’s 2026–27 notice. Put bins and boxes out by 6am. Two-day windows are excluded from calendar exports.';
   if (code === 'E06000017') return 'Rutland rounds use the usual weekday and previous bin you chose. Your address has not been checked. Regular dates are estimated. The council’s Christmas timetable includes food caddies. Put bins out by 6:30am. Green bins are separate.';
   if (code === 'E07000090') return 'Havant rounds use the usual weekday and previous bin you chose. Your address has not been checked. Regular dates are estimated from the council’s collection weeks. Holiday changes use the council timetable. Food waste is optional here. Garden bins are separate.';

@@ -326,6 +326,7 @@ import { shropshireAdapter }           from './adapters/shropshire';
 import { bathAndNesAdapter }           from './adapters/bath-and-nes';
 import { bristolAdapter }              from './adapters/bristol';
 import { alternatingRounds } from './adapters/alternating-rounds';
+import { cityOfLondonAdapter } from './adapters/city-of-london';
 import { scillyAdapter } from './adapters/scilly';
 import { cornwallAdapter }             from './adapters/cornwall';
 import { northSomersetAdapter }        from './adapters/north-somerset';
@@ -728,6 +729,7 @@ const registry: Record<string, BinAdapter> = {
   'E06000023': bristolAdapter,            // Bristol
   'E07000090': alternatingRounds('E07000090'),
   'E06000017': alternatingRounds('E06000017'),
+  'E09000001': cityOfLondonAdapter,
   'E06000053': scillyAdapter,
   'E06000052': cornwallAdapter,           // Cornwall
   'E06000024': northSomersetAdapter,      // North Somerset
