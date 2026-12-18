@@ -53,10 +53,13 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
     const recycling=new Set(collections.reusableMaterials?.dates);
     if(collections.paper?.dates.some(d=>!recycling.has(d)))return [];
   }
+  // Brighton reports one recycling visit for coincident paper and mixed
+  // dates. Retain paper if it has a separate collection day.
+  const brighton=source==='Brighton & Hove City Council';
+  const mixed=brighton ? new Set(collections.reusableMaterials?.dates) : null;
   for(const [key,group] of Object.entries(collections)){
     if(!group.dates.length)continue;
     if(chichester && key==='paper')continue;
-    const brighton=source==='Brighton & Hove City Council';
     const notes=chichester?chichesterNotes[key]:eastleigh?eastleighNotes[key]:(edinburgh || brighton) && key==='bio'?'Organic waste (type unconfirmed)':
       brighton && key==='paper'?'Paper recycling':undefined;
     const bin_type=(edinburgh || brighton) && key==='bio'?'other':brighton && key==='paper'?'recycling':key==='residualWaste'?'general':key==='reusableMaterials'?'recycling':
@@ -72,6 +75,7 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
       source==='Nuneaton'?(bin_type==='garden'?'green':bin_type==='general'?'black':'brown'):'unknown';
     for(const date of new Set(group.dates)){
       if(collectionDateKey(date)!==date||daysBetween(today,date)>1096)return [];
+      if(key==='paper' && mixed?.has(date))continue;
       // https://www.chichester.gov.uk/article/25610/Countdown-to-Christmas
       if(chichester && bin_type==='garden' && date>'2026-12-18' && date<'2027-01-04')continue;
       // Garden collections pause 19 Dec–3 Jan. During this window the

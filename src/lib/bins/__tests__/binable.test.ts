@@ -89,7 +89,7 @@ it('checks local provider, town and service mappings',()=>{
   }
 });
 
-it('keeps Brighton paper separate and identifies food only during the garden pause',()=>{
+it('merges Brighton paper only on shared recycling dates and identifies food only during the garden pause',()=>{
   const home={...input,code:'E06000043',postcode:'bn2 8rb'};
   expect(requestSchema.safeParse({...home,postcode:'BN3 1AA'}).success).toBe(false);
   const expected=payload(requestSchema.parse(home));
@@ -97,8 +97,10 @@ it('keeps Brighton paper separate and identifies food only during the garden pau
   const raw={address:expected,provider:{name:'Brighton & Hove City Council'},
     collections:{residualWaste:day,reusableMaterials:day,paper:day,bio:day}};
   expect(binableEvents(raw,expected,now).map(x=>[x.bin_type,x.notes])).toEqual([
-    ['general',undefined],['recycling',undefined],['recycling','Paper recycling'],
-    ['food','Food waste']]);
+    ['general',undefined],['recycling',undefined],['food','Food waste']]);
+  const split={reusableMaterials:day,paper:{dates:['2026-12-24','2026-12-30']}};
+  expect(binableEvents({...raw,collections:split},expected,now).map(x=>[x.date,x.notes])).toEqual([
+    ['2026-12-24',undefined],['2026-12-30','Paper recycling']]);
   const multi={bio:{dates:['2026-12-18','2026-12-19','2027-01-02','2027-01-04']}};
   expect(binableEvents({...raw,collections:multi},expected,now).map(x=>x.bin_type))
     .toEqual(['other','food','food','other']);
