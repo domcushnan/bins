@@ -1,3 +1,4 @@
+import {westLancashireAdapter} from './adapters/west-lancashire';
 import {guildfordAdapter} from './adapters/guildford';
 import { northKestevenAdapter } from './adapters/north-kesteven';
 import { southDerbyshireAdapter } from './adapters/south-derbyshire';
@@ -367,6 +368,7 @@ const registry: Record<string, BinAdapter> = {
   'E07000080': deanAdapter,
   'E07000181': westOxonAdapter,
   'E07000209': guildfordAdapter,
+  'E07000127': westLancashireAdapter,
   'E07000037': highPeakAdapter,
   'E07000198': moorlandsAdapter,
   'E07000200': baberghAdapter,
