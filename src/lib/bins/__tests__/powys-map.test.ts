@@ -1,3 +1,4 @@
+import {collectionLabel} from '../collection-label';
 import {lookupPostcode} from '../postcodes';
 import {afterEach,expect,it,vi} from 'vitest';
 import {mapEvents,mapLookup} from '../uk-bin-day';
@@ -576,9 +577,22 @@ it('omits specialist Bridgend entries without losing household dates or acceptin
   const council='W06000013';
   const dates=[row('2026-12-24','Recycling'),row('2026-12-31','Absorbent'),row('2026-12-31','Refuse')];
   const read=()=>mapEvents({...input,council,dates},input.uprn,now,council);
-  expect(read().map(e=>e.bin_type)).toEqual(['recycling','general']);
+  expect(read().map(e=>[e.date,e.bin_type,e.dateSource])).toEqual([
+    ['2026-12-24','recycling','council'],['2026-12-24','food','calendar'],['2026-12-31','general','council'],
+  ]);
   dates.push(row('2027-01-04','Unknown'));
   expect(read()).toEqual([]);
+});
+
+it('keeps Bridgend kerbside guidance with recycling through a holiday move and defers to explicit food dates',()=>{
+  const council='W06000013';
+  const dates=[row('2026-12-25','Recycling'),row('2026-12-25','Recycling'),row('2027-01-01','Refuse')];
+  const food=()=>mapEvents({...input,council,dates},input.uprn,now,council).filter(c=>c.bin_type==='food');
+  expect(food()).toEqual([expect.objectContaining({date:'2026-12-27',colour:'brown',dateSource:'calendar'})]);
+  expect(collectionLabel(council,food()[0])).toBe('Food caddy (kerbside reminder)');
+  dates.push(row('2026-12-28','Food Waste'));
+  expect(food()).toEqual([expect.objectContaining({date:'2026-12-28',dateSource:'council'})]);
+  expect(collectionLabel(council,food()[0])).toBe('Food waste');
 });
 
 it('keeps East Renfrewshire put-out days separate from a confirmed visit and pauses brown bins',()=>{

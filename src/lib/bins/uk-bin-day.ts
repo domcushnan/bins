@@ -23,6 +23,19 @@ const response=z.object({
 // Colours are council-specific. In particular a grey bin is paper in
 // South Ayrshire but residual waste in East Renfrewshire.
 type ProviderArea=import('./weekday-codes').WeekdayCode|MapArea|'E09000017'|'E08000009';
+// Remind only on a published visit. No extrapolation or extra reminder
+// where the calendar already has a separate food service.
+// https://www.bridgend.gov.uk/residents/recycling-and-waste/recycling-collections/
+// https://www.sholland.gov.uk/article/31081/New-waste-and-recycling-collections-to-begin-across-South-Holland
+// https://www.stockton.gov.uk/what-can-I-recycle
+// https://swale.gov.uk/bins-littering-and-the-environment/bins/guidance-on-putting-your-bins-out
+const foodReminder:Partial<Record<ProviderArea,{includeRefuse:boolean,label:string}>>={
+  E07000140:{includeRefuse:true,label:'Orange-lidded food caddy (reminder)'},
+  E07000113:{includeRefuse:true,label:'Food waste (council guidance)'},
+  E06000004:{includeRefuse:false,label:'Food caddy (reminder)'},
+  W06000013:{includeRefuse:false,label:'Food caddy (kerbside reminder)'},
+};
+
 const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'food waste':['food','unknown','Food waste'],
   recycling:['recycling','unknown','Recycling'],
@@ -408,15 +421,12 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     else return []; // Never silently omit an unfamiliar service.
   }
   if(area==='E06000007')events.push(...warringtonFood(events));
-  // South Holland and Swale put the caddy beside the main bin. Stockton
-  // includes it with recycling. Never extrapolate or override a food feed.
-  // https://www.sholland.gov.uk/article/31081/New-waste-and-recycling-collections-to-begin-across-South-Holland
-  // https://www.stockton.gov.uk/what-can-I-recycle
-  if((area==='E07000113'||area==='E07000140'||area==='E06000004') && !events.some(e=>e.bin_type==='food')){
-    const paired=events.filter(e=>e.bin_type==='recycling'||(area!=='E06000004' && e.bin_type==='general'));
+  const rule=foodReminder[area];
+  if(rule && !events.some(e=>e.bin_type==='food')){
+    const paired=events.filter(e=>e.bin_type==='recycling'||(rule.includeRefuse && e.bin_type==='general'));
     for(const date of new Set(paired.map(e=>e.date))){
-      events.push({date,colour:'unknown',bin_type:'food',frequency:'weekly',
-        notes:area==='E07000140'?'Orange-lidded food caddy (reminder)':area==='E06000004'?'Food caddy (reminder)':'Food waste (council guidance)',dateSource:'calendar'});
+      events.push({date,colour:area==='W06000013'?'brown':'unknown',bin_type:'food',frequency:'weekly',
+        notes:rule.label,dateSource:'calendar'});
     }
   }
   // Do not treat a partial response as the four next visits.

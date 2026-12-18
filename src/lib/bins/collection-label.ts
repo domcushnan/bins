@@ -34,7 +34,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if(code==='E06000008' && c.notes)return c.notes;
   if(code==='E07000202' && c.dateSource==='calendar' && c.notes)return c.notes;
   if(code==='E07000010' && c.notes)return c.notes;
-  if(code==='E07000140' && c.bin_type==='food' && c.dateSource==='calendar' && c.notes)return c.notes;
+  if((code==='E07000140'||code==='W06000013') && c.bin_type==='food' && c.dateSource==='calendar' && c.notes)return c.notes;
   if(code==='E07000139' && c.bin_type==='food') return 'Food waste caddy';
   if(code==='E07000139' && c.bin_type==='general' && c.colour==='black') return 'Black bin (general waste)';
   if(code==='E06000007' && c.bin_type==='food' && c.dateSource==='calendar')return 'Food waste (council timetable)';
