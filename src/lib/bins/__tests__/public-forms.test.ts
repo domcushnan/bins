@@ -81,3 +81,15 @@ it('retains different West Oxfordshire recycling containers and collapses repeat
   const rows=enquiryDates('Garden Bin\nWed, 13 January\nGarden Bin\nWed, 13 January\n240 Litre Recycling\nThu, 31 December\nBlack Recycling Box\nThu, 31 December',now);
   expect(rows.map(r=>r.notes)).toEqual(['240 Litre Recycling','Black Recycling Box','Garden Bin']);
 });
+
+it('uses revised dates for Dover and retains separate paper collections',async()=>{
+  const {doverDates}=await import('../adapters/dover');
+  const date={currentScheduledDate:'2026-12-29T07:00:00+00:00',originalScheduledDate:'2026-12-28T00:00:00+00:00'};
+  const rows=doverDates(['Recycling Collection','Paper/Card Collection'].map(serviceName=>({
+    serviceName,serviceSchedules:[date,date,{currentScheduledDate:'2026-12-18',coreStateName:'Complete'},
+      {currentScheduledDate:'2026-12-20',state:'Cancelled'}],
+  })),now);
+  expect(rows.map(r=>[r.date,r.notes])).toEqual([
+    ['2026-12-29','Recycling Collection'],['2026-12-29','Paper/Card Collection'],
+  ]);
+});

@@ -2,9 +2,10 @@ import type { BinAdapter } from './adapters/base';
 import type { BinAddress, BinCollection } from './types';
 
 // Serve reviewed read-only integrations during rollout without creating a
-// council record. Any explicit database record takes priority, even inactive.
+// council record. Retain administrative disables and existing configured integrations.
 // Exclude form submissions that would write a record on the council's side.
 const independent = new Set([
+  'E07000108', // Dover
   'E07000044', 'E07000047', // South Hams and West Devon
   'E07000079', 'E07000080', 'E07000181', // Cotswold, Forest of Dean, West Oxfordshire
   'E07000170', 'E07000174', 'E07000036', // Ashfield, Mansfield, Erewash
@@ -20,6 +21,15 @@ const independent = new Set([
   'E07000032', 'E07000195', // Amber Valley, Newcastle-under-Lyme
 ]);
 export function jointService(code: string, row: unknown) {
+  // The batch 7 seed only marked this as planned because a browser
+  // adapter was missing. A configured, previously live or edited row wins.
+  if(code==='E07000181' && row && typeof row==='object'){
+    const plan=row as Record<string,unknown>;
+    return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&
+      plan.scrape_status==='planned' && plan.last_success===null &&
+      plan.base_url==='https://community.westoxon.gov.uk' &&
+      plan.notes==='Lookup is a Salesforce Experience Cloud enquiry form that needs a browser; no adapter yet.';
+  }
   return row === null && independent.has(code);
 }
 

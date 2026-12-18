@@ -15,13 +15,15 @@ export async function publicForm<T>(url:string, readForm:(page:Page)=>Promise<T>
     page.on('response', r=>{
       if (r.url().startsWith(origin+'/') && [401,403,429].includes(r.status()) &&
         ['xhr','fetch','document'].includes(r.request().resourceType())) {
+        console.warn("Council form declined",new URL(url).hostname,r.status());
         void page.close().catch(()=>{});
       }
     });
     const res = await page.goto(url,{waitUntil:'domcontentloaded',timeout:17000});
     if (!res?.ok()) throw new Error('Form unavailable');
     return await readForm(page);
-  } catch {
+  } catch (error) {
+    console.warn("Council form unavailable",new URL(url).hostname,error instanceof Error ? error.name : "Unknown");
     throw new Error('Public bin form unavailable on '+new URL(url).hostname);
   } finally { await browser.close(); }
 }

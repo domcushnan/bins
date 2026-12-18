@@ -45,3 +45,14 @@ it('coalesces verified form sessions and never caches missing selections or empt
   expect(lookupSelection).toHaveBeenCalledTimes(3);
   expect(adapter.lookupAddresses).not.toHaveBeenCalled();
 });
+
+it('only replaces the original unimplemented West Oxfordshire planning entry',()=>{
+  const gss_code='E07000181';
+  const seed={gss_code,active:false,adapter_type:'planned',scrape_status:'planned',
+    last_success:null,base_url:'https://community.westoxon.gov.uk',
+    notes:'Lookup is a Salesforce Experience Cloud enquiry form that needs a browser; no adapter yet.'};
+  expect(jointService(gss_code,seed)).toBe(true);
+  for(const change of [{active:true},{adapter_type:'custom'},{notes:'Disabled'},{last_success:'2026-12-18'}]){
+    expect(jointService(gss_code,{...seed,...change})).toBe(false);
+  }
+});

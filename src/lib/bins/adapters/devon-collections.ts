@@ -31,9 +31,14 @@ function district(url:string,picker:string):BinAdapter{
     const postcode=normalisePostcode(raw);
     return publicForm(url,async page=>{
       await page.waitForSelector('#postcode',{visible:true});
+      await page.waitForNetworkIdle({idleTime:500,concurrency:1,timeout:5000}).catch(()=>{});
       await page.type('#postcode',postcode);
       await page.focus('#submitPostcode');
-      await page.keyboard.press('Enter');
+      const [lookup]=await Promise.all([
+        page.waitForResponse(r=>new URL(r.url()).pathname==='/ajaxprocessor/getaddresses' && r.request().method()==='POST'),
+        page.keyboard.press('Enter'),
+      ]);
+      if(!lookup.ok()) throw new Error('No postcode response');
       await page.waitForSelector(picker+' option:nth-child(2)');
       const options=await page.$$eval(picker+' option',es=>es.map(e=>({
         uprn:e.getAttribute('value')||'',display:e.textContent?.trim()||'',
