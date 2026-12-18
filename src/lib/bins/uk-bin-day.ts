@@ -1,6 +1,7 @@
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
 import {requiresStreet,numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
+import {bolsoverVisits} from './bolsover';
 import {warringtonFood} from './warrington-food';
 import {castleGardenOpen} from './castle-garden';
 import {matchRossendale} from './adapters/rossendale';
@@ -27,7 +28,13 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   rubbish:['general','unknown','Rubbish'],
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
-const namedServices:Record<import('./weekday-codes').WeekdayCode|NumberedArea|'E09000017'|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+const namedServices:Record<import('./weekday-codes').WeekdayCode|NumberedArea|'E07000033'|'E09000017'|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E07000033:{
+    'burgundy bin':['recycling','burgundy','Burgundy recycling bin'],
+    'black bin':['general','black','Black rubbish bin'],
+    'green bin':['garden','green','Green garden bin'],
+    'brown bin':['food','brown','Food waste caddy'],
+  },
   E09000030:{
     'general waste':['general','unknown','General waste'],
     'food/garden waste':['other','unknown','Food/garden waste'],
@@ -307,7 +314,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       const [colour,notes]=service;
       events.push({date,colour,notes,bin_type:colour==='grey'?'general':'recycling',frequency:'unknown',dateSource:'council'});
     }
-    else if(area==='W06000014'||area==='E09000023'||area==='E09000019'||area==='E09000017'||area==='S12000028'||area==='S12000011'||area==='S12000047'||area==='E07000134'||area==='E08000028'||area==='E08000009'||numberedArea(area)){
+    else if(area==='E07000033'||area==='W06000014'||area==='E09000023'||area==='E09000019'||area==='E09000017'||area==='S12000028'||area==='S12000011'||area==='S12000047'||area==='E07000134'||area==='E08000028'||area==='E08000009'||numberedArea(area)){
       if(area==='S12000008' && label.toLowerCase()==='transition week')continue;
       if(area==='E07000089' && label.toLowerCase()==='christmas collection dates')continue;
       const labels=namedServices[area];
@@ -348,7 +355,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       else return [];
     }
     else if(area!=='W06000023'){
-      const services:Record<Exclude<MapArea,NumberedArea|'W06000023'|'S12000006'|'S12000028'|'S12000011'|'E07000047'|'S12000047'|'E07000134'|'E08000028'>,Record<string,BinCollection['bin_type']>>={
+      const services:Record<Exclude<MapArea,NumberedArea|'E07000033'|'W06000023'|'S12000006'|'S12000028'|'S12000011'|'E07000047'|'S12000047'|'E07000134'|'E08000028'>,Record<string,BinCollection['bin_type']>>={
         S12000010:{'food waste':'food',recycling:'recycling','non recyclable waste':'general'},
         E06000007:{'black bin':'general','blue bin':'recycling','green bin':'garden','food waste':'food'},
         E07000139:{'orange lidded caddy':'food','black':'general','green lidded':'recycling','purple lidded':'recycling','brown':'garden'},
@@ -403,7 +410,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
   if(area==='E08000010' && new Set(events.map(e=>e.colour)).size!==4)return [];
   // Two recycling containers can be due on the same day.
   const unique=new Map(events.map(e=>[[e.date,e.bin_type,e.colour,e.notes].join('|'),e]));
-  return [...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  const sorted=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  return area==='E07000033'?bolsoverVisits(sorted,today):sorted;
 }
 
 let resume=0;

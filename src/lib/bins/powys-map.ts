@@ -2,6 +2,7 @@ import {hasMapLabels,numberedArea,type LabelledMap} from '@/lib/bins/map-codes';
 import type {MapArea} from './map-areas';
 import {isMapArea} from './map-areas';
 const layers={
+  E07000033:()=>import('./E07000033.json'),
   E08000028:()=>import('./E08000028.json'),
   E07000134:()=>import('./E07000134.json'),
   E07000040:()=>import('./E07000040.json'),
@@ -92,6 +93,7 @@ const buildingSources={
   E07000121:()=>import('./lancaster-buildings.json'),
 };
 const labelledSources={
+  E07000033:()=>import('./E07000033-buildings.json'),
   E08000023:()=>import('./E08000023-buildings.json'),
   E07000134:()=>import('./E07000134-buildings.json'),
   E08000025:()=>import('./E08000025-buildings.json'),

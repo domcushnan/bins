@@ -656,6 +656,10 @@ export default function BinsPage() {
               ? 'Dates via UK Bin Day for a home matched using open mapping. Check your address carefully. Later dates may be missing.'
               : data.gss_code==='E07000134'
               ? 'Next visits via UK Bin Day. Several recycling containers can be due together. Later collections may be missing.'
+              : data.gss_code==='E07000033'
+              ? 'Dates via UK Bin Day. Check your printed calendar. This home’s round is unconfirmed. ' +
+                (data.collections.some(c=>c.dateSource==='holiday')?'The dates match Calendar B. Holiday changes include the extra black bin visit. ':'') +
+                'Food and garden dates may be missing.'
               : data.gss_code==='E08000028'
               ? 'Dates via UK Bin Day. These dates have not been independently confirmed for this property. Weekly food waste dates may stop before the other services.'
               : data.gss_code==='E07000040'
@@ -706,7 +710,7 @@ export default function BinsPage() {
           const derry = data.gss_code === 'N09000005';
           const fulham = data.gss_code === 'E09000013';
           const sandwell = data.gss_code==='E08000028';
-          const earlyKerbside = gedling || ['E07000221','E06000037','E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
+          const earlyKerbside = gedling || ['E07000033','E07000221','E06000037','E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const putOutOnly=data.gss_code==='S12000011' && first?.collections.some(c=>c.dateSource==='holiday');
