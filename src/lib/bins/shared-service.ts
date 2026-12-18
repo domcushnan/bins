@@ -99,6 +99,14 @@ export function jointService(code: string, row: unknown) {
       plan.last_scraped === '2026-05-24T19:39:31.674+00:00' &&
       plan.notes === 'Granicus login portal (my.midlothian.gov.uk) requires authentication; Jadu directory not publicly accessible';
   }
+  // The historical placeholder for the missing My Inverclyde map integration.
+  if (code === 'S12000018' && row && typeof row === 'object') {
+    const plan = row as Record<string,unknown>;
+    return plan.gss_code === code && plan.active === false && plan.adapter_type === 'playwright' &&
+      plan.scrape_status === 'planned' && plan.last_success === null &&
+      plan.last_scraped === '2026-05-24T19:39:31.674+00:00' &&
+      plan.notes === 'Custom GIS mapping platform — Playwright likely needed';
+  }
   return row === null && independent.has(code);
 }
 
