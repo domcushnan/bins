@@ -19,6 +19,7 @@
  */
 
 import type { BinAddress, BinCollection } from '../types';
+import {collectionDateKey,londonDateKey} from '../collection-time';
 import { jsonApiAdapter } from '../factories/json-api';
 
 const GSS_CODE = 'E06000011';
@@ -55,6 +56,10 @@ function buildUrl(postcode: string): string {
   );
 }
 
+function samePostcode(a:string,b:string){
+  return a.replace(/\s/g,'').toUpperCase()===b.replace(/\s/g,'').toUpperCase();
+}
+
 export const eastRidingAdapter = jsonApiAdapter({
   gss_code: GSS_CODE,
 
@@ -64,9 +69,9 @@ export const eastRidingAdapter = jsonApiAdapter({
     const data = json as EastRidingResponse;
     if (!Array.isArray(data.dataReturned)) return [];
     return data.dataReturned
-      .filter(e => e.UPRN && e.Address)
+      .filter(e => e.UPRN && e.Address && (!e.PostCode || samePostcode(e.PostCode,postcode)))
       .map(e => ({
-        uprn: e.UPRN,
+        uprn: String(e.UPRN).trim(),
         display: e.Address.trim(),
         postcode: e.PostCode?.trim() || postcode,
       }));
@@ -78,10 +83,12 @@ export const eastRidingAdapter = jsonApiAdapter({
   parseCollections: (json, address): BinCollection[] => {
     const data = json as EastRidingResponse;
     if (!Array.isArray(data.dataReturned)) return [];
-    const entry = data.dataReturned.find(e => e.UPRN === address.uprn) ?? data.dataReturned[0];
-    if (!entry) return [];
+    const matches=data.dataReturned.filter(e=>e.UPRN && String(e.UPRN).trim()===address.uprn &&
+      (!e.PostCode || samePostcode(e.PostCode,address.postcode)));
+    if(matches.length!==1) return [];
+    const entry=matches[0];
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = londonDateKey(new Date());
     const slots: Array<{ dateStr: string; bin_type: BinCollection['bin_type']; colour: string; label: string }> = [
       { dateStr: entry.BlueDate,  bin_type: 'recycling', colour: 'blue',  label: 'Recycling (blue bin)' },
       { dateStr: entry.GreenDate, bin_type: 'general',   colour: 'green', label: 'General waste (green bin)' },
@@ -92,12 +99,12 @@ export const eastRidingAdapter = jsonApiAdapter({
     for (const slot of slots) {
       if (!slot.dateStr) continue;
       const iso = slot.dateStr.slice(0, 10);
-      if (iso < today) continue;
+      if (!collectionDateKey(iso) || iso < today) continue;
       out.push({
         bin_type: slot.bin_type,
         date: iso,
         colour: slot.colour,
-        frequency: 'fortnightly',
+        frequency: 'unknown', dateSource:'council',
         notes: slot.label,
       });
     }

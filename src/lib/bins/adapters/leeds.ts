@@ -56,7 +56,8 @@ const LEEDS_TYPE_MAP: Record<string, { bin_type: BinCollection['bin_type']; colo
 
 function nextWindow(): { start: string; end: string } {
   const start=londonDateKey(new Date());
-  const end=new Date(Date.parse(start)+56*86400000).toISOString().slice(0,10);
+  // Match the 24-week window requested by the council's public checker.
+  const end=new Date(Date.parse(start)+168*86400000).toISOString().slice(0,10);
   return {start,end};
 }
 

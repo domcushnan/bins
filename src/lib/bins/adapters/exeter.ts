@@ -147,10 +147,10 @@ export const exeterAdapter: BinAdapter = {
     const uprn = String(address.uprn).trim();
     if (!/^\d+$/.test(uprn)) throw new Error('Exeter: invalid UPRN');
     const rows = await finder({ qsource: 'UPRN', qtype: 'bins', term: uprn }, 'schedule');
-    const row = rows.find(r => String(r.UPRN ?? '').trim() === uprn) ?? rows[0];
+    const row = rows.find(r => String(r.UPRN ?? '').trim() === uprn);
     if (!row) return [];
     if (typeof row.Results !== 'string') throw new Error('Exeter schedule: unexpected response');
-    return parseResults(row.Results);
+    return parseResults(row.Results).map(c=>({...c,dateSource:'council' as const}));
   },
 };
 
