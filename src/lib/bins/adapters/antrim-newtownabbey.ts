@@ -8,19 +8,14 @@
  *                       + session cookie.
  *   POST same URL (X-MicrosoftAjax: Delta=true) with postcode search
  *        → delta containing <option>s for the address dropdown.
- *   POST same URL (Delta) with ddlAddress trigger + UPRN → ViewState refresh
- *        (may already include the bin details panel inline).
- *   POST same URL (non-Delta) with the refreshed ViewState → full HTML with
- *        pnlBinDetails panel.
- *
- * Wired via sessionFlowAdapter with a custom proxy fetcher; acquireSession
- * captures the four Kentico fields + cookie; collection-lookup chains the
- * Delta + full POSTs inside async parseCollections.
+ *   POST same URL (Delta) with ddlAddress trigger and an offered property.
+ *   The returned panel includes the date and one or more bin icons.
  */
 
+import { load } from 'cheerio';
 import type { BinAddress, BinCollection } from '../types';
 import { sessionFlowAdapter } from '../factories/session-flow';
-import { dedupeCollections } from '../parsing';
+import { dedupeCollections, parseUkDate } from '../parsing';
 import { proxyEndpoint } from '../proxy';
 
 const GSS_CODE = 'N09000001';
@@ -34,7 +29,7 @@ const FIELD_SUBMIT =
 const FIELD_SELECT =
   'p$lt$ctl07$pageplaceholder$p$lt$ctl02$BinCollectionLookup$ddlAddress';
 const PANEL_ID =
-  'tp$lt$ctl07$pageplaceholder$p$lt$ctl02$BinCollectionLookup$pnlSearchResults';
+  'p$lt$ctl07$pageplaceholder$p$lt$ctl02$BinCollectionLookup$pnlSearchResults';
 
 const PROXY = proxyEndpoint('council-proxy');
 
@@ -100,10 +95,10 @@ function extractUpdatedViewState(delta: string, current: string): string {
 function inferBinType(text: string): BinCollection['bin_type'] {
   const t = text.toLowerCase();
   if (/food/.test(t)) return 'food';
-  if (/garden|green\s+waste/.test(t)) return 'garden';
+  if (/garden|brown bin|green\s+waste/.test(t)) return 'garden';
   if (/glass/.test(t)) return 'glass';
   if (/clinical|medical/.test(t)) return 'clinical';
-  if (/recycl|blue|paper|card|plastic|metal/.test(t)) return 'recycling';
+  if (/recycl|wheelie box|blue|paper|card|plastic|metal/.test(t)) return 'recycling';
   if (/general|residual|black|grey/.test(t)) return 'general';
   return 'other';
 }
@@ -119,23 +114,6 @@ function inferColour(text: string): string {
   if (/yellow/.test(t)) return 'yellow';
   if (/purple/.test(t)) return 'purple';
   return 'unknown';
-}
-
-function parseDate(raw: string): string | null {
-  let m = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-
-  m = raw.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
-  if (m) {
-    const months: Record<string, string> = {
-      january: '01', february: '02', march: '03', april: '04',
-      may: '05', june: '06', july: '07', august: '08',
-      september: '09', october: '10', november: '11', december: '12',
-    };
-    const mo = months[m[2].toLowerCase()];
-    if (mo) return `${m[3]}-${mo}-${m[1].padStart(2, '0')}`;
-  }
-  return null;
 }
 
 function ajaxBody(tokens: CmsTokens, postcode: string, extras: Record<string, string>): string {
@@ -168,84 +146,20 @@ function ajaxHeaders(tokens: CmsTokens): Record<string, string> {
   return h;
 }
 
-function parseCollectionHtml(html: string): BinCollection[] {
-  const collections: BinCollection[] = [];
-
-  const detailsMatch = html.match(
-    /(?:pnlBinDetails|next bin collection)([\s\S]*?)(?:<\/div>|<\/section>|$)/i,
-  );
-  if (detailsMatch) {
-    const panel = detailsMatch[1];
-    const dateRaw = panel.match(/lblDate[^>]*>\s*([^<]+)/i)?.[1].trim() ?? '';
-    const iso = parseDate(dateRaw);
-
-    const binLabels: string[] = [];
-    const binRe = /class="bin-icon"[\s\S]*?<strong>([^<]+)<\/strong>/gi;
-    let bm: RegExpExecArray | null;
-    while ((bm = binRe.exec(panel)) !== null) binLabels.push(bm[1].trim());
-
-    if (iso && binLabels.length > 0) {
-      for (const label of binLabels) {
-        collections.push({
-          bin_type: inferBinType(label),
-          date: iso,
-          colour: inferColour(label),
-          frequency: 'fortnightly',
-          notes: label,
-        });
-      }
-    } else if (iso) {
-      const text = panel.replace(/<[^>]+>/g, ' ');
-      collections.push({
-        bin_type: inferBinType(text),
-        date: iso,
-        colour: inferColour(text),
-        frequency: 'fortnightly',
-      });
-    }
-  }
-
-  if (collections.length === 0) {
-    const featureRe =
-      /<div[^>]*class="[^"]*(?:feature-box[^"]*bins|bins[^"]*feature-box)[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
-    let m: RegExpExecArray | null;
-    while ((m = featureRe.exec(html)) !== null) {
-      const inner = m[1];
-      const textMatch = inner.replace(/<[^>]+>/g, ' ').match(/\S[\s\S]+/);
-      const text = textMatch ? textMatch[0].trim() : '';
-      const dateMatch =
-        inner.match(/(?:class="[^"]*date[^"]*"|<p[^>]*>)\s*([\s\S]*?)(?:<\/p>|<\/div>)/i) ??
-        inner.match(/(\d{1,2}[\/\s]\w+[\/\s]\d{4}|\d{1,2}\/\d{2}\/\d{4})/);
-      const iso = parseDate(dateMatch ? dateMatch[1].replace(/<[^>]+>/g, '').trim() : '');
-      if (!iso) continue;
-
-      collections.push({
-        bin_type: inferBinType(text),
-        date: iso,
-        colour: inferColour(text),
-        frequency: 'fortnightly',
-      });
-    }
-  }
-
-  if (collections.length === 0) {
-    const dateRe = /(\d{1,2}[\/\s][A-Za-z]+[\/\s]\d{4}|\d{1,2}\/\d{2}\/\d{4})/g;
-    let dateMatch: RegExpExecArray | null;
-    while ((dateMatch = dateRe.exec(html)) !== null) {
-      const iso = parseDate(dateMatch[1]);
-      if (!iso) continue;
-      const start = Math.max(0, dateMatch.index - 200);
-      const snippet = html.slice(start, dateMatch.index + 50).replace(/<[^>]+>/g, ' ');
-      collections.push({
-        bin_type: inferBinType(snippet),
-        date: iso,
-        colour: inferColour(snippet),
-        frequency: 'fortnightly',
-      });
-    }
-  }
-
-  return dedupeCollections(collections);
+export function parseAntrimPanel(html: string): BinCollection[] {
+  const $ = load(html);
+  const panel = $('[id$=pnlBinDetails]').first();
+  const raw = panel.find('[id$=lblDate]').text().replace(/,/g,'').trim();
+  const date = parseUkDate(raw.replace(/^[a-z]+\s+/i,''));
+  if (!date) return [];
+  const rows: BinCollection[] = [];
+  panel.find('.bin-icon').each((_,icon)=>{
+    const label = $(icon).closest('li').find('strong').first().text().trim();
+    if (!label) return;
+    const colour = inferColour($(icon).attr('class') + ' ' + label);
+    rows.push({bin_type:inferBinType(label), colour, date, frequency:'unknown', notes:label});
+  });
+  return dedupeCollections(rows);
 }
 
 export const antrimNewtownabbeyAdapter = sessionFlowAdapter<CmsTokens>({
@@ -267,24 +181,14 @@ export const antrimNewtownabbeyAdapter = sessionFlowAdapter<CmsTokens>({
     body: ajaxBody(tokens, postcode, {}),
   }),
   parseAddresses: (resultHtml, postcode): BinAddress[] => {
+    const $ = load(resultHtml);
     const addresses: BinAddress[] = [];
-    const optionRe = /<option\s[^>]*value="([^"]+)"[^>]*>([^<]+)<\/option>/gi;
-    let match: RegExpExecArray | null;
-
-    while ((match = optionRe.exec(resultHtml)) !== null) {
-      const value = match[1].trim();
-      const display = match[2]
-        .trim()
-        .replace(/&amp;/g, '&')
-        .replace(/&#39;/g, "'")
-        .replace(/&#x27;/g, "'");
-      if (!value || value === '0' || /select|choose|please/i.test(display)) continue;
-      addresses.push({ uprn: value, display, postcode });
-    }
-
-    if (addresses.length === 0 && /bin|collection|rubbish|waste/i.test(resultHtml)) {
-      addresses.push({ uprn: postcode, display: postcode, postcode });
-    }
+    $('[id$=ddlAddress] option').each((_, el) => {
+      const uprn = $(el).attr('value')?.trim();
+      const display = $(el).text().trim();
+      if (!uprn || uprn === '0' || !display || /^(select|choose|please)\b/i.test(display)) return;
+      addresses.push({ uprn, display, postcode });
+    });
     return addresses;
   },
 
@@ -296,9 +200,11 @@ export const antrimNewtownabbeyAdapter = sessionFlowAdapter<CmsTokens>({
   }),
   parseCollections: async (searchDelta, address, tokens): Promise<BinCollection[]> => {
     // searchDelta is the postcode-search AJAX response. Refresh ViewState from it.
-    let viewState = extractUpdatedViewState(searchDelta, tokens.viewState);
+    const viewState = extractUpdatedViewState(searchDelta, tokens.viewState);
 
     // Step 3: AJAX POST trigger ddlAddress with the selected UPRN.
+    const $ = load(searchDelta);
+    if (!$('[id$=ddlAddress] option').toArray().some(el => $(el).attr('value') === address.uprn)) return [];
     const selectRes = await proxyFetch(BIN_CHECKER_URL, {
       method: 'POST',
       headers: ajaxHeaders({ ...tokens, viewState }),
@@ -313,46 +219,12 @@ export const antrimNewtownabbeyAdapter = sessionFlowAdapter<CmsTokens>({
         '__SCROLLPOSITIONX': '0',
         '__SCROLLPOSITIONY': '0',
         'lng': 'en-GB',
-        [FIELD_SEARCH]: address.postcode,
         [FIELD_SELECT]: address.uprn,
       }).toString(),
     });
     if (!selectRes || !selectRes.ok) return [];
 
-    const selectDelta = await selectRes.text().catch(() => '');
-    viewState = extractUpdatedViewState(selectDelta, viewState);
-
-    if (/pnlBinDetails|next bin collection|bin-icon/i.test(selectDelta)) {
-      const inline = parseCollectionHtml(selectDelta);
-      if (inline.length > 0) return inline;
-    }
-
-    // Step 4: full-page POST to render pnlBinDetails.
-    const fullHeaders: Record<string, string> = {
-      ...BASE_HEADERS,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    };
-    if (tokens.cookie) fullHeaders['Cookie'] = tokens.cookie;
-
-    const fullRes = await proxyFetch(BIN_CHECKER_URL, {
-      method: 'POST',
-      headers: fullHeaders,
-      body: new URLSearchParams({
-        '__CMSCsrfToken': tokens.csrf,
-        '__EVENTTARGET': FIELD_SELECT,
-        '__EVENTARGUMENT': '',
-        '__VIEWSTATE': viewState,
-        '__VIEWSTATEGENERATOR': tokens.viewStateGenerator,
-        '__SCROLLPOSITIONX': '0',
-        '__SCROLLPOSITIONY': '0',
-        'lng': 'en-GB',
-        [FIELD_SEARCH]: address.postcode,
-        [FIELD_SELECT]: address.uprn,
-      }).toString(),
-    });
-    if (!fullRes || !fullRes.ok) return [];
-
-    return parseCollectionHtml(await fullRes.text().catch(() => ''));
+    return parseAntrimPanel(await selectRes.text());
   },
 
   dedupe: false,

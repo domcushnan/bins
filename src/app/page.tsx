@@ -11,7 +11,7 @@ import WheelieBin from '@/components/WheelieBin';
 import BinLorry from '@/components/BinLorry';
 import TipLink from '@/components/TipLink';
 import { useEffect, useRef, useState } from 'react';
-import type { BinAddress, BinSchedule } from '@/lib/bins/types';
+import type { BinAddress, BinSchedule, BinCollection } from '@/lib/bins/types';
 import { fetchSchedule, findAddresses, type FriendlyError } from '@/lib/bins/client';
 import {
   collectionStatus,
@@ -419,7 +419,17 @@ export default function BinsPage() {
           const today = londonDateKey(now);
           const powys = data.gss_code === 'W06000023';
           const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : undefined) : null;
-          const firstBinTypes = first ? first.collections.map(c => c.bin_type) : [];
+          const labelFor = (c: BinCollection) => {
+            if (data.gss_code === 'N09000001') {
+              if (/^brown bins?$/i.test(c.notes ?? '')) return 'Garden and food waste';
+              if (/^wheelie boxes$/i.test(c.notes ?? '')) return 'Recycling boxes';
+            }
+            if (data.gss_code === 'N09000011' && /garden and food waste/i.test(c.notes ?? '')) {
+              return 'Garden and food waste';
+            }
+            return BIN_LABEL[c.bin_type] ?? c.bin_type;
+          };
+          const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const punchline = !powys && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
@@ -482,7 +492,7 @@ export default function BinsPage() {
                       {first.collections.map((c, idx) => (
                         <div className="k-next-bin" key={idx} style={{ animationDelay: `${200 + idx * 120}ms` }}>
                           <WheelieBin colour={swatchColor(c.colour, c.bin_type)} size={first.collections.length > 2 ? 40 : 52} />
-                          <span>{BIN_LABEL[c.bin_type] ?? c.bin_type}</span>
+                          <span>{labelFor(c)}</span>
                         </div>
                       ))}
                     </div>
@@ -515,7 +525,7 @@ export default function BinsPage() {
                               {bins.map((c, idx) => (
                                 <span className="k-chip" key={idx}>
                                   <WheelieBin colour={swatchColor(c.colour, c.bin_type)} size={14} />
-                                  {BIN_LABEL[c.bin_type] ?? c.bin_type}
+                                  {labelFor(c)}
                                   {c.frequency !== 'unknown' && <em>{c.frequency}</em>}
                                 </span>
                               ))}
