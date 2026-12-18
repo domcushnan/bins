@@ -21,4 +21,21 @@ python3 scripts/north-ayrshire.py "$WORK" --output "$WORK/candidate.json"
 
 The script requests the OGL table in pages of 1,000, pauses between pages and stops on HTTP errors. Only reuse a directory to resume a same-day interruption. The oldest page determines freshness. Review the digest, counts, date ranges and holiday notices. Check the sample against the public checker. Replace src/lib/bins/north-ayrshire-data.json with the verified candidate and run typecheck, tests, lint and build before releasing. Avoid committing a newer timestamp for unchanged old data.
 
-Only upcoming published dates are returned. The current snapshot expires seven London days after retrieval. No scheduler or unattended deployments are enabled. The council address service remains disabled. No external schedule requests, no account saves and no database writes for map selections.
+Only upcoming published dates are returned. The current snapshot expires seven London days after retrieval. The local checker below stages changes for review. No unattended deployments are enabled. The council address service remains disabled. No external schedule requests, no account saves and no database writes for map selections.
+
+## Daily macOS check
+
+Studio 01 runs a per-user launch agent at 06:10 local time while the user is logged in. The daily check makes one grouped request to the OGL layer. It includes counts, calendar, weekdays and all four dates. The 93 source groups in December 2026 reduce to 92 calendar/date combinations in the index. Route names and weekdays alone are ambiguous. A change triggers the full paged build. Since counts cannot detect all reassignments, the checker also rebuilds after five days with no changes.
+
+The private directory is `~/.bins-private/north-ayrshire`. The latest outcome is in `status.json`, with diagnostics in `check.log` and `error.log`. Failed checks leave the prior candidate in place. Only consider a candidate when the current status succeeded. If `review_pending` is true, review `candidate.json` using the procedure above. After releasing an approved snapshot, move the reviewed candidate to an archive outside this directory. No credentials, external uploads or repository writes are configured in the agent. The OS edition is pinned by checksum. Review new OS releases separately and update the installed script with any approved changes.
+
+To install once on a new Mac with an already reviewed download directory containing uprn.zip and data/*.json, from the repository root run
+
+```sh
+python3 scripts/test_north_check.py
+plist=$(python3 scripts/install-north-check.py "$WORK") || exit 1
+plutil -lint "$plist" && launchctl bootstrap "gui/$(id -u)" "$plist"
+launchctl kickstart "gui/$(id -u)/com.domcushnan.bins.north-ayrshire"
+```
+
+To unload, run `launchctl bootout "gui/$(id -u)/com.domcushnan.bins.north-ayrshire"` and move its plist out of ~/Library/LaunchAgents to prevent it loading at the next login.
