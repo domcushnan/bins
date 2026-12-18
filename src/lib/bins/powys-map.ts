@@ -30,7 +30,7 @@ const layers={
 // Packed triples avoid retaining hundreds of thousands of nested arrays.
 // Use doubles throughout as property references can exceed 32 bits.
 const indices=new Map<MapArea,Promise<Float64Array>>();
-async function index(code:MapArea){
+async function index(code:Exclude<MapArea,'E07000121'>){
   let result=indices.get(code);
   if(!result){
     result=layers[code]().then(data=>{
@@ -52,11 +52,21 @@ async function index(code:MapArea){
 import type {BinAddress} from './types';
 import type {PostcodeMatch} from './postcodes';
 
+let buildings:Record<string,[string,string,string][]>|undefined;
+async function numberedHomes(postcode:string):Promise<BinAddress[]>{
+  buildings??=JSON.parse((await import('./lancaster-buildings.json')).default.buildings);
+  if(!buildings||!Object.hasOwn(buildings,postcode))return [];
+  return buildings[postcode].map(([number,street,id])=>({
+    display:number+' '+street+', '+postcode,postcode,uprn:'pm-'+id,
+  }));
+}
+
 // OS Open UPRN, Dec 2026. ONS LAD26 boundaries. See POWYS_MAP.md.
 // No postcode membership is inferred from proximity.
 export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
   const {postcode,latitude,longitude}=match;
   if(!isMapArea(match.gss_code)||latitude==null||longitude==null)return [];
+  if(match.gss_code==='E07000121')return numberedHomes(postcode);
   const points=await index(match.gss_code);
   const scale=111200*Math.cos(latitude*Math.PI/180);
   const nearby=[];

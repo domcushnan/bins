@@ -52,3 +52,9 @@ These counts include non-household points and exclude shared coordinates. They a
 Bridgend and Fife showed provider dates for individual selected points on 18 December 2026. The status page keeps them unconfirmed pending an independent council calendar for the same property. Bridgend also retains its separate weekday estimates. For Friday services the [Bridgend timetable](https://www.bridgend.gov.uk/residents/recycling-and-waste/bank-holiday-collections/) and [Fife closures](https://www.fife.gov.uk/news/2026/christmas-and-new-year-closures-winter-202627) move 25 December and 1 January to the following Sundays. Only apply those moves to the original dates.
 
 Each running instance shares concurrent requests and retains positive results for up to an hour. A 404, 422 or empty calendar is remembered for five minutes. Rejected requests are evicted and provider cooldowns still apply. A missed point says nothing about the rest of a postcode.
+
+## Lancaster numbered homes
+
+The hosted picker joins OpenStreetMap building outlines to OS Open UPRN points within the ONS district boundary. See [the reproducible method](public/numbered-buildings.py) for data sources, attribution, licences and arguments. The resulting database in lancaster-buildings.json is available under ODbL 1.0. © OpenStreetMap contributors. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.
+
+The December build has 17,563 unique numbered matches in 1,130 postcodes. These are candidate homes. Incomplete open mapping, shared points, postal changes and flats can cause omissions or mistakes. No nearest-address fallback. Only after a selection does the server recheck membership and send the matching number, postcode and UPRN to UK Bin Day. No scheduled refresh or bulk provider requests. An unknown service blocks the calendar. The local council connector remains disabled on Vercel.

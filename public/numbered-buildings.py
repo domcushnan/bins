@@ -1,0 +1,73 @@
+# Open building lookup, E07000121. Python 3, osmium, Shapely 2.
+# © OpenStreetMap contributors https://www.openstreetmap.org/copyright
+# Contains OS data © Crown copyright and database right 2026.
+# Source: Office for National Statistics licensed under the Open Government Licence v.3.0
+# Database and derivation method under https://opendatacommons.org/licenses/odbl/1-0/
+# Inputs used, 18 December 2026:
+# https://download.geofabrik.de/europe/united-kingdom/england/lancashire.html
+# https://osdatahub.os.uk/downloads/open/OpenUPRN (December 2026 CSV zip)
+# https://geoportal.statistics.gov.uk/datasets/3030fda24bc34e3080d326db2942feaf
+# ONS May 2026 BFC single district GeoJSON, EPSG:27700.
+# Usage: python numbered-buildings.py uprn.zip boundary.geojson out.json lancashire.osm.pbf
+"""Build a property map from OS Open UPRN CSV and ONS May 2026 BFC (EPSG:27700)."""
+import argparse,collections,json,zipfile
+from pathlib import Path
+import shapely, osmium, re
+from shapely.geometry import Polygon
+
+p=argparse.ArgumentParser()
+p.add_argument('archive',type=Path)
+p.add_argument('boundary',type=Path)
+p.add_argument('output',type=Path)
+p.add_argument('pbf',type=Path)
+p.set_defaults(code='E07000121')
+args=p.parse_args()
+source=json.loads(args.boundary.read_text())
+assert source['crs']['properties']['name']=='EPSG:27700' and len(source['features'])==1
+feature=source['features'][0]
+assert feature['properties']['LAD26CD']==args.code
+border=shapely.geometry.shape(feature['geometry'])
+shapely.prepare(border)
+west,south,east,north=border.bounds
+points=collections.defaultdict(set)
+with zipfile.ZipFile(args.archive) as archive:
+    for name in archive.namelist():
+        if not name.lower().endswith('.csv'):continue
+        with archive.open(name) as f:
+            next(f)
+            for line in f:
+                key,x,y,lat,lon=line.split(b',')
+                if not south<float(y)<north or not west<float(x)<east:continue
+                if not shapely.contains_xy(border,float(x),float(y)):continue
+                if not key.isdigit():raise ValueError('Invalid property reference')
+                points[round(float(lat)*1000000),round(float(lon)*1000000)].add(int(key))
+rows=[(y,x,str(next(iter(ids)))) for (y,x),ids in sorted(points.items()) if len(ids)==1]
+def join(pbf,rows):
+ points=shapely.points([(int(x)/1e6,int(y)/1e6) for y,x,_ in rows])
+ tree=shapely.STRtree(points)
+ matches=collections.defaultdict(list)
+ for way in osmium.FileProcessor(str(pbf)).with_locations().with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)).with_filter(osmium.filter.KeyFilter('addr:housenumber')):
+  if way.tags.get('building') not in ('house','detached','semidetached_house','terrace','bungalow'):continue
+  pc=way.tags.get('addr:postcode','').upper()
+  n=way.tags.get('addr:housenumber','')
+  street=way.tags.get('addr:street','')
+  if not re.fullmatch('[A-Z]{1,2}[0-9]{1,2} [0-9][A-Z]{2}',pc) or not re.fullmatch('[0-9]{1,4}',n) or not street:continue
+  try:
+   if not way.is_closed():continue
+   poly=Polygon([(nd.lon,nd.lat) for nd in way.nodes])
+  except Exception:continue
+  if any(key in way.tags for key in ('addr:flats','addr:unit','shop','office','amenity','addr:housename')):continue
+  if not re.fullmatch(r"[A-Za-z .’'-]{2,75}",street):continue
+  if not poly.is_valid:continue
+  ids=tree.query(poly,predicate='contains')
+  if len(ids)==1:matches[pc].append((n,street,rows[ids[0]][2]))
+
+ keys=collections.Counter(key for group in matches.values() for _,_,key in group)
+ out={}
+ for pc,group in sorted(matches.items()):
+  counts=collections.Counter(n for n,_,_ in group)
+  addresses=[(n,street,key) for n,street,key in group if counts[n]==1 and keys[key]==1]
+  if addresses:out[pc]=sorted(addresses,key=lambda row:(row[1],int(row[0])))
+ return out
+result=join(args.pbf,rows)
+args.output.write_text(json.dumps({'buildings':json.dumps(result,separators=(',',':'))})+'\n')

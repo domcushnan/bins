@@ -492,6 +492,11 @@ export default function BinsPage() {
               </label>
             )}
             {stage.gssCode === 'N09000010' && stage.addresses[0]?.uprn.startsWith('nmd-') && <p className="k-hint">Some calendars are unavailable. Choose your address to check its calendar.</p>}
+            {stage.gssCode==='E07000121' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
+              <p className="k-hint">Only numbered homes with a unique open-map match appear here. If yours is missing, don’t select a neighbour.
+                Choosing a home shares its number, postcode and property reference with UK Bin Day. <br/>
+                <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
+                Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>}
             {stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-') && !privateFile &&
               <p className="k-hint">Choose your home to request a four-week calendar. Gedling records this lookup. Trade collections are excluded.</p>}
             {((stage.gssCode==='E07000172' && stage.addresses[0]?.uprn.startsWith('bx-')) || (stage.gssCode==='E07000173' && stage.addresses[0]?.uprn.startsWith('gd-'))) && !privateFile &&
@@ -555,7 +560,9 @@ export default function BinsPage() {
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
-            ? data.gss_code==='E07000134'
+            ? data.gss_code==='E07000121'
+              ? 'Dates via UK Bin Day for a home matched using open mapping. Check your address carefully. Later dates may be missing.'
+              : data.gss_code==='E07000134'
               ? 'Next visits via UK Bin Day. Several recycling containers can be due together. Later collections may be missing.'
               : data.gss_code==='E08000028'
               ? 'Dates via UK Bin Day. These dates have not been independently confirmed for this property. Weekly food waste dates may stop before the other services.'

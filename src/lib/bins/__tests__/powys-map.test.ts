@@ -240,3 +240,30 @@ it('preserves map opt-outs for Sandwell and North West Leicestershire',async()=>
   for(const gss_code of ['E08000028','E07000134'])
     expect(allowsMap(gss_code,{gss_code,active:false,notes:'Disabled for review'})).toBe(false);
 });
+
+it('offers numbered Lancaster buildings only in the requested postcode',async()=>{
+  const place={postcode:'LA1 1SG',gss_code:'E07000121',council_name:'Lancaster',latitude:54.05,longitude:-2.8};
+  const choices=await mapPoints(place);
+  expect(choices.length).toBeGreaterThan(1);
+  expect(choices.every(c=>!c.point&&/^pm-\d{5,12}$/.test(c.uprn)&&/^\d+ [^,]+, LA1 1SG$/.test(c.display))).toBe(true);
+  expect(new Set(choices.map(c=>c.display.split(' ')[0])).size).toBe(choices.length);
+  expect(await mapPoints({...place,postcode:'LA1 0ZZ'})).toEqual([]);
+});
+it('requires a Lancaster number, separates cache entries and preserves the recycling colours',async()=>{
+  vi.useFakeTimers().setSystemTime(now);
+  const area='E07000121';
+  const body={...input,council:area,dates:['Domestic Waste','Food Waste','Recycling Red','Recycling Yellow'].map(label=>row('2026-12-23',label))};
+  const fetcher=vi.fn(async(url:URL)=>{
+    expect(url.searchParams.get('postcode')).toBe('LA1 1SG');
+    return Response.json(body);
+  });
+  vi.stubGlobal('fetch',fetcher);
+  for(const n of [undefined,'0','3A'])expect(await mapLookup(input.uprn,'LA1 1SG',area,n)).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
+  for(const n of ['9998','9998','9999']){
+    const result=await mapLookup(input.uprn,'LA1 1SG',area,n);
+    expect(result?.collections.map(e=>e.notes)).toEqual(['Domestic waste','Food waste','Red recycling','Yellow recycling']);
+  }
+  expect(fetcher.mock.calls.map(([u])=>u.searchParams.get('house_number'))).toEqual(['9998','9999']);
+  expect(mapEvents({...body,dates:[...body.dates,row('2026-12-23','Unknown')]},input.uprn,now,area)).toEqual([]);
+});

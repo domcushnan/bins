@@ -28,7 +28,9 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     if(!collections.length)return null;
     if(!s.provider){
       if(!isMapArea(s.gss_code)||!/^pm-\d{5,12}$/.test(s.uprn)||
-        s.address!=='Selected property near '+s.postcode)return null;
+        (s.gss_code==='E07000121'
+          ? !s.address.endsWith(', '+s.postcode)||!/^\d{1,4} [^,]+, /.test(s.address)
+          : s.address!=='Selected property near '+s.postcode))return null;
       return {...s,collections};
     }
     if(!binableArea(s.gss_code,s.postcode)||

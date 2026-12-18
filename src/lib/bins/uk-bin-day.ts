@@ -17,7 +17,13 @@ const response=z.object({
 // Colours are council-specific. In particular a grey bin is paper in
 // South Ayrshire but residual waste in East Renfrewshire.
 type ProviderArea=MapArea|'E08000009';
-const namedServices:Record<'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+const namedServices:Record<'E07000121'|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E07000121:{
+    'domestic waste':['general','','Domestic waste'],
+    'food waste':['food','','Food waste'],
+    'recycling red':['recycling','red','Red recycling'],
+    'recycling yellow':['recycling','yellow','Yellow recycling'],
+  },
   E08000009:{
     'grey bin':['general','grey','Grey bin (general waste)'],
     'black bin':['recycling','black','Black bin (mixed recycling)'],
@@ -88,7 +94,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       const [colour,notes]=service;
       events.push({date,colour,notes,bin_type:colour==='grey'?'general':'recycling',frequency:'unknown',dateSource:'council'});
     }
-    else if(area==='S12000028'||area==='S12000011'||area==='S12000047'||area==='E07000134'||area==='E08000028'||area==='E08000009'){
+    else if(area==='S12000028'||area==='S12000011'||area==='S12000047'||area==='E07000134'||area==='E08000028'||area==='E08000009'||area==='E07000121'){
       const labels=namedServices[area];
       if(!Object.hasOwn(labels,label.toLowerCase()))return [];
       const [bin_type,colour,notes]=labels[label.toLowerCase()];
@@ -101,7 +107,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       else return [];
     }
     else if(area!=='W06000023'){
-      const services:Record<Exclude<MapArea,'W06000023'|'S12000006'|'S12000028'|'S12000011'|'E07000047'|'S12000047'|'E07000134'|'E08000028'>,Record<string,BinCollection['bin_type']>>={
+      const services:Record<Exclude<MapArea,'E07000121'|'W06000023'|'S12000006'|'S12000028'|'S12000011'|'E07000047'|'S12000047'|'E07000134'|'E08000028'>,Record<string,BinCollection['bin_type']>>={
         S12000010:{'food waste':'food',recycling:'recycling','non recyclable waste':'general'},
         E06000007:{'black bin':'general','blue bin':'recycling','green bin':'garden','food waste':'food'},
         E07000139:{'orange lidded caddy':'food','black':'general','green lidded':'recycling','purple lidded':'recycling','brown':'garden'},
@@ -149,9 +155,10 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
 let resume=0;
 type Entry={collections:BinCollection[],cached_at:string,expires_at:string};
 const memo=new Map<string,{expires:number,task:Promise<Entry|null>}>();
-export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023'){
+export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string){
   if(!/^\d{5,12}$/.test(id)) return null;
-  const key=area+'/'+id+'/'+postcode+'/'+londonDateKey(new Date());
+  if(area==='E07000121'?!/^[1-9]\d{0,3}$/.test(houseNumber??''):houseNumber!==undefined)return null;
+  const key=area+'/'+id+'/'+(houseNumber??'')+'/'+postcode+'/'+londonDateKey(new Date());
   const now=Date.now();
   const saved=memo.get(key);
   if(saved && saved.expires>now) return saved.task;
@@ -159,6 +166,7 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
   const task=(async()=>{
     const url=new URL('https://ukbinday.co.uk/api/v2/'+area+'/view/'+id);
     url.searchParams.set('postcode',postcode);
+    if(houseNumber)url.searchParams.set('house_number',houseNumber);
     const r=await fetch(url,{signal:AbortSignal.timeout(24000),cache:'no-store',redirect:'error'});
     if(!r.ok){
       const hint=r.headers.get('retry-after');
