@@ -209,3 +209,22 @@ The blue bag and blue bin are separate. Stockton-on-Tees has 1,091 candidates
 in 118 postcodes. TS18 4QH returned only waste and recycling on 24 December.
 Food waste is missing. The [council guidance](https://www.stockton.gov.uk/bin-collection-days)
 gives separate deadlines for farms and hard-to-reach addresses.
+
+### Additional voluntary calendar lookups, 18 December 2026
+
+The open building method yielded 35,824 Sheffield labels across 1,973
+postcodes, 709 Nuneaton labels across 92 CV10 and CV11 postcodes and
+1,189 Edinburgh labels across 129 postcodes. These suggestion files contain
+number and street labels grouped by postcode. They do not contain property
+references or resident names. Residents can enter a missing numbered address
+manually. [Binable](https://binable.app/en/integration/api) receives the
+selected address only with consent. An echoed address does not independently
+validate the provider's household match.
+
+For Edinburgh, use the dated result separately from the council street
+timetable. The provider's organic service is ambiguous. A missing glass date
+is not a cancellation. Do not accept unadjusted Christmas Day or New Year's
+Day visits. The sample at EH13 0RQ had two identically named street options
+and no independently verified assignment. Sheffield S10 1SN returned only
+one visit per service. The CV10 9EA sample matched all 61 Monday A events
+in the published Nuneaton calendar, including the January garden break.

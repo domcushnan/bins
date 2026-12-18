@@ -211,6 +211,7 @@ export default function BinsPage() {
   const [previous, setPrevious] = useState<Stage | null>(null);
   const [stage, setStage] = useState<Stage>({ name: 'input' });
   const [weekdayOnly,setWeekdayOnly]=useState(false);
+  const [edinburghHome,setEdinburghHome]=useState(false);
   const [skipBinable,setSkipBinable]=useState(false);
   const [useSaved, setUseSaved] = useState(false);
   const [postcode, setPostcode] = useState('');
@@ -284,6 +285,7 @@ export default function BinsPage() {
 
   function reset() {
     setSkipBinable(false);
+    setEdinburghHome(false);
     setUseSaved(false);
     setPrivateFile(null);
     setCode('');
@@ -332,13 +334,17 @@ export default function BinsPage() {
             fallback={()=>setStage({name:'schedule',data:stage.data,fromDevice:true})}
             onResult={data=>setStage({name:'schedule',data})}/>
           : !privateFile && !skipBinable && binableArea(code,postcode) &&
-          (code!=='S12000036'||(stage.name==='no-addresses' && !!stage.suggestions?.length)) &&
+          (code!=='S12000036'||edinburghHome||(stage.name==='no-addresses' && !!stage.suggestions?.length)) &&
           ((code==='E07000148' && stage.name==='error' && !previous) ||
             (['detail','addresses','unsupported','no-addresses'].includes(stage.name) &&
               !(code==='E07000148' && stage.name==='addresses'))) ?
           <BinableLookup suggestions={stage.name==='detail'||stage.name==='addresses'||stage.name==='no-addresses'?stage.suggestions:undefined}
             key={code+postcode} code={code} postcode={postcode} reset={reset}
-            fallback={()=>{setSkipBinable(true);if(code==='S12000036')void search(undefined,false);}} onResult={data=>setStage({name:'schedule',data})}/>
+            fallback={()=>{
+              if(edinburghHome){setEdinburghHome(false);return;}
+              setSkipBinable(true);
+              if(code==='S12000036')void search(undefined,false);
+            }} onResult={data=>setStage({name:'schedule',data})}/>
           : useSaved ? <>
           <SavedCalendar key={code+postcode} code={code} postcode={postcode} />
           <button className="k-link" onClick={()=>setUseSaved(false)}>← Back to Bins</button>
@@ -347,6 +353,9 @@ export default function BinsPage() {
           ['unsupported','no-addresses','detail','addresses','error'].includes(stage.name) &&
           <p><button type="button" className="k-link" onClick={()=>setUseSaved(true)}>Check a saved calendar with WhenIsBins</button></p>}
 
+        {!privateFile && !skipBinable && code==='S12000036' && binableArea(code,postcode) &&
+          ['addresses','detail','no-addresses'].includes(stage.name) &&
+          <button type="button" className="k-link" onClick={()=>setEdinburghHome(true)}>Check dates using a house number instead</button>}
         {/* Stage: input */}
         {stage.name === 'input' && (
           <form onSubmit={handlePostcodeSubmit} className="k-card k-search">
