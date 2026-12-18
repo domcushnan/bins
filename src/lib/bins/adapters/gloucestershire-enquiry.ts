@@ -83,6 +83,11 @@ function enquiry(host:string):BinAdapter{
     async getCollections(a){return (await lookup(a.postcode,a.uprn)).result?.collections??[];},
   };
 }
+// The page runs the council's "Web Form Alloy Waste Collection Enquiry" screen
+// flow. Each lookup commits the flow's pending work on the council's Salesforce
+// org (NEEDS_COMMIT / CONTINUE_AFTER_COMMIT) before it calls out for the dates,
+// so treat a lookup as writing there.
+export const WRITES_ON_LOOKUP = true;
 export const cotswoldAdapter=enquiry('cotswold');
 export const deanAdapter=enquiry('fdean');
 export const westOxonAdapter=enquiry('westoxon');
