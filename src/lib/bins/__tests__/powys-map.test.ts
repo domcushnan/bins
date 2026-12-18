@@ -79,5 +79,7 @@ it('retains same-day black and green collections and rejects unrelated labels',(
   const dates=['Black','Green lidded'].map(label=>row('2026-12-21',label));
   const data={...input,council,dates};
   expect(mapEvents(data,input.uprn,now,council).map(d=>d.colour)).toEqual(['black','green']);
+  const food={...data,dates:[dates[0],row('2026-12-21','Orange lidded caddy')]};
+  expect(mapEvents(food,input.uprn,now,council).map(d=>d.bin_type)).toEqual(['general','food']);
   expect(mapEvents({...data,council:'E07000064'},input.uprn,now,'E07000064')).toEqual([]);
 });
