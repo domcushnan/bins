@@ -749,3 +749,19 @@ it.each([
   expect(new Set(named.map(o=>o.uprn)).size).toBe(count);
   expect(new Set(named.map(o=>o.display)).size).toBe(count);
 });
+
+it('retains Stratford’s shifted Monday services without moving them twice or filling gaps',()=>{
+  const council='E07000221';
+  const dates=[
+    row('2026-12-21','Food waste'),row('2026-12-21','Recycling'),row('2026-12-21','Refuse'),
+    row('2026-12-21','Garden waste'),row('2026-12-29','Food waste'),
+    row('2027-01-05','Food waste'),row('2027-01-05','Recycling'),
+    row('2027-01-11','Food waste'),row('2027-01-11','Refuse'),
+  ];
+  const events=mapEvents({...input,council,dates},input.uprn,new Date('2026-12-28T12:00Z'),council);
+  expect(events.map(e=>[e.date,e.bin_type,e.dateSource]).sort()).toEqual([
+    ['2026-12-29','food','council'],
+    ['2027-01-05','food','council'],['2027-01-05','recycling','council'],
+    ['2027-01-11','food','council'],['2027-01-11','general','council'],
+  ]);
+});
