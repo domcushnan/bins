@@ -555,7 +555,9 @@ it.each([
   const unknown=await mapPoints({...place,postcode:'ZZ1 1ZZ'});
   expect(unknown.every(o=>o.display==='Selected property near ZZ1 1ZZ')).toBe(true);
   expect(unknown.every((o,i)=>o.uprn===options[i]?.uprn)).toBe(true);
-  expect(unknown.length).toBe(options.length);
+  expect(unknown.length).toBe(Math.min(250,options.length));
+  expect(new Set(options.map(o=>o.uprn)).size).toBe(options.length);
+  expect(options.slice(unknown.length).every(o=>o.display.endsWith(', '+postcode))).toBe(true);
 });
 
 it('omits specialist Bridgend entries without losing household dates or accepting unknown services',()=>{
@@ -637,4 +639,16 @@ it('preserves separate blue bag and bin entries and leaves missing services out'
   expect(events('E07000193',['Blue Bag','Blue Bin','Weekly Food Waste','Blue Bag'])
     .map(x=>x.notes).sort()).toEqual(['Blue bag','Blue bin','Food waste']);
   expect(events('E06000004',['Waste','Recycling']).map(x=>x.bin_type).sort()).toEqual(['general','recycling']);
+});
+
+it('retains numbered Welshpool matches beyond the nearest 250 without replacing existing pins',async()=>{
+  const place={postcode:'SY21 7TG',gss_code:'W06000023',council_name:'Powys',latitude:52.666433,longitude:-3.143798};
+  const homes=await mapPoints(place);
+  const nearby=await mapPoints({...place,postcode:'ZZ1 1ZZ'});
+  expect(nearby).toHaveLength(250);
+  expect(homes.slice(0,250).map(h=>h.uprn)).toEqual(nearby.map(h=>h.uprn));
+  expect(homes.filter(h=>h.display.endsWith(', '+place.postcode))).toHaveLength(32);
+  expect(homes).toHaveLength(251);
+  expect(new Set(homes.map(h=>h.uprn)).size).toBe(homes.length);
+  expect(homes[250].display.endsWith(', '+place.postcode)).toBe(true);
 });

@@ -1,6 +1,6 @@
 # Powys household lookup
 
-The interactive picker uses [OS Open UPRN](https://osdatahub.os.uk/downloads/open/OpenUPRN), December 2026, clipped to the [May 2026 ONS local authority boundary](https://geoportal.statistics.gov.uk/datasets/3030fda24bc34e3080d326db2942feaf). It contains 97,116 unique locations. The build excludes 5,286 shared points. The point layer contains no names or calendars. A separate open building layer supplies a limited set of numbered address labels. Points include non-residential sites. The nearest 250 within about 3 km of the postcode centre can include neighbouring postcodes and miss remote properties or flats. No point is automatically selected.
+The interactive picker uses [OS Open UPRN](https://osdatahub.os.uk/downloads/open/OpenUPRN), December 2026, clipped to the [May 2026 ONS local authority boundary](https://geoportal.statistics.gov.uk/datasets/3030fda24bc34e3080d326db2942feaf). It contains 97,116 unique locations. The build excludes 5,286 shared points. The point layer contains no names or calendars. A separate open building layer supplies a limited set of numbered address labels. Points include non-residential sites. The picker keeps the nearest 250 points within about 3 km of the postcode centre, plus any further numbered matches for that postcode inside the same radius. Nearby points can include neighbouring postcodes and miss remote properties or flats. No point is automatically selected.
 
 Source: Office for National Statistics licensed under the Open Government Licence v.3.0
 

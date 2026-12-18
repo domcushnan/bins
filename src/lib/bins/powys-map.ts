@@ -164,8 +164,13 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
     if(distance<=3000) nearby.push({distance,y,x,id});
   }
   const labels=hasMapLabels(match.gss_code)?await mapLabels(match.gss_code,postcode):null;
-  return nearby.sort((a,b)=>a.distance-b.distance).slice(0,250).map(({y,x,id})=>({
-    postcode,uprn:'pm-'+id,display:labels?.get(String(id))??'Selected property near '+postcode,
-    point:{lat:y/1e6,lng:x/1e6,centreLat:latitude,centreLng:longitude},
-  }));
+  // Keep the original map choices for people using pins or a reference.
+  // An exact open address for this postcode can be farther than 250 other
+  // points in a dense town. Keep those labels within the same search radius.
+  return nearby.sort((a,b)=>a.distance-b.distance)
+    .filter(({id},rank)=>rank<250 || labels?.has(String(id)))
+    .map(({y,x,id})=>({
+      postcode,uprn:'pm-'+id,display:labels?.get(String(id))??'Selected property near '+postcode,
+      point:{lat:y/1e6,lng:x/1e6,centreLat:latitude,centreLng:longitude},
+    }));
 }

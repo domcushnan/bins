@@ -37,7 +37,7 @@ export default function NorthMap(props:Props) {
     }}>{byNumber?'Choose on the map instead':'I know my property reference (UPRN)'}</button>
     {byNumber ? <div className="k-card">
       <h2 className="k-section-title"><label htmlFor="nearby-uprn">Unique Property Reference Number</label></h2>
-      <p className="k-hint" id="nearby-help">Use your own UPRN, not a house number. We check up to 250 points near {props.choices[0]?.postcode}, including neighbouring postcodes. Some flats and shared locations are missing.</p>
+      <p className="k-hint" id="nearby-help">Use your own UPRN, not a house number. We check {props.choices.length} points near {props.choices[0]?.postcode}, including neighbouring postcodes. Some flats and shared locations are missing.</p>
       <input className="k-input" id="nearby-uprn" inputMode="numeric" autoComplete="off"
         aria-describedby="nearby-help nearby-result" value={value} onChange={e=>setValue(e.target.value)}/>
       <p role="status" className="k-hint" id="nearby-result">{!value.trim()?'':match?
@@ -98,6 +98,6 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Pr
     {failed && <p role="alert">Some map details could not load. Only continue if you can identify your building.</p>}
     {providerArea && <ProviderNotice />}
     {chosen!==undefined && <button type="button" className="k-btn" style={{marginTop:14}} onClick={()=>select(choices[chosen])}>Show bin days for the orange point</button>}
-    <p className="k-hint">Up to 250 nearby locations. Contains OS data © Crown copyright and database right 2026. {manual||providerArea?'Source: Office for National Statistics licensed under the Open Government Licence v.3.0.':'North Ayrshire Council.'} <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
+    <p className="k-hint">{choices.length} nearby locations. Contains OS data © Crown copyright and database right 2026. {manual||providerArea?'Source: Office for National Statistics licensed under the Open Government Licence v.3.0.':'North Ayrshire Council.'} <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
   </section>;
 }
