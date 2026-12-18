@@ -22,6 +22,7 @@
 
 import { createCipheriv, createDecipheriv } from 'crypto';
 import type { BinAddress, BinCollection } from '../types';
+import { assertNotBlocked } from '../parsing';
 
 interface AesKey { key: Buffer; iv: Buffer }
 
@@ -73,7 +74,7 @@ export function aesDecrypt(hexStr: string): unknown {
   throw lastErr instanceof Error ? lastErr : new Error('iTouchVision: could not decrypt response');
 }
 
-async function itvFetch(path: string, payload: unknown): Promise<unknown | null> {
+async function itvFetch(path: string, payload: unknown, strict = false): Promise<unknown | null> {
   const encrypted = aesEncrypt(payload);
   let res: Response;
   try {
@@ -85,10 +86,12 @@ async function itvFetch(path: string, payload: unknown): Promise<unknown | null>
       },
     });
   } catch {
+    if (strict) assertNotBlocked(null, null, 'iTouchVision');
     return null;
   }
-  if (!res.ok) return null;
   const text = await res.text().catch(() => '');
+  if (strict) assertNotBlocked(res, text, 'iTouchVision');
+  if (!res.ok) return null;
   if (!text || !/^[A-Fa-f0-9]+$/.test(text.trim())) return null;
   try {
     return aesDecrypt(text.trim());
@@ -174,7 +177,7 @@ export function itouchVisionAdapter(config: ItvCouncilConfig): {
         P_LANG_CODE: 'EN',
         P_CLIENT_ID: config.clientId,
         P_COUNCIL_ID: config.councilId,
-      })) as ItvAddressResponse | null;
+      }, true)) as ItvAddressResponse | null;
 
       if (!data || !Array.isArray(data.ADDRESS)) return [];
       return data.ADDRESS.map(a => ({

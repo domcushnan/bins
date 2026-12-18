@@ -235,6 +235,65 @@ export async function safeFetch(
   }
 }
 
+// ── Blocked lookups ───────────────────────────────────────────────────────────
+
+/**
+ * Thrown when a council site refuses or challenges our request rather than
+ * answering it. Callers let it propagate so the user sees "lookup failed"
+ * instead of an empty address list that reads as "no addresses here".
+ */
+export class LookupBlockedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'LookupBlockedError';
+  }
+}
+
+/** Statuses that mean "we were refused", not "nothing found". */
+export function isBlockingStatus(status: number): boolean {
+  return status === 403 || status === 429;
+}
+
+// Markers that only appear on interstitial challenge/block pages, not on the
+// normal pages that merely load a vendor's script.
+const CHALLENGE_MARKERS: RegExp[] = [
+  /<title>\s*Just a moment\.{3}\s*<\/title>/i,        // Cloudflare JS challenge
+  /window\._cf_chl_opt|cf-chl-widget|cf_chl_prog/i,      // Cloudflare managed challenge
+  /<title>\s*Attention Required! \| Cloudflare/i,       // Cloudflare block
+  /Incapsula incident ID|Request unsuccessful\. Incapsula/i, // Imperva block
+  /Sucuri WebSite Firewall - Access Denied/i,
+  /<title>\s*Access Denied\s*<\/title>[\s\S]{0,2000}Reference&#32;&#35;/i, // Akamai
+];
+
+/**
+ * True for an interstitial challenge or block page. The Imperva challenge is a
+ * near-empty page that only embeds its resource iframe; a normal page that
+ * also loads that script is much longer, so it needs the size check.
+ */
+export function looksLikeChallengePage(body: string): boolean {
+  if (CHALLENGE_MARKERS.some((re) => re.test(body))) return true;
+  return body.length < 4000 && /_Incapsula_Resource/.test(body);
+}
+
+/**
+ * For address lookups: throw LookupBlockedError when the request never got an
+ * answer (connection refused, DNS failure, timeout), was refused with a 403 or
+ * 429, or got a bot-challenge page. Other statuses are left to the caller.
+ */
+export function assertNotBlocked(
+  res: Response | null,
+  body: string | null,
+  tag: string,
+): void {
+  if (!res) throw new LookupBlockedError(`${tag}: council site did not answer`);
+  if (isBlockingStatus(res.status)) {
+    throw new LookupBlockedError(`${tag}: council site refused the request (HTTP ${res.status})`);
+  }
+  if (body !== null && looksLikeChallengePage(body)) {
+    throw new LookupBlockedError(`${tag}: council site served a bot challenge`);
+  }
+}
+
 /**
  * A URL safe to write to logs: origin and path only, with the query dropped and
  * any postcode-like or long numeric path segment (UPRNs, property ids) masked.

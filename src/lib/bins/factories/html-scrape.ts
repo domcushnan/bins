@@ -11,7 +11,7 @@
 
 import type { BinAdapter } from '../adapters/base';
 import type { BinAddress, BinCollection } from '../types';
-import { safeFetch, redactUrl, normalisePostcode, dedupeCollections } from '../parsing';
+import { safeFetch, redactUrl, normalisePostcode, dedupeCollections, assertNotBlocked } from '../parsing';
 
 export interface HtmlScrapeAdapterConfig {
   gss_code: string;
@@ -90,8 +90,17 @@ export function htmlScrapeAdapter(config: HtmlScrapeAdapterConfig): BinAdapter {
         tag: `HtmlScrapeAdapter:${config.gss_code}`,
       }));
 
-  async function fetchHtml(url: string | URL, init?: RequestInit): Promise<string | null> {
+  // strict (address lookups): a refusal, challenge page or no answer throws,
+  // so the user sees "lookup failed" rather than "no addresses".
+  async function fetchHtml(url: string | URL, init?: RequestInit, strict = false): Promise<string | null> {
     const res = await fetcher(url.toString(), init);
+    if (strict) {
+      assertNotBlocked(res, null, `HtmlScrapeAdapter:${config.gss_code}`);
+      if (!res!.ok) {
+        const body = await res!.text().catch(() => '');
+        assertNotBlocked(res, body, `HtmlScrapeAdapter:${config.gss_code}`);
+      }
+    }
     if (!res || !res.ok) {
       if (res) {
         console.warn(
@@ -100,11 +109,14 @@ export function htmlScrapeAdapter(config: HtmlScrapeAdapterConfig): BinAdapter {
       }
       return null;
     }
+    let text: string;
     try {
-      return await res.text();
+      text = await res.text();
     } catch {
       return null;
     }
+    if (strict) assertNotBlocked(res, text, `HtmlScrapeAdapter:${config.gss_code}`);
+    return text;
   }
 
   return {
@@ -113,6 +125,7 @@ export function htmlScrapeAdapter(config: HtmlScrapeAdapterConfig): BinAdapter {
       const html = await fetchHtml(
         config.addressUrl(normalised),
         config.addressRequestInit?.(normalised),
+        true,
       );
       if (html === null) return [];
       try {

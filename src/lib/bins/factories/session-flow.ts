@@ -21,7 +21,7 @@
 
 import type { BinAdapter } from '../adapters/base';
 import type { BinAddress, BinCollection } from '../types';
-import { safeFetch, redactUrl, normalisePostcode, dedupeCollections } from '../parsing';
+import { safeFetch, redactUrl, normalisePostcode, dedupeCollections, assertNotBlocked } from '../parsing';
 
 export interface SessionFlowAdapterConfig<S> {
   gss_code: string;
@@ -88,8 +88,12 @@ export function sessionFlowAdapter<S>(config: SessionFlowAdapterConfig<S>): BinA
         tag: `SessionFlowAdapter:${config.gss_code}`,
       }));
 
-  async function fetchBody(url: string | URL, init?: RequestInit): Promise<string | null> {
+  // strict (address lookups): a refusal, challenge page or no answer throws,
+  // so the user sees "lookup failed" rather than "no addresses".
+  async function fetchBody(url: string | URL, init?: RequestInit, strict = false): Promise<string | null> {
     const res = await fetcher(url.toString(), init);
+    const tag = `SessionFlowAdapter:${config.gss_code}`;
+    if (strict) assertNotBlocked(res, null, tag);
     if (!res) return null;
 
     // `res.ok` is true only for 2xx. For 3xx redirects we treat the response
@@ -104,30 +108,40 @@ export function sessionFlowAdapter<S>(config: SessionFlowAdapterConfig<S>): BinA
     // capture Set-Cookie + Location themselves, so the empty body returned
     // here is fine — what matters is that parseAddresses is *called* at all.
     const isRedirect = res.status >= 300 && res.status < 400;
+    if (strict && !res.ok && !isRedirect) {
+      assertNotBlocked(res, await res.clone().text().catch(() => ''), tag);
+    }
     if (!res.ok && !isRedirect) {
       console.warn(
         `[SessionFlowAdapter:${config.gss_code}] HTTP ${res.status} for ${redactUrl(url)}`,
       );
       return null;
     }
+    let text: string;
     try {
-      return await res.text();
+      text = await res.text();
     } catch {
       // Redirect responses commonly have empty bodies; surface as "" so the
       // adapter still gets a chance to parse / chain the next hop.
       return isRedirect ? '' : null;
     }
+    if (strict) assertNotBlocked(res, text, tag);
+    return text;
   }
 
   return {
     async lookupAddresses(postcode: string): Promise<BinAddress[]> {
       const normalised = normalisePostcode(postcode);
       const session = await config.acquireSession();
-      if (!session) return [];
+      if (!session) {
+        // No session means the council's form never loaded for us.
+        throw new Error(`SessionFlowAdapter:${config.gss_code}: could not open a session`);
+      }
 
       const body = await fetchBody(
         config.addressUrl(normalised, session),
         config.addressRequestInit?.(normalised, session),
+        true,
       );
       if (body === null) return [];
 
