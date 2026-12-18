@@ -24,3 +24,18 @@ it('requires a matched postcode, active plan and its own offered identifier',asy
     expect((await antrimStored.lookupSelection!('BT38 8XB',a.uprn))?.collections).toHaveLength(5);
   }finally{vi.useRealTimers();}
 });
+
+it.each([
+  ['BT40 1PS','2026-12-23','2026-12-30','2027-01-06','2027-01-13'],
+  ['BT40 2RX','2026-12-22','2026-12-29','2027-01-05','2027-01-12'],
+])('keeps both council containers on the same day for %s', (pc,a,b,c,d)=>{
+  const [row]=antrimChecked(pc,now);
+  expect(row.collections.map(x=>[x.date,x.colour,x.bin_type])).toEqual([
+    [a,'blue','recycling'],[a,'brown','garden'],[b,'black','general'],
+    [c,'blue','recycling'],[c,'brown','garden'],[d,'black','general'],
+  ]);
+  expect(row.collections.every(x=>x.dateSource==='council' && x.frequency==='unknown')).toBe(true);
+  expect(antrimChecked(pc,new Date('2027-01-07'))[0].collections).toEqual(row.collections.slice(-1));
+  expect(antrimChecked(pc,new Date('2027-01-14'))).toEqual([]);
+  expect(antrimChecked('BT40 1TB',now)).toEqual([]);
+});

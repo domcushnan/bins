@@ -595,7 +595,7 @@ export default function BinsPage() {
                 : stage.gssCode==='E07000122' && !stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile
                 ? 'Pendle · Choose your zone, or match your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('mea-home-')
-                ? 'Mid and East Antrim · Only one checked home is listed here. Select only your exact address. Black and brown bins only.'
+                ? 'Mid and East Antrim · Only one checked home is listed here. Select only your exact address.'
                 : stage.addresses[0]?.uprn.startsWith('nm27-home-')
                 ? 'Choose your exact address. Some homes are missing. If yours is missing, use the reference printed on your council calendar.'
                 : stage.gssCode==='N09000010' && stage.addresses[0]?.uprn.startsWith('nm27-')
@@ -785,7 +785,10 @@ export default function BinsPage() {
             : data.uprn.startsWith('bucks-')
             ? <>Buckinghamshire · The <a href="https://www.buckinghamshire.gov.uk/waste/christmas-collections/">festive timetable</a> gives revised dates through 16 January. Bin types follow your selection. Household dates are unverified. Garden collections are paused until 25 January.</>
             : data.uprn.startsWith('mea-home-')
-            ? <>Black and brown bins only. Checked 18 December 2026, through {formatCollectionDate(data.collections[data.collections.length-1].date)}. Bryson recycling boxes are on a separate timetable and are missing here.</>
+            ? <>Checked 18 December 2026, through {formatCollectionDate(data.collections[data.collections.length-1].date)}.{' '}
+              {['BT40 1PS','BT40 2RX'].includes(data.postcode)
+                ? <>Larne area · The council lists black, brown and <a href="https://midandeastantrim.gov.uk/article/1601/Blue-bin-Larne-only">blue bins</a>. Only remaining dates are shown.</>
+                : 'Black and brown bins only. Bryson recycling boxes are on a separate timetable and are missing here.'}</>
             : data.uprn.startsWith('nm27-home-')
             ? 'Matched to a checked home. THURS Z1 council calendar checked 18 December 2026, through 22 April 2027. Brown bins take food and garden waste.'
             : data.uprn.startsWith('shr-home-')

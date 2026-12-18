@@ -56,3 +56,11 @@ it('keeps South Hams calendars after the checked recycling dates pass',()=>{
   expect(result('2027-01-16')).toBe('calendar');
   expect(result('2027-01-17')).toBe('unresolved');
 });
+
+it('retires full sample coverage after the last Larne recycling date',()=>{
+  const result=(day:string)=>coverageResult('N09000008','verified','2027-01-'+day);
+  expect(result('06')).toBe('verified');
+  expect(result('07')).toBe('partial');
+  expect(result('15')).toBe('partial');
+  expect(result('16')).toBe('unresolved');
+});

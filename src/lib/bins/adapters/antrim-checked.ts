@@ -5,7 +5,8 @@ import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
 import type {BinAdapter} from './base';
 
-// Two selected public Whitespace options on 18 Dec. The council's festive
+// Four public Whitespace selections on 18 Dec 2026. Only the two Larne
+// homes include council blue bins. The council’s festive
 // notice confirms the Carrickfergus moves to 21 Dec and 4 Jan.
 // https://www.midandeastantrim.gov.uk/holidayarrangements
 export function antrimChecked(postcode:string,now=new Date()){
@@ -18,10 +19,15 @@ export function antrimChecked(postcode:string,now=new Date()){
   const collections:BinCollection[]=[];
   for(const [date,colour] of events){
     if(date<today)continue;
+    if(colour==='blue'){
+      collections.push({date,colour,bin_type:'recycling',notes:'Blue bin (dry recycling)',
+        frequency:'unknown',dateSource:'council'});
+      continue;
+    }
     if(colour!=='black' && colour!=='brown')return [];
     collections.push({date,colour,dateSource:'council',frequency:'unknown',
       bin_type:colour==='black'?'general':'garden',
-      notes:colour==='black'?'Black bin (refuse)':'Brown bin (organic waste)'});
+      notes:colour==='black'?'Black bin (refuse)':'Brown bin (food and garden waste)'});
   }
   if(!collections.length)return [];
   return [{address:{postcode,display:name+', '+pc,uprn:'mea-home-'+key},collections}];

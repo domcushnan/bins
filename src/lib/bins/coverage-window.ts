@@ -22,6 +22,8 @@ export function withinCoverageWindow(code:string,today:string){
 }
 
 export function coverageResult(code:string,result:string,today:string){
+  // After Larne's final blue and brown visits, only partial schedules remain.
+  if(code==='N09000008' && result==='verified' && today>'2027-01-06' && withinCoverageWindow(code,today))return 'partial';
   // Both checked South Hams recycling dates expire before the holiday rounds.
   if(code==='E07000044' && result==='verified' && today>'2026-12-22' && withinCoverageWindow(code,today))return 'calendar';
   if(withinCoverageWindow(code,today))return result;
