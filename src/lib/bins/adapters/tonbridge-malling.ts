@@ -21,6 +21,8 @@
  */
 
 import type { BinAdapter } from './base';
+import { localLookup } from '../local';
+import { plannedAdapter } from '../factories/planned';
 import { publicForm } from './_public-form';
 import type { BinAddress, BinCollection } from '../types';
 import { BROWSER_UA, normalisePostcode, parseUkDate, redactUrl } from '../parsing';
@@ -242,8 +244,7 @@ const sessionAdapter: BinAdapter = {
 
 export { GSS_CODE as TONBRIDGE_MALLING_GSS_CODE };
 
-// Hosted fetch cannot reach the XFP form. Use the ordinary interactive
-// form there, keeping one browser session through selection and results.
+// Keep one local browser session through selection and results.
 async function browserForm(raw:string,id?:string) {
   const postcode=normalisePostcode(raw);
   return publicForm(FORM_URL,async page=>{
@@ -262,8 +263,12 @@ async function browserForm(raw:string,id?:string) {
   });
 }
 
-export const tonbridgeMallingAdapter:BinAdapter=process.env.VERCEL==='1'?{
+const browserAdapter:BinAdapter={
   async lookupAddresses(pc){return (await browserForm(pc)).offers;},
   async lookupSelection(pc,id){return (await browserForm(pc,id)).selection;},
   async getCollections({postcode,uprn}){return (await browserForm(postcode,uprn)).selection?.collections??[];},
-}:sessionAdapter;
+};
+
+// Vercel connections reset before the form loads. Do not repeat per visitor.
+export const tonbridgeMallingAdapter:BinAdapter=localLookup()?browserAdapter:
+  process.env.VERCEL==='1'?plannedAdapter(GSS_CODE,'Hosted connection reset'):sessionAdapter;

@@ -1,3 +1,5 @@
+import { localLookup } from '../local';
+import { plannedAdapter } from '../factories/planned';
 import type { BinAdapter } from './base';
 import type { BinCollection } from '../types';
 import { publicForm } from './_public-form';
@@ -65,8 +67,12 @@ async function read(pc:string,id?:string) {
   },{width:1536,height:998});
 }
 
-export const sheffieldAdapter:BinAdapter={
+const browserAdapter:BinAdapter={
   async lookupAddresses(pc){return (await read(pc)).offers;},
   async lookupSelection(pc,id){return (await read(pc,id)).selection;},
   async getCollections({postcode,uprn}){return (await read(postcode,uprn)).selection?.collections??[];},
 };
+
+// The hosted page returned 200 without a usable postcode field.
+export const sheffieldAdapter=localLookup()?browserAdapter:
+  plannedAdapter(SHEFFIELD_GSS_CODE,'Hosted form did not initialise');
