@@ -274,6 +274,9 @@ import { rugbyAdapter }                from './adapters/rugby';
 import { westLindseyAdapter }          from './adapters/west-lindsey';
 import { meltonAdapter }               from './adapters/melton';
 
+import { oadbyAndWigstonAdapter }      from './adapters/oadby-and-wigston';
+import { cannockChaseAdapter }         from './adapters/cannock-chase';
+
 // ── English councils — South Yorkshire ────────────────────────────────────
 import { barnsleyAdapter }             from './adapters/barnsley';
 import { doncasterAdapter }            from './adapters/doncaster';
@@ -632,6 +635,9 @@ const registry: Record<string, BinAdapter> = {
 
   'E07000142': westLindseyAdapter,        // West Lindsey
   'E07000133': meltonAdapter,             // Melton
+
+  'E07000135': oadbyAndWigstonAdapter,    // Oadby and Wigston
+  'E07000192': cannockChaseAdapter,       // Cannock Chase
 
   // ── South Yorkshire ───────────────────────────────────────────────────────
   'E08000038': barnsleyAdapter,           // Barnsley (new GSS post-2019 boundary review)
