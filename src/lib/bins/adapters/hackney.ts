@@ -1,158 +1,77 @@
-/**
- * London Borough of Hackney bin day adapter.
- * GSS: E09000012
- *
- * Alloy waste API via IEG4. Address: POST /property/opensearch.
- * Collection: GET /alloywastepages/getproperty/{systemId} returns a
- * comma-separated bin-id list; for each id the factory's async
- * parseCollections does the N×3 nested fetches
- * (getbin → getcollection → getworkflow) to resolve dates.
- */
+// The current Hackney checker supplies the public address suggestions and
+// dated collections in two JSON responses. Let its own page run both requests.
+import type {BinAdapter} from './base';
+import type {BinAddress,BinCollection} from '../types';
+import {normalisePostcode} from '../parsing';
+import {collectionDateKey,londonDateKey} from '../collection-time';
+import {publicForm} from './_public-form';
 
-import type { BinAddress, BinCollection } from '../types';
-import { jsonApiAdapter } from '../factories/json-api';
-import { dedupeCollections } from '../parsing';
+export const HACKNEY_GSS_CODE='E09000012';
+const checker='https://hackney-waste-pages-ws-hdc8dea0a2b4bsf2.uksouth-01.azurewebsites.net/';
+const api='https://hackney-waste-api-live.azurewebsites.net/';
+type Offer={uprn?:string|number;summary?:string;postcode?:string};
+type Result={
+  property?:{uprn?:string|number;postCode?:string};
+  collections?:Array<{serviceName?:string;collectionDate?:string}>;
+};
+const compact=(s?:string)=>s?.replace(/\s/g,'').toUpperCase();
+const clean=(s:string)=>s.replace(/\s+/g,' ').trim();
 
-const GSS_CODE = 'E09000012';
-
-// The path key comes from Hackney's public bin-day page; supply it as
-// HACKNEY_WASTE_API_KEY.
-function baseUrl(): string {
-  const key = process.env.HACKNEY_WASTE_API_KEY;
-  if (!key) throw new Error('Hackney adapter not configured (HACKNEY_WASTE_API_KEY)');
-  return `https://waste-api-hackney-live.ieg4.net/${key}`;
+export function hackneyOptions(rows:Offer[],postcode:string){
+  const offers=new Map<string,BinAddress>();
+  for(const r of rows){
+    const uprn=String(r.uprn??'').trim();
+    if(!/^\d{5,12}$/.test(uprn) || compact(r.postcode)!==compact(postcode) || !r.summary?.trim()) continue;
+    const display=clean(r.summary);
+    if(offers.has(uprn) && offers.get(uprn)?.display!==display) throw new Error('Ambiguous property');
+    offers.set(uprn,{uprn,display,postcode});
+  }
+  return [...offers.values()];
 }
 
-const BROWSER_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
-  '(KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
-
-interface AddressSummary {
-  summary: string;
-  systemId: string;
-  uprn: string;
-  postcode: string;
+export function hackneyDates(result:Result,address:BinAddress,now=new Date()){
+  if(String(result.property?.uprn)!==address.uprn ||
+    compact(result.property?.postCode)!==compact(address.postcode)) return [];
+  const today=londonDateKey(now);
+  const events=new Map<string,BinCollection>();
+  for(const row of result.collections??[]){
+    const date=collectionDateKey(row.collectionDate??'');
+    const service=row.serviceName??'';
+    if(!date || date<today || /commercial|trade/i.test(service)) continue;
+    const bin_type=/food/i.test(service)?'food':/recycling/i.test(service)?'recycling':
+      /garden/i.test(service)?'garden':/residual|refuse|rubbish/i.test(service)?'general':null;
+    if(bin_type) events.set(date+bin_type,{date,bin_type,colour:'unknown',frequency:'unknown',dateSource:'council'});
+  }
+  return [...events.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 
-interface PropertyResponse {
-  providerSpecificFields?: {
-    attributes_wasteContainersAssignableWasteContainers?: string | null;
-  };
-  wasteContainersAssignableWasteContainers?: string | null;
+function read(raw:string,id?:string){
+  const postcode=normalisePostcode(raw);
+  return publicForm(checker,async page=>{
+    page.on('response',r=>{
+      if(r.url().startsWith(api) && [401,403,429].includes(r.status())) void page.close().catch(()=>{});
+    });
+    const response=(op:string)=>page.waitForResponse(r=>r.url().startsWith(api) &&
+      r.url().includes('/property/'+op+'/') && r.request().method()==='GET');
+    await page.waitForSelector('#postcode-search',{visible:true});
+    await page.type('#postcode-search',postcode);
+    const [list]=await Promise.all([response('postcode-lookup'),page.click('::-p-aria([name="Search for your address"][role="button"])')]);
+    if(!list.ok()) throw new Error('Address search failed');
+    const choices=hackneyOptions(await list.json(),postcode);
+    const selected=choices.find(a=>a.uprn===id);
+    if(!selected) return {choices,result:null};
+    await page.waitForSelector('#address-result option:nth-child(2)');
+    const options=await page.$$eval('#address-result option',els=>els.map(e=>({label:e.textContent??'',value:(e as HTMLOptionElement).value})));
+    const matched=options.filter(o=>clean(o.label)===selected.display && o.value);
+    if(matched.length!==1) return {choices,result:null};
+    await page.select('#address-result',matched[0].value);
+    const [data]=await Promise.all([response('collections'),page.click('::-p-aria([name="Go"][role="button"])')]);
+    if(!data.ok()) throw new Error('Collection lookup failed');
+    return {choices,result:{address:selected.display,collections:hackneyDates(await data.json(),selected)}};
+  });
 }
-
-const BIN_TYPE_MAP: Array<[RegExp, BinCollection['bin_type']]> = [
-  [/food/i, 'food'],
-  [/recycl/i, 'recycling'],
-  [/garden|green\s+waste/i, 'garden'],
-  [/glass/i, 'glass'],
-  [/clinical|medical/i, 'clinical'],
-  [/rubbish|domestic|general|residual|black|grey/i, 'general'],
-];
-
-const COLOUR_MAP: Array<[RegExp, string]> = [
-  [/black|rubbish|domestic/i, 'black'],
-  [/blue|recycl/i, 'blue'],
-  [/green|garden/i, 'green'],
-  [/brown|food/i, 'brown'],
-  [/glass/i, 'clear'],
-  [/grey|gray/i, 'grey'],
-];
-
-function inferBinType(t: string): BinCollection['bin_type'] {
-  for (const [re, type] of BIN_TYPE_MAP) if (re.test(t)) return type;
-  return 'other';
-}
-function inferColour(t: string): string {
-  for (const [re, c] of COLOUR_MAP) if (re.test(t)) return c;
-  return 'unknown';
-}
-
-async function apiFetch<T>(path: string): Promise<T | null> {
-  const res = await fetch(`${baseUrl()}${path}`, {
-    headers: { 'User-Agent': BROWSER_UA, 'Accept': 'application/json' },
-  }).catch(() => null);
-  if (!res || !res.ok) return null;
-  try { return (await res.json()) as T; } catch { return null; }
-}
-
-export const hackneyAdapter = jsonApiAdapter({
-  gss_code: GSS_CODE,
-
-  addressUrl: () => `${baseUrl()}/property/opensearch`,
-  addressRequestInit: (postcode) => ({
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'User-Agent': BROWSER_UA,
-      'Accept': 'application/json',
-    },
-    body: JSON.stringify({ Postcode: postcode }),
-  }),
-  parseAddresses: (json, postcode): BinAddress[] => {
-    const data = json as { addressSummaries?: AddressSummary[] };
-    if (!Array.isArray(data.addressSummaries)) return [];
-    return data.addressSummaries.map(a => ({
-      uprn: a.systemId,
-      display: a.summary.trim().replace(/\s+/g, ' '),
-      postcode: a.postcode || postcode,
-    }));
-  },
-
-  collectionUrl: (address) => `${baseUrl()}/alloywastepages/getproperty/${address.uprn}`,
-  parseCollections: async (json): Promise<BinCollection[]> => {
-    const property = json as PropertyResponse;
-    const binIdsRaw =
-      property.providerSpecificFields?.attributes_wasteContainersAssignableWasteContainers ??
-      property.wasteContainersAssignableWasteContainers;
-    if (!binIdsRaw) return [];
-
-    const binIds = binIdsRaw.split(',').map(s => s.trim()).filter(Boolean);
-    const today = new Date().toISOString().slice(0, 10);
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() + 56);
-    const cutoffStr = cutoff.toISOString().slice(0, 10);
-
-    const out: BinCollection[] = [];
-    for (const binId of binIds) {
-      const binData = await apiFetch<{ subTitle?: string; title?: string }>(
-        `/alloywastepages/getbin/${binId}`,
-      );
-      const binLabel = binData?.subTitle ?? binData?.title ?? '';
-
-      const collData = await apiFetch<{ scheduleCodeWorkflowIDs?: string[] }>(
-        `/alloywastepages/getcollection/${binId}`,
-      );
-      const workflowId = collData?.scheduleCodeWorkflowIDs?.[0];
-      if (!workflowId) continue;
-
-      const workflowData = await apiFetch<{ trigger?: { dates?: string[] } }>(
-        `/alloywastepages/getworkflow/${workflowId}`,
-      );
-      const dates = workflowData?.trigger?.dates;
-      if (!dates) continue;
-
-      const bin_type = inferBinType(binLabel);
-      const colour = inferColour(binLabel);
-
-      const futureDates = dates
-        .map(d => d.slice(0, 10))
-        .filter(d => d >= today && d <= cutoffStr)
-        .sort();
-      if (futureDates.length === 0) continue;
-
-      let frequency: BinCollection['frequency'] = 'unknown';
-      if (futureDates.length >= 2) {
-        const gap = Math.round(
-          (new Date(futureDates[1]).getTime() - new Date(futureDates[0]).getTime()) / 86400000,
-        );
-        frequency = gap <= 8 ? 'weekly' : gap <= 16 ? 'fortnightly' : gap <= 35 ? 'monthly' : 'unknown';
-      }
-
-      for (const date of futureDates) out.push({ bin_type, date, colour, frequency });
-    }
-    return dedupeCollections(out);
-  },
-});
-
-export { GSS_CODE as HACKNEY_GSS_CODE };
+export const hackneyAdapter:BinAdapter={
+  async lookupAddresses(pc){return (await read(pc)).choices;},
+  async lookupSelection(pc,id){return (await read(pc,id)).result;},
+  async getCollections(a){return (await read(a.postcode,a.uprn)).result?.collections??[];},
+};

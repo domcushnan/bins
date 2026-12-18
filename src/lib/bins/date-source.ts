@@ -12,6 +12,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'E09000012') return 'Hackney lists upcoming collections by property. Communal bin results may only include food and recycling.';
   if (code === 'E07000061' || code === 'E07000063') return 'Dates marked Calendar come from your council’s calendar, including its repeat rules. Other dates come directly from the property lookup.';
   if (code === 'E07000209') return 'Guildford publishes the next date per bin. We match the weekday, day and month within the next 60 days.';
   if (code === 'E07000077') return 'Uttlesford lists the weekday, day and month. We match these to dates within the next 60 days.';
