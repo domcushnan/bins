@@ -903,7 +903,7 @@
     },
     "E07000148": {
       "name": "Norwich",
-      "result": "unresolved"
+      "result": "pending"
     },
     "E06000018": {
       "name": "Nottingham",
@@ -911,7 +911,7 @@
     },
     "E07000219": {
       "name": "Nuneaton and Bedworth",
-      "result": "calendar"
+      "result": "pending"
     },
     "E07000135": {
       "name": "Oadby and Wigston",
@@ -1059,7 +1059,7 @@
     },
     "E08000039": {
       "name": "Sheffield",
-      "result": "unresolved"
+      "result": "verified"
     },
     "S12000027": {
       "name": "Shetland Islands",
