@@ -1,3 +1,4 @@
+import { jointService, jointAddresses } from '@/lib/bins/shared-service';
 import { storedOnly } from '@/lib/bins/stored-only';
 import { readSnapshot } from '@/lib/bins/stored-reader';
 import { fromSnapshot } from '@/lib/bins/snapshot';
@@ -77,6 +78,18 @@ export async function POST(req: NextRequest) {
   if (councilError) {
     console.error('[bins/addresses] DB error:', councilError.message);
     return fail('Database error', 'database_error', 500);
+  }
+
+  if (jointService(gss_code, council)) {
+    const adapter = getAdapter(gss_code);
+    if (!adapter) return fail('No shared service', 'council_unsupported', 404);
+    try {
+      const addresses = await jointAddresses(adapter, gss_code, postcode);
+      return NextResponse.json({ supported:true, gss_code, council_name, addresses,
+        next_step:nextStep(gss_code,addresses).kind });
+    } catch {
+      return fail('Address lookup failed','address_lookup_failed',502);
+    }
   }
 
   if (!council || !(council as BinCouncil).active) {

@@ -477,6 +477,7 @@ const registry: Record<string, BinAdapter> = {
 
   'E07000222': warwickAdapter,            // Warwick
   'E07000175': newarkSherwoodAdapter,     // Newark and Sherwood
+  'E07000199': lichfieldAdapter,          // Tamworth shares Lichfield's Bartec service
   'E07000194': lichfieldAdapter,          // Lichfield
 
   'E07000141': southKestevenAdapter,      // South Kesteven

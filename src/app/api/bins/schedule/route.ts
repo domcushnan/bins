@@ -1,3 +1,4 @@
+import { jointService, jointSchedule } from '@/lib/bins/shared-service';
 import { storedOnly } from '@/lib/bins/stored-only';
 import { readSnapshot } from '@/lib/bins/stored-reader';
 import { fromSnapshot } from '@/lib/bins/snapshot';
@@ -140,6 +141,23 @@ export async function POST(req: NextRequest) {
   if (councilError) {
     console.error('[bins/schedule] Council lookup error:', councilError.message);
     return fail('Database error', 'database_error', 500);
+  }
+
+  if (jointService(gss_code, council)) {
+    const adapter = getAdapter(gss_code);
+    if (!adapter) return fail('No shared service', 'council_unsupported', 404);
+    try {
+      const lookup = await lookupPostcode(postcode);
+      if (lookup.status !== 'found' || lookup.match.gss_code !== gss_code)
+        return fail('Invalid postcode', 'invalid_postcode', 400);
+      const result = await jointSchedule(adapter, gss_code, lookup.match.postcode, uprn);
+      if (!result) return fail('Choose an offered property','invalid_request',400);
+      if (!result.collections.length) return fail('No dates','empty_schedule',404);
+      return NextResponse.json({ council:lookup.match.council_name, gss_code, uprn, postcode:lookup.match.postcode,
+        ...result });
+    } catch {
+      return fail('Lookup failed','adapter_failed',502);
+    }
   }
 
   if (!council || !(council as BinCouncil).active) {
