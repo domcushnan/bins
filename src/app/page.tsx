@@ -349,6 +349,7 @@ export default function BinsPage() {
   const havant=suggestedArea && stage.name==='addresses' &&
     stage.addresses.some(a=>havantChoice(a.uprn,suggestedArea) && a.uprn.endsWith('-food')===includeFood)
     ? suggestedArea:null;
+  const wightHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('iow26-home-');
   const teignHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('tdc26-home-');
   const southHamsHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('sh26-home-');
   const cityBlock=stage.name==='addresses' && !privateFile && stage.gssCode===CITY_CODE &&
@@ -542,7 +543,7 @@ export default function BinsPage() {
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.addresses[0]?.uprn.startsWith('gy26-') ? 'Which dates normally match your bins?' :
                havant ? 'What’s your usual bin day?' :
-               (southHamsHome || teignHome) ? 'Is this your address?' :
+               (southHamsHome || teignHome || wightHome) ? 'Is this your address?' :
                stage.addresses[0]?.uprn.startsWith('sh26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('en26-') ? 'Which order matches your bins?' :
                stage.addresses[0]?.uprn.startsWith('wal26-') ? 'Which Friday is your normal bin day?' :
@@ -593,6 +594,8 @@ export default function BinsPage() {
                 ? <>{stage.councilName} · For alternating household and recycling bins only. Choose your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.</>
                 : havant
                 ? <>Havant · Your postcode suggests the {havant} calendar. Choose your usual weekday for an estimate. Check the previous bin shown if you can. Your address has not been checked.</>
+                : wightHome
+                ? 'Isle of Wight · Select only your exact address. Other homes may follow a different round.'
                 : ['E06000046','E06000017','E07000090'].includes(stage.gssCode) && !privateFile
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
                 : stage.gssCode==='E07000122' && !stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile
@@ -703,6 +706,7 @@ export default function BinsPage() {
               {(islandStreets??stage.addresses).filter(a=>privateFile || (!cityBlock || a.uprn.startsWith('city-block-')) &&
                 (!havant || havantChoice(a.uprn,havant)) &&
                 (!stage.addresses[0]?.uprn.startsWith('nl26-') || !a.uprn.startsWith('cd26-')) &&
+                (!wightHome || a.uprn.startsWith('iow26-home-')) &&
                 (!teignHome || a.uprn.startsWith('tdc26-home-')) &&
                 (!southHamsHome || a.uprn.startsWith('sh26-home-')) && (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
                 (!stage.addresses[0]?.uprn.startsWith('nm27-home-') || a.uprn.startsWith('nm27-home-')) &&
@@ -723,6 +727,10 @@ export default function BinsPage() {
             {!privateFile && stage.addresses[0]?.uprn.startsWith('nl26-') && stage.addresses.some(a=>a.uprn.startsWith('cd26-')) &&
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>a.uprn.startsWith('cd26-'))})}>Use my usual collection dates instead</button>}
             {havant && <button className="k-link" onClick={()=>setShowBothAreas(true)}>Show both North and South calendars</button>}
+            {wightHome && <>
+              <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('iow26-home-'))})}>Choose my usual bin day instead</button>
+              <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/wight-open.json">Building data</a> · <a download href="/numbered-buildings.py">Method</a>. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
+            </>}
             {teignHome && <>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('tdc26-home-'))})}>Choose my Teignbridge calendar instead</button>
               <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/teignbridge-open.json">Building data</a> · <a download href="/numbered-buildings.py">Method</a>. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
@@ -802,6 +810,8 @@ export default function BinsPage() {
             : stage.street ? <>Council calendar {stage.street.name} for <a href={stage.street.url}>your street</a>. Put bins out by 7am. Green bins are for subscribers only. Shared bins may differ.</>
             : matchedBags
             ? <>Uplands · This home matched green week on 23 December. The <a href="https://swanseabaynews.com/bin-day-christmas-changes-in-swansea-npt-and-carmarthenshire/">holiday timetable</a> moves pink week from 30 to 31 December. Put food out each week. Keep paper separate from metal, glass and foil.</>
+            : data.uprn.startsWith('iow26-home-')
+            ? <>Isle of Wight · Rubbish and recycling dates matched a MY BIN.DAY postcode and house number check on 18 December. Weekly food waste dates are estimated. Put bins out by 7am.</>
             : data.uprn.startsWith('tdc26-home-')
             ? <>Teignbridge · The next food, paper and refuse dates checked on 18 December matched one council calendar. Dates through March follow that calendar. Garden waste is for subscribers only. Put bins out by 6am.</>
             : data.uprn.startsWith('cd26-')

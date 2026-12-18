@@ -1,3 +1,6 @@
+import {createHash} from 'node:crypto';
+import wightLabels from '../../../../public/wight-open.json';
+import wightChecks from '../wight-checked.json';
 import {yarmouthHolidays} from './yarmouth-holidays';
 import {southHamsHolidays} from './south-hams-holidays';
 import {enfieldHolidays} from './enfield-holidays';
@@ -191,13 +194,18 @@ export function roundOptions(code:Code,postcode:string,now=new Date()){
   const south=code==='E08000023';
   const island=code==='E06000046';
   const havant=code==='E07000090';
+  // Use a single matched round only for the exact open address. The weekly
+  // caddy was absent from the property result and remains an estimate.
+  const check=island && today>='2026-12-18' && Object.hasOwn(wightChecks,postcode)
+    ? wightChecks[postcode as keyof typeof wightChecks]:null;
   const result=[];
   for(const [i,day] of weekdays.entries()){
     if((south || code==='E08000021') && i===0) continue; // Tuesday to Friday kerbside rounds
     for(const parity of [0,1]){
+      const matched=check && check.day===i && check.parity===parity && today<=check.until ? check:null;
       const visits:BinCollection[]=[];
       let previous='';
-      for(let w=week-2;w<=week+7;w++){
+      for(let w=week-2;w<=week+(matched?8:7);w++){
         const normal=new Date(anchor+(7*w+i)*dayMs).toISOString().slice(0,10);
         if(normal>(info||island?'2027-03-25':'2027-12-17')) break; // Await the next festive notice.
         const date=changes[code][normal]??normal;
@@ -208,7 +216,7 @@ export function roundOptions(code:Code,postcode:string,now=new Date()){
           previous=bin+' on '+stamp;
           continue;
         }
-        if(visits.length===6) break;
+        if(visits.length===(matched?8:6)) break;
         visits.push({date,bin_type:waste?'general':'recycling',frequency:'fortnightly',
           colour:info?(waste?info.waste:info.mixed):south?(waste?'grey':'blue'):island?(waste?'unknown':'green'):havant?'unknown':waste?'black':'grey',dateSource:island||date===normal?'estimate':'holiday'});
       }
@@ -219,6 +227,17 @@ export function roundOptions(code:Code,postcode:string,now=new Date()){
           collections.push(visit);
           if(food) collections.push({date:visit.date,bin_type:'food',colour:'unknown',
             frequency:'weekly',dateSource:visit.dateSource});
+        }
+        if(matched){
+          const labels=wightLabels[postcode as keyof typeof wightLabels].filter(label=>
+            createHash('sha256').update(postcode+'/'+label).digest('hex').slice(0,24)===matched.key);
+          const checked=collections.filter(c=>c.date<=matched.until).map(c=>
+            c.bin_type==='food'?c:{...c,dateSource:'calendar' as const});
+          if(labels.length===1 && checked.length){
+            const display=labels[0]+', '+postcode;
+            result.unshift({choice:{postcode,display,uprn:'iow26-home-'+matched.key},address:display,collections:checked});
+          }
+          collections.splice(12); // Manual options keep their six-week horizon.
         }
         const display=day+' · '+previous+(havant && food?' · With food waste':'');
         const uprn=[code,postcode.toUpperCase().replace(/\s/g,''),i,parity,food?'food':'bins'].join('-');

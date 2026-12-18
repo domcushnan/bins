@@ -48,7 +48,8 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
   }
 
   const labelled=residentCode(code)||['N09000005','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000046','E06000017','E07000090','E08000023'].includes(code);
-  const risk = labelled && collections.every(c=>c.dateSource && c.dateSource!=='estimate') ? null : estimateRisk(code);
+  const wightMatch=code==='E06000046' && collections.some(c=>c.dateSource==='calendar');
+  const risk = wightMatch && collections.some(c=>c.dateSource==='estimate') ? 'mixed' : labelled && collections.every(c=>c.dateSource && c.dateSource!=='estimate') ? null : estimateRisk(code);
   const warning = [
     stale && 'Older copy',
     risk === 'estimated' && 'Estimated',
@@ -57,7 +58,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
   const prefix = warning ? warning + ' — ' : '';
   const source = [
     council,
-    dateNotice(code),
+    wightMatch ? 'Rubbish and recycling matched a MY BIN.DAY address check. Weekly food dates are estimated.' : dateNotice(code),
     code==='E09000030' && collections[0]?.notes?.match(/^\d\d:\d\d–\d\d:\d\d and \d\d:\d\d–\d\d:\d\d$/)?.[0],
     stale && 'The latest council check failed. Dates may have changed.',
     siteUrl,
