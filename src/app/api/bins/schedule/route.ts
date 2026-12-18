@@ -187,11 +187,11 @@ export async function POST(req: NextRequest) {
     try{
       const {mapLookup}=await import('@/lib/bins/uk-bin-day');
       const entry=await mapLookup(uprn.slice(3),choice.postcode,gss_code);
-      if(!entry?.collections.length) return fail('No upcoming dates','empty_schedule',404);
+      if(!entry?.collections.length) return fail('No calendar for this point','map_no_dates',404);
       return NextResponse.json({gss_code,uprn,council:place.match.council_name,address:choice.display,
         postcode:choice.postcode,...entry});
     }catch{
-      return fail('Calendar unavailable','adapter_failed',502);
+      return fail('Calendar unavailable','map_unavailable',502);
     }
   }
   const offline = !localLookup() && residentAdapter(gss_code,council);

@@ -57,3 +57,8 @@ describe('schedule step', () => {
     expect(result).toMatchObject({ kind: 'error', error: { title: 'We couldn’t connect.' } });
   });
 });
+
+it('distinguishes a missing map match from temporary provider failure',()=>{
+  expect(friendlyError('map_no_dates').detail).toContain('neighbour');
+  expect(friendlyError('map_unavailable').detail).toContain('UK Bin Day');
+});

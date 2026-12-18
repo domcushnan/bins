@@ -45,3 +45,7 @@ Use the same inputs, licence notices and build command for each area. Replace th
 | North Somerset | E06000024.json | 106,922 |
 
 These counts include non-household points and exclude shared coordinates. They are not counts of verified households. South Tyneside retains its day and bin questions if the home is unclear. No address-to-postcode relationship is inferred.
+
+Bridgend and Fife showed provider dates for individual selected points on 18 December 2026. The status page keeps them unconfirmed pending an independent council calendar for the same property. Bridgend also retains its separate weekday estimates. For Friday services the [Bridgend timetable](https://www.bridgend.gov.uk/residents/recycling-and-waste/bank-holiday-collections/) and [Fife closures](https://www.fife.gov.uk/news/2026/christmas-and-new-year-closures-winter-202627) move 25 December and 1 January to the following Sundays. Only apply those moves to the original dates.
+
+Each running instance shares concurrent requests and retains positive results for up to an hour. A 404, 422 or empty calendar is remembered for five minutes. Rejected requests are evicted and provider cooldowns still apply. A missed point says nothing about the rest of a postcode.

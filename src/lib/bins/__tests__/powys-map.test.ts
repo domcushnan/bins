@@ -151,3 +151,19 @@ it('keeps Fife brown as one combined visit and preserves the blue landfill servi
   expect(rows.map(e=>[e.bin_type,e.colour])).toEqual([['food','brown'],['general','blue']]);
   expect(rows[0].notes).toContain('garden waste');
 });
+
+it('limits repeated unsuccessful map lookups for five minutes and never tries another property',async()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const call=vi.fn().mockResolvedValueOnce(new Response(null,{status:422}))
+    .mockResolvedValueOnce(Response.json(input));
+  vi.stubGlobal('fetch',call);
+  const lookup=()=>mapLookup(input.uprn,'ZZ9 8XY');
+  expect(await lookup()).toBeNull();
+  vi.advanceTimersByTime(299999);
+  expect(await lookup()).toBeNull();
+  expect(call).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(1);
+  expect((await lookup())?.collections).toHaveLength(3);
+  expect(call).toHaveBeenCalledTimes(2);
+  expect(String(call.mock.calls[0][0])).toEqual(String(call.mock.calls[1][0]));
+});

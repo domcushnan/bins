@@ -126,7 +126,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
 
 let resume=0;
 type Entry={collections:BinCollection[],cached_at:string,expires_at:string};
-const memo=new Map<string,{expires:number,task:Promise<Entry>}>();
+const memo=new Map<string,{expires:number,task:Promise<Entry|null>}>();
 export async function mapLookup(id:string,postcode:string,area:MapArea='W06000023'){
   if(!/^\d{5,12}$/.test(id)) return null;
   const key=area+'/'+id+'/'+postcode+'/'+londonDateKey(new Date());
@@ -143,6 +143,7 @@ export async function mapLookup(id:string,postcode:string,area:MapArea='W0600002
       const until=hint && /^\d+$/.test(hint)?Date.now()+Number(hint)*1000:Date.parse(hint??'');
       if(hint||[401,403,429,503].includes(r.status))
         resume=Math.max(resume,until||0,Date.now()+60000);
+      if(r.status===404||r.status===422)return null;
       throw new Error('Schedule unavailable');
     }
     const data=await r.json();
@@ -152,11 +153,19 @@ export async function mapLookup(id:string,postcode:string,area:MapArea='W0600002
     const asAt=new Date();
     const visits=mapEvents(data,id,asAt,area);
     const collections=area==='E08000034'?matchKirkleesCalendar(postcode,visits,asAt):visits;
+    if(!collections.length)return null;
     return {collections,cached_at:new Date(asOf).toISOString(),expires_at:new Date(now+3600000).toISOString()};
   })();
   if(memo.size>=128) memo.delete(memo.keys().next().value!);
   memo.set(key,{expires:now+3600000,task});
-  let rows:Entry|undefined;
-  try { rows=await task;return rows; }
-  finally{if(!rows?.collections.length && memo.get(key)?.task===task) memo.delete(key);}
+  try {
+    const rows=await task;
+    // Briefly remember a point with no usable dates. Never substitute a
+    // nearby calendar or keep a rejected network promise in the cache.
+    if(!rows && memo.get(key)?.task===task) memo.set(key,{task,expires:Date.now()+300000});
+    return rows;
+  }catch(error){
+    if(memo.get(key)?.task===task)memo.delete(key);
+    throw error;
+  }
 }

@@ -64,6 +64,14 @@ const MESSAGES: Record<BinsErrorCode, FriendlyError> = {
     title: 'No current stored dates for this property.',
     detail: 'This area uses scheduled updates. Try again after the next refresh.',
   },
+  map_no_dates: {
+    title: 'No dates confirmed for this map point.',
+    detail: 'Check your postcode and the point on your building. Nearby points can belong to another postcode. If your home is missing, don’t choose a neighbour.',
+  },
+  map_unavailable: {
+    title: 'We couldn’t check the map calendar.',
+    detail: 'UK Bin Day is temporarily unavailable or the calendar is out of date. Please try again later.',
+  },
   empty_schedule: {
     title: 'No upcoming collections found for this address.',
     detail:

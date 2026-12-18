@@ -86,6 +86,8 @@ export type BinsErrorCode =
   | 'council_unsupported'
   | 'no_adapter'
   | 'adapter_failed'
+  | 'map_no_dates'
+  | 'map_unavailable'
   | 'empty_schedule'
   | 'not_synced'
 

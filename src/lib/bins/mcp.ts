@@ -88,6 +88,10 @@ function errorText(err: BinsErrorResponse | null, fallback: string): string {
     case 'adapter_failed':
     case 'address_lookup_failed':
       return "The council's own website is not answering right now. Try again later."
+    case 'map_no_dates':
+      return 'No dates confirmed for the selected point. Verify the postcode and property.'
+    case 'map_unavailable':
+      return 'The map calendar is unavailable. Try again later.'
     case 'empty_schedule':
       return 'The council returned no collection dates for this address.'
     default:
