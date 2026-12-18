@@ -129,6 +129,11 @@ import { reigateBansteadAdapter }      from './adapters/reigate-banstead';
 import { elmbridgeAdapter }            from './adapters/elmbridge';
 import { tonbridgeMallingAdapter }     from './adapters/tonbridge-malling';
 
+import { newForestAdapter }            from './adapters/new-forest';
+import { cherwellAdapter }             from './adapters/cherwell';
+import { eastDevonAdapter }            from './adapters/east-devon';
+import { teignbridgeAdapter }          from './adapters/teignbridge';
+
 // ── English councils — Greater Manchester ──────────────────────────────────
 import { boltonAdapter }               from './adapters/bolton';
 import { buryAdapter }                 from './adapters/bury';
@@ -397,6 +402,11 @@ const registry: Record<string, BinAdapter> = {
   'E07000211': reigateBansteadAdapter,    // Reigate and Banstead
   'E07000207': elmbridgeAdapter,          // Elmbridge
   'E07000115': tonbridgeMallingAdapter,   // Tonbridge and Malling
+
+  'E07000091': newForestAdapter,          // New Forest
+  'E07000177': cherwellAdapter,           // Cherwell
+  'E07000040': eastDevonAdapter,          // East Devon
+  'E07000045': teignbridgeAdapter,        // Teignbridge
 
   // ── Greater Manchester ────────────────────────────────────────────────────
   'E08000001': boltonAdapter,             // Bolton
