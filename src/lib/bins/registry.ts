@@ -69,6 +69,11 @@ import { midEastAntrimAdapter }             from './adapters/mid-east-antrim';
 import { midUlsterAdapter }                 from './adapters/mid-ulster';
 import { newryMourneDownAdapter }           from './adapters/newry-mourne-down';
 
+import { southCambridgeshireAdapter }  from './adapters/south-cambridgeshire';
+import { huntingdonshireAdapter }      from './adapters/huntingdonshire';
+import { eastHertfordshireAdapter }    from './adapters/east-hertfordshire';
+import { dacorumAdapter }              from './adapters/dacorum';
+
 // ── English councils — London ──────────────────────────────────────────────
 import { barkingDagenhamAdapter }      from './adapters/barking-dagenham';
 import { barnetAdapter }               from './adapters/barnet';
@@ -304,6 +309,11 @@ const registry: Record<string, BinAdapter> = {
   'W06000019': blaenauGwentAdapter,       // Blaenau Gwent
   'W06000001': isleOfAngleseyAdapter,     // Isle of Anglesey
   'W06000024': merthyrTydfilAdapter,      // Merthyr Tydfil
+
+  'E07000012': southCambridgeshireAdapter,// South Cambridgeshire
+  'E07000011': huntingdonshireAdapter,    // Huntingdonshire
+  'E07000242': eastHertfordshireAdapter,  // East Hertfordshire
+  'E07000096': dacorumAdapter,            // Dacorum
 
   // ── London ───────────────────────────────────────────────────────────────
   'E09000002': barkingDagenhamAdapter,    // Barking and Dagenham
