@@ -307,7 +307,7 @@
     },
     "E07000079": {
       "name": "Cotswold",
-      "result": "unresolved"
+      "result": "partial"
     },
     "E06000047": {
       "name": "County Durham",
@@ -643,7 +643,7 @@
     },
     "E06000046": {
       "name": "Isle of Wight",
-      "result": "unresolved"
+      "result": "estimates"
     },
     "E06000053": {
       "name": "Isles of Scilly",
