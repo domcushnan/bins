@@ -314,6 +314,9 @@ const WF_COLLECTIONS =
   '</div>';
 
 describe('Wyre Forest parsing', () => {
+  it('recognises the council no-results response for a selected property', () => {
+    expect(parseWyreForestCollections(WF_NONE, NOW)).toEqual([]);
+  });
   it('reads the address list', () => {
     expect(parseWyreForestAddresses(WF_LIST, PC)).toEqual([
       { uprn: '900000001', display: '1, EXAMPLE ROAD, ZZ1 1ZZ', postcode: PC },

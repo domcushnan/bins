@@ -31,7 +31,6 @@ import {
 } from '../parsing';
 import { londonToday } from './_localgov-strict';
 
-const GSS_CODE = 'E07000146';
 const ORIGIN = 'https://www.west-norfolk.gov.uk';
 const RESULTS_URL = `${ORIGIN}/site/custom_scripts/mynearest/set/results.php`;
 const SELECT_URL = `${ORIGIN}/site/custom_scripts/mynearest/set/index.php`;

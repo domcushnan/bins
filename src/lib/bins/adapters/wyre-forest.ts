@@ -76,7 +76,7 @@ const DATE_RE = /\b(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,? \d{1,2}(?:st|nd|
 export function parseWyreForestCollections(html: string, now: Date = new Date()): BinCollection[] {
   const start = html.search(/class="collections-grid"/);
   if (start < 0) {
-    if (/Upcoming bin collections/i.test(html)) return [];
+    if (/Upcoming bin collections|API error:\s*No results returned/i.test(html)) return [];
     throw new Error(`${NAME}: unexpected collections page`);
   }
   const grid = html.slice(start);
