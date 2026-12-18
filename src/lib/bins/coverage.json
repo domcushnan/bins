@@ -159,7 +159,7 @@
     },
     "E06000043": {
       "name": "Brighton and Hove",
-      "result": "unresolved"
+      "result": "pending"
     },
     "E06000023": {
       "name": "Bristol, City of",
@@ -427,7 +427,7 @@
     },
     "E07000193": {
       "name": "East Staffordshire",
-      "result": "unresolved"
+      "result": "verified"
     },
     "E07000244": {
       "name": "East Suffolk",
@@ -751,7 +751,7 @@
     },
     "W06000024": {
       "name": "Merthyr Tydfil",
-      "result": "estimates"
+      "result": "pending"
     },
     "E09000024": {
       "name": "Merton",
@@ -1179,7 +1179,7 @@
     },
     "E06000004": {
       "name": "Stockton-on-Tees",
-      "result": "unresolved"
+      "result": "partial"
     },
     "E06000021": {
       "name": "Stoke-on-Trent",
@@ -1187,7 +1187,7 @@
     },
     "E07000221": {
       "name": "Stratford-on-Avon",
-      "result": "unresolved"
+      "result": "pending"
     },
     "E07000082": {
       "name": "Stroud",
@@ -1343,7 +1343,7 @@
     },
     "E06000037": {
       "name": "West Berkshire",
-      "result": "unresolved"
+      "result": "pending"
     },
     "E07000047": {
       "name": "West Devon",
@@ -1379,7 +1379,7 @@
     },
     "E09000033": {
       "name": "Westminster",
-      "result": "estimates"
+      "result": "verified"
     },
     "E06000064": {
       "name": "Westmorland and Furness",
