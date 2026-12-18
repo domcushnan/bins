@@ -5,7 +5,7 @@ describe('sweep limits for councils whose lookup writes a record', () => {
   const now = Date.UTC(2026, 11, 18, 12);
 
   it('lists the councils whose lookup writes a record', () => {
-    expect(Object.keys(WRITES_ON_LOOKUP).sort()).toEqual(['E07000078', 'E07000079', 'E07000080', 'E07000099', 'E07000107', 'E07000141', 'E07000173', 'E07000176', 'E07000181']);
+    expect(Object.keys(WRITES_ON_LOOKUP).sort()).toEqual(['E07000035', 'E07000078', 'E07000079', 'E07000080', 'E07000099', 'E07000107', 'E07000141', 'E07000172', 'E07000173', 'E07000176', 'E07000181']);
   });
 
   it('lets other councils be swept every run', () => {
