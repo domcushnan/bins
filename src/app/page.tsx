@@ -701,6 +701,7 @@ export default function BinsPage() {
             ? 'Norwich household calendar. Food waste is collected on both weeks. The dates include bank holiday changes. Garden subscriptions are separate.'
             : data.provider==='binable'
             ? (data.gss_code==='S12000036'?'Dates via Binable. Glass may be missing. Confirm the organic waste service before putting it out.':
+              data.gss_code==='E07000086'?'Next dates via Binable. Food is collected weekly but only the next reported date is shown. Garden waste requires a subscription. Shared bins may differ.':
               data.gss_code==='E06000043'?'Dates via Binable. Organic waste may mean food or garden waste. Confirm the service before putting it out.':
               data.gss_code==='E08000039'?'Next date for each bin via Binable. More dates may be available from Sheffield.':
               (['E06000018','E08000021'].includes(data.gss_code)?'Dates from ReCollect via Binable.':'Dates via Binable.')+

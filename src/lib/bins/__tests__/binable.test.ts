@@ -95,3 +95,23 @@ it('keeps Edinburgh provider dates separate from street estimates and refuses su
     expect(binableEvents({...raw,collections:{residualWaste:{dates:[date]}}},expected,now)).toEqual([]);
   }
 });
+
+it('restricts Eastleigh town lookups and preserves the glass box and garden conditions',()=>{
+  const code='E07000086';
+  const data={...input,code,postcode:'so502ab'};
+  const addr=payload(requestSchema.parse(data));
+  expect(addr.city).toBe('Eastleigh');
+  expect(requestSchema.safeParse({...data,postcode:'SO53 2FT'}).success).toBe(true);
+  expect(requestSchema.safeParse({...data,postcode:'SO30 2AB'}).success).toBe(false);
+  expect(requestSchema.safeParse({...data,consent:false}).success).toBe(false);
+  const result={provider:{name:'Eastleigh Borough Council'},address:addr,collections:{
+    bio:{dates:['2026-12-24']},residualWaste:{dates:['2027-01-02']},
+    reusableMaterials:{dates:['2026-12-24']},hedgeTreeTrimming:{dates:['2026-12-24']},
+  }};
+  expect(binableEvents(result,addr,now).map(c=>[c.date,c.bin_type,c.notes])).toEqual([
+    ['2026-12-24','food','Food waste'],['2026-12-24','recycling','Green recycling bin and black glass box'],
+    ['2026-12-24','garden','Garden waste (subscribers only)'],['2027-01-02','general','Black household bin'],
+  ]);
+  expect(binableEvents({...result,provider},addr,now)).toEqual([]);
+  expect(binableEvents({...result,address:{...addr,zip:'SO532FT'}},addr,now)).toEqual([]);
+});
