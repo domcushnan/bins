@@ -32,7 +32,7 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     if(!collections.length)return null;
     if(!s.provider){
       if(!isMapArea(s.gss_code)||!/^pm-\d{5,12}$/.test(s.uprn)||
-        (numberedArea(s.gss_code)
+        (numberedArea(s.gss_code) || (s.gss_code==='E06000007' && !s.address.startsWith('Selected property near '))
           ? !s.address.endsWith(', '+s.postcode)||!/^\d{1,4} [^,]+, /.test(s.address)
           : s.address!=='Selected property near '+s.postcode))return null;
       return {...s,collections};

@@ -1,6 +1,7 @@
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
 import {requiresStreet,numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
+import {warringtonFood} from './warrington-food';
 import {castleGardenOpen} from './castle-garden';
 import {matchRossendale} from './adapters/rossendale';
 import {matchKirkleesCalendar} from './adapters/kirklees';
@@ -270,6 +271,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       colour:'purple',dateSource:'council',notes:'Purple bags'});
     else return []; // Never silently omit an unfamiliar service.
   }
+  if(area==='E06000007')events.push(...warringtonFood(events));
   // Swale instructs households to put food out beside refuse or recycling.
   // Only attach it to explicitly dated visits. Never extend the calendar.
   if(area==='E07000113'){

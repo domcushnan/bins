@@ -611,6 +611,8 @@ export default function BinsPage() {
               ? 'Dates via UK Bin Day for your selected location. These dates have not been independently confirmed.'
               : data.gss_code==='E06000009'
               ? 'Short calendar via UK Bin Day. Your next grey bin or other collections may fall beyond the dates shown.'
+              : data.gss_code==='E06000007' && data.collections.some(c=>c.bin_type==='food' && c.dateSource==='calendar')
+              ? 'Bin dates via UK Bin Day. Food reminders follow the council’s weekly timetable and holiday changes on listed bin days. Garden waste needs a subscription.'
               : ['E06000007','E07000064'].includes(data.gss_code)
               ? 'Partial dates via UK Bin Day. Food waste and subscription collections may be missing. Check your council calendar for these services.'
               : data.council+' dates via UK Bin Day for the selected map point. Each service can have a different last date. No later visits have been calculated.'
@@ -645,7 +647,7 @@ export default function BinsPage() {
           const earlyKerbside = gedling || ['E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
-          const firstStatus = first ? collectionStatus(first.dateKey, now, sandwell || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='S12000008' || midlothian || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, sandwell || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='E06000007' || data.gss_code==='S12000008' || midlothian || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +((providerPoint || data.provider==='uk-bin-day') && c.dateSource==='holiday'?' · Holiday timetable':matchedCalendar && c.dateSource==='calendar'?' · Calendar':stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
@@ -749,7 +751,7 @@ export default function BinsPage() {
                     : powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Powys council checker</a></p>
                     : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.</p>
                     : (perth || dundee) ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
-                    : (data.gss_code==='S12000008' || midlothian || rutland || wolves || regionalPicker) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
+                    : (data.gss_code==='E06000007' || data.gss_code==='S12000008' || midlothian || rutland || wolves || regionalPicker) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
                     : fulham ? <p className="k-next-note">Put waste out after 9pm the night before and before 6am on collection day.</p>
                     : sandwell ? <p className="k-next-note">Put bins out by 5:30am on collection day.</p>
                     : (newry || edinburgh || earlyKerbside) ? <p className="k-next-note">Put bins at the kerbside by 6am on collection day.</p>

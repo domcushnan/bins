@@ -75,6 +75,15 @@ const buildingSources={
   E07000216:()=>import('./waverley-buildings.json'),
   E07000121:()=>import('./lancaster-buildings.json'),
 };
+let warringtonBuildings:Record<string,[string,string,string][]>|undefined;
+async function warringtonLabels(postcode:string){
+  if(!warringtonBuildings){
+    const layer=await import('./warrington-buildings.json');
+    warringtonBuildings=JSON.parse(layer.default.buildings) as Record<string,[string,string,string][]>;
+  }
+  const homes=warringtonBuildings[postcode]??[];
+  return new Map(homes.map(([n,street,id])=>[id,n+' '+street+', '+postcode]));
+}
 const byArea:Partial<Record<NumberedArea,Record<string,[string,string,string][]>>>={};
 async function numberedHomes(code:NumberedArea,postcode:string):Promise<BinAddress[]>{
   if(!byArea[code]){
@@ -112,8 +121,9 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
     const distance=Math.hypot(dy,(x/1e6-longitude)*scale);
     if(distance<=3000) nearby.push({distance,y,x,id});
   }
+  const labels=match.gss_code==='E06000007'?await warringtonLabels(postcode):null;
   return nearby.sort((a,b)=>a.distance-b.distance).slice(0,250).map(({y,x,id})=>({
-    postcode,uprn:'pm-'+id,display:'Selected property near '+postcode,
+    postcode,uprn:'pm-'+id,display:labels?.get(String(id))??'Selected property near '+postcode,
     point:{lat:y/1e6,lng:x/1e6,centreLat:latitude,centreLng:longitude},
   }));
 }

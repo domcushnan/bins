@@ -458,3 +458,21 @@ it('keeps Boston paper and mixed recycling separate without inferring missing we
   for(const id of ['E07000228','E07000214','E07000217','E07000216','E07000121','W06000023'])
     expect(requiresStreet(id)).toBe(false);
 });
+
+it('links Warrington food only to matching household rounds and published changes',()=>{
+  const council='E06000007';
+  const dates=[row('2026-12-23','Black Bin'),row('2026-12-31','Blue Bin'),row('2027-01-07','Black Bin'),
+    row('2027-01-14','Blue Bin'),row('2027-01-19','Green Bin')];
+  const food=(visits:typeof dates)=>mapEvents({...input,council,dates:visits},input.uprn,now,council).filter(e=>e.bin_type==='food');
+  expect(food(dates).map(e=>e.date)).toEqual(dates.slice(0,4).map(e=>e.date));
+  expect(food(dates).every(e=>e.dateSource==='calendar')).toBe(true);
+  expect(food([...dates,row('2027-01-22','Black Bin')])).toEqual([]);
+  expect(food([...dates,row('2027-01-07','Food Waste')])).toHaveLength(1);
+});
+it('offers Warrington numbered matches alongside unnamed points without relabelling nearby postcodes',async()=>{
+  const result=await lookupPostcode('WA4 1EB');
+  if(result.status!=='found')throw Error('Missing test postcode');
+  const options=await mapPoints(result.match);
+  expect(options.filter(o=>o.display.endsWith(', WA4 1EB'))).toHaveLength(5);
+  expect(options.some(o=>o.display==='Selected property near WA4 1EB')).toBe(true);
+});

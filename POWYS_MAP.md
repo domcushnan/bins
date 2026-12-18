@@ -112,3 +112,7 @@ The open building method found 3,898 numbered candidates in 290 postcodes. DH3 1
 ### Boston, 18 December 2026
 
 335 open building candidates in 37 postcodes. PE21 7LU returned one UK Bin Day visit per container, including two distinct recycling streams. No projections between visits. Brown bins require a [subscription](https://www.boston.gov.uk/article/21021/Garden-Waste-Service-2026-27-Terms-and-Conditions). Use the [published 5.30am time](https://www.boston.gov.uk/media/28693/Bin-collection-calendar-2026-27/pdf/Bin_collection_calendar_2026-27.pdf?m=1770819901043). Household dates are unconfirmed.
+
+### Warrington, 18 December 2026
+
+35,105 numbered candidates over 1,832 postcodes in the Cheshire extract. Label only the intersection of exact postcode matches and the existing 250 nearby property points. The map remains available. Only the postcode and property reference go to UK Bin Day. Show food reminders on supplied household dates when multiple black and blue visits establish a common collection day under the [weekly food rule](https://www.warrington.gov.uk/news/new-food-waste-service-launch) and [Christmas timetable](https://www.warrington.gov.uk/christmas). No reminders from garden dates, inconsistent weekdays or single visits. A direct food feed supersedes the reminders.

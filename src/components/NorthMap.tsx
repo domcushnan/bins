@@ -14,9 +14,23 @@ function ProviderNotice() {
 export default function NorthMap(props:Props) {
   const [byNumber,setByNumber] = useState(false);
   const [value,setValue] = useState('');
+  const [mapOnly,setMapOnly]=useState(false);
+  const homes=props.choices.filter(a=>a.uprn.startsWith('pm-') && a.display.endsWith(', '+a.postcode))
+    .sort((a,b)=>a.display.localeCompare(b.display,'en-GB',{numeric:true}));
   const match = offeredPoint(props.choices,value);
   if (!props.providerArea) return <PointMap {...props}/>;
+  if(homes.length && !mapOnly)return <section>
+    <h2 className="k-section-title">Which address?<small>Only homes with a unique open-map match are listed. You can also choose your home on the map.</small></h2>
+    <button className="k-link" type="button" onClick={()=>setMapOnly(true)}>Use the map or a property reference instead</button>
+    <p className="k-hint">Choosing an address sends the property reference and postcode to UK Bin Day.
+      {' '}<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
+      Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
+    <div className="k-card k-addresses">{homes.map(a=>
+      <button type="button" key={a.uprn} className="k-address" onClick={()=>props.select(a)}>{a.display}</button>
+    )}</div>
+  </section>;
   return <section>
+    {homes.length>0 && <button type="button" className="k-link" onClick={()=>setMapOnly(false)}>Choose a listed address</button>}
     <button className="k-link" type="button" onClick={()=>{
       setValue('');
       setByNumber(!byNumber);
