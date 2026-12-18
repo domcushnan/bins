@@ -67,7 +67,7 @@ border=shapely.geometry.shape(feature['geometry'])
 shapely.prepare(border)
 west,south,east,north=border.bounds
 points=collections.defaultdict(set)
-expanded=args.code in {'W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140'}
+expanded=args.code in {'W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140','E06000018','E07000136','E07000171','E07000139'}
 raw=[]
 with zipfile.ZipFile(args.archive) as archive:
     for name in archive.namelist():

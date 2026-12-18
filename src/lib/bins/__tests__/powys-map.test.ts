@@ -737,3 +737,15 @@ it('keeps both Blackpool presentation options when the calendar cannot identify 
     ['general','unknown','General waste (grey bin or red sack)'],['food','unknown','Food waste'],
   ]);
 });
+
+it.each([
+  ['PE21 7NJ','E07000136',5,52.957022,-0.032802],
+  ['NG34 7PA','E07000139',5,52.994215,-0.41827],
+  ['S80 1NA','E07000171',89,53.302119,-1.130842],
+] as const)('keeps unique East Midlands building labels scoped to %s',async(postcode,gss_code,count,latitude,longitude)=>{
+  const options=await mapPoints({postcode,gss_code,council_name:'Test',latitude,longitude});
+  const named=options.filter(o=>o.display.endsWith(', '+postcode));
+  expect(named).toHaveLength(count);
+  expect(new Set(named.map(o=>o.uprn)).size).toBe(count);
+  expect(new Set(named.map(o=>o.display)).size).toBe(count);
+});

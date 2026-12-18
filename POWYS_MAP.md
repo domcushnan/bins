@@ -310,3 +310,16 @@ The supplementary footprint checks above now apply to Blackpool (2,343 candidate
 At TN35 4NP the council listed all 35 proposed property references but their address labels disagreed. These labels are excluded pending a new check. At TN33 0BD all 13 matched. The Rother provider omitted food compared with the council for the selected home. At FY4 5DY the Blackpool provider returned four of 26 upcoming council entries. The combined grey bin or red sack label leaves the container uncertain. South Holland food reminders remain separate from dated entries.
 
 The Blackpool calendar for FY4 5DY included a previously unsupported general waste label. Without that mapping the parser rejected the whole response, including the food and paper dates. Other unknown labels still fail closed.
+
+### East Midlands address expansion, 18 December 2026
+
+The supplementary footprint checks also cover these four areas. Rebuild using the matching ONS boundary, December OS Open UPRN and the indicated Geofabrik extract. These counts replace earlier totals. The samples do not imply that every suggestion receives a household collection.
+
+| Area | Extract | Open candidates | Postcodes | New labels |
+|---|---|---:|---:|---:|
+| Nottingham | Nottinghamshire | 49,018 | 2,857 | 1,747 |
+| Bassetlaw | Nottinghamshire | 36,579 | 1,920 | 4,319 |
+| Boston | Lincolnshire | 379 | 39 | 44 |
+| North Kesteven | Lincolnshire | 1,755 | 232 | 87 |
+
+Nottingham stores number and street only. Sending a selection to Binable still requires explicit consent. Boston and Bassetlaw require numbered addresses. North Kesteven retains the map and reference options. For one new NG34 7PA choice the council reference and normalised street address agreed. The council and the provider both listed black bin and food caddy on 21 December. No council directory or personal calendar forms part of this build.
