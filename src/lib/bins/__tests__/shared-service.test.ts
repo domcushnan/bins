@@ -62,3 +62,31 @@ it('does not send rollout traffic to the two Devon forms that refused production
   expect(jointService('E07000044',null)).toBe(false);
   expect(jointService('E07000047',null)).toBe(false);
 });
+
+it.each([
+  ['2026-12-19T23:48:24.777Z','2026-12-20T00:00:00.000Z'],
+  ['2027-06-19T22:48:24.777Z','2027-06-19T23:00:00.000Z'],
+])('expires offered options and both selection paths at UK midnight from %s',async(start,midnight)=>{
+  vi.useFakeTimers({now:new Date(start)});
+  try {
+    const pc='ZZ1 1ZZ';
+    const collections=[{date:'2027-07-01',bin_type:'food' as const,colour:'brown',frequency:'weekly' as const}];
+    const adapter={
+      lookupAddresses:vi.fn(async()=>[{uprn:'1',display:'Example',postcode:pc}]),
+      getCollections:vi.fn(async()=>collections),
+    };
+    const lookupSelection=vi.fn(async()=>({address:'Example',collections}));
+    const normal=()=>jointSchedule(adapter,'standard'+start,pc,'1');
+    const combined=()=>jointSchedule({...adapter,lookupSelection},'selection'+start,pc,'1');
+    const [first,second]=await Promise.all([normal(),combined()]);
+    for(const result of [first,second])expect(result).toMatchObject({cached_at:start,expires_at:midnight});
+    vi.setSystemTime(Date.parse(midnight)-1);
+    await Promise.all([normal(),combined()]);
+    for(const method of [adapter.lookupAddresses,adapter.getCollections,lookupSelection])expect(method).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.parse(midnight));
+    const [next]=await Promise.all([normal(),combined()]);
+    for(const method of [adapter.lookupAddresses,adapter.getCollections,lookupSelection])expect(method).toHaveBeenCalledTimes(2);
+    expect(next?.cached_at).toBe(midnight);
+    expect(next?.expires_at).toBe(new Date(Date.parse(midnight)+3600000).toISOString());
+  }finally{vi.useRealTimers();}
+});

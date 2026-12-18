@@ -1,3 +1,4 @@
+import {londonMinutesOfDay} from './collection-time';
 import {WRITES_ON_LOOKUP} from './health/write-on-lookup';
 import type { BinAdapter } from './adapters/base';
 import type { BinAddress, BinCollection, CollectionWindow } from './types';
@@ -211,19 +212,24 @@ export function jointService(code: string, row: unknown) {
 
 // Coalesce concurrent callers on one warm instance. Evict failures immediately.
 function memo<T>(ttl: number, keep:(rows:T[])=>boolean = rows=>!!rows.length) {
-  const cache = new Map<string, {until:number, result:Promise<T[]>}>();
+  const cache = new Map<string, {created:number, until:number, result:Promise<T[]>}>();
   return async (key:string, read:()=>Promise<T[]>) => {
     const hit = cache.get(key);
-    if (hit && hit.until > Date.now()) return {rows:await hit.result, until:hit.until};
+    if (hit && hit.until > Date.now()) return {rows:await hit.result, created:hit.created, until:hit.until};
     cache.delete(key);
     if (cache.size >= 128) cache.delete(cache.keys().next().value!);
+    // The picker may drop expired options and the schedule may discard past
+    // visits at London midnight. During the last hour, cap both at that boundary.
+    const created=Date.now();
+    const now=new Date(created);
+    const remaining=(1440-londonMinutesOfDay(now))*60000-now.getUTCSeconds()*1000-now.getUTCMilliseconds();
+    const until=created+Math.min(ttl,remaining);
     const result = read();
-    const until = Date.now()+ttl;
-    cache.set(key, {until, result});
+    cache.set(key, {created,until,result});
     let rows:T[] = [];
     try {
       rows = await result;
-      return {rows,until};
+      return {rows,created,until};
     } finally {
       if (!keep(rows) && cache.get(key)?.result === result) cache.delete(key);
     }
@@ -240,17 +246,17 @@ export async function jointAddresses(adapter:BinAdapter, code:string, postcode:s
 export async function jointSchedule(adapter:BinAdapter, code:string, postcode:string, uprn:string) {
   const lookup = adapter.lookupSelection;
   if (lookup) {
-    const {rows,until}=await selections(code+'/'+postcode+'/'+uprn,async()=>{
+    const {rows,created,until}=await selections(code+'/'+postcode+'/'+uprn,async()=>{
       const result=await lookup(postcode,uprn);
       return result ? [result] : [];
     });
     if (!rows.length) return null;
-    return {...rows[0],cached_at:new Date(until-3600000).toISOString(),expires_at:new Date(until).toISOString()};
+    return {...rows[0],cached_at:new Date(created).toISOString(),expires_at:new Date(until).toISOString()};
   }
   const options = await jointAddresses(adapter,code,postcode);
   const selected = options.find(a=>a.uprn===uprn && a.postcode===postcode);
   if (!selected) return null;
-  const {rows:collections,until} = await dates(code+'/'+postcode+'/'+uprn,()=>adapter.getCollections(selected));
-  return {address:selected.display,collections,cached_at:new Date(until-3600000).toISOString(),
+  const {rows:collections,created,until} = await dates(code+'/'+postcode+'/'+uprn,()=>adapter.getCollections(selected));
+  return {address:selected.display,collections,cached_at:new Date(created).toISOString(),
     expires_at:new Date(until).toISOString()};
 }
