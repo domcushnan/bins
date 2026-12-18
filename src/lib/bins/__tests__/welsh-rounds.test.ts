@@ -26,5 +26,16 @@ it('distinguishes four-week bins from weekly sacks and honours an early collecti
   expect(rows).toHaveLength(6);
   expect(rows.slice(1,3).map(r=>[r.date,r.dateSource])).toEqual([['2026-12-24','holiday'],['2027-01-02','holiday']]);
   expect(roundCollections(den,4,'',new Date('2027-02-01'))).toEqual([]);
-  expect(roundCollections('W06000023',0,'',now)).toEqual([]);
+  expect(roundCollections('W06000099',0,'',now)).toEqual([]);
+});
+it('does not invent a Powys New Year collection or shift the three-week cycle',()=>{
+  const code='W06000023';
+  const rows=roundCollections(code,4,'2026-12-11',now);
+  expect(rows.filter(c=>c.bin_type==='general').map(c=>c.date)).toEqual(['2027-01-22']);
+  expect(rows.some(c=>c.date==='2026-12-27' && c.dateSource==='holiday')).toBe(true);
+  expect(rows.some(c=>c.date>='2027-01-01' && c.date<='2027-01-03')).toBe(false);
+  expect(roundCollections(code,4,'2026-12-04',now).filter(c=>c.bin_type==='general').map(c=>c.date))
+    .toEqual(['2026-12-27','2027-01-15']);
+  expect(roundCollections(code,4,'',now).some(c=>c.bin_type==='general')).toBe(false);
+  expect(roundCollections(code,0,'',now)[0].date).toBe('2026-12-21');
 });

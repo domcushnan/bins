@@ -1,3 +1,4 @@
+import { weeklyRounds } from '@/lib/bins/welsh-rounds';
 import { jointService, jointAddresses } from '@/lib/bins/shared-service';
 import { storedOnly } from '@/lib/bins/stored-only';
 import { readSnapshot } from '@/lib/bins/stored-reader';
@@ -139,6 +140,12 @@ export async function POST(req: NextRequest) {
       council_name: (council as BinCouncil).name,
       addresses: cached, next_step: nextStep(gss_code, cached).kind,
     });
+  }
+
+  // Hosted Powys form is unavailable. Prefer saved properties above, then
+  // use the published holiday table while current. Keep local lookups intact.
+  if (!local && gss_code==='W06000023' && weeklyRounds(gss_code,0,new Date()).length) {
+    return NextResponse.json({supported:false,gss_code,council_name,next_step:'council'});
   }
 
   try {

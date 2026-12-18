@@ -469,6 +469,8 @@ export default function BinsPage() {
                 today<='2027-01-10'?' Brown bins pause from 25 December 2026 through 10 January 2027.':'')
             : stage.weekdayOnly
             ? 'Your address has not been checked. Holiday dates use the published timetable for your usual weekday. Other dates are estimated. '+
+              (data.gss_code==='W06000023' && data.address.startsWith('Friday') && today<='2027-01-03'
+                ? 'The 1 January round moves to 2 or 3 January. That weekend is omitted. Check your address with Powys from 28 December. ':'')+
               (data.collections.some(c=>c.bin_type==='general')?'Refuse dates depend on the cycle you chose.':'Refuse dates are not included.')
             : data.gss_code === 'S12000017' && londonDateKey(now)<='2027-01-01'
             ? 'Highland Christmas changes for 2026. Collections due on 25 December move to 21–24 December. Those due on 1 January move to 29–31 December. The council gives no exact day for these collections.'
@@ -573,7 +575,7 @@ export default function BinsPage() {
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {city ? <p className="k-next-note">{city.instructions}</p>
                     : northMap ? <p className="k-next-note">Put bins out by 7am.</p>
-                    : stage.weekdayOnly ? <p className="k-next-note">{denbighshire?'Put containers out by 6:30am and leave them until 5pm.':'Put bags out from 7pm the night before and before 7am on collection day.'}</p>
+                    : stage.weekdayOnly && !powys ? <p className="k-next-note">{denbighshire?'Put containers out by 6:30am and leave them until 5pm.':'Put bags out from 7pm the night before and before 7am on collection day.'}</p>
                     : westminster ? <div className="k-next-note">{first.collections.map(c=>c.collectionTimes?.length
                       ? <div key={c.bin_type}>{labelFor(c)} · {c.collectionTimes.join(', ')}</div> : null)}</div>
                     : derry ? <p className="k-next-note">Put bins at the kerbside by 7am.</p>
