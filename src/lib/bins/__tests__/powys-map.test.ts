@@ -339,3 +339,11 @@ it('matches Tonbridge and Malling dated services without moving the Saturday hol
   expect(events.filter(e=>e.date==='2027-01-02')).toHaveLength(2);
   expect(events.every(e=>e.dateSource==='council')).toBe(true);
 });
+
+it('keeps Canterbury garden subscription, food and recycling entries on the same date separate',()=>{
+  const area='E07000106';
+  const dates=['Food','Garden','Recycling'].map(label=>row('2027-01-22',label));
+  const visits=mapEvents({...input,council:area,dates},input.uprn,now,area);
+  expect(visits.map(v=>v.notes)).toEqual(['Food waste','Garden waste (subscribers)','Recycling']);
+  expect(mapEvents({...input,council:area,dates:[...dates,row('2027-01-22','Blue Bin')]},input.uprn,now,area)).toEqual([]);
+});

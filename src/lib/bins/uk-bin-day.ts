@@ -26,6 +26,12 @@ const jointWaste:Record<string,[BinCollection['bin_type'],string,string]>={
   'batteries/small electricals/textiles':['other','unknown','Batteries, small electricals and textiles'],
 };
 const namedServices:Record<NumberedArea|'S12000028'|'S12000011'|'S12000047'|'E07000134'|'E08000028'|'E08000009',Record<string,[BinCollection['bin_type'],string,string]>>={
+  E07000106:{
+    general:['general','unknown','General waste'],
+    recycling:['recycling','unknown','Recycling'],
+    food:['food','unknown','Food waste'],
+    garden:['garden','unknown','Garden waste (subscribers)'],
+  },
   E07000115:{
     'black domestic waste':['general','black','Black bin · General waste'],
     'green recycling':['recycling','green','Green recycling'],

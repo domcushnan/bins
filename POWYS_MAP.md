@@ -72,3 +72,5 @@ Rossendale (E07000125) uses the same licence and Lancashire extract. 282 numbere
 Wigan E08000010 uses the Greater Manchester extract under the same terms (32,071 open candidates in 2,044 postcodes). The selected street and number are sent with postcode and property reference. The provider reports next dates and can omit collections marked TODAY on the council site. Require all four streams, disclose the omission and never derive a visit from the interval.
 
 Tonbridge and Malling E07000115 uses the Kent extract under the same terms (326 unique numbered candidates in 41 postcodes). The selected address is reconstructed server-side and the house number, street, formatted address, postcode and UPRN go to UK Bin Day. No projection beyond the returned events. The [council guide](https://www.tmbc.gov.uk/recycleforall) specifies 7am.
+
+Canterbury E07000106 uses the same Kent extract and terms. The open index contains 22,819 candidates in 1,566 postcodes. The council picker offered the selected address, then displayed an application error. Dates from UK Bin Day are explicitly unconfirmed. The app sends the same address fields as for Tonbridge and Malling.

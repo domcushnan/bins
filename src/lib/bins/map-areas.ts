@@ -29,6 +29,9 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='E07000106')return plan.active===false && plan.adapter_type==='planned' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
+    plan.notes==='Collection dates come only from an API that returns 403 to non-browser requests; no workaround.';
   if(code==='E07000115')return plan.active===true && plan.adapter_type==='custom' &&
     plan.scrape_status==='live' && plan.last_success===null && plan.last_scraped===null && plan.notes===null;
   if(code==='E08000010')return plan.active===false && plan.adapter_type==='planned' &&
