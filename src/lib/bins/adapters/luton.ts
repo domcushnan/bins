@@ -2,7 +2,8 @@
  * Luton Borough Council bin day adapter.
  * GSS: E06000032
  *
- * Idox/govService AchieveService — hybrid placeholder UX +
+ * The public Find address button fills a Select2 picker. Read its offered
+ * values in the embedded form, then use the existing dated
  * sessionFlowAdapter via shared _firmstep helpers.
  *
  * Collection lookup flow:
@@ -13,6 +14,8 @@
  */
 
 import { load } from 'cheerio';
+import { publicForm } from './_public-form';
+import { londonToday } from './_devon-address-finder';
 import { parseUkDate, dedupeCollections } from '../parsing';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
@@ -60,7 +63,7 @@ function inferColour(text: string): string {
 
 export function parseLuton(text: string, now = new Date()): BinCollection[] {
   const out: BinCollection[] = [];
-  const today = now.toISOString().slice(0,10);
+  const today = londonToday(now);
   for (const row of Object.values(firmstepRowsData(text))) {
     // table has one service per row. table2 combines services for display.
     const html = [row.table, row.html, row.display, row.table2].find(v =>
@@ -69,7 +72,7 @@ export function parseLuton(text: string, now = new Date()): BinCollection[] {
     const $ = load(html);
     $('tr').each((_,tr) => {
       const cells = $(tr).find('td');
-      const date = parseUkDate(cells.first().text().trim().replace(/\s+/g,' '));
+      const date = parseUkDate(cells.first().text().trim().replace(/\s+/g,' '),now);
       if (!date || date < today) return;
       const label = cells.eq(1).text().trim();
       if (/unrecognised|sweep street|cleanse str/i.test(label)) return;
@@ -103,16 +106,32 @@ const sessionImpl = sessionFlowAdapter<FirmstepSession>({
   dedupe: false,
 });
 
+export function lutonChoices(options:Pick<BinAddress,'uprn'|'display'>[],postcode:string){
+  const rows = new Map<string,BinAddress>();
+  const compact=postcode.replace(/\s/g,'').toUpperCase();
+  for(const {uprn,display} of options){
+    if(!/^\d{5,12}$/.test(uprn) || !display.replace(/\s/g,'').toUpperCase().includes(compact)) continue;
+    rows.set(uprn,{uprn,display,postcode});
+  }
+  return [...rows.values()];
+}
+
 export const lutonAdapter: BinAdapter = {
   async lookupAddresses(postcode: string): Promise<BinAddress[]> {
     const pc = postcode.trim().toUpperCase().replace(/\s+/, ' ');
-    return [
-      {
-        uprn: '',
-        display: `${pc} — enter your UPRN (find it at findmyaddress.co.uk)`,
-        postcode: pc,
-      },
-    ];
+    return publicForm(BASE_URL+'/service/'+SERVICE_NAME,async page=>{
+      const frame=await page.waitForFrame(f=>f.url().startsWith(BASE_URL+'/fillform/'));
+      await frame.waitForSelector('#postcodeInput',{visible:true});
+      await frame.type('#postcodeInput',pc);
+      await page.keyboard.press('Tab');
+      await frame.waitForSelector('#findAddress',{visible:true});
+      await frame.click('#findAddress');
+      await frame.waitForSelector('#selectAddress option:nth-child(2)');
+      const options=await frame.$$eval('#selectAddress option',els=>els.map(e=>({
+        uprn:e.getAttribute('value')||'',display:e.textContent?.trim()||'',
+      })));
+      return lutonChoices(options,pc);
+    });
   },
   getCollections: sessionImpl.getCollections,
 };

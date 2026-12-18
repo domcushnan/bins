@@ -93,3 +93,17 @@ it('uses revised dates for Dover and retains separate paper collections',async()
     ['2026-12-29','Recycling Collection'],['2026-12-29','Paper/Card Collection'],
   ]);
 });
+
+it('offers Luton properties once each without requiring the user to enter a UPRN',async()=>{
+  const {lutonChoices}=await import('../adapters/luton');
+  const {nextStep}=await import('../steps');
+  const rows=lutonChoices([
+    {uprn:'',display:'Choose your address'},
+    {uprn:'123456789',display:'Example A, LU1 1TF'},
+    {uprn:'123456789',display:'Example A, LU1 1TF'},
+    {uprn:'123456780',display:'Example B, lu11tf'},
+    {uprn:'123456781',display:'Example C, LU1 1AA'},
+  ],'LU1 1TF');
+  expect(rows).toHaveLength(2);
+  expect(nextStep('E06000032',rows).kind).toBe('choose');
+});
