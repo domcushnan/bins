@@ -2,7 +2,77 @@
 import json,sys,osmium,collections,math,shapely,re,base64,struct,zipfile,hashlib
 from pathlib import Path
 base=Path('src/lib/bins').resolve()
-groups={'wales':['W06000023','W06000004','W06000024','W06000013'],'lincolnshire':['E07000139','E07000140'],'lancashire':['E06000009'],'scotland':['S12000011','S12000028','S12000006','S12000010','S12000047'],'east-sussex':['E07000064','E07000065']}
+groups={
+  "wales": [
+    "W06000023",
+    "W06000004",
+    "W06000024",
+    "W06000013"
+  ],
+  "lincolnshire": [
+    "E07000139",
+    "E07000140"
+  ],
+  "lancashire": [
+    "E06000009"
+  ],
+  "scotland": [
+    "S12000011",
+    "S12000028",
+    "S12000006",
+    "S12000010",
+    "S12000047"
+  ],
+  "east-sussex": [
+    "E07000064",
+    "E07000065"
+  ],
+  "derbyshire": [
+    "E07000033"
+  ],
+  "devon": [
+    "E07000040",
+    "E07000041",
+    "E07000047"
+  ],
+  "somerset": [
+    "E06000024"
+  ],
+  "west-yorkshire": [
+    "E08000034"
+  ],
+  "tyne-and-wear": [
+    "E08000023"
+  ],
+  "leicestershire": [
+    "E07000134"
+  ],
+  "east-yorkshire-with-hull": [
+    "E06000010"
+  ],
+  "dorset": [
+    "E06000059"
+  ],
+  "gloucestershire": [
+    "E06000025"
+  ],
+  "west-midlands": [
+    "E08000025",
+    "E08000028"
+  ],
+  "berkshire": [
+    "E06000037"
+  ],
+  "warwickshire": [
+    "E07000221"
+  ],
+  "cheshire": [
+    "E06000007"
+  ],
+  "greater-london": [
+    "E09000013"
+  ]
+}
 def sources(key):return dict(re.findall(r"(\w{9}):\(\)=>import\('\./([^']+\.json)'",(base/'powys-map.ts').read_text().split('const '+key+'={')[1].split('};')[0]))
 def load(g):
  data=json.load(open(base/'map-postcodes'/(g+'.json')))
@@ -109,7 +179,28 @@ def join(area):
 
 def publish(groups,filename):
  result={}
- blocked=['65cb5543d4a30d4443577a08f14b9ef5', '66875658126808a33d15b4f4c1e33ad6', '6a40e153a7942ff9991bc88952d8e155', '7137e923e1f61f9f51835f4f7525bf1d', 'c0aacdba9224d041bbc7c8f1d4fe952a']
+ blocked=[
+   "2e8af661cf0092bbc8207af97d044d5a",
+   "55d73ace30f506802dc0956677a3dec9",
+   "6580829735d6abed08acceac04110490",
+   "65cb5543d4a30d4443577a08f14b9ef5",
+   "66875658126808a33d15b4f4c1e33ad6",
+   "67078fd085374dd45b243cacedc19df5",
+   "68151918ae993c3973c7c19cad2928dd",
+   "6a40e153a7942ff9991bc88952d8e155",
+   "7137e923e1f61f9f51835f4f7525bf1d",
+   "756d9e98d374337b5281d8acd317801a",
+   "7d890f6104ad009b4ee7635ea4d78236",
+   "8037c8145b55699fcd1b5f3ce6920c76",
+   "94abcfaff44f341cc56858e499a88b3e",
+   "c0aacdba9224d041bbc7c8f1d4fe952a",
+   "c7a38ce8c11a27a25b2a51f6380cb346",
+   "c7be01cdebcbe6fda85d985391cefb39",
+   "d9c36aeeb5492b6419f3316f191596fe",
+   "ddb74d9d612d91ed132f5e4636b55b55",
+   "eb6eec1ca9720c005454dc313ae38fc5",
+   "f10ec797fcb9b9e42d40d78772d4cf99"
+ ]
  ids=set()
  keys=set()
  for g,pcs in sorted(groups.items()):

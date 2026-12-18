@@ -491,7 +491,9 @@ it('links Warrington food only to matching household rounds and published change
 it('offers Warrington numbered matches alongside unnamed points without relabelling nearby postcodes',async()=>{
   const options=await mapPoints({postcode:'WA4 1EB',council_name:'Warrington',gss_code:'E06000007',
     latitude:53.381307,longitude:-2.576199});
-  expect(options.filter(o=>o.display.endsWith(', WA4 1EB'))).toHaveLength(5);
+  const homes=options.filter(o=>o.display.endsWith(', WA4 1EB'));
+  expect(homes).toHaveLength(21);
+  expect(new Set(homes.map(o=>o.display)).size).toBe(21);
   expect(options.some(o=>o.display==='Selected property near WA4 1EB')).toBe(true);
 });
 
