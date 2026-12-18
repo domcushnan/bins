@@ -1,3 +1,4 @@
+import {derbyshireChristmas,derbyshireEnd} from './north-east-derbyshire';
 import {bucksEnd,bucksFestive} from './bucks-festive';
 import {antrimChecked,antrimStored} from './antrim-checked';
 import {shropshireChecked,shropshireStored} from './shropshire-checked';
@@ -47,6 +48,7 @@ const changes:Record<Code,Record<string,string>>={
 
 // Only use an offline picker, never a submission-capable property adapter.
 export function residentAdapter(code:string,row:unknown,postcode?:string){
+  if(code==='E07000038' && row===null && londonDateKey(new Date())<=derbyshireEnd)return derbyshireChristmas;
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;

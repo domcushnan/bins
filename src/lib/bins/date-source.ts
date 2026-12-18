@@ -1,6 +1,7 @@
 import {residentCode} from './resident-rounds';
 // Also applies to old cache rows which predate any event-level metadata.
 const projected = new Set([
+  'E07000038',
   'E09000001','N09000004',
   'E09000033', 'W06000024', 'E08000009', 'E09000030',
 ]);
@@ -12,6 +13,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if(code==='E07000038')return 'Christmas week only. Estimated from your chosen area and weekday. Your address has not been checked. Friday 25 December moves to Tuesday 29 December. Garden bins are excluded.';
   if(code==='E07000131')return 'Next collections from Harborough’s FCC calendar. Put bins out before 7am. Garden collections require a subscription.';
   if(code==='E07000035')return 'Put bins out by 7am. Keep paper and cardboard separate from other recycling.';
   if(code==='E08000009')return 'These dates are estimated from the council’s weekday. The bin type is unknown. Christmas Day and New Year’s Day are omitted because replacement dates depend on the bin.';

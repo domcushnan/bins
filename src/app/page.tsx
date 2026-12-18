@@ -495,7 +495,8 @@ export default function BinsPage() {
         {stage.name === 'addresses' && !stage.addresses[0]?.uprn.startsWith('bucks-') && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004') || privateFile) && (
           <div>
             <h2 className="k-section-title">
-              {(residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
+              {stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? 'Which calendar and usual bin day?' :
+               (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.addresses[0]?.uprn.startsWith('bwd-') ? 'Which collection calendar?' :
                stage.addresses[0]?.uprn.startsWith('ip27-day-') ? 'What’s your usual bin day?' :
                stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
@@ -505,7 +506,9 @@ export default function BinsPage() {
                (['E07000122','E07000125','E07000219'].includes(stage.gssCode) || stage.addresses[0]?.uprn.startsWith('nm27-')) && !privateFile ? 'Which collection calendar?' :
                ['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
-              <small>{stage.gssCode==='N09000005' && !privateFile
+              <small>{stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile
+                ? 'North East Derbyshire · Christmas week only. Choose the area on your printed calendar and your usual weekday. Only upcoming rounds are listed. We can’t check your address. If unsure, don’t guess.'
+                : stage.gssCode==='N09000005' && !privateFile
                 ? 'Derry and Strabane · Choose the normal weekday for your black and blue bins. We can’t check your address. Only choose a day you know.'
                 : stage.gssCode===CITY_CODE && !privateFile
                 ? 'The City of London publishes timetables by service. Choose your estate, or tell us whether your private block has a bin store.'
@@ -812,7 +815,8 @@ export default function BinsPage() {
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
           const putOutOnly=data.gss_code==='S12000011' && first?.collections.some(c=>c.dateSource==='holiday');
-          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly ? 1440 : sandwell || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
+          const derbyshireEstimate=data.uprn.startsWith('ned26-');
+          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : sandwell || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +(weekdayCalendar(data.gss_code) && data.provider==='uk-bin-day'
             ? (c.dateSource==='calendar'?' · Matched date':'')
             : data.gss_code==='E09000017' && data.provider==='uk-bin-day'
@@ -822,7 +826,7 @@ export default function BinsPage() {
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !derbyshireEstimate && !putOutOnly && !regionalPicker && !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !bucks && !scilly && !powys && !dundee && !midlothian && !newry && !sandwell && !earlyKerbside && data.gss_code!=='E07000143' && data.gss_code!=='E07000135' && !fulham && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -904,7 +908,8 @@ export default function BinsPage() {
                     </div>
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
-                  {putOutOnly ? <p className="k-next-note">Leave bins out until collected. The pickup date is unconfirmed.</p>
+                  {derbyshireEstimate ? <p className="k-next-note">Check your printed calendar before putting bins out.</p>
+                    : putOutOnly ? <p className="k-next-note">Leave bins out until collected. The pickup date is unconfirmed.</p>
                     : city ? <p className="k-next-note">{city.instructions}</p>
                     : brentwood ? <p className="k-next-note">{data.collections[0]?.notes} · Put bins out by 7:30am.</p>
                     : round ? <p className="k-next-note">{residentDeadline(data.gss_code)}</p>

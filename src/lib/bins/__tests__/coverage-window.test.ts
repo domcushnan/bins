@@ -2,6 +2,7 @@ import {expect,it} from 'vitest';
 import {withinCoverageWindow,coverageResult} from '../coverage-window';
 
 it.each([
+  ['E07000038','2026-12-29','2026-12-30'],
   ['E06000060','2027-01-16','2027-01-17'],
   ['N09000008','2027-01-15','2027-01-16'],
   ['E06000051','2027-03-17','2027-03-18'],
