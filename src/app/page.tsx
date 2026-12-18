@@ -3,7 +3,7 @@
 import {somersetChanges} from '@/lib/bins/somerset-notice';
 import BucksPicker from '@/components/BucksPicker';
 import {nuneatonStreet} from '@/lib/bins/nuneaton-streets';
-import {serviceHorizon} from '@/lib/bins/service-horizon';
+import {binableHorizon,serviceHorizon} from '@/lib/bins/service-horizon';
 import {weekdayCalendar} from '@/lib/bins/weekday-codes';
 import {requiresStreet,numberedArea} from '@/lib/bins/map-codes';
 import {surreyLabel} from '@/lib/bins/surrey';
@@ -706,7 +706,8 @@ export default function BinsPage() {
           const wolvesHoliday=wolves && today<='2026-12-31' && data.collections.some(c=>
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const providerPoint=data.uprn.startsWith('pm-');
-          const horizon=providerPoint && serviceHorizon(data.gss_code,data.collections,today);
+          const horizon=data.provider==='binable' ? binableHorizon(data.collections,today)
+            : providerPoint && serviceHorizon(data.gss_code,data.collections,today);
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
           const notice = stage.street ? <>Council calendar {stage.street.name} for <a href={stage.street.url}>your street</a>. Put bins out by 7am. Green bins are for subscribers only. Shared bins may differ.</>
             : data.uprn.startsWith('bucks-')
@@ -728,7 +729,7 @@ export default function BinsPage() {
             : data.gss_code==='E07000148' && data.uprn.startsWith('nor-')
             ? 'Norwich household calendar. Food waste is collected on both weeks. The dates include bank holiday changes. Garden subscriptions are separate.'
             : data.provider==='binable'
-            ? (data.gss_code==='S12000036'?'Dates via Binable. Glass may be missing. Confirm the organic waste service before putting it out.':
+            ? (data.gss_code==='S12000036'?<>Dates via Binable. Glass may be missing. Organic waste is unconfirmed. Edinburgh collects food weekly.{today<='2027-01-12' && <> Brown garden bins are <a href="https://www.edinburgh.gov.uk/festivedates">paused from 14 December to 12 January</a>.</>}</>:
               data.gss_code==='E07000225'?'Next dates via Binable. Check the food caddy separately as its day may differ. Garden waste is for subscribers only. The council has not independently confirmed this address match.':
               data.gss_code==='E07000086'?'Next dates via Binable. Food is collected weekly but only the next reported date is shown. Garden waste requires a subscription. Shared bins may differ.':
               data.gss_code==='E06000043'?'Dates via Binable. Organic waste may mean food or garden waste. Confirm the service before putting it out.':

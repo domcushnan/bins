@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest';
-import {serviceHorizon} from '../service-horizon';
+import {binableHorizon,serviceHorizon} from '../service-horizon';
 import type {BinCollection} from '../types';
 
 const today='2026-12-18';
@@ -13,4 +13,19 @@ it('shows the last supplied weekly date without creating a later visit',()=>{
   expect(serviceHorizon('E08000028',rows,'2027-01-19')).toBeNull();
   expect(serviceHorizon('W06000023',[visit('2027-01-18','food'),visit('2027-01-20','general')],today)).toBeNull();
   expect(serviceHorizon('W06000023',rows.map(r=>({...r,dateSource:'estimate'})),today)).toBeNull();
+});
+
+it('shows where each Edinburgh household stream ends even when organic dates continue',()=>{
+  const rows=[visit('2027-03-10','other'),visit('2026-12-30','general'),visit('2026-12-23','recycling')]
+    .map(v=>({...v,dateSource:'calendar' as const}));
+  expect(binableHorizon(rows,today)).toBe('General waste dates end on Wednesday 30 December. Recycling dates end on Wednesday 23 December. Check again for more dates.');
+  expect(binableHorizon(rows,'2026-12-24')).toContain('Recycling dates are missing.');
+  expect(binableHorizon(rows,'2027-03-11')).toBeNull();
+  expect(rows).toHaveLength(3);
+});
+
+it('ignores estimated visits and short gaps in the household calendar',()=>{
+  const rows=[visit('2026-12-28','general'),visit('2026-12-22','recycling')]
+    .map(v=>({...v,dateSource:'calendar' as const}));
+  expect(binableHorizon([...rows,{...visit('2027-01-20','food'),dateSource:'estimate'}],today)).toBeNull();
 });
