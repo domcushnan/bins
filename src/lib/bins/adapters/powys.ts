@@ -1,32 +1,18 @@
-/**
- * Powys County Council bin day adapter.
- *
- * GOSS CMS BINDAYLOOKUP form on en.powys.gov.uk/binday.
- *
- *   Address: JSONP /apiserver/postcode call (no browser needed), via the
- *            council proxy when configured (Cloudflare challenges cloud
- *            IPs), with the __cb({…}) unwrap. Errors throw.
- *   Collection: GOSS form requires cookie consent + client-side JS to
- *            populate COLLECTIONDATES via AJAX. Must use Puppeteer with
- *            consent cookies pre-set; no straightforward fetch fallback.
- *            Stays hand-rolled.
- */
+/** GOSS postcodeSearch JSONP, followed by a session-bound HTML form. */
+import { localLookup } from '../local';
 import type { Browser, Page } from 'puppeteer-core';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { proxyEndpoint } from '../proxy';
 import {
   BROWSER_UA,
-  inferBinType,
-  inferColour,
-  inferFrequency,
   normalisePostcode,
   parseUkDate,
   dedupeCollections,
   safeFetch,
 } from '../parsing';
 
-const BASE_URL = 'https://en.powys.gov.uk/binday?ccp=true';
+const BASE_URL = 'https://en.powys.gov.uk/binday';
 const POSTCODE_API = 'https://en.powys.gov.uk/apiserver/postcode';
 const GSS_CODE = 'W06000023';
 
@@ -45,10 +31,9 @@ const POWYS_HEADERS = {
 
 export function powysPostcodeUrl(postcode: string): string {
   const jsonrpc = JSON.stringify({
-    jsonrpc: '2.0',
     id: 1,
     method: 'postcodeSearch',
-    params: { postcode },
+    params: { provider: '', postcode },
   });
   return `${POSTCODE_API}?jsonrpc=${encodeURIComponent(jsonrpc)}&callback=__cb`;
 }
@@ -64,7 +49,7 @@ export function parsePowysAddresses(body: string, postcode: string): BinAddress[
   if (/^<!DOCTYPE|^<html/i.test(trimmed)) {
     throw new Error('Powys postcode lookup returned an HTML page (likely a bot challenge)');
   }
-  const unwrapped = trimmed.replace(/^__cb\(/, '').replace(/\);?$/, '');
+  const unwrapped = trimmed.replace(/^[a-zA-Z_$][\w$]*\(/, '').replace(/\);?$/, '');
   let data: GossResponse;
   try {
     data = JSON.parse(unwrapped) as GossResponse;
@@ -98,6 +83,7 @@ async function fetchViaProxy(url: string): Promise<string | null> {
     body: JSON.stringify({ url, headers: POWYS_HEADERS }),
     tag: 'PowysAdapter:proxy',
   });
+  if (res && [401,403,429].includes(res.status)) throw new Error('Powys lookup unavailable');
   if (!res?.ok) {
     if (res) console.warn('[PowysAdapter] proxy returned', res.status);
     return null;
@@ -107,16 +93,11 @@ async function fetchViaProxy(url: string): Promise<string | null> {
 
 async function lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
   const postcode = normalisePostcode(rawPostcode);
+  if (localLookup()) return withForm(postcode, async (_, rows) => rows);
   const url = powysPostcodeUrl(postcode);
 
   const viaProxy = await fetchViaProxy(url);
-  if (viaProxy !== null) {
-    try {
-      return parsePowysAddresses(viaProxy, postcode);
-    } catch (err) {
-      console.warn('[PowysAdapter] proxy response unusable, trying direct:', String(err));
-    }
-  }
+  if (viaProxy !== null) return parsePowysAddresses(viaProxy, postcode);
 
   const res = await safeFetch(url, { headers: POWYS_HEADERS, tag: 'PowysAdapter' });
   if (!res) throw new Error('Powys postcode lookup could not connect');
@@ -131,6 +112,7 @@ async function lookupAddresses(rawPostcode: string): Promise<BinAddress[]> {
 async function launchBrowser(): Promise<Browser> {
   const chromium = (await import('@sparticuz/chromium')).default;
   const puppeteer = (await import('puppeteer-core')).default;
+  if (localLookup()) return puppeteer.launch({ channel: 'chrome', headless: false });
   return puppeteer.launch({
     args: chromium.args,
     defaultViewport: { width: 1400, height: 900 },
@@ -139,210 +121,81 @@ async function launchBrowser(): Promise<Browser> {
   });
 }
 
-function parseCollectionHtml(html: string): BinCollection[] {
-  const text = html
-    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+const prefix = '#BINDAYLOOKUP_ADDRESSLOOKUP_ADDRESSLOOKUP';
 
-  const HEADING_PATTERNS: RegExp[] = [
-    /Recycling\s+and\s+Food\s+Waste/i,
-    /General\s+Rubbish(?:\s*\/\s*Wheelie\s+[Bb]in)?/i,
-    /Wheelie\s+[Bb]in/i,
-    /Garden\s+Waste/i,
-    /Glass\s+Recycl\w*/i,
-    /Clinical\s+Waste/i,
-    /Medical\s+Waste/i,
-    /Food\s+Waste/i,
-    /Bulky\s+Waste/i,
-    /Large\s+Item\s+Waste/i,
-    /Recycl\w+/i,
-  ];
-
-  interface Chunk { start: number; end: number; heading: string; bin_type: BinCollection['bin_type'] }
-  const chunks: Chunk[] = [];
-  const covered = new Set<number>();
-
-  for (const re of HEADING_PATTERNS) {
-    const m = re.exec(text);
-    if (!m) continue;
-    if ([...Array(m[0].length)].some((_, i) => covered.has(m.index + i))) continue;
-    for (let i = 0; i < m[0].length; i++) covered.add(m.index + i);
-    chunks.push({
-      start: m.index,
-      end: m.index + m[0].length,
-      heading: m[0],
-      bin_type: inferBinType(m[0]),
-    });
+async function withForm<T>(postcode: string, read: (page: Page, rows: BinAddress[]) => Promise<T>) {
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(15000);
+    const start = await page.goto(BASE_URL, { waitUntil: 'load' });
+    if (!start?.ok()) throw new Error('Powys form unavailable');
+    const reject = await page.$('::-p-aria(Reject all[role="button"])') ??
+      await page.$('#cookie-consent-form ::-p-text(Reject all)');
+    if (reject) await reject.click();
+    if (reject) await page.waitForSelector('#cookie-consent-form',{hidden:true});
+    await page.waitForSelector(prefix + 'POSTCODE', { visible: true });
+    await page.type(prefix + 'POSTCODE', postcode);
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.url().startsWith(POSTCODE_API + '?')),
+      page.click(prefix + 'SEARCH'),
+    ]);
+    if (!response.ok()) throw new Error('Powys address service unavailable');
+    const rows = parsePowysAddresses(await response.text(), postcode);
+    return await read(page, rows);
+  } finally {
+    await browser.close();
   }
-  chunks.sort((a, b) => a.start - b.start);
+}
 
-  const DATE_RE =
-    /(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}|\b\d{1,2}\/\d{1,2}\/\d{4}\b/gi;
-
-  if (chunks.length === 0) {
-    const collections: BinCollection[] = [];
-    let m: RegExpExecArray | null;
-    while ((m = DATE_RE.exec(text)) !== null) {
-      const iso = parseUkDate(m[0]);
-      if (!iso) continue;
-      const ctx = text.slice(Math.max(0, m.index - 400), m.index + m[0].length + 60);
-      collections.push({
-        bin_type: inferBinType(ctx),
-        date: iso,
-        colour: inferColour(ctx),
-        frequency: inferFrequency(ctx),
-        notes: ctx.replace(/\s+/g, ' ').trim().slice(0, 200) || undefined,
-      });
-    }
-    return dedupeCollections(collections);
-  }
-
+export function parsePowysDates(text: string): BinCollection[] {
   const collections: BinCollection[] = [];
-  for (let i = 0; i < chunks.length; i++) {
-    const chunk = chunks[i];
-    const nextStart = i + 1 < chunks.length ? chunks[i + 1].start : text.length;
-    const chunkText = text.slice(chunk.start, nextStart);
-
-    DATE_RE.lastIndex = 0;
-    let dm: RegExpExecArray | null;
-    while ((dm = DATE_RE.exec(chunkText)) !== null) {
-      const iso = parseUkDate(dm[0]);
-      if (!iso) continue;
-      const ctxStart = Math.max(0, dm.index - 30);
-      const ctxEnd = Math.min(chunkText.length, dm.index + dm[0].length + 30);
-      const context = `${chunk.heading} ${chunkText.slice(ctxStart, ctxEnd)}`;
-      collections.push({
-        bin_type: chunk.bin_type,
-        date: iso,
-        colour: inferColour(context),
-        frequency: inferFrequency(context),
-        notes: chunkText.slice(ctxStart, ctxEnd).replace(/\s+/g, ' ').trim().slice(0, 200) || undefined,
-      });
+  let heading = '';
+  for (const line of text.split(/\n/).map(s => s.trim())) {
+    if (/^(General Rubbish|Purple Bags?|Recycling and Food Waste|Garden Waste|Bulky Waste)/i.test(line)) {
+      heading = line;
+      continue;
+    }
+    const match = line.match(/\b\d{1,2}(?:st|nd|rd|th)?\s+[a-z]+\s+\d{4}\b/i);
+    if (!match || !heading || /^Bulky/i.test(heading)) continue;
+    const date = parseUkDate(match[0]);
+    if (!date) continue;
+    const types: BinCollection['bin_type'][] = /^Recycling/i.test(heading)
+      ? ['recycling', 'food'] : [/^Garden/i.test(heading) ? 'garden' : 'general'];
+    for (const bin_type of types) {
+      collections.push({ bin_type, date, colour: '', frequency: bin_type === 'food' || bin_type === 'recycling'
+        ? 'weekly' : 'unknown', notes: heading });
     }
   }
-  return dedupeCollections(collections);
+  return dedupeCollections(collections).sort((a,b) => a.date.localeCompare(b.date));
+}
+
+export function powysOption(rows: BinAddress[], address: BinAddress) {
+  const i = rows.findIndex(row => row.uprn === address.uprn &&
+    normalisePostcode(row.postcode) === normalisePostcode(address.postcode));
+  if (i < 0) throw new Error('Property not offered at this postcode');
+  return String(i);
 }
 
 export const powysAdapter: BinAdapter = {
   lookupAddresses,
-  async getCollections(address: BinAddress): Promise<BinCollection[]> {
-    let browser: Browser | null = null;
-    try {
-      browser = await launchBrowser();
-      const page: Page = await browser.newPage();
-
-      await page.setCookie(
-        { name: 'gi_consent_saved', value: '-1425284887', domain: 'en.powys.gov.uk', path: '/', secure: true, httpOnly: true },
-        { name: 'gi_consent_analytics', value: 'true', domain: 'en.powys.gov.uk', path: '/', secure: false, httpOnly: false },
-      );
-
-      await page.goto(BASE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      await new Promise(r => setTimeout(r, 1500));
-
-      const postcodeInput = '#BINDAYLOOKUP_ADDRESSLOOKUP_ADDRESSLOOKUPPOSTCODE';
-      await page.waitForSelector(postcodeInput, { timeout: 10000 });
-
-      await page.type(postcodeInput, address.postcode);
-      await page.click('#BINDAYLOOKUP_ADDRESSLOOKUP_ADDRESSLOOKUPSEARCH');
-
-      const addressSel = '#BINDAYLOOKUP_ADDRESSLOOKUP_ADDRESSLOOKUPADDRESS';
-      let uprnSelected = false;
-      try {
-        await page.waitForFunction(
-          (sel: string) => {
-            const el = document.querySelector(sel) as HTMLSelectElement | null;
-            return el && el.options.length > 1;
-          },
-          { timeout: 15000 },
-          addressSel,
-        );
-        const opts = await page.evaluate((sel: string, displayAddress: string) => {
-          const el = document.querySelector(sel) as HTMLSelectElement | null;
-          if (!el) return false;
-          const normalise = (s: string) => s.toUpperCase().replace(/[,.\s]+/g, ' ').trim().slice(0, 20);
-          const target = normalise(displayAddress);
-          const opt = Array.from(el.options).find(o => normalise(o.text).startsWith(target.slice(0, 10)));
-          if (opt) {
-            el.value = opt.value;
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-            return opt.value;
-          }
-          if (el.options.length > 1) {
-            el.selectedIndex = 1;
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-            return el.options[1].value;
-          }
-          return false;
-        }, addressSel, address.display);
-        uprnSelected = !!opts;
-      } catch { /* fall through to UPRN injection */ }
-
-      if (!uprnSelected) {
-        await page.evaluate(
-          (uprn: string, postalAddress: string, postcode: string) => {
-            const setVal = (id: string, val: string) => {
-              const el = document.getElementById(id) as HTMLInputElement | null;
-              if (el) { el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); }
-            };
-            setVal('BINDAYLOOKUP_ADDRESSLOOKUP_UPRN', uprn);
-            setVal('BINDAYLOOKUP_ADDRESSLOOKUP_POSTALADDRESS', postalAddress);
-            setVal('BINDAYLOOKUP_ADDRESSLOOKUP_ADDRESSLOOKUPPOSTCODE', postcode);
-
-            const sel = document.getElementById('BINDAYLOOKUP_ADDRESSLOOKUP_ADDRESSLOOKUPADDRESS') as HTMLSelectElement | null;
-            if (sel) {
-              const opt = document.createElement('option');
-              opt.value = uprn;
-              opt.text = postalAddress;
-              opt.selected = true;
-              sel.appendChild(opt);
-              sel.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-
-            const next = document.getElementById('BINDAYLOOKUP_ADDRESSLOOKUP_ADDRESSLOOKUPBUTTONS_NEXT') as HTMLButtonElement | null;
-            if (next) {
-              next.style.display = '';
-              next.style.visibility = 'visible';
-              next.removeAttribute('disabled');
-            }
-          },
-          address.uprn,
-          address.display,
-          address.postcode,
-        );
-      }
-
-      await new Promise(r => setTimeout(r, 500));
-
-      const nextBtn = '#BINDAYLOOKUP_ADDRESSLOOKUP_ADDRESSLOOKUPBUTTONS_NEXT';
-      await page.waitForSelector(nextBtn, { timeout: 5000 });
-      await page.click(nextBtn);
-
-      try {
-        await page.waitForSelector('[id*="COLLECTIONDATES"]', { timeout: 25000 });
-      } catch { /* grab body anyway */ }
-      await new Promise(r => setTimeout(r, 1500));
-
-      const html = await page.evaluate(() => {
-        const el =
-          document.querySelector('#BINDAYLOOKUP_COLLECTIONDATES_COLLECTIONDATES_OUTER') ??
-          document.querySelector('[id*="COLLECTIONDATES_OUTER"]') ??
-          document.querySelector('[id*="COLLECTIONDATES"]') ??
-          document.body;
-        return el.innerHTML;
-      });
-
-      return parseCollectionHtml(html);
-    } catch (err) {
-      console.error('[PowysAdapter] getCollections error:', String(err));
-      return [];
-    } finally {
-      if (browser) await browser.close();
-    }
+  async getCollections(address) {
+    return withForm(normalisePostcode(address.postcode), async (page, rows) => {
+      const option = powysOption(rows, address);
+      await page.waitForSelector(prefix + 'ADDRESS option[value="' + option + '"]');
+      await page.select(prefix + 'ADDRESS', option);
+      // Re-check the form's own value after the native change handler runs.
+      await page.waitForFunction((id: string) =>
+        document.querySelector<HTMLInputElement>('[name="BINDAYLOOKUP_ADDRESSLOOKUP_UPRN"]')?.value === id,
+        { timeout: 3000 }, address.uprn);
+      const next = await page.waitForSelector('#BINDAYLOOKUP_ADDRESSLOOKUP_ADDRESSLOOKUPBUTTONS_NEXT', { visible: true });
+      if (!next) throw new Error('Missing next button');
+      const [result] = await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), next.click()]);
+      if (!result?.ok()) throw new Error('Powys form submission failed');
+      const body = await page.$eval('#BINDAYLOOKUP_FORM', el => (el as HTMLElement).innerText);
+      if (!/Lookup Another Address/i.test(body)) throw new Error('Unexpected Powys result');
+      return parsePowysDates(body);
+    });
   },
 };
 

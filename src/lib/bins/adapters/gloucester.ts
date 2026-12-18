@@ -32,7 +32,6 @@ import {
 const GSS_CODE = 'E07000081';
 const PORTAL = 'https://gloucester-self.achieveservice.com';
 const SERVICE = 'Bins___Check_your_bin_day';
-const TAG = 'gloucester';
 const TIMEOUT_MS = 30_000;
 
 const ADDRESS_LOOKUP_ID = '57fb9bf5aa4b8';

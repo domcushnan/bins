@@ -175,7 +175,7 @@ const collectionImpl = htmlScrapeAdapter({
 export const southamptonAdapter: BinAdapter = {
   async lookupAddresses(postcode: string): Promise<BinAddress[]> {
     const pc = postcode.trim().toUpperCase().replace(/\s+/, ' ');
-    return [{ uprn: pc, display: pc, postcode: pc }];
+    return [{ uprn: '', display: 'Enter your UPRN', postcode: pc }];
   },
   async getCollections(address: BinAddress): Promise<BinCollection[]> {
     if (!/^\d{6,}$/.test(address.uprn)) return [];

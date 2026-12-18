@@ -121,8 +121,12 @@ const impl = jsonApiAdapter({
 });
 
 export const redcarClevelandAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
+  async lookupAddresses(postcode: string, detail?: string): Promise<BinAddress[]> {
     const pc = postcode.trim().toUpperCase();
+    if (detail) {
+      const matches = await impl.lookupAddresses(detail + ' ' + pc);
+      return matches.map(row => ({ ...row, postcode: pc }));
+    }
     const results = await impl.lookupAddresses(pc);
     if (results.length > 0) return results;
     return [{

@@ -1,5 +1,9 @@
 'use client';
 
+import CouncilDetail from '@/components/CouncilDetail';
+import CouncilLink from '@/components/CouncilLink';
+import { nextStep, type Detail } from '@/lib/bins/steps';
+
 import Link from 'next/link';
 import WheelieBin from '@/components/WheelieBin';
 import BinLorry from '@/components/BinLorry';
@@ -181,6 +185,7 @@ function Loading({ sublabel }: { sublabel?: string }) {
 // ─── Stage types ──────────────────────────────────────────────────────────────
 
 type Stage =
+  | { name: 'detail'; kind: Detail; gssCode: string; council: string; postcode: string }
   | { name: 'input' }
   | { name: 'loading' }
   | { name: 'unsupported'; councilName: string }
@@ -193,6 +198,8 @@ type Stage =
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function BinsPage() {
+  const [code, setCode] = useState('');
+  const [previous, setPrevious] = useState<Stage | null>(null);
   const [stage, setStage] = useState<Stage>({ name: 'input' });
   const [postcode, setPostcode] = useState('');
   const now = useNow();
@@ -211,19 +218,32 @@ export default function BinsPage() {
 
   async function handlePostcodeSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const cleaned = postcode.trim().toUpperCase();
+    await search();
+  }
+
+  async function search(detail?: string) {
+    const cleaned = postcode.toUpperCase().replace(/\s+/g, '');
     if (!cleaned) return;
 
     setStage({ name: 'loading' });
 
-    const result = await findAddresses(cleaned);
+    const result = await findAddresses(cleaned, fetch, detail, setCode);
     if (result.kind === 'error') setStage({ name: 'error', error: result.error });
     else if (result.kind === 'unsupported') setStage({ name: 'unsupported', councilName: result.councilName });
     else if (result.kind === 'no-addresses') setStage({ name: 'no-addresses', councilName: result.councilName, postcode: cleaned });
-    else setStage({ name: 'addresses', gssCode: result.gssCode, councilName: result.councilName, addresses: result.addresses, postcode: cleaned });
+    else {
+      const { gssCode, councilName: council, addresses } = result;
+      const step = nextStep(gssCode, addresses);
+      const pc = addresses[0]?.postcode || postcode;
+      if (step.kind === 'choose') setStage({ name: 'addresses', gssCode, councilName: council, addresses: step.choices, postcode: pc });
+      else if (step.kind === 'direct') await handleAddressSelect(step.address, gssCode);
+      else if (step.kind === 'unsupported' || step.kind === 'empty') setStage({ name: 'unsupported', councilName: council });
+      else setStage({ name: 'detail', kind: step.kind, council, gssCode, postcode: pc });
+    }
   }
 
   async function handleAddressSelect(address: BinAddress, gssCode: string) {
+    if (stage.name === 'addresses' || stage.name === 'detail') setPrevious(stage);
     setStage({ name: 'schedule-loading', address: address.display });
 
     const result = await fetchSchedule(gssCode, address);
@@ -232,6 +252,8 @@ export default function BinsPage() {
   }
 
   function reset() {
+    setCode('');
+    setPrevious(null);
     setStage({ name: 'input' });
     setPostcode('');
   }
@@ -290,7 +312,7 @@ export default function BinsPage() {
         {showSteps && (
           <ol className="k-steps">
             <li><b>1</b>Type your postcode and we&rsquo;ll find your council.</li>
-            <li><b>2</b>Pick your address from the council&rsquo;s list.</li>
+            <li><b>2</b>Give any extra details your council needs.</li>
             <li><b>3</b>See what&rsquo;s due, and when to drag it out.</li>
           </ol>
         )}
@@ -312,8 +334,8 @@ export default function BinsPage() {
         {/* Stage: unsupported */}
         {stage.name === 'unsupported' && (
           <div className="k-card k-message">
-            <h2>Not covered yet</h2>
-            <p><strong>{stage.councilName}</strong> isn&rsquo;t supported yet. We&rsquo;re adding more councils soon.</p>
+            <h2>Continue with {stage.councilName}</h2>
+            <CouncilLink code={code} />
             <button onClick={reset} className="k-link">← Try another postcode</button>
           </div>
         )}
@@ -322,17 +344,24 @@ export default function BinsPage() {
         {stage.name === 'no-addresses' && (
           <div className="k-card k-message">
             <h2>No addresses found</h2>
-            <p><strong>{stage.councilName}</strong> has no addresses listed for {stage.postcode}. Check the postcode, or try your council&rsquo;s website.</p>
+            <p><strong>{stage.councilName}</strong> returned no matches for {stage.postcode}.</p>
+            <CouncilLink code={code} />
             <button onClick={reset} className="k-link">← Try another postcode</button>
           </div>
         )}
 
+        {stage.name === 'detail' && <CouncilDetail {...stage} onBack={reset} onSubmit={value =>
+          stage.kind === 'uprn'
+            ? handleAddressSelect({ uprn: value, postcode: stage.postcode, display: stage.postcode }, stage.gssCode)
+            : search(value)} />}
+
+        {stage.name === 'detail' && <div className="k-card k-message"><CouncilLink code={code} /></div>}
         {/* Stage: address list */}
         {stage.name === 'addresses' && (
           <div>
             <h2 className="k-section-title">
-              Which one&rsquo;s yours?
-              <small>{stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</small>
+              {stage.gssCode === 'E08000013' ? 'Which street?' : 'Which address?'}
+              <small>{stage.councilName} · {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</small>
             </h2>
             <div className="k-card k-addresses">
               {stage.addresses.map((addr, i) => (
@@ -363,9 +392,10 @@ export default function BinsPage() {
           const first = days[0];
           const rest = days.slice(1);
           const today = londonDateKey(now);
-          const firstStatus = first ? collectionStatus(first.dateKey, now) : null;
+          const powys = data.gss_code === 'W06000023';
+          const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : undefined) : null;
           const firstBinTypes = first ? first.collections.map(c => c.bin_type) : [];
-          const punchline = first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !powys && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -423,7 +453,9 @@ export default function BinsPage() {
                     </div>
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
-                  {(isToday || firstStatus === 'tomorrow') && <p className="k-next-note">{CUTOFF_NOTE}</p>}
+                  {powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
+                    : (isToday || firstStatus === 'tomorrow') && <p className="k-next-note">{CUTOFF_NOTE}</p>}
+                  {data.gss_code === 'W06000024' && <p className="k-next-note">Dates calculated from the council’s weekly pattern. Check holiday changes with the council.</p>}
                 </section>
               )}
 
@@ -476,6 +508,8 @@ export default function BinsPage() {
           <div className="k-card k-message">
             <h2>{stage.error.title}</h2>
             <p>{stage.error.detail}</p>
+            {code && <CouncilLink code={code} />}
+            {previous && <p><button className="k-link" onClick={() => setStage(previous)}>Change selection</button></p>}
             <button onClick={reset} className="k-link">← Try again</button>
           </div>
         )}
@@ -483,7 +517,7 @@ export default function BinsPage() {
       </main>
 
       <footer className="k-footer">
-        <span>Dates come straight from your council. Bank holidays can shuffle them.</span>
+        <span>Some dates are estimated from collection patterns. Bank holidays can shuffle them.</span>
         <span className="k-footer-links">
           <TipLink className="k-link k-tip" />
           <Link href="/mcp" className="k-link">Add to my agent</Link>

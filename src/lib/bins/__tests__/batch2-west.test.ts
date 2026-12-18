@@ -122,7 +122,7 @@ describe('Cheshire West and Chester', () => {
   });
 
   function stubForm(scheduleRows: unknown[][]) {
-    const bodies: Array<{ id: string; body: any; sid: string | null }> = [];
+    const bodies: Array<{ id: string; body: { formValues: Record<string, Record<string, { value: unknown }>> }; sid: string | null }> = [];
     let scheduleCall = 0;
     vi.stubGlobal('fetch', vi.fn(async (input: string | URL, init?: RequestInit) => {
       const url = new URL(String(input));

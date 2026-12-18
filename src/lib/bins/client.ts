@@ -81,25 +81,26 @@ async function readError(res: Response): Promise<FriendlyError> {
   return friendlyError(body?.code);
 }
 
-export async function findAddresses(postcode: string, fetchImpl: FetchLike = fetch): Promise<AddressLookup> {
+export async function findAddresses(postcode: string, fetchImpl: FetchLike = fetch, detail?: string, onCouncil?: (code: string) => void): Promise<AddressLookup> {
   let res: Response;
   try {
     res = await fetchImpl('/api/bins/addresses', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ postcode }),
+      body: JSON.stringify({ postcode, detail }),
     });
   } catch {
     return { kind: 'error', error: { title: 'We couldn’t connect.', detail: 'Check your connection and try again.' } };
   }
-  if (!res.ok) return { kind: 'error', error: await readError(res) };
-
-  const data = (await res.json()) as {
+  const data = (await res.json().catch(() => null)) as {
+    code?: unknown;
     supported?: boolean;
     council_name?: string;
     gss_code?: string;
     addresses?: BinAddress[];
   };
+  if (data?.gss_code) onCouncil?.(data.gss_code);
+  if (!res.ok || !data) return { kind: 'error', error: friendlyError(data?.code) };
   const councilName = data.council_name ?? 'This council';
   if (!data.supported) return { kind: 'unsupported', councilName };
   const addresses = data.addresses ?? [];
@@ -128,5 +129,7 @@ export async function fetchSchedule(
     return { kind: 'error', error: { title: 'We couldn’t connect.', detail: 'Check your connection and try again.' } };
   }
   if (!res.ok) return { kind: 'error', error: await readError(res) };
-  return { kind: 'schedule', schedule: (await res.json()) as BinSchedule };
+  const schedule = await res.json().catch(() => null);
+  if (!Array.isArray(schedule?.collections)) return { kind: 'error', error: FALLBACK };
+  return { kind: 'schedule', schedule };
 }

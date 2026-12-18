@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 
 // Puppeteer-based adapters (Wrexham, Bridgend) need up to 60s
 export const maxDuration = 60;
+import { nextStep } from '@/lib/bins/steps';
+import { localLookup } from '@/lib/bins/local';
 import { lookupPostcode } from '@/lib/bins/postcodes';
 import { getAdapter } from '@/lib/bins/registry';
 import { binsDb } from '@/lib/bins/db';
@@ -18,7 +20,7 @@ const UK_POSTCODE_RE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 // POST /api/bins/addresses
 // Body: { postcode: string }
 export async function POST(req: NextRequest) {
-  let body: { postcode?: unknown };
+  let body: { postcode?: unknown; detail?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -45,8 +47,14 @@ export async function POST(req: NextRequest) {
   }
   const { gss_code, council_name, postcode } = lookup.match;
 
+  const detail = typeof body.detail === 'string' ? body.detail.trim() : '';
+  if (body.detail !== undefined && (!detail || detail.length > 70 ||
+      !['E08000013','E06000003'].includes(gss_code))) {
+    return fail('Invalid search detail', 'invalid_request', 400);
+  }
+  const local = localLookup();
   // 2. Check bin_councils table
-  const { data: council, error: councilError } = await binsDb
+  const { data: council, error: councilError } = local ? { data: {name: council_name, active: true}, error: null } : await binsDb
     .from('bin_councils')
     .select('*')
     .eq('gss_code', gss_code)
@@ -59,39 +67,39 @@ export async function POST(req: NextRequest) {
 
   if (!council || !(council as BinCouncil).active) {
     return NextResponse.json({
-      supported: false,
+      supported: false, gss_code, next_step: 'council',
       council_name: council ? (council as BinCouncil).name : council_name,
     });
   }
 
   // 3. Get adapter
   const adapter = getAdapter(gss_code);
-  if (!adapter) {
-    return NextResponse.json({ supported: false, council_name: (council as BinCouncil).name });
+  if (!adapter || adapter.externalOnly) {
+    return NextResponse.json({ supported: false, gss_code, next_step: 'council', council_name: (council as BinCouncil).name });
   }
 
   // 4. Look up addresses, using the week-long cache when we have it
-  const cached = await readCachedAddresses(postcode, gss_code);
-  if (cached) {
+  const cached = detail || local ? null : await readCachedAddresses(postcode, gss_code);
+  if (cached?.length) {
     return NextResponse.json({
       supported: true,
       gss_code,
       council_name: (council as BinCouncil).name,
-      addresses: cached,
+      addresses: cached, next_step: nextStep(gss_code, cached).kind,
     });
   }
 
   try {
-    const addresses = await adapter.lookupAddresses(postcode);
-    await writeCachedAddresses(postcode, gss_code, addresses);
+    const addresses = detail ? await adapter.lookupAddresses(postcode, detail) : await adapter.lookupAddresses(postcode);
+    if (!local && !detail && addresses.length) await writeCachedAddresses(postcode, gss_code, addresses);
     return NextResponse.json({
       supported: true,
       gss_code,
       council_name: (council as BinCouncil).name,
-      addresses,
+      addresses, next_step: nextStep(gss_code, addresses).kind,
     });
   } catch (err) {
     console.error('[bins/addresses] Adapter error:', err);
-    return fail('Address lookup failed', 'address_lookup_failed', 502);
+    return NextResponse.json({ gss_code, code: 'address_lookup_failed', error: 'Address lookup failed' }, { status: 502 });
   }
 }

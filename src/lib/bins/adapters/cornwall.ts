@@ -2,15 +2,14 @@
  * Cornwall Council bin day adapter.
  * GSS: E06000052
  *
- *   Address: Umbraco surface controller endpoint returns 404 — no public
- *            replacement. lookupAddresses returns []; caller supplies UPRN.
+ *   Address: the My Area postcode search returns an HTML UPRN picker.
  *   Collection: GET /umbraco/surface/waste/MyCollectionDays?uprn={uprn}
  *               → HTML with .collection.text-center.service divs
  *                 containing <span>label</span> + <span>DAY</span>
  *                 + <span>DD Mon [YYYY]</span>.
  */
 
-import type { BinAdapter } from './base';
+import { load } from 'cheerio';
 import type { BinAddress, BinCollection } from '../types';
 import { htmlScrapeAdapter } from '../factories/html-scrape';
 import { dedupeCollections } from '../parsing';
@@ -76,8 +75,9 @@ function parseCornwallDate(d: string, mo: string, yearStr?: string): string | nu
 const collectionImpl = htmlScrapeAdapter({
   gss_code: GSS_CODE,
 
-  addressUrl: () => COLLECTION_URL,
-  parseAddresses: () => [],
+  addressUrl: postcode =>
+    'https://www.cornwall.gov.uk/umbraco/surface/geo/MyAreaAddressList?postcode=' + encodeURIComponent(postcode),
+  parseAddresses: parseCornwallAddresses,
 
   collectionUrl: (address) =>
     `${COLLECTION_URL}?uprn=${encodeURIComponent(address.uprn)}`,
@@ -120,13 +120,14 @@ const collectionImpl = htmlScrapeAdapter({
   dedupe: false,
 });
 
-export const cornwallAdapter: BinAdapter = {
-  async lookupAddresses(_postcode: string): Promise<BinAddress[]> {
-    // Cornwall's address-lookup endpoint returns 404 and has no public
-    // replacement; caller must supply a UPRN directly.
-    return [];
-  },
-  getCollections: collectionImpl.getCollections,
-};
+export function parseCornwallAddresses(html: string, postcode: string): BinAddress[] {
+  const $ = load(html);
+  return $('select[name="Uprn"] option').toArray().flatMap(option => {
+    const uprn = $(option).attr('value')?.trim() ?? '';
+    const display = $(option).text().trim().replace(/[\r\n]+/g, ', ');
+    return /^\d{1,12}$/.test(uprn) && display ? [{ uprn, display, postcode }] : [];
+  });
+}
 
+export const cornwallAdapter = collectionImpl;
 export { GSS_CODE as CORNWALL_GSS_CODE };

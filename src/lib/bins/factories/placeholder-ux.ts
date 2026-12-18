@@ -21,6 +21,7 @@ export interface PlaceholderUxAdapterConfig {
 
 export function placeholderUxAdapter(config: PlaceholderUxAdapterConfig): BinAdapter {
   return {
+    externalOnly: true,
     async lookupAddresses(postcode: string): Promise<BinAddress[]> {
       const pc = postcode.trim().toUpperCase().replace(/\s+/, ' ');
       return [{ uprn: '', display: config.displayHint(pc), postcode: pc }];

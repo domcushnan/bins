@@ -113,52 +113,18 @@ function parseDate(raw: string): string | null {
   return null;
 }
 
-function parseCalendarPage(html: string): BinCollection[] {
+export function parseCalendarPage(html: string): BinCollection[] {
   const out: BinCollection[] = [];
-
-  const rowRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
-  let rm: RegExpExecArray | null;
-  while ((rm = rowRe.exec(html)) !== null) {
-    const cells = [...rm[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)]
-      .map(c => c[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim());
-    if (cells.length < 2) continue;
-    const type = cells[0];
-    if (!type || type.length > 100) continue;
-    const iso = parseDate(cells[1]);
-    if (iso) {
-      out.push({
-        bin_type: inferBinType(type),
-        date: iso,
-        colour: inferColour(type),
-        frequency: 'fortnightly',
-        notes: type,
-      });
-    }
+  // Service cards contain both the last visit and the next confirmed visit.
+  for (const card of html.split(/<h4\b[^>]*>/i).slice(1)) {
+    const label = card.split(/<\/h5>/i)[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const text = card.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const next = text.match(/your next collection will be on ([^.]+)/i);
+    const date = next && parseDate(next[1]);
+    if (!date || !label || label.length > 110) continue;
+    out.push({ bin_type: inferBinType(label), date, colour: inferColour(label),
+      frequency: /fortnightly/i.test(text) ? 'fortnightly' : 'unknown', notes: label });
   }
-
-  if (out.length === 0) {
-    const headRe = /<h[2-4][^>]*>([\s\S]*?)<\/h[2-4]>([\s\S]*?)(?=<h[2-4]|$)/gi;
-    let hm: RegExpExecArray | null;
-    while ((hm = headRe.exec(html)) !== null) {
-      const heading = hm[1].replace(/<[^>]+>/g, '').trim();
-      if (!heading || heading.length > 80) continue;
-      const dateRe = /(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}|\d{1,2}\/\d{2}\/\d{4})/gi;
-      let dm: RegExpExecArray | null;
-      while ((dm = dateRe.exec(hm[2])) !== null) {
-        const iso = parseDate(dm[1]);
-        if (iso) {
-          out.push({
-            bin_type: inferBinType(heading),
-            date: iso,
-            colour: inferColour(heading),
-            frequency: 'fortnightly',
-            notes: heading,
-          });
-        }
-      }
-    }
-  }
-
   return dedupeCollections(out);
 }
 
@@ -226,14 +192,25 @@ const sessionImpl = sessionFlowAdapter<SolihullSession>({
     const location = res2.headers.get('location') ?? '';
     let html2: string;
     if (location) {
-      const url = location.startsWith('http')
-        ? location
-        : `${BASE_URL}/BinCollectionCalendar/${location.replace(/^\/+/, '')}`;
+      const url = new URL(location, BASE_URL + PORTAL_PATH);
+      if (url.origin !== BASE_URL) return [];
       const res2b = await fetch(url, {
         headers: { 'Cookie': state2.cookie, 'Referer': `${BASE_URL}${PORTAL_PATH}` },
       }).catch(() => null);
       if (!res2b || !res2b.ok) return [];
       html2 = await res2b.text().catch(() => '');
+      if (html2.includes('Please wait whilst we retrieve') &&
+          url.pathname === PORTAL_PATH + 'WebService.aspx' && url.searchParams.has('UPRN')) {
+        // Normal browser navigation retains the exact council-supplied query.
+        const calendar = new URL(url);
+        calendar.pathname = PORTAL_PATH + 'Calendar.aspx';
+        const final = await fetch(calendar, {
+          headers: { Cookie: state2.cookie, Referer: url.href }, redirect: 'error',
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!final.ok) throw new Error('Solihull calendar unavailable');
+        html2 = await final.text();
+      }
     } else {
       html2 = await res2.text().catch(() => '');
     }

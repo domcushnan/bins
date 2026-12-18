@@ -105,21 +105,20 @@ async function fetchScheduleHtml(
   const selectMatch = html.match(/<select[^>]*>([\s\S]*?)<\/select>/i);
   if (!selectMatch) return html;
 
-  // Multiple streets — POST the first one (or the one matching the pickHint).
+  // Multiple streets — only submit the exact selected option.
   const optRe = /<option[^>]*>([\s\S]*?)<\/option>/gi;
   let firstValue = '';
   let m: RegExpExecArray | null;
-  const hint = pickHint.toUpperCase().split(' ')[0];
+  const hint = pickHint.trim().toUpperCase();
   while ((m = optRe.exec(selectMatch[1])) !== null) {
     const display = m[1].replace(/<[^>]+>/g, '').trim();
     if (!display) continue;
-    if (!firstValue) firstValue = display;
-    if (hint && display.toUpperCase().includes(hint)) {
+    if (hint && display.toUpperCase() === hint) {
       firstValue = display;
       break;
     }
   }
-  if (!firstValue) return html;
+  if (!firstValue) return '';
 
   const postRes = await fetch(`${BASE_URL}/${path}`, {
     method: 'POST',
@@ -231,9 +230,9 @@ async function resolveStreetName(postcode: string): Promise<string | null> {
 }
 
 export const stHelensAdapter: BinAdapter = {
-  async lookupAddresses(postcode: string): Promise<BinAddress[]> {
+  async lookupAddresses(postcode: string, detail?: string): Promise<BinAddress[]> {
     const pc = postcode.trim().toUpperCase().replace(/\s+/, ' ');
-    const street = await resolveStreetName(pc);
+    const street = detail || await resolveStreetName(pc);
     if (!street) {
       return [{ uprn: '', display: `Enter street name for ${pc}`, postcode: pc }];
     }
@@ -258,7 +257,7 @@ export const stHelensAdapter: BinAdapter = {
       }
     }
 
-    if (out.length === 0 && street) {
+    if (out.length === 0 && street && !detail) {
       out.push({ uprn: street, display: street, postcode: pc });
     }
     return out;

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { localLookup } from '@/lib/bins/local';
+import { lookupPostcode } from '@/lib/bins/postcodes';
 import { getAdapter } from '@/lib/bins/registry';
 import { hasDebugToken } from '@/lib/bins/debug-token';
 import { binsDb } from '@/lib/bins/db';
@@ -53,6 +55,22 @@ export async function POST(req: NextRequest) {
     address.length > MAX_ADDRESS_LENGTH
   ) {
     return fail('Invalid gss_code, uprn, postcode or address', 'invalid_request', 400);
+  }
+
+  if (localLookup()) {
+    const location = await lookupPostcode(postcode);
+    const adapter = getAdapter(gss_code);
+    if (location.status !== 'found' || location.match.gss_code !== gss_code || !adapter)
+      return fail('Unsupported council', 'council_unsupported', 404);
+    try {
+      const collections = await adapter.getCollections({ uprn, postcode, display: address });
+      if (!collections.length) return fail('No dates', 'empty_schedule', 404);
+      const now = new Date().toISOString();
+      return NextResponse.json({ council: location.match.council_name, gss_code, uprn, postcode,
+        address, collections, cached_at: now, expires_at: now });
+    } catch {
+      return fail('Lookup failed', 'adapter_failed', 502);
+    }
   }
 
   // Allow cache bypass for debugging (?force=true) — gated by BINS_DEBUG_TOKEN

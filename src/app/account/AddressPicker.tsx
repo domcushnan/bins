@@ -1,11 +1,15 @@
 'use client';
 
+import CouncilDetail from '@/components/CouncilDetail';
+import { nextStep, type Detail } from '@/lib/bins/steps';
+
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { findAddresses } from '@/lib/bins/client';
 import type { BinAddress } from '@/lib/bins/types';
 
 type Step =
+  | { name: 'detail'; kind: Detail; gssCode: string; council: string; postcode: string }
   | { name: 'postcode' }
   | { name: 'looking' }
   | { name: 'pick'; gssCode: string; addresses: BinAddress[] }
@@ -37,10 +41,22 @@ export default function AddressPicker() {
 
   async function lookUp(e: React.FormEvent) {
     e.preventDefault();
+    await search();
+  }
+
+  async function search(detail?: string) {
     setError('');
     setStep({ name: 'looking' });
-    const result = await findAddresses(postcode.trim().toUpperCase());
-    if (result.kind === 'addresses') setStep({ name: 'pick', gssCode: result.gssCode, addresses: result.addresses });
+    const result = await findAddresses(postcode.trim().toUpperCase(), fetch, detail);
+    if (result.kind === 'addresses') {
+      const { gssCode, councilName: council, addresses } = result;
+      const step = nextStep(gssCode, addresses);
+      const pc = addresses[0]?.postcode || postcode;
+      if (step.kind === 'choose') setStep({ name: 'pick', gssCode, addresses: step.choices });
+      else if (step.kind === 'direct') setStep({ name: 'pick', gssCode, addresses: [step.address] });
+      else if (step.kind === 'unsupported' || step.kind === 'empty') setStep({ name: 'typed', reason: 'Council lookup unavailable. You can save your address manually.' });
+      else setStep({ name: 'detail', kind: step.kind, council, gssCode, postcode: pc });
+    }
     else if (result.kind === 'unsupported') setStep({ name: 'typed', reason: `We can’t look up ${result.councilName} yet, but you can save your address.` });
     else if (result.kind === 'no-addresses') setStep({ name: 'typed', reason: 'Your council lists no addresses for that postcode. You can type yours in.' });
     else {
@@ -61,6 +77,11 @@ export default function AddressPicker() {
   }
 
   if (step.name === 'saving') return <p className="k-hint">Saving…</p>;
+
+  if (step.name === 'detail') return <CouncilDetail {...step} onBack={() => setStep({ name: 'postcode' })}
+    onSubmit={value => step.kind === 'uprn'
+      ? finish({ gss_code: step.gssCode, uprn: value, address: step.postcode, postcode: step.postcode })
+      : search(value)} />;
 
   if (step.name === 'pick') {
     return (

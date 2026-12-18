@@ -1,0 +1,1446 @@
+{
+  "E06000001": {
+    "url": "https://online.hartlepool.gov.uk/service/Refuse_and_recycling___check_bin_day",
+    "hint": "council"
+  },
+  "E06000002": {
+    "url": "https://www.middlesbrough.gov.uk/",
+    "hint": "site"
+  },
+  "E06000003": {
+    "url": "https://www.redcar-cleveland.gov.uk/bins-and-waste-services/check-your-bin-collection-day",
+    "hint": "council"
+  },
+  "E06000004": {
+    "url": "https://www.stockton.gov.uk/",
+    "hint": "site"
+  },
+  "E06000005": {
+    "url": "https://www.darlington.gov.uk/bins-waste-and-recycling/collection-day-lookup/",
+    "hint": "postcode"
+  },
+  "E06000006": {
+    "url": "https://www4.halton.gov.uk/",
+    "hint": "site"
+  },
+  "E06000007": {
+    "url": "https://www.warrington.gov.uk/your-next-bin-collection-day",
+    "hint": "postcode"
+  },
+  "E06000008": {
+    "url": "https://www.blackburn.gov.uk/waste-collection-schedule",
+    "hint": "postcode"
+  },
+  "E06000009": {
+    "url": "https://www.blackpool.gov.uk/Residents/Waste-and-recycling/Bin-collections/Bin-collections.aspx",
+    "hint": "postcode"
+  },
+  "E06000010": {
+    "url": "https://www.hull.gov.uk/household-collections",
+    "hint": "postcode"
+  },
+  "E06000011": {
+    "url": "https://www.eastriding.gov.uk/environment/bins-rubbish-recycling/bins-and-collections/bin-collection-dates/",
+    "hint": "postcode"
+  },
+  "E06000012": {
+    "url": "https://www.nelincs.gov.uk/refuse-collection-schedule/",
+    "hint": "postcode"
+  },
+  "E06000013": {
+    "url": "https://www.northlincs.gov.uk/bins-waste-and-recycling/collection-dates/",
+    "hint": "council"
+  },
+  "E06000014": {
+    "url": "https://www.york.gov.uk/WasteCollectionCalendar",
+    "hint": "council"
+  },
+  "E06000015": {
+    "url": "https://secure.derby.gov.uk/binday/",
+    "hint": "postcode"
+  },
+  "E06000016": {
+    "url": "https://www.leicester.gov.uk/your-environment/recycling-and-waste/household-waste-collections",
+    "hint": "council"
+  },
+  "E06000017": {
+    "url": "https://www.rutland.gov.uk/bins-waste-recycling/find-your-bin-collection-day",
+    "hint": "council"
+  },
+  "E06000018": {
+    "url": "https://www.nottinghamcity.gov.uk/bin-and-rubbish-collections/check-my-bin-collection-day/",
+    "hint": "council"
+  },
+  "E06000019": {
+    "url": "https://www.herefordshire.gov.uk/rubbish-and-recycling/check-your-bin-collection-day/",
+    "hint": "postcode"
+  },
+  "E06000020": {
+    "url": "https://www.telford.gov.uk/info/1003/bins_and_recycling/221/report_a_missed_bin_collection",
+    "hint": "council"
+  },
+  "E06000021": {
+    "url": "https://www.stoke.gov.uk/homepage/121/bin_day_calendar_view",
+    "hint": "postcode"
+  },
+  "E06000022": {
+    "url": "https://www.bathnes.gov.uk/collection-day-finder",
+    "hint": "council"
+  },
+  "E06000023": {
+    "url": "https://www.bristol.gov.uk/residents/bins-and-recycling/bins-and-recycling-collection-dates",
+    "hint": "council"
+  },
+  "E06000024": {
+    "url": "https://forms.n-somerset.gov.uk/Waste/CollectionSchedule",
+    "hint": "postcode"
+  },
+  "E06000025": {
+    "url": "https://apps.southglos.gov.uk/forms/waste-and-recycling-collection-dates",
+    "hint": "council"
+  },
+  "E06000026": {
+    "url": "https://www.plymouth.gov.uk/check-your-bin-day",
+    "hint": "council"
+  },
+  "E06000027": {
+    "url": "https://www.torbay.gov.uk/recycling/bin-collections/",
+    "hint": "council"
+  },
+  "E06000030": {
+    "url": "https://www.swindon.gov.uk/info/20122/rubbish_and_recycling_collection_days",
+    "hint": "postcode"
+  },
+  "E06000031": {
+    "url": "https://report.peterborough.gov.uk/waste",
+    "hint": "postcode"
+  },
+  "E06000032": {
+    "url": "https://www.luton.gov.uk/bins-waste-recycling/bin-collections/types-bins-when-they-are-collected",
+    "hint": "council"
+  },
+  "E06000033": {
+    "url": "https://www.southend.gov.uk/recycling-waste-0/collection-days-delivery-dates-getting-additional-sacks/2",
+    "hint": "council"
+  },
+  "E06000034": {
+    "url": "https://www.thurrock.gov.uk/",
+    "hint": "site"
+  },
+  "E06000035": {
+    "url": "https://www.medway.gov.uk/homepage/45/check_collection_day",
+    "hint": "council"
+  },
+  "E06000036": {
+    "url": "https://www.bracknell-forest.gov.uk/bins-and-recycling/find-your-collection-day",
+    "hint": "council"
+  },
+  "E06000037": {
+    "url": "https://www.westberks.gov.uk/",
+    "hint": "site"
+  },
+  "E06000038": {
+    "url": "https://www.reading.gov.uk/bin-calendar/",
+    "hint": "council"
+  },
+  "E06000039": {
+    "url": "https://www.slough.gov.uk/directory/30/find-my-bin-day",
+    "hint": "council"
+  },
+  "E06000040": {
+    "url": "https://www.rbwm.gov.uk/environment-and-waste/recycling-and-rubbish",
+    "hint": "council"
+  },
+  "E06000041": {
+    "url": "https://www.wokingham.gov.uk/rubbish-and-recycling/waste-collection/find-your-bin-collection-day",
+    "hint": "postcode"
+  },
+  "E06000042": {
+    "url": "https://mycouncil.milton-keynes.gov.uk/service/Waste_Collection_Round_Checker",
+    "hint": "council"
+  },
+  "E06000043": {
+    "url": "https://www.brighton-hove.gov.uk/",
+    "hint": "site"
+  },
+  "E06000044": {
+    "url": "https://www.portsmouth.gov.uk/services/recycling-and-rubbish/rubbish",
+    "hint": "council"
+  },
+  "E06000045": {
+    "url": "https://www.southampton.gov.uk/bins-recycling/bins/",
+    "hint": "council"
+  },
+  "E06000046": {
+    "url": "https://www.iow.gov.uk/",
+    "hint": "site"
+  },
+  "E06000047": {
+    "url": "https://www.durham.gov.uk/bincollections",
+    "hint": "postcode"
+  },
+  "E06000049": {
+    "url": "https://online.cheshireeast.gov.uk/MyCollectionDay/",
+    "hint": "postcode"
+  },
+  "E06000050": {
+    "url": "https://www.cheshirewestandchester.gov.uk/residents/waste-and-recycling/your-bin-collection",
+    "hint": "council"
+  },
+  "E06000051": {
+    "url": "https://bins.shropshire.gov.uk/",
+    "hint": "postcode"
+  },
+  "E06000052": {
+    "url": "https://www.cornwall.gov.uk/my-area",
+    "hint": "postcode"
+  },
+  "E06000053": {
+    "url": "https://www.scilly.gov.uk/waste",
+    "hint": "council"
+  },
+  "E06000054": {
+    "url": "https://ilambassadorformsprod.azurewebsites.net/wastecollectiondays/index",
+    "hint": "postcode"
+  },
+  "E06000055": {
+    "url": "https://www.bedford.gov.uk/bins-and-recycling/household-bins-and-recycling/check-your-bin-day",
+    "hint": "council"
+  },
+  "E06000056": {
+    "url": "https://www.centralbedfordshire.gov.uk/waste/bins/collection-day.aspx",
+    "hint": "postcode"
+  },
+  "E06000057": {
+    "url": "https://www.northumberland.gov.uk/bins-recycling-waste/bin-collections-residents",
+    "hint": "council"
+  },
+  "E06000058": {
+    "url": "https://www.bcpcouncil.gov.uk/bins-waste-and-recycling/check-your-bin-day",
+    "hint": "council"
+  },
+  "E06000059": {
+    "url": "https://www.dorsetcouncil.gov.uk/my-local-information",
+    "hint": "council"
+  },
+  "E06000060": {
+    "url": "https://www.buckinghamshire.gov.uk/waste/bin-collections/bin-collection-day/",
+    "hint": "council"
+  },
+  "E06000061": {
+    "url": "https://www.northnorthants.gov.uk/bins-recycling-and-street-cleaning/bin-collection-day",
+    "hint": "postcode"
+  },
+  "E06000062": {
+    "url": "https://www.westnorthants.gov.uk/bins-recycling-and-street-cleaning/bin-collection-day",
+    "hint": "postcode"
+  },
+  "E06000063": {
+    "url": "https://www.cumberland.gov.uk/bins-recycling-and-street-cleaning/waste-collections/bin-collection-schedule",
+    "hint": "postcode"
+  },
+  "E06000064": {
+    "url": "https://www.westmorlandandfurness.gov.uk/bins-recycling-and-street-cleaning/waste-collection-schedule",
+    "hint": "postcode"
+  },
+  "E06000065": {
+    "url": "https://www.northyorks.gov.uk/bin-calendar/lookup",
+    "hint": "postcode"
+  },
+  "E06000066": {
+    "url": "https://www.somerset.gov.uk/bins-recycling-and-waste/check-my-collection-days/",
+    "hint": "council"
+  },
+  "E07000008": {
+    "url": "https://www.cambridge.gov.uk/check-when-your-bin-will-be-emptied",
+    "hint": "postcode"
+  },
+  "E07000009": {
+    "url": "https://eastcambs.gov.uk/services/waste-and-recycling/find-my-bin-collection",
+    "hint": "council"
+  },
+  "E07000010": {
+    "url": "https://www.fenland.gov.uk/",
+    "hint": "site"
+  },
+  "E07000011": {
+    "url": "https://www.huntingdonshire.gov.uk/bins-waste/manage-your-bin-collections/",
+    "hint": "council"
+  },
+  "E07000012": {
+    "url": "https://www.scambs.gov.uk/bins/",
+    "hint": "postcode"
+  },
+  "E07000032": {
+    "url": "https://www.ambervalley.gov.uk/rubbish-waste-and-recycling/bin-collection-dates/",
+    "hint": "council"
+  },
+  "E07000033": {
+    "url": "https://selfservice.bolsover.gov.uk/appshost/firmstep/self/apps/custompage/litterbins",
+    "hint": "council"
+  },
+  "E07000034": {
+    "url": "https://www.chesterfield.gov.uk/bindates",
+    "hint": "council"
+  },
+  "E07000035": {
+    "url": "https://www.derbyshiredales.gov.uk/",
+    "hint": "site"
+  },
+  "E07000036": {
+    "url": "https://www.erewash.gov.uk/",
+    "hint": "site"
+  },
+  "E07000037": {
+    "url": "https://www.highpeak.gov.uk/article/8697/Find-your-bin-day",
+    "hint": "postcode"
+  },
+  "E07000038": {
+    "url": "https://myselfservice.ne-derbyshire.gov.uk/appshost/firmstep/self/apps/custompage/bins",
+    "hint": "council"
+  },
+  "E07000039": {
+    "url": "https://www.southderbyshire.gov.uk/our-services/recycling-bins-and-waste/bin-collection-dates",
+    "hint": "council"
+  },
+  "E07000040": {
+    "url": "https://eastdevon.gov.uk/recycling-and-rubbish/when-is-my-bin-collected/",
+    "hint": "council"
+  },
+  "E07000041": {
+    "url": "https://exeter.gov.uk/bins-and-recycling/bin-collections/when-is-my-bin-collected/",
+    "hint": "council"
+  },
+  "E07000042": {
+    "url": "https://www.middevon.gov.uk/residents/recycling-rubbish/check-collection-dates/",
+    "hint": "council"
+  },
+  "E07000043": {
+    "url": "https://my.northdevon.gov.uk/service/WasteRecyclingCollectionCalendar",
+    "hint": "council"
+  },
+  "E07000044": {
+    "url": "https://waste.southhams.gov.uk/",
+    "hint": "postcode"
+  },
+  "E07000045": {
+    "url": "https://www.teignbridge.gov.uk/recycling-and-waste/bin-and-box-collections/when-are-my-bins-and-boxes-collected/",
+    "hint": "council"
+  },
+  "E07000046": {
+    "url": "https://www.torridge.gov.uk/forms/firmstep/wastecalendar.html",
+    "hint": "council"
+  },
+  "E07000047": {
+    "url": "https://westdevon.fccenvironment.co.uk/mycollections",
+    "hint": "council"
+  },
+  "E07000061": {
+    "url": "https://www.lewes-eastbourne.gov.uk/",
+    "hint": "site"
+  },
+  "E07000062": {
+    "url": "https://www.hastings.gov.uk/waste_recycling/lookup/",
+    "hint": "postcode"
+  },
+  "E07000063": {
+    "url": "https://www.lewes-eastbourne.gov.uk/",
+    "hint": "site"
+  },
+  "E07000064": {
+    "url": "https://www.rother.gov.uk/whenismybinday",
+    "hint": "postcode"
+  },
+  "E07000065": {
+    "url": "https://www.wealden.gov.uk/recycling-and-waste/bin-search/",
+    "hint": "postcode"
+  },
+  "E07000066": {
+    "url": "https://www.basildon.gov.uk/",
+    "hint": "site"
+  },
+  "E07000067": {
+    "url": "https://www.braintree.gov.uk/collectioncalendar",
+    "hint": "council"
+  },
+  "E07000068": {
+    "url": "https://www.brentwood.gov.uk/collection-day",
+    "hint": "council"
+  },
+  "E07000069": {
+    "url": "https://www.castlepoint.gov.uk/w/hp-bins-and-recycling",
+    "hint": "council"
+  },
+  "E07000070": {
+    "url": "https://www.chelmsford.gov.uk/bins-and-recycling/check-your-collection-day/",
+    "hint": "council"
+  },
+  "E07000071": {
+    "url": "https://www.colchester.gov.uk/",
+    "hint": "site"
+  },
+  "E07000072": {
+    "url": "https://www.eppingforestdc.gov.uk/recycling-and-rubbish/check-your-collection/",
+    "hint": "council"
+  },
+  "E07000073": {
+    "url": "https://www.harlow.gov.uk/",
+    "hint": "site"
+  },
+  "E07000074": {
+    "url": "https://www.maldon.gov.uk/info/20000/waste_and_recycling/10180/waste_collection_days_will_be_changing_from_23_july",
+    "hint": "council"
+  },
+  "E07000075": {
+    "url": "https://www.rochford.gov.uk/bins-and-collections",
+    "hint": "address"
+  },
+  "E07000076": {
+    "url": "https://www.tendringdc.gov.uk/services/rubbish-recycling",
+    "hint": "council"
+  },
+  "E07000077": {
+    "url": "https://bins.uttlesford.gov.uk/",
+    "hint": "address"
+  },
+  "E07000078": {
+    "url": "https://www.cheltenham.gov.uk/bins-and-recycling/check-your-collection-day/",
+    "hint": "council"
+  },
+  "E07000079": {
+    "url": "https://www.cotswold.gov.uk/bins-and-recycling/check-your-collection-day/",
+    "hint": "council"
+  },
+  "E07000080": {
+    "url": "https://www.fdean.gov.uk/bins-and-recycling/check-your-collection-day/",
+    "hint": "council"
+  },
+  "E07000081": {
+    "url": "https://www.gloucester.gov.uk/environment-waste-recycling/waste-recycling-street-cleaning/bins-recycling/check-your-bin-day/",
+    "hint": "council"
+  },
+  "E07000082": {
+    "url": "https://www.stroud.gov.uk/my-house/",
+    "hint": "postcode"
+  },
+  "E07000083": {
+    "url": "https://www.tewkesbury.gov.uk/",
+    "hint": "site"
+  },
+  "E07000084": {
+    "url": "https://www.basingstoke.gov.uk/bincollections",
+    "hint": "council"
+  },
+  "E07000085": {
+    "url": "https://www.easthants.gov.uk/recycling-and-waste/bin-collections",
+    "hint": "council"
+  },
+  "E07000086": {
+    "url": "https://my.eastleigh.gov.uk/apex/EBC_Waste_Calendar",
+    "hint": "council"
+  },
+  "E07000087": {
+    "url": "https://www.fareham.gov.uk/housing/bins.aspx",
+    "hint": "council"
+  },
+  "E07000088": {
+    "url": "https://www.gosport.gov.uk/refusecollections",
+    "hint": "council"
+  },
+  "E07000089": {
+    "url": "https://www.hart.gov.uk/your-area",
+    "hint": "council"
+  },
+  "E07000090": {
+    "url": "https://www.havant.gov.uk/rubbish-and-recycling",
+    "hint": "council"
+  },
+  "E07000091": {
+    "url": "https://www.newforest.gov.uk/",
+    "hint": "site"
+  },
+  "E07000092": {
+    "url": "https://www.rushmoor.gov.uk/recycling-rubbish-and-environment/bins-and-recycling/bin-collection-day-finder/",
+    "hint": "council"
+  },
+  "E07000093": {
+    "url": "https://www.testvalley.gov.uk/wasteandrecycling/when-are-my-bins-collected",
+    "hint": "council"
+  },
+  "E07000094": {
+    "url": "https://www.winchester.gov.uk/bins",
+    "hint": "council"
+  },
+  "E07000095": {
+    "url": "https://www.broxbourne.gov.uk/",
+    "hint": "site"
+  },
+  "E07000096": {
+    "url": "https://webapps.dacorum.gov.uk/bincollections/",
+    "hint": "council"
+  },
+  "E07000098": {
+    "url": "https://www.hertsmere.gov.uk/environment-bins-and-recycling/bins-and-recycling/bin-collections/collections-and-calendar",
+    "hint": "council"
+  },
+  "E07000099": {
+    "url": "https://www.north-herts.gov.uk/find-your-bin-collection-day",
+    "hint": "council"
+  },
+  "E07000102": {
+    "url": "https://www.threerivers.gov.uk/services/waste-and-recycling/find-my-bin-collection-day",
+    "hint": "council"
+  },
+  "E07000103": {
+    "url": "https://watfordbc-self.achieveservice.com/en/service/Bin_collections",
+    "hint": "council"
+  },
+  "E07000105": {
+    "url": "https://www.ashford.gov.uk/recycling-waste-and-bins/find-my-bin-day/",
+    "hint": "council"
+  },
+  "E07000106": {
+    "url": "https://www.canterbury.gov.uk/bin-collections",
+    "hint": "postcode"
+  },
+  "E07000107": {
+    "url": "https://www.dartford.gov.uk/waste-recycling/collection-day",
+    "hint": "council"
+  },
+  "E07000108": {
+    "url": "https://portal.waste.dover.gov.uk/recycling-rubbish/property-search",
+    "hint": "council"
+  },
+  "E07000109": {
+    "url": "https://www.gravesham.gov.uk/bins-recycling/bin-days",
+    "hint": "council"
+  },
+  "E07000110": {
+    "url": "https://maidstone.gov.uk/",
+    "hint": "site"
+  },
+  "E07000111": {
+    "url": "https://www.sevenoaks.gov.uk/",
+    "hint": "site"
+  },
+  "E07000112": {
+    "url": "https://service.folkestone-hythe.gov.uk/webapp/myarea/index.php",
+    "hint": "council"
+  },
+  "E07000113": {
+    "url": "https://www.swale.gov.uk/",
+    "hint": "site"
+  },
+  "E07000114": {
+    "url": "https://www.thanet.gov.uk/online-services/your-collection-day/",
+    "hint": "postcode"
+  },
+  "E07000115": {
+    "url": "https://www.tmbc.gov.uk/xfp/form/167",
+    "hint": "council"
+  },
+  "E07000116": {
+    "url": "https://www.tunbridgewells.gov.uk/",
+    "hint": "site"
+  },
+  "E07000117": {
+    "url": "https://www.burnley.gov.uk/",
+    "hint": "site"
+  },
+  "E07000118": {
+    "url": "https://chorley.gov.uk/bincollectiondays",
+    "hint": "council"
+  },
+  "E07000119": {
+    "url": "https://fylde.gov.uk/wasteportal/",
+    "hint": "council"
+  },
+  "E07000120": {
+    "url": "https://www.hyndburnbc.gov.uk/",
+    "hint": "site"
+  },
+  "E07000121": {
+    "url": "https://lancaster.gov.uk/waste-and-recycling/household-waste/bin-collection-calendar",
+    "hint": "council"
+  },
+  "E07000122": {
+    "url": "https://www.pendle.gov.uk/homepage/72/in_my_area",
+    "hint": "council"
+  },
+  "E07000123": {
+    "url": "https://www.preston.gov.uk/binday",
+    "hint": "council"
+  },
+  "E07000124": {
+    "url": "https://www.ribblevalley.gov.uk/bin_collection",
+    "hint": "council"
+  },
+  "E07000125": {
+    "url": "https://www.rossendale.gov.uk/info/210192/find_your_bin_collection_day",
+    "hint": "council"
+  },
+  "E07000126": {
+    "url": "https://southribble.gov.uk/bincollectiondays",
+    "hint": "council"
+  },
+  "E07000127": {
+    "url": "https://www.westlancs.gov.uk/refuse-recycling.aspx",
+    "hint": "council"
+  },
+  "E07000128": {
+    "url": "https://www.wyre.gov.uk/bins",
+    "hint": "postcode"
+  },
+  "E07000129": {
+    "url": "https://my.blaby.gov.uk/collections",
+    "hint": "postcode"
+  },
+  "E07000130": {
+    "url": "https://my.charnwood.gov.uk/recycling",
+    "hint": "council"
+  },
+  "E07000131": {
+    "url": "https://www.harborough.gov.uk/collections",
+    "hint": "council"
+  },
+  "E07000132": {
+    "url": "https://www.hinckley-bosworth.gov.uk/collections",
+    "hint": "council"
+  },
+  "E07000133": {
+    "url": "https://www.melton.gov.uk/waste-and-recycling/household-waste/bin-collection-dates/",
+    "hint": "postcode"
+  },
+  "E07000134": {
+    "url": "https://www.nwleics.gov.uk/pages/when_is_my_next_bin_collection",
+    "hint": "council"
+  },
+  "E07000135": {
+    "url": "https://www.oadby-wigston.gov.uk/pages/household_waste_collection",
+    "hint": "council"
+  },
+  "E07000136": {
+    "url": "https://www.boston.gov.uk/",
+    "hint": "site"
+  },
+  "E07000137": {
+    "url": "https://www.e-lindsey.gov.uk/",
+    "hint": "site"
+  },
+  "E07000138": {
+    "url": "https://www.lincoln.gov.uk/b/view-bin-collection-days",
+    "hint": "council"
+  },
+  "E07000139": {
+    "url": "https://www.n-kesteven.gov.uk/residents/waste-recycling-and-environment/find-information-about-the-waste-service/find-your-bin-collection-days/",
+    "hint": "council"
+  },
+  "E07000140": {
+    "url": "https://www.sholland.gov.uk/",
+    "hint": "site"
+  },
+  "E07000141": {
+    "url": "https://www.southkesteven.gov.uk/binday",
+    "hint": "council"
+  },
+  "E07000142": {
+    "url": "https://www.west-lindsey.gov.uk/bins-waste-recycling/find-your-bin-collection-day",
+    "hint": "council"
+  },
+  "E07000143": {
+    "url": "https://www.breckland.gov.uk/",
+    "hint": "site"
+  },
+  "E07000144": {
+    "url": "https://www.southnorfolkandbroadland.gov.uk/rubbish-recycling/bin-collections-and-app/find-bin-collection-day",
+    "hint": "council"
+  },
+  "E07000145": {
+    "url": "https://www.great-yarmouth.gov.uk/",
+    "hint": "site"
+  },
+  "E07000146": {
+    "url": "https://www.west-norfolk.gov.uk/info/20174/bins_and_recycling_collection_dates",
+    "hint": "postcode"
+  },
+  "E07000147": {
+    "url": "https://www.north-norfolk.gov.uk/tasks/environmental-services/view-bin-collections-days/",
+    "hint": "council"
+  },
+  "E07000148": {
+    "url": "https://www.norwich.gov.uk/WasteAndRecycling/Pages/HowOurServiceWorks.aspx",
+    "hint": "council"
+  },
+  "E07000149": {
+    "url": "https://www.southnorfolkandbroadland.gov.uk/rubbish-recycling/bin-collections-and-app/find-bin-collection-day",
+    "hint": "council"
+  },
+  "E07000170": {
+    "url": "https://www.ashfield.gov.uk/waste-and-recycling/bin-collection-calendar/",
+    "hint": "postcode"
+  },
+  "E07000171": {
+    "url": "https://www.bassetlaw.gov.uk/bins-recycling-and-waste/bins-for-recycling-and-waste/bassetlaw-binformation/",
+    "hint": "council"
+  },
+  "E07000172": {
+    "url": "https://www.broxtowe.gov.uk/for-you/waste-and-recycling/",
+    "hint": "council"
+  },
+  "E07000173": {
+    "url": "https://www.gedling.gov.uk/bins-and-recycling/when-is-my-bin-collection",
+    "hint": "council"
+  },
+  "E07000174": {
+    "url": "https://www.mansfield.gov.uk/xfp/form/1339",
+    "hint": "council"
+  },
+  "E07000175": {
+    "url": "https://app.newark-sherwooddc.gov.uk/bincollection/",
+    "hint": "address"
+  },
+  "E07000176": {
+    "url": "https://www.rushcliffe.gov.uk/recycling-and-waste/waste-collection/find-my-bin-day/",
+    "hint": "council"
+  },
+  "E07000177": {
+    "url": "https://www.cherwell.gov.uk/homepage/129/bin-collection-search",
+    "hint": "council"
+  },
+  "E07000178": {
+    "url": "https://www.oxford.gov.uk/xfp/form/142",
+    "hint": "council"
+  },
+  "E07000179": {
+    "url": "https://www.southoxon.gov.uk/waste",
+    "hint": "council"
+  },
+  "E07000180": {
+    "url": "https://www.whitehorsedc.gov.uk/waste",
+    "hint": "council"
+  },
+  "E07000181": {
+    "url": "https://www.westoxon.gov.uk/bins-and-recycling/check-your-collection-day/",
+    "hint": "council"
+  },
+  "E07000192": {
+    "url": "https://cannockchasedc.gov.uk/residents/waste-recycling/waste-collection-dates",
+    "hint": "council"
+  },
+  "E07000193": {
+    "url": "https://www.eaststaffsbc.gov.uk/bins-rubbish-recycling/collection-dates",
+    "hint": "council"
+  },
+  "E07000194": {
+    "url": "https://www.lichfielddc.gov.uk/Residents/Environment/Recycling-bins-and-waste/Recycling-bins-and-waste.aspx",
+    "hint": "council"
+  },
+  "E07000195": {
+    "url": "https://www.newcastle-staffs.gov.uk/homepage/97/check-your-bin-day",
+    "hint": "postcode"
+  },
+  "E07000196": {
+    "url": "https://www.sstaffs.gov.uk/bins-recycling/index.cfm",
+    "hint": "council"
+  },
+  "E07000197": {
+    "url": "https://www.staffordbc.gov.uk/binday",
+    "hint": "council"
+  },
+  "E07000198": {
+    "url": "https://www.staffsmoorlands.gov.uk/",
+    "hint": "site"
+  },
+  "E07000199": {
+    "url": "https://www.lichfielddc.gov.uk/bincalendar",
+    "hint": "postcode"
+  },
+  "E07000200": {
+    "url": "https://www.babergh.gov.uk/waste-services/collection-days/",
+    "hint": "council"
+  },
+  "E07000202": {
+    "url": "https://www.ipswich.gov.uk/waste-and-recycling/your-bins",
+    "hint": "council"
+  },
+  "E07000203": {
+    "url": "https://www.midsuffolk.gov.uk/waste-services/collection-days/",
+    "hint": "council"
+  },
+  "E07000207": {
+    "url": "https://www.elmbridge.gov.uk/bins-waste-and-recycling",
+    "hint": "council"
+  },
+  "E07000208": {
+    "url": "https://www.epsom-ewell.gov.uk/residents/recycling-and-waste",
+    "hint": "council"
+  },
+  "E07000209": {
+    "url": "https://www.guildford.gov.uk/bincollectiondays",
+    "hint": "council"
+  },
+  "E07000210": {
+    "url": "https://www.molevalley.gov.uk/waste-recycling/calendar-collection-day/",
+    "hint": "council"
+  },
+  "E07000211": {
+    "url": "https://www.reigate-banstead.gov.uk/recycling-refuse",
+    "hint": "council"
+  },
+  "E07000212": {
+    "url": "https://www.runnymede.gov.uk/household-collections-1/bin-not-collected",
+    "hint": "council"
+  },
+  "E07000213": {
+    "url": "https://www.spelthorne.gov.uk/rubbish",
+    "hint": "council"
+  },
+  "E07000214": {
+    "url": "https://www.surreyheath.gov.uk/bins-recycling-and-waste",
+    "hint": "council"
+  },
+  "E07000215": {
+    "url": "https://tdcws01.tandridge.gov.uk/TDCWebAppsPublic/tfaBranded/408",
+    "hint": "council"
+  },
+  "E07000216": {
+    "url": "https://www.waverley.gov.uk/bins-garden-waste-and-recycling/check-your-bin-collection-day",
+    "hint": "council"
+  },
+  "E07000217": {
+    "url": "https://www.woking.gov.uk/bins-waste-recycling/bin-collections/find-your-bin-collection-day",
+    "hint": "council"
+  },
+  "E07000218": {
+    "url": "https://www.northwarks.gov.uk/bincollections",
+    "hint": "council"
+  },
+  "E07000219": {
+    "url": "https://www.nuneatonandbedworth.gov.uk/info/20001/rubbish_and_recycling",
+    "hint": "council"
+  },
+  "E07000220": {
+    "url": "https://www.rugby.gov.uk/binday",
+    "hint": "council"
+  },
+  "E07000221": {
+    "url": "https://www.stratford.gov.uk/waste-recycling/when-we-collect.cfm",
+    "hint": "council"
+  },
+  "E07000222": {
+    "url": "https://www.warwickdc.gov.uk/info/20478/refuse_collection",
+    "hint": "postcode"
+  },
+  "E07000223": {
+    "url": "https://www.adur-worthing.gov.uk/bin-day/",
+    "hint": "postcode"
+  },
+  "E07000224": {
+    "url": "https://www.arun.gov.uk/rubbishandrecycling",
+    "hint": "council"
+  },
+  "E07000225": {
+    "url": "https://www.chichester.gov.uk/",
+    "hint": "site"
+  },
+  "E07000226": {
+    "url": "https://my.crawley.gov.uk/en/service/check_my_bin_collection",
+    "hint": "council"
+  },
+  "E07000227": {
+    "url": "https://satellite.horsham.gov.uk/environment/refuse/refuse_cal1.asp",
+    "hint": "council"
+  },
+  "E07000228": {
+    "url": "https://www.midsussex.gov.uk/bins-recycling-and-waste/about-your-waste-and-recycling-collections/bin-collection-days",
+    "hint": "council"
+  },
+  "E07000229": {
+    "url": "https://www.adur-worthing.gov.uk/bin-day/",
+    "hint": "postcode"
+  },
+  "E07000234": {
+    "url": "https://www.bromsgrove.gov.uk/residents/my-place/bins-and-recycling/when-is-my-bin-collection-day/",
+    "hint": "council"
+  },
+  "E07000235": {
+    "url": "https://swict.malvernhills.gov.uk/mhdcroundlookup/",
+    "hint": "council"
+  },
+  "E07000236": {
+    "url": "https://www.redditchbc.gov.uk/residents/my-place/bins-and-recycling/when-is-my-bin-collection-day/",
+    "hint": "council"
+  },
+  "E07000237": {
+    "url": "https://selfserve.worcester.gov.uk/wccroundlookup/wcc_search.jsp",
+    "hint": "council"
+  },
+  "E07000238": {
+    "url": "https://www.wychavon.gov.uk/",
+    "hint": "site"
+  },
+  "E07000239": {
+    "url": "https://www.wyreforestdc.gov.uk/",
+    "hint": "site"
+  },
+  "E07000240": {
+    "url": "https://www.stalbans.gov.uk/rubbish-collections",
+    "hint": "council"
+  },
+  "E07000241": {
+    "url": "https://www.welhat.gov.uk/rubbish-recycling/check-bin-collection-day",
+    "hint": "council"
+  },
+  "E07000242": {
+    "url": "https://www.eastherts.gov.uk/bins-waste-and-recycling/find-your-bin-collection-day",
+    "hint": "council"
+  },
+  "E07000243": {
+    "url": "https://www.stevenage.gov.uk/find",
+    "hint": "council"
+  },
+  "E07000244": {
+    "url": "https://my.eastsuffolk.gov.uk/service/Bin_collection_dates_finder",
+    "hint": "council"
+  },
+  "E07000245": {
+    "url": "https://www.westsuffolk.gov.uk/",
+    "hint": "site"
+  },
+  "E08000001": {
+    "url": "https://www.bolton.gov.uk/next-bin-collection",
+    "hint": "council"
+  },
+  "E08000002": {
+    "url": "https://www.bury.gov.uk/waste-and-recycling/bin-collection-days-and-alerts",
+    "hint": "council"
+  },
+  "E08000003": {
+    "url": "https://www.manchester.gov.uk/",
+    "hint": "site"
+  },
+  "E08000004": {
+    "url": "https://adt.oldham.gov.uk/Forms/bincollectiondates/details",
+    "hint": "council"
+  },
+  "E08000005": {
+    "url": "https://www.rochdale.gov.uk/bins-recycling/bins-collected",
+    "hint": "council"
+  },
+  "E08000006": {
+    "url": "https://www.salford.gov.uk/bins-and-recycling/bin-collection-days/",
+    "hint": "council"
+  },
+  "E08000007": {
+    "url": "https://www.stockport.gov.uk/",
+    "hint": "site"
+  },
+  "E08000008": {
+    "url": "https://www.tameside.gov.uk/recycling",
+    "hint": "council"
+  },
+  "E08000009": {
+    "url": "https://www.trafford.gov.uk/",
+    "hint": "site"
+  },
+  "E08000010": {
+    "url": "https://apps.wigan.gov.uk/MyNeighbourhood/",
+    "hint": "postcode"
+  },
+  "E08000011": {
+    "url": "https://www.knowsley.gov.uk/bins-waste-and-recycling/your-household-bins/putting-your-bins-out",
+    "hint": "council"
+  },
+  "E08000012": {
+    "url": "https://liverpool.gov.uk/bins-and-recycling/bin-collection-dates/",
+    "hint": "council"
+  },
+  "E08000013": {
+    "url": "https://www.sthelens.gov.uk/article/3473/Check-your-collection-dates",
+    "hint": "council"
+  },
+  "E08000014": {
+    "url": "https://www.sefton.gov.uk/",
+    "hint": "site"
+  },
+  "E08000015": {
+    "url": "https://www.wirral.gov.uk/bins-and-recycling/bin-collection-dates",
+    "hint": "postcode"
+  },
+  "E08000017": {
+    "url": "https://www.doncaster.gov.uk/services/bins-recycling-waste",
+    "hint": "council"
+  },
+  "E08000018": {
+    "url": "https://www.rotherham.gov.uk/",
+    "hint": "site"
+  },
+  "E08000021": {
+    "url": "https://www.newcastle.gov.uk/",
+    "hint": "site"
+  },
+  "E08000022": {
+    "url": "https://my.northtyneside.gov.uk/",
+    "hint": "site"
+  },
+  "E08000023": {
+    "url": "https://www.southtyneside.gov.uk/",
+    "hint": "site"
+  },
+  "E08000024": {
+    "url": "https://www.sunderland.gov.uk/",
+    "hint": "site"
+  },
+  "E08000025": {
+    "url": "https://www.birmingham.gov.uk/info/50388/check_your_collection_day",
+    "hint": "postcode"
+  },
+  "E08000026": {
+    "url": "https://www.coventry.gov.uk/bindays",
+    "hint": "council"
+  },
+  "E08000027": {
+    "url": "https://www.dudley.gov.uk/residents/my-bins/check-your-bin-day/",
+    "hint": "council"
+  },
+  "E08000028": {
+    "url": "https://www.sandwell.gov.uk/bins-recycling/bin-day-finder",
+    "hint": "council"
+  },
+  "E08000029": {
+    "url": "https://digital.solihull.gov.uk/BinCollectionCalendar/",
+    "hint": "postcode"
+  },
+  "E08000030": {
+    "url": "https://go.walsall.gov.uk/bins/check_your_bin_collection_dates",
+    "hint": "council"
+  },
+  "E08000031": {
+    "url": "https://www.wolverhampton.gov.uk/bincollections",
+    "hint": "postcode"
+  },
+  "E08000032": {
+    "url": "https://onlineforms.bradford.gov.uk/ufs/collectiondates.eb",
+    "hint": "council"
+  },
+  "E08000033": {
+    "url": "https://www.calderdale.gov.uk/environment/waste/household-collections/collectiondayfinder.jsp",
+    "hint": "postcode"
+  },
+  "E08000034": {
+    "url": "https://www.kirklees.gov.uk/beta/your-property-bins-and-recycling.aspx",
+    "hint": "council"
+  },
+  "E08000035": {
+    "url": "https://www.leeds.gov.uk/bins-and-recycling/check-your-bin-day",
+    "hint": "council"
+  },
+  "E08000036": {
+    "url": "https://www.wakefield.gov.uk/site/where-i-live",
+    "hint": "council"
+  },
+  "E08000037": {
+    "url": "https://www.gateshead.gov.uk/",
+    "hint": "site"
+  },
+  "E08000038": {
+    "url": "https://waste.barnsley.gov.uk/",
+    "hint": "council"
+  },
+  "E08000039": {
+    "url": "https://wasteservices.sheffield.gov.uk/",
+    "hint": "address"
+  },
+  "E09000001": {
+    "url": "https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services",
+    "hint": "council"
+  },
+  "E09000002": {
+    "url": "https://www.lbbd.gov.uk/bin-collection-days",
+    "hint": "postcode"
+  },
+  "E09000003": {
+    "url": "https://www.barnet.gov.uk/household-waste",
+    "hint": "council"
+  },
+  "E09000004": {
+    "url": "https://www.bexley.gov.uk/services/rubbish-and-recycling/find-your-collection-day-and-report-missed-bin/when-my-rubbish-and-recycling-collected",
+    "hint": "council"
+  },
+  "E09000005": {
+    "url": "https://recyclingservices.brent.gov.uk/",
+    "hint": "postcode"
+  },
+  "E09000006": {
+    "url": "https://www.bromley.gov.uk/household-waste-recycling/bin-collection-days",
+    "hint": "council"
+  },
+  "E09000007": {
+    "url": "https://www.camden.gov.uk/",
+    "hint": "site"
+  },
+  "E09000008": {
+    "url": "https://www.croydon.gov.uk/rubbish-and-recycling/bins/check-your-bin-collection-days",
+    "hint": "council"
+  },
+  "E09000009": {
+    "url": "https://www.ealing.gov.uk/site/custom_scripts/wasteCollectionWS/",
+    "hint": "postcode"
+  },
+  "E09000010": {
+    "url": "https://new.enfield.gov.uk/",
+    "hint": "site"
+  },
+  "E09000011": {
+    "url": "https://www.royalgreenwich.gov.uk/recycling-and-rubbish/bins-and-collections/black-top-bin-collections",
+    "hint": "council"
+  },
+  "E09000012": {
+    "url": "https://hackney.gov.uk/rubbish",
+    "hint": "council"
+  },
+  "E09000013": {
+    "url": "https://www.lbhf.gov.uk/",
+    "hint": "site"
+  },
+  "E09000014": {
+    "url": "https://wastecollections.haringey.gov.uk/",
+    "hint": "council"
+  },
+  "E09000015": {
+    "url": "https://www.harrow.gov.uk/bins",
+    "hint": "council"
+  },
+  "E09000016": {
+    "url": "https://www.havering.gov.uk/rubbish-recycling/check-collection-day",
+    "hint": "council"
+  },
+  "E09000017": {
+    "url": "https://www.hillingdon.gov.uk/rubbishandrecycling",
+    "hint": "council"
+  },
+  "E09000018": {
+    "url": "https://www.hounslow.gov.uk/collections/recycling-rubbish-collection-days",
+    "hint": "council"
+  },
+  "E09000019": {
+    "url": "https://www.islington.gov.uk/recycling-and-rubbish/recycling-and-rubbish-collections/recycling-and-rubbish-collection-times",
+    "hint": "council"
+  },
+  "E09000020": {
+    "url": "https://www.rbkc.gov.uk/bins-and-recycling",
+    "hint": "street"
+  },
+  "E09000021": {
+    "url": "https://www.kingston.gov.uk/bins-and-recycling/collections/check-your-bin-collection-day",
+    "hint": "council"
+  },
+  "E09000022": {
+    "url": "https://www.lambeth.gov.uk/street-cleaning-rubbish-recycling/check-your-bin-collection-day",
+    "hint": "council"
+  },
+  "E09000023": {
+    "url": "https://www.lewisham.gov.uk/myservices/wasterecycle/your-bins/collection/Pages/default.aspx",
+    "hint": "council"
+  },
+  "E09000024": {
+    "url": "https://fixmystreet.merton.gov.uk/waste",
+    "hint": "postcode"
+  },
+  "E09000025": {
+    "url": "https://www.newham.gov.uk/Pages/Services/Recycling-household-collections.aspx",
+    "hint": "council"
+  },
+  "E09000026": {
+    "url": "https://www.redbridge.gov.uk/bins-waste-and-recycling/",
+    "hint": "council"
+  },
+  "E09000027": {
+    "url": "https://www.richmond.gov.uk/myrichmond",
+    "hint": "postcode"
+  },
+  "E09000028": {
+    "url": "https://services.southwark.gov.uk/bins/lookup",
+    "hint": "postcode"
+  },
+  "E09000029": {
+    "url": "https://waste-services.sutton.gov.uk/waste",
+    "hint": "postcode"
+  },
+  "E09000030": {
+    "url": "https://www.towerhamlets.gov.uk/lgnl/environment_and_planning/recycling_and_waste/recycling_and_waste.aspx",
+    "hint": "council"
+  },
+  "E09000031": {
+    "url": "https://portal.walthamforest.gov.uk/service/Find_My_Bin_Collection_Dates",
+    "hint": "council"
+  },
+  "E09000032": {
+    "url": "https://www.wandsworth.gov.uk/info/200489/rubbish_and_recycling",
+    "hint": "postcode"
+  },
+  "E09000033": {
+    "url": "https://cleanstreets.westminster.gov.uk/knowledge-base/when-will-my-rubbish-be-collected",
+    "hint": "council"
+  },
+  "N09000001": {
+    "url": "https://antrimandnewtownabbey.gov.uk/",
+    "hint": "site"
+  },
+  "N09000002": {
+    "url": "https://www.armaghbanbridgecraigavon.gov.uk/resident/when-is-my-bin-day/",
+    "hint": "postcode"
+  },
+  "N09000003": {
+    "url": "https://www.belfastcity.gov.uk/bins-recycling-environment/bins-boxes-collections/collections",
+    "hint": "council"
+  },
+  "N09000004": {
+    "url": "https://causewaycoastandglens.gov.uk/live/bins-and-recycling/bin-collections/collection-calendars",
+    "hint": "council"
+  },
+  "N09000005": {
+    "url": "https://www.derrystrabane.com/recycling",
+    "hint": "council"
+  },
+  "N09000006": {
+    "url": "https://www.fermanaghomagh.com/services/environment-and-waste/waste-collection-calendar/",
+    "hint": "council"
+  },
+  "N09000007": {
+    "url": "https://www.lisburncastlereagh.gov.uk/w/collection-days-and-holiday-information",
+    "hint": "council"
+  },
+  "N09000008": {
+    "url": "https://www.midandeastantrim.gov.uk/",
+    "hint": "site"
+  },
+  "N09000009": {
+    "url": "https://www.midulstercouncil.org/Services/Bins-Recycling",
+    "hint": "council"
+  },
+  "N09000010": {
+    "url": "https://www.newrymournedown.org/bin-collection-information-and-calendar",
+    "hint": "council"
+  },
+  "N09000011": {
+    "url": "https://www.ardsandnorthdown.gov.uk/resident/bins-and-recycling/bin-collection-dates",
+    "hint": "council"
+  },
+  "S12000005": {
+    "url": "https://www.clacks.gov.uk/environment/wastecollection/",
+    "hint": "council"
+  },
+  "S12000006": {
+    "url": "https://www.dumfriesandgalloway.gov.uk/bins-recycling/recycling/check-your-recycling-bin-collection-days",
+    "hint": "council"
+  },
+  "S12000008": {
+    "url": "https://www.east-ayrshire.gov.uk/Housing/RubbishAndRecycling/Collection-days/bin-collection-days.aspx",
+    "hint": "council"
+  },
+  "S12000010": {
+    "url": "https://www.eastlothian.gov.uk/waste-collection-schedule",
+    "hint": "postcode"
+  },
+  "S12000011": {
+    "url": "https://www.eastrenfrewshire.gov.uk/",
+    "hint": "site"
+  },
+  "S12000013": {
+    "url": "https://www.cne-siar.gov.uk/bins-and-recycling",
+    "hint": "council"
+  },
+  "S12000014": {
+    "url": "https://www.falkirk.gov.uk/services/bins-rubbish-recycling/household-waste/bin-collection-dates.aspx",
+    "hint": "postcode"
+  },
+  "S12000017": {
+    "url": "https://www.highland.gov.uk/",
+    "hint": "site"
+  },
+  "S12000018": {
+    "url": "https://www.inverclyde.gov.uk/environment/recycling-and-waste-services/when-are-my-bins-collected",
+    "hint": "council"
+  },
+  "S12000019": {
+    "url": "https://my.midlothian.gov.uk/service/Bin_Collection_Dates",
+    "hint": "council"
+  },
+  "S12000020": {
+    "url": "https://bindayfinder.moray.gov.uk/",
+    "hint": "council"
+  },
+  "S12000021": {
+    "url": "https://www.north-ayrshire.gov.uk/bins-litter-and-recycling/bin-collection-days",
+    "hint": "council"
+  },
+  "S12000023": {
+    "url": "https://www.orkney.gov.uk/bin-collections",
+    "hint": "council"
+  },
+  "S12000026": {
+    "url": "https://www.scotborders.gov.uk/bins-rubbish-recycling/bin-collection-days",
+    "hint": "address"
+  },
+  "S12000027": {
+    "url": "https://www.shetland.gov.uk/recycling-rubbish/find-bin-collection-day",
+    "hint": "council"
+  },
+  "S12000028": {
+    "url": "https://www.south-ayrshire.gov.uk/",
+    "hint": "site"
+  },
+  "S12000029": {
+    "url": "https://www.southlanarkshire.gov.uk/xfp/form/831",
+    "hint": "council"
+  },
+  "S12000030": {
+    "url": "https://www.stirling.gov.uk/",
+    "hint": "site"
+  },
+  "S12000033": {
+    "url": "https://www.aberdeencity.gov.uk/",
+    "hint": "site"
+  },
+  "S12000034": {
+    "url": "https://online.aberdeenshire.gov.uk/Apps/Waste-Collections/",
+    "hint": "council"
+  },
+  "S12000035": {
+    "url": "https://www.argyll-bute.gov.uk/rubbish-and-recycling/household-waste/bin-collection",
+    "hint": "address"
+  },
+  "S12000036": {
+    "url": "https://www.edinburgh.gov.uk/bin-collection-days",
+    "hint": "council"
+  },
+  "S12000038": {
+    "url": "https://www.renfrewshire.gov.uk/checkyourbincollectionday",
+    "hint": "postcode"
+  },
+  "S12000039": {
+    "url": "https://www.west-dunbarton.gov.uk/recycling-and-waste/bin-collection-day",
+    "hint": "postcode"
+  },
+  "S12000040": {
+    "url": "https://www.westlothian.gov.uk/bins",
+    "hint": "council"
+  },
+  "S12000041": {
+    "url": "https://www.angus.gov.uk/",
+    "hint": "site"
+  },
+  "S12000042": {
+    "url": "https://my.dundeecity.gov.uk/en/service/Bin_Collection_Calendar",
+    "hint": "council"
+  },
+  "S12000045": {
+    "url": "https://www.eastdunbarton.gov.uk/residents/recycling-waste/bins-and-recycling",
+    "hint": "council"
+  },
+  "S12000047": {
+    "url": "https://www.fife.gov.uk/",
+    "hint": "site"
+  },
+  "S12000048": {
+    "url": "https://my.pkc.gov.uk/",
+    "hint": "site"
+  },
+  "S12000049": {
+    "url": "https://onlineservices.glasgow.gov.uk/forms/refuseandrecyclingcalendar/AddressSearch.aspx",
+    "hint": "council"
+  },
+  "S12000050": {
+    "url": "https://www.northlanarkshire.gov.uk/bin-collection-dates",
+    "hint": "postcode"
+  },
+  "W06000001": {
+    "url": "https://www.anglesey.gov.uk/en/Residents/Bins-and-recycling/Household-waste-collection-on-Anglesey.aspx",
+    "hint": "postcode"
+  },
+  "W06000002": {
+    "url": "https://www.gwynedd.llyw.cymru/en/Residents/Bins-and-recycling/When-is-my-waste-collected.aspx",
+    "hint": "council"
+  },
+  "W06000003": {
+    "url": "https://www.conwy.gov.uk/en/Resident/Recycling-and-Waste/Recycling-and-Waste.aspx",
+    "hint": "postcode"
+  },
+  "W06000004": {
+    "url": "https://www.denbighshire.gov.uk/en/bins-and-recycling/bin-collections.aspx",
+    "hint": "council"
+  },
+  "W06000005": {
+    "url": "https://www.flintshire.gov.uk/en/Resident/Bins-Recycling-and-Waste/Check-your-bin-day.aspx",
+    "hint": "postcode"
+  },
+  "W06000006": {
+    "url": "https://www.wrexham.gov.uk/service/when-are-my-bins-collected",
+    "hint": "council"
+  },
+  "W06000008": {
+    "url": "https://www.ceredigion.gov.uk/",
+    "hint": "site"
+  },
+  "W06000009": {
+    "url": "https://www.pembrokeshire.gov.uk/waste-and-recycling",
+    "hint": "postcode"
+  },
+  "W06000010": {
+    "url": "https://www.carmarthenshire.gov.wales/",
+    "hint": "site"
+  },
+  "W06000011": {
+    "url": "https://www.swansea.gov.uk/",
+    "hint": "site"
+  },
+  "W06000012": {
+    "url": "https://www.npt.gov.uk/bins-and-recycling/equipment-and-collections/bin-day-finder/",
+    "hint": "council"
+  },
+  "W06000013": {
+    "url": "https://www.bridgend.gov.uk/residents/recycling-and-waste/recycling-collections/",
+    "hint": "council"
+  },
+  "W06000014": {
+    "url": "https://www.valeofglamorgan.gov.uk/",
+    "hint": "site"
+  },
+  "W06000015": {
+    "url": "https://www.cardiff.gov.uk/",
+    "hint": "site"
+  },
+  "W06000016": {
+    "url": "https://www.rctcbc.gov.uk/EN/Resident/RecyclingandWasteServices/Findyourrecyclingandwastecollectionday.aspx",
+    "hint": "postcode"
+  },
+  "W06000018": {
+    "url": "https://www.caerphilly.gov.uk/",
+    "hint": "site"
+  },
+  "W06000019": {
+    "url": "https://www.blaenau-gwent.gov.uk/en/resident/waste-recycling/",
+    "hint": "council"
+  },
+  "W06000020": {
+    "url": "https://www.torfaen.gov.uk/en/RubbishAndRecycling/Householdwaste-rubbishcollections/Bin-Collection-Days.aspx",
+    "hint": "council"
+  },
+  "W06000021": {
+    "url": "https://www.monmouthshire.gov.uk/home/streets-parking-and-transport/recycling-and-waste/",
+    "hint": "council"
+  },
+  "W06000022": {
+    "url": "https://www.newport.gov.uk/",
+    "hint": "site"
+  },
+  "W06000023": {
+    "url": "https://en.powys.gov.uk/binday",
+    "hint": "postcode"
+  },
+  "W06000024": {
+    "url": "https://www.merthyr.gov.uk/resident/bins-and-recycling/check-your-collection-day/",
+    "hint": "postcode"
+  }
+}

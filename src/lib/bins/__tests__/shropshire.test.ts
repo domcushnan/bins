@@ -56,7 +56,7 @@ describe('Shropshire', () => {
   });
 
   it('posts the platform calls with the site headers', async () => {
-    const seen: Array<{ path: string; body: any; headers: Record<string, string> }> = [];
+    const seen: Array<{ path: string; body: unknown; headers: Record<string, string> }> = [];
     vi.stubGlobal('fetch', vi.fn(async (input: string | URL, init?: RequestInit) => {
       const path = new URL(String(input)).pathname;
       seen.push({ path, body: JSON.parse(String(init?.body)), headers: init?.headers as Record<string, string> });

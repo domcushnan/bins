@@ -107,3 +107,28 @@ adapter file.
 ## Licence
 
 MIT. See `LICENSE`.
+
+### Local council lookup on a Mac
+
+With Node 24, Chrome and dependencies installed, run
+`BINS_LOCAL_LOOKUP=1 npm run dev -- --hostname 127.0.0.1 --port 3188`.
+Use http://127.0.0.1:3188 and submit a postcode, for example SA9 1HW.
+The development switch uses postcodes.io and registered adapters without the
+Supabase active flags, address cache, schedule cache or health writes on
+the two lookup routes. Use a clean checkout without database credentials.
+Accounts and other routes still require their own configuration. Some
+adapters have extra dependencies and some councils are unavailable.
+Powys opens a temporary Chrome window at each step. Let it finish.
+A 403, challenge or unmatched property is a failed lookup. Cloud operation
+and republication require separate verification. Never expose this dev server.
+
+The address flow understands legacy empty-ID prompts, exact property choices
+and postcode-wide schedules. St Helens and Redcar refinements use
+`{postcode, detail}` on the address route and skip postcode-only cache entries.
+Only submit a resident-provided UPRN where the adapter asks for one.
+
+### Council handoffs
+
+The address response includes the council code and `next_step`. When a connection is unavailable the website offers the local service page or council home page. A link does not imply in-app coverage. Review `src/lib/bins/council-pages.json` when councils change providers. Keep links public and free of property identifiers, query strings and session data.
+
+Links compiled from council sites and the [Local authority services directory](https://www.data.gov.uk/dataset/local-authority-services). Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
