@@ -476,7 +476,12 @@ export default function BinsPage() {
           const northMap=data.gss_code==='S12000021' && data.uprn.startsWith('na-');
           const round=data.uprn.startsWith(data.gss_code+'-') ? residentInfo(data.gss_code) : null;
           const southTyne=data.gss_code==='E08000023';
-          const notice = (residentCode(data.gss_code) && !round) || southTyne && !data.uprn.startsWith('E08000023-') ? null : northMap
+          const wolves=data.gss_code==='E08000031';
+          const wolvesHoliday=wolves && today<='2026-12-31' && data.collections.some(c=>
+            c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
+          const notice = wolvesHoliday
+            ? 'Friday changes missing from the calendar below. General waste and food due 25 December move to 23 December, recycling and food to 24 December. For 1 January, use 30 December for general waste and food or 31 December for recycling and food. Check which bin is due.'
+            : (residentCode(data.gss_code) && !round) || southTyne && !data.uprn.startsWith('E08000023-') ? null : northMap
             ? 'North Ayrshire Council open data from '+formatCollectionDate(data.cached_at.slice(0,10))+'. Next published dates for your selected location only.'+
               (data.northArea==='arran'?' Arran uses a single blue bin for mixed recycling.':
                 today<='2027-01-10'?' Brown bins pause from 25 December 2026 through 10 January 2027.':'')
@@ -503,13 +508,13 @@ export default function BinsPage() {
           const somerset = data.gss_code === 'E06000066';
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
-          const firstStatus = first ? collectionStatus(first.dateKey, now, round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || somerset) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || somerset) ? 360 : (denbighshire || eastCambsBags || midlothian || rutland || wolves) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c)+(stage.weekdayOnly
             ? (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)'):'');
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const westminster=data.gss_code==='E09000033';
           const timedStreet=westminster || data.gss_code==='E09000030';
-          const punchline = !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !wolves && !round && !southTyne && !pendle && !brentwood && !rossendale && !perth && !northMap && !stage.weekdayOnly && !timedStreet && !city && !edinburgh && !rutland && !scilly && !powys && !dundee && !midlothian && !newry && !somerset && !derry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -574,7 +579,7 @@ export default function BinsPage() {
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>
@@ -603,7 +608,7 @@ export default function BinsPage() {
                     : powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
                     : scilly ? <p className="k-next-note">Put household waste and recycling out by 8:30am.</p>
                     : (perth || dundee) ? <p className="k-next-note">Put bins at the kerbside by 7:30am on collection day.</p>
-                    : (midlothian || rutland) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
+                    : (midlothian || rutland || wolves) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
                     : (newry || edinburgh || somerset) ? <p className="k-next-note">Put bins at the kerbside by 6am on collection day.</p>
                     : eastCambsBags ? <p className="k-next-note">Put bags and caddies out between 6pm the evening before and 6:30am on collection day.</p>
                     : !timedStreet && (isToday || firstStatus === 'tomorrow') && <p className="k-next-note">{CUTOFF_NOTE}</p>}
@@ -646,7 +651,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>

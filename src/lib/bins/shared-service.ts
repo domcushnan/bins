@@ -44,6 +44,15 @@ export function jointService(code: string, row: unknown) {
     const entry=row as Record<string,unknown>;
     return entry.gss_code===code && entry.active===true && entry.adapter_type==='custom';
   }
+  // The legacy Drupal AJAX probe returned empty address lists. The separate
+  // browser calendar path rejects empty lists and never runs the old probe.
+  // Restrict this migration to that specific historical failure.
+  if(code==='E08000031' && row && typeof row==='object'){
+    const plan=row as Record<string,unknown>;
+    return plan.gss_code===code && plan.active===false && plan.adapter_type==='custom' &&
+      plan.scrape_status==='error' && plan.last_success==='2026-12-17T03:32:14.348+00:00' &&
+      plan.notes==='Drupal FMN AJAX address lookup works (returns UPRNs via insert command). Collection POST returns generic bin info page — dates are JS-rendered, AJAX collection endpoint returns server error. Requires Playwright. | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading "No addresses found".';
+  }
   // Offline weekday calendar only. Leave the planned property integration inactive.
   if(code==='N09000005' && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;

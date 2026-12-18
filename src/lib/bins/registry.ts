@@ -241,7 +241,7 @@ import { dudleyAdapter }               from './adapters/dudley';
 import { sandwellAdapter }             from './adapters/sandwell';
 import { solihullAdapter }             from './adapters/solihull';
 import { walsallAdapter }              from './adapters/walsall';
-import { wolverhamptonAdapter }        from './adapters/wolverhampton';
+import { wolvesCalendarAdapter }        from './adapters/wolverhampton-calendar';
 
 import { cambridgeAdapter }            from './adapters/cambridge';
 import { norwichAdapter }              from './adapters/norwich';
@@ -642,7 +642,7 @@ const registry: Record<string, BinAdapter> = {
   'E08000028': sandwellAdapter,           // Sandwell
   'E08000029': solihullAdapter,           // Solihull
   'E08000030': walsallAdapter,            // Walsall
-  'E08000031': wolverhamptonAdapter,      // Wolverhampton
+  'E08000031': wolvesCalendarAdapter,      // Wolverhampton
 
   'E07000008': cambridgeAdapter,          // Cambridge
   'E07000148': norwichAdapter,            // Norwich
