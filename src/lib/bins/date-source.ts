@@ -3,7 +3,7 @@ const projected = new Set([
   'N09000004',
   'E09000033', 'S12000036', 'W06000024', 'E08000009', 'E09000030',
   'E07000071', 'E09000011', 'E09000013', 'E09000017', 'E09000019',
-  'E09000023', 'S12000023', 'S12000027',
+  'E09000023', 'S12000027',
 ]);
 
 export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
