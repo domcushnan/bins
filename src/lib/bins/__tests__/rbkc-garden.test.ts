@@ -39,24 +39,11 @@ it('requires the street and area to be paired in the same PDF column and row',as
 
 it('offers only exact streets in the postcode and revalidates the selected home',async()=>{
   vi.useFakeTimers().setSystemTime(now);
-  const guide=await import('../adapters/rbkc-guide');
-  const spy=vi.spyOn(guide,'readGardenGuide').mockResolvedValue(new Map([
-    ['Edge Street','North' as const],["Queen's Gate Mews",'South' as const],
-  ]));
-  try{
-    for(const [pc,count,first] of [['W8 7PN',21,'2026-12-30'],['SW7 5QN',27,'2026-12-23']] as const){
-      const choices=await rbkcGarden.lookupAddresses(pc);
-      expect(choices).toHaveLength(count+2);
-      const [event]=await rbkcGarden.getCollections(choices[0]);
-      expect(event).toMatchObject({date:first,bin_type:'garden',dateSource:'calendar'});
-    }
-    const [choice]=await rbkcGarden.lookupAddresses('W8 7PN');
-    spy.mockResolvedValue(new Map([['Edge Street Mews','North']]));
-    expect(await rbkcGarden.getCollections(choice)).toEqual([]);
-    spy.mockResolvedValue(new Map());
-    expect(await rbkcGarden.lookupAddresses('W8 7PN')).toEqual([]);
-    spy.mockResolvedValue(null);
-    expect(await rbkcGarden.lookupAddresses('W8 7PN')).toHaveLength(2);
-    expect(await rbkcGarden.lookupAddresses('W8 7SH')).toHaveLength(28);
-  }finally{spy.mockRestore();}
+  for(const [pc,count,first] of [['W8 7PN',21,'2026-12-30'],['SW7 5QN',27,'2026-12-23'],['W11 1LE',14,'2026-12-30']] as const){
+    const choices=await rbkcGarden.lookupAddresses(pc);
+    expect(choices).toHaveLength(count+2);
+    const [event]=await rbkcGarden.getCollections(choices[0]);
+    expect(event).toMatchObject({date:first,bin_type:'garden',dateSource:'calendar'});
+    expect(await rbkcGarden.getCollections({...choices[0],uprn:choices[0].uprn+'x'})).toEqual([]);
+  }
 });

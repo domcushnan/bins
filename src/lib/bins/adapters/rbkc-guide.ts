@@ -1,9 +1,8 @@
 import {createHash} from 'node:crypto';
-import {unstable_cache} from 'next/cache';
 
 export type GardenArea='North'|'South';
 type Cell={text:string;x:number;y:number};
-const guide='https://www.rbkc.gov.uk/sites/default/files/media/documents/Waste%20Garden%20Calendar%202026%20to%202027.pdf';
+// Source: 'https://www.rbkc.gov.uk/sites/default/files/media/documents/Waste%20Garden%20Calendar%202026%20to%202027.pdf';
 const digest='aba07f33f6979f2b5979a44d1aedcb1b9e4d89404d8df62abbce8efaa8b884ce';
 
 // Pages 4–23 have two independent Street / Area columns. Never match by
@@ -43,21 +42,4 @@ export async function parseGuide(bytes:Uint8Array){
     if(pairs.length!==998)throw Error('Incomplete garden guide');
     return pairs;
   }finally{await doc.destroy();}
-}
-
-// Cache the parsed public timetable once for the borough. No address,
-// postcode or user selection is sent to the publisher or used as a cache key.
-const read=unstable_cache(async()=>{
-  const response=await fetch(guide,{cache:'no-store',signal:AbortSignal.timeout(10000)});
-  if(!response.ok)return null;
-  const bytes=new Uint8Array(await response.arrayBuffer());
-  if(bytes.length>3000000)return null;
-  return parseGuide(bytes);
-},['rbkc-garden-guide',digest],{revalidate:86400});
-
-let pending:Promise<Map<string,GardenArea>|null>|undefined;
-export function readGardenGuide(){
-  if(!pending)pending=read().then(pairs=>pairs?new Map(pairs):null).catch(()=>null)
-    .finally(()=>{pending=undefined;});
-  return pending;
 }

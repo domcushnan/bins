@@ -2,7 +2,6 @@ import {createHash} from 'node:crypto';
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
 import type {BinAdapter} from './base';
-import {readGardenGuide} from './rbkc-guide';
 import labels from '../rbkc-buildings.json';
 
 // Council garden waste guide 2026–27, p2. Blue = North, orange = South.
@@ -12,14 +11,57 @@ const days={
   South:['2026-12-23','2027-01-06','2027-01-20','2027-02-03','2027-02-17','2027-03-03','2027-03-17','2027-03-31'],
 };
 type Area=keyof typeof days;
+// Retain only checked routes for streets with at least 12 open labels.
+// No network calls or postcode-wide assignment. See scripts/check-rbkc.ts.
 const areas=new Map<string,Area>([
-  ['Peel Street','North'],['Hillgate Place','North'],['Charles II Place','South'],
-  ['Kensington Place','North'],['Donne Place','South'],['Jameson Street','North'],
-  ['Portobello Road','North'],['Holland Villas Road','South'],['Egerton Crescent','South'],
-  ['Victoria Road','South'],['Farmer Street','North'],['Brompton Square','South'],
+  ["Addison Road",'South'],
+  ["Bedford Gardens",'North'],
+  ["Billing Road",'South'],
+  ["Blithfield Street",'South'],
+  ["Brompton Square",'South'],
+  ["Campden Hill Road",'North'],
+  ["Campden Hill Square",'North'],
+  ["Campden Street",'North'],
+  ["Charles II Place",'South'],
+  ["Cheyne Walk",'South'],
+  ["Clareville Street",'South'],
+  ["Denbigh Close",'North'],
+  ["Donne Place",'South'],
+  ["Drayson Mews",'North'],
+  ["Dunworth Mews",'North'],
+  ["Edge Street",'North'],
+  ["Egerton Crescent",'South'],
+  ["Farmer Street",'North'],
+  ["Godfrey Street",'South'],
+  ["Hillgate Place",'North'],
+  ["Hillgate Street",'North'],
+  ["Hillsleigh Road",'North'],
+  ["Holland Park Avenue",'North'],
+  ["Holland Villas Road",'South'],
+  ["Horbury Mews",'North'],
+  ["Hyde Park Gate",'South'],
+  ["Jameson Street",'North'],
+  ["Kensington Place",'North'],
+  ["Kensington Square",'South'],
+  ["Kynance Mews",'South'],
+  ["Lots Road",'South'],
+  ["Markham Street",'South'],
+  ["Moore Street",'South'],
+  ["Napier Place",'South'],
+  ["Osten Mews",'South'],
+  ["Peel Street",'North'],
+  ["Pembroke Road",'South'],
+  ["Petersham Place",'South'],
+  ["Portobello Road",'North'],
+  ["Princes Gate Mews",'South'],
+  ["Queen's Gate Mews",'South'],
+  ["South End Row",'South'],
+  ["Tite Street",'South'],
+  ["Victoria Road",'South'],
+  ["Woodfall Street",'South'],
 ]);
 const buildings:Record<string,string[]>=JSON.parse(labels.buildings);
-export function gardenOptions(postcode:string,now=new Date(),routes=areas){
+export function gardenOptions(postcode:string,now=new Date()){
   const today=londonDateKey(now);
   const rows=[];
   for(const area of ['North','South'] as const){
@@ -29,7 +71,7 @@ export function gardenOptions(postcode:string,now=new Date(),routes=areas){
     }));
     if(!collections.length)continue;
     for(const name of Object.hasOwn(buildings,postcode)?buildings[postcode]:[]){
-      if(routes.get(name.slice(name.indexOf(' ')+1))!==area)continue;
+      if(areas.get(name.slice(name.indexOf(' ')+1))!==area)continue;
       const key=createHash('sha256').update(postcode+'/'+name).digest('hex').slice(0,24);
       rows.push({address:{postcode,uprn:'kc27-home-'+key,display:name+', '+postcode},collections});
     }
@@ -38,19 +80,9 @@ export function gardenOptions(postcode:string,now=new Date(),routes=areas){
   return rows.sort((a,b)=>Number(a.address.uprn.startsWith('kc27-area-'))-Number(b.address.uprn.startsWith('kc27-area-')));
 }
 
-async function currentOptions(postcode:string){
-  const now=new Date();
-  if(!Object.hasOwn(buildings,postcode))return gardenOptions(postcode,now);
-  const guide=await readGardenGuide();
-  // Keep the previously checked streets on temporary network failures.
-  // A changed edition returns an empty map, not a network error.
-  if(guide && !guide.size)return [];
-  return gardenOptions(postcode,now,guide??areas);
-}
-
 export const rbkcGarden:BinAdapter={
-  async lookupAddresses(pc){return (await currentOptions(pc)).map(x=>x.address);},
+  async lookupAddresses(pc){return gardenOptions(pc).map(x=>x.address);},
   async getCollections({postcode,uprn}){
-    return (await currentOptions(postcode)).find(r=>r.address.uprn===uprn)?.collections??[];
+    return gardenOptions(postcode).find(r=>r.address.uprn===uprn)?.collections??[];
   },
 };
