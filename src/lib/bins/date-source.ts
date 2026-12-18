@@ -12,6 +12,9 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
   return ['N09000005','S12000036','W06000014','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000017','E06000060','E07000090','E08000023'].includes(code) ? 'mixed' : null;
 }
 
+// https://www.merthyr.gov.uk/resident/bins-and-recycling/check-your-collection-day/
+export const merthyrChanges='If the council sent you a new collection day by letter, follow the letter. The postcode checker can lag behind round changes.';
+
 export function dateNotice(code: string): string | null {
   if(code==='E07000145')return 'Great Yarmouth holiday dates reported by Bin Collection Days and Bin Day. Your address has not been checked. Black and green bins only, 21 December to 2 January. Put bins out by 6:30am.';
   if(code==='E07000044')return 'South Hams holiday changes from 25 December to 16 January only. Earlier regular dates are omitted. Your address has not been checked. Includes weekly food and recycling. Garden waste is paused.';
@@ -78,7 +81,7 @@ export function dateNotice(code: string): string | null {
   if (code === 'N09000008') return 'Only collections listed by the council are shown. A separate recycling service may have its own timetable.';
   if (code === 'S12000027') return 'Road collections follow the colour calendar and the 2026 festive schedule. Dates are available through 17 December 2027.';
   if (code === 'E06000030') return 'Swindon lists the next and following collections separately for each service. Later dates may cover only some bins.';
-  if (code === 'W06000024') return 'These dates are estimated from your postcode’s collection week. The Christmas 2026 changes are included. Garden waste pauses from 28 November 2026 through 28 March 2027.';
+  if (code === 'W06000024') return merthyrChanges+' These dates are estimated from your postcode’s collection week. The Christmas 2026 changes are included. Garden waste pauses from 28 November 2026 through 28 March 2027.';
   if (code === 'E09000012') return 'Hackney lists upcoming collections by property. Communal bin results may only include food and recycling.';
   if (code === 'E07000061' || code === 'E07000063') return 'Dates marked Calendar come from your council’s calendar, including its repeat rules. Other dates come directly from the property lookup.';
   if (code === 'E07000209') return 'Guildford publishes the next date per bin. We match the weekday, day and month within the next 60 days.';

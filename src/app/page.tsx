@@ -9,7 +9,7 @@ import {surreyLabel} from '@/lib/bins/surrey';
 import {residentCode,residentDeadline,residentInfo} from '@/lib/bins/resident-rounds';
 import { CITY_CODE, cityService } from '@/lib/bins/adapters/city-of-london';
 import { BIN_LABEL, collectionLabel } from '@/lib/bins/collection-label';
-import { dateNotice } from '@/lib/bins/date-source';
+import { dateNotice, merthyrChanges } from '@/lib/bins/date-source';
 import NorthMap from '@/components/NorthMap';
 import WelshRounds from '@/components/WelshRounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
@@ -752,7 +752,7 @@ export default function BinsPage() {
               : data.gss_code==='E06000037'
               ? 'Dates via UK Bin Day. Only the next visit per service may be shown. Later visits may be missing.'
               : data.gss_code==='W06000024'
-              ? 'Dates via UK Bin Day. The council postcode timetable does not confirm individual homes.'+
+              ? 'Dates via UK Bin Day. The postcode timetable does not confirm individual homes. '+merthyrChanges+
                 (today<'2027-03-29'?' Garden waste resumes from 29 March 2027.':'')
               : data.gss_code==='E07000171'
               ? 'Dates via UK Bin Day. Glass can have a different collection day. Check your selected address carefully.'

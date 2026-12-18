@@ -28,3 +28,9 @@ it('changes collection weeks on Monday and keeps deferred Friday collections vis
   expect(merthyrDates(5,2,2,true,now)).toEqual([]);
   expect(estimateRisk('W06000024')).toBe('estimated');
 });
+
+it('retains the round-change letter warning alongside postcode uncertainty',async()=>{
+  const {dateNotice,merthyrChanges}=await import('../date-source');
+  expect(dateNotice('W06000024')).toContain(merthyrChanges);
+  expect(dateNotice('W06000024')).toContain('estimated');
+});
