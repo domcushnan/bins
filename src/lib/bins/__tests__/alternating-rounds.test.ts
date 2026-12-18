@@ -80,3 +80,22 @@ it('matches the early Saturday to the next Monday and rejects stale property cho
   expect(row.choice.display).toContain('Black lid (waste) on 19 December');
   expect(row.collections[0].date).toBe('2026-12-28');
 });
+
+import {havantArea,havantChoice} from '../havant';
+it.each(['PO9 3JP','PO9 4AA','PO7 8AD','PO9 9SB','PO6 1BJ','PO10 8AA','PO11','PO11 9AAA'])('keeps both calendars for %s',pc=>{
+  expect(havantArea(pc)).toBeNull();
+});
+it.each([
+  ['PO7 3EP','North'],['PO7 5AA','North'],['PO7 6AA','North'],['PO7 7AA','North'],
+  ['PO8 8AA','North'],['PO8 9AA','North'],['PO9 2AA','South'],['PO9 5AA','South'],
+  ['PO10 7AA','South'],['po110en','South'],['PO11 9AA','South'],
+])('suggests one Havant calendar for %s with a choice of five weekdays', (pc,area)=>{
+  const match=havantArea(pc);
+  expect(match).toBe(area);
+  for(const food of [true,false]){
+    const choices=roundOptions(havant,pc,today).filter(r=>havantChoice(r.choice.uprn,match!) && r.choice.uprn.endsWith('-food')===food);
+    expect(choices).toHaveLength(5);
+    expect(choices.every(c=>c.address.startsWith(area+' calendar'))).toBe(true);
+    expect(choices[4].collections.find(c=>c.date==='2026-12-28')?.bin_type).toBe(area==='North'?'general':'recycling');
+  }
+});

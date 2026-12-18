@@ -1,5 +1,6 @@
 'use client';
 
+import {havantArea,havantChoice} from '@/lib/bins/havant';
 import {somersetChanges} from '@/lib/bins/somerset-notice';
 import BucksPicker from '@/components/BucksPicker';
 import {nuneatonStreet} from '@/lib/bins/nuneaton-streets';
@@ -218,6 +219,7 @@ type Stage =
 export default function BinsPage() {
   const [streetQuery,setStreetQuery]=useState('');
   const [fyldeSacks,setFyldeSacks]=useState(false);
+  const [showBothAreas,setShowBothAreas]=useState(false);
   const [includeFood,setIncludeFood]=useState(false);
   const [privateFile, setPrivateFile] = useState<Snapshot | null>(null);
   const [code, setCode] = useState('');
@@ -253,6 +255,7 @@ export default function BinsPage() {
     setStreetQuery('');
     setFyldeSacks(false);
     setIncludeFood(false);
+    setShowBothAreas(false);
     const cleaned = postcode.toUpperCase().replace(/\s+/g, '');
     if (!cleaned) return;
 
@@ -339,6 +342,11 @@ export default function BinsPage() {
   const islandStreets=stage.name==='addresses' && stage.gssCode==='E06000053' && !privateFile
     ? stage.addresses.filter(a=>streetKey(a.display).includes(streetKey(streetQuery))) : null;
   const islandHomes=islandStreets && stage.name==='addresses' && stage.addresses.some(a=>/^\d+ /.test(a.display));
+  const suggestedArea=stage.name==='addresses' && stage.gssCode==='E07000090' && !privateFile && !showBothAreas
+    ? havantArea(stage.postcode):null;
+  const havant=suggestedArea && stage.name==='addresses' &&
+    stage.addresses.some(a=>havantChoice(a.uprn,suggestedArea) && a.uprn.endsWith('-food')===includeFood)
+    ? suggestedArea:null;
   const southHamsHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('sh26-home-');
   const cityBlock=stage.name==='addresses' && !privateFile && stage.gssCode===CITY_CODE &&
     stage.addresses[0]?.uprn.startsWith('city-block-');
@@ -528,6 +536,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? 'Which calendar and usual bin day?' :
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.addresses[0]?.uprn.startsWith('gy26-') ? 'Which dates normally match your bins?' :
+               havant ? 'What’s your usual bin day?' :
                southHamsHome ? 'Is this your address?' :
                stage.addresses[0]?.uprn.startsWith('sh26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('en26-') ? 'Which order matches your bins?' :
@@ -568,6 +577,8 @@ export default function BinsPage() {
                 ? 'Edinburgh lists collections by street. Check your street section and house number range before choosing.'
                 : (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-')
                 ? <>{stage.councilName} · For alternating household and recycling bins only. Choose your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.</>
+                : havant
+                ? <>Havant · Your postcode suggests the {havant} calendar. Choose your usual weekday for an estimate. Check the previous bin shown if you can. Your address has not been checked.</>
                 : ['E06000046','E06000017','E07000090'].includes(stage.gssCode) && !privateFile
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
                 : stage.gssCode==='E07000122' && !stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile
@@ -672,6 +683,7 @@ export default function BinsPage() {
             </>}
             <div className="k-card k-addresses">
               {(islandStreets??stage.addresses).filter(a=>privateFile || (!cityBlock || a.uprn.startsWith('city-block-')) &&
+                (!havant || havantChoice(a.uprn,havant)) &&
                 (!southHamsHome || a.uprn.startsWith('sh26-home-')) && (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
                 (!stage.addresses[0]?.uprn.startsWith('nm27-home-') || a.uprn.startsWith('nm27-home-')) &&
                 (!a.uprn.startsWith('kc27-area-') || !stage.addresses[0]?.uprn.startsWith('kc27-home-')) &&
@@ -688,6 +700,7 @@ export default function BinsPage() {
                 </button>
               ))}
             </div>
+            {havant && <button className="k-link" onClick={()=>setShowBothAreas(true)}>Show both North and South calendars</button>}
             {southHamsHome && <>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('sh26-home-'))})}>Use my usual black bin dates instead</button>
               <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/south-hams-open.json">Building data</a> · Contains OS data © Crown copyright and database right 2026 and National Statistics data © Crown copyright and database right 2026 · <a download href="/numbered-buildings.py">Method</a></p>
