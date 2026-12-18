@@ -62,3 +62,14 @@ it('distinguishes a missing map match from temporary provider failure',()=>{
   expect(friendlyError('map_no_dates').detail).toContain('neighbour');
   expect(friendlyError('map_unavailable').detail).toContain('UK Bin Day');
 });
+
+it('does not send a numbered household to a non-existent map or a neighbouring address',async()=>{
+  const request=vi.fn(async()=>json(404,{code:'map_no_dates'}));
+  const result=await fetchSchedule('E07000216',{display:'1 Sample Street',postcode:'ZZ1 1ZZ',uprn:'pm-1234567'},request);
+  expect(result.kind).toBe('error');
+  if(result.kind==='error'){
+    expect(result.error.title).toContain('home');
+    expect(result.error.detail).toContain('don’t choose a neighbour');
+  }
+  expect(request).toHaveBeenCalledTimes(1);
+});
