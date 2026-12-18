@@ -29,6 +29,9 @@ export function allowsMap(code:string,row:unknown):boolean{
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(code==='E07000135')return plan.active===false && plan.adapter_type==='custom' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
+    plan.notes==='Works from a home connection but the council site started returning 403 to Vercel after a few lookups; inactive, no workaround.';
   if(code==='E07000131')return plan.active===false && plan.adapter_type==='planned' &&
     plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
     plan.notes==='Lookup host filters by user agent; no adapter.';

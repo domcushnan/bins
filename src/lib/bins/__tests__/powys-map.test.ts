@@ -486,6 +486,7 @@ it('skips Hart Christmas notices but preserves both services on the amended date
 });
 it.each([
   ['E07000088','Recycling Waste Collection Service','Domestic Waste Collection Service'],
+  ['E07000135','Recycling','Refuse'],
   ['E07000131','Recycling collection (blue-lidded bin)','Non-recyclable waste bin collection (black bin)'],
 ] as const)('uses the published recycling and refuse labels in %s',(council,blue,black)=>{
   const dates=[row('2026-12-23',blue),row('2026-12-30',black)];
