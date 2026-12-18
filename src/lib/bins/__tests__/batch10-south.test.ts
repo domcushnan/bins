@@ -123,9 +123,9 @@ describe('Rushmoor', () => {
     expect(out.map(c => [c.date, c.bin_type, c.colour])).toEqual([
       ['2026-12-18', 'garden', 'brown'],
       ['2026-12-18', 'food', 'black'],
-      ['2026-12-25', 'recycling', 'blue'],
-      ['2027-01-01', 'general', 'green'],
-      ['2027-01-01', 'garden', 'brown'],
+      ['2026-12-28', 'recycling', 'blue'],
+      ['2027-01-04', 'general', 'green'],
+      ['2027-01-04', 'garden', 'brown'],
     ]);
     expect(out.find(c => c.bin_type === 'recycling')?.notes).toContain('Moved for Christmas');
   });
@@ -221,4 +221,20 @@ describe('Hart', () => {
     queue(new Response('<html><title>Just a moment...</title></html>', { status: 200 }));
     await expect(hartAdapter.lookupAddresses(PC)).rejects.toBeInstanceOf(LookupBlockedError);
   });
+});
+
+it('applies the published Rushmoor shifts before filtering past nominal dates',()=>{
+  const rows = parseRushmoorCollections({
+    PreviousCollection:{RefuseCollectionBinDate:'2026-12-31'},
+    NextCollection:{RecyclingCollectionDate:'2027-01-07'},
+  },new Date('2027-01-01T12:00Z'));
+  expect(rows.map(x=>x.date)).toEqual(['2027-01-02','2027-01-08']);
+});
+
+it('does not move a Monday replacement for a Friday round twice',()=>{
+  const rows = parseRushmoorCollections({
+    PreviousCollection:{RefuseCollectionBinDate:'2026-12-18'},
+    NextCollection:{RecyclingCollectionDate:'2026-12-28'},
+  },NOW);
+  expect(rows.map(x=>x.date)).toEqual(['2026-12-18','2026-12-28']);
 });

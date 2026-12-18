@@ -74,17 +74,45 @@ export function parseRushmoorAddresses(rows: unknown, postcode: string): BinAddr
   return out;
 }
 
+// Both area calendars print the same exceptions. The address feed still
+// lists nominal weekdays. https://www.rushmoor.gov.uk/bincalendarA and /bincalendarB
+const festive:Record<string,string> = {
+  '2026-12-25':'2026-12-28',
+  '2026-12-28':'2026-12-29', '2026-12-29':'2026-12-30',
+  '2026-12-30':'2026-12-31', '2026-12-31':'2027-01-02',
+  '2027-01-01':'2027-01-04', '2027-01-04':'2027-01-05',
+  '2027-01-05':'2027-01-06', '2027-01-06':'2027-01-07',
+  '2027-01-07':'2027-01-08', '2027-01-08':'2027-01-09',
+};
+
 export function parseRushmoorCollections(body: RushmoorBinResponse, now: Date = new Date()): BinCollection[] {
   if (!body || typeof body !== 'object' || (!body.NextCollection && !body.PreviousCollection)) {
     throw new Error(`${TAG}: unexpected collection response`);
   }
   const today = londonToday(now);
   const out: BinCollection[] = [];
-  for (const block of [body.NextCollection, body.PreviousCollection]) {
+  const blocks = [body.NextCollection, body.PreviousCollection];
+  // Do not shift a replacement day a second time if the feed starts
+  // returning it. Check the weekday against the ordinary rounds.
+  const ordinary = new Set<number>();
+  const weekdays = new Set<number>();
+  for(const block of blocks){
+    for(const stream of STREAMS){
+      const raw = block?.[stream.dateKey];
+      if(typeof raw!=='string') continue;
+      const day = raw.slice(0,10);
+      weekdays.add(new Date(day).getUTCDay());
+      if(day<'2026-12-25' || day>'2027-01-09') ordinary.add(new Date(day).getUTCDay());
+    }
+  }
+  for (const block of blocks) {
     if (!block) continue;
     for (const s of STREAMS) {
       const raw = block[s.dateKey];
-      const date = typeof raw === 'string' ? raw.slice(0, 10) : '';
+      const nominal = typeof raw === 'string' ? raw.slice(0, 10) : '';
+      const replace = festive[nominal] && (nominal==='2026-12-25' || nominal==='2027-01-01' ||
+        weekdays.size===1 || (ordinary.size===1 && ordinary.has(new Date(nominal).getUTCDay())));
+      const date = replace ? festive[nominal] : nominal;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) continue;
       const exception = typeof block[s.noteKey] === 'string' ? (block[s.noteKey] as string).trim() : '';
       out.push({
@@ -92,7 +120,7 @@ export function parseRushmoorCollections(body: RushmoorBinResponse, now: Date = 
         date,
         colour: s.colour,
         frequency: 'unknown',
-        notes: exception ? `${s.label}: ${exception}` : s.label,
+        notes: (date>='2026-12-25' && date<='2027-01-09' ? 'Festive calendar · ' : '') + (exception ? `${s.label}: ${exception}` : s.label),
       });
     }
   }
