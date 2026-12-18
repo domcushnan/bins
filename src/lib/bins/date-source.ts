@@ -13,6 +13,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if(code==='E08000030')return 'Walsall Friday rounds only. Your address has not been checked. Only the festive collection and the next regular visit are covered. Put both bins out by 6:30am.';
   if(code==='E07000080')return 'Forest of Dean Christmas timetable through 2 January only. Your address has not been checked. Food and garden waste dates are unavailable. Both Friday recycling rounds share Saturday 2 January. Put bins out by 7am.';
   if(code==='E07000181')return 'West Oxfordshire calendar chosen by you. Your address has not been checked. Includes Christmas changes through 9 January and regular dates through March 2027. Garden waste is for subscribers only and resumes on Friday 8 January.';
   if(code==='E07000045')return 'Teignbridge calendar chosen by you. Your address has not been checked. Food goes out with recycling. Garden waste requires a subscription. Only dates printed through March 2027 are shown.';

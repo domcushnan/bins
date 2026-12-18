@@ -1,3 +1,4 @@
+import {walsallHolidays} from './walsall-holidays';
 import {deanEnd,deanHolidays} from './dean-holidays';
 import {westOxfordshireRounds} from './west-oxfordshire-rounds';
 import {teignbridgeRounds} from './teignbridge-rounds';
@@ -76,6 +77,11 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
     return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='error' &&
       typeof plan.notes==='string' && plan.notes.startsWith('Blocked (Dec 2026): the old www1 recycling search is gone;') &&
       postcode && uplandsHomes(postcode).length ? uplands:null;
+  }
+  if(code==='E08000030'){
+    return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='error' &&
+      typeof plan.notes==='string' && plan.notes.includes('18 Dec 2026: switched off because the probe postcode') &&
+      londonDateKey(new Date())<='2027-01-15' ? walsallHolidays:null;
   }
   if(code==='E07000080'){
     return plan.active===false && plan.adapter_type==='playwright' && plan.scrape_status==='planned' &&
