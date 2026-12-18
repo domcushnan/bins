@@ -12,13 +12,14 @@
  *   3. POST lstAddresses=<id> + SelectAddress_button
  *      → table: Type of bin | Day(s) | How often? | Next collection ("Wed Dec 23 2026").
  *
- * The page only gives the next date per bin, so getCollections returns that
- * date plus later ones projected from the stated frequency.
+ * Only the next published date per bin is available. The separate holiday
+ * arrangements page overrides regular collection days.
  *
  * Event validation only accepts an address id that the postcode search just
  * listed, so getCollections repeats steps 1-2 with address.postcode first.
  */
 
+import { londonDateKey } from '../collection-time';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { inferFrequency, normalisePostcode, safeFetch } from '../parsing';
@@ -27,8 +28,7 @@ export const GSS_CODE = 'N09000003';
 const PAGE_URL = 'https://online.belfastcity.gov.uk/find-bin-collection-day/Default.aspx';
 const TAG = 'BelfastAdapter';
 const F = 'ctl00$MainContent$';
-/** How many collections to list per bin, counting the "next" one. */
-const PROJECTED_PER_BIN = 4;
+
 
 interface Page { html: string; cookie: string }
 
@@ -123,10 +123,19 @@ function classify(label: string): { bin_type: BinCollection['bin_type']; colour:
   return { bin_type: 'other', colour: 'unknown' };
 }
 
-const STEP_DAYS: Partial<Record<BinCollection['frequency'], number>> = { weekly: 7, fortnightly: 14 };
+// https://www.belfastcity.gov.uk/council/holiday-arrangements
+// Bryson kerbside boxes and council bins have different Christmas dates.
+function holidayDate(date:string,label:string) {
+  if(date==='2027-01-01') return '2027-01-02';
+  if(date!=='2026-12-25') return date;
+  if(/bryson|recycling box/i.test(label)) return '2026-12-27';
+  if(/bin/i.test(label)) return '2026-12-19';
+  return null;
+}
 
 /** Parse the bin results table (header row skipped). */
-export function parseBelfastCollections(html: string): BinCollection[] {
+export function parseBelfastCollections(html: string, now=new Date()): BinCollection[] {
+  const today = londonDateKey(now);
   const table = html.match(/<table[^>]*>[\s\S]*?Type of bin[\s\S]*?<\/table>/i);
   if (!table) return [];
   const out: BinCollection[] = [];
@@ -135,17 +144,13 @@ export function parseBelfastCollections(html: string): BinCollection[] {
       .map(c => decodeEntities(c[1].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim());
     if (cells.length < 4) continue;
     const [label, day, often, next] = cells;
-    const date = parseBelfastDate(next);
-    if (!date) continue;
+    const printed = parseBelfastDate(next);
+    const date = printed && holidayDate(printed,label);
+    if (!date || date<today) continue;
     const { bin_type, colour } = classify(label);
     const frequency = inferFrequency(often);
     const notes = day ? `${label} (${day})` : label;
-    const step = STEP_DAYS[frequency];
-    const count = step ? PROJECTED_PER_BIN : 1;
-    for (let i = 0; i < count; i++) {
-      const d = new Date(Date.parse(date) + i * (step ?? 0) * 86_400_000).toISOString().slice(0, 10);
-      out.push({ bin_type, date: d, colour, frequency, notes });
-    }
+    out.push({ bin_type, date, colour, frequency, notes, dateSource:date===printed?'council':'holiday' });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }

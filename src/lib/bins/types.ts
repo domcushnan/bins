@@ -23,6 +23,7 @@ export interface BinCollection {
   date: string           // ISO date YYYY-MM-DD
   colour: string         // e.g. "black", "blue", "green"
   frequency: 'weekly' | 'fortnightly' | 'monthly' | 'unknown'
+  dateSource?: 'council' | 'holiday' | 'estimate'
   notes?: string
 }
 

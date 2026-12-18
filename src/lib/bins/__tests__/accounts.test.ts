@@ -255,7 +255,7 @@ describe('calendar accuracy', () => {
     expect(text).toContain('DTEND;VALUE=DATE:20270301');
   });
   it.each([
-    ['E09000033', 'Estimated'], ['N09000003', 'May include estimates'],
+    ['E09000033', 'Estimated'], ['W06000014', 'May include estimates'],
   ])('qualifies both the event and alarm for %s', (code, label) => {
     const text = buildCalendar({...input, code, stale: true}).replace(/\r\n /g, '');
     expect(text).toContain(`SUMMARY:Older copy · ${label} — Bins:`);

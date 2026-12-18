@@ -66,20 +66,20 @@ describe('Belfast (WebForms)', () => {
     expect(parseBelfastDate('Mon Feb 30 2026')).toBeNull();
   });
 
-  it('parses the bins table and projects by frequency', () => {
+  it('uses only the next date in each service row', () => {
     const html = `<table class="table">
       <tr><th scope="col">Type of bin</th><th scope="col">Day(s) </th><th scope="col">How often?</th><th scope="col">Next collection</th></tr>
       <tr><td>General waste bin</td><td> Wednesday</td><td>Fortnightly</td><td>Wed Jan 06 2027 </td></tr>
       <tr><td>Recycling bin</td><td> Wednesday</td><td>Fortnightly</td><td>Wed Jan 13 2027 </td></tr>
       <tr><td>Glass box</td><td> Friday</td><td>Every four weeks</td><td>Fri Jan 15 2027 </td></tr>
     </table>`;
-    const out = parseBelfastCollections(html);
+    const out = parseBelfastCollections(html,new Date('2026-12-18T10:00Z'));
     const general = out.filter(c => c.bin_type === 'general');
-    expect(general.map(c => c.date)).toEqual(['2027-01-06', '2027-01-20', '2027-02-03', '2027-02-17']);
+    expect(general.map(c => c.date)).toEqual(['2027-01-06']);
     expect(out.filter(c => c.bin_type === 'recycling')[0]).toMatchObject({ date: '2027-01-13', colour: 'blue' });
     // unknown frequency: only the stated next date
     expect(out.filter(c => c.bin_type === 'glass')).toEqual([
-      { bin_type: 'glass', date: '2027-01-15', colour: 'purple', frequency: 'unknown', notes: 'Glass box (Friday)' },
+      { bin_type: 'glass', date: '2027-01-15', colour: 'purple', frequency: 'unknown', notes: 'Glass box (Friday)', dateSource:'council' },
     ]);
   });
 });
@@ -151,4 +151,11 @@ describe('Edinburgh (street directory)', () => {
       .filter(c => c.bin_type === 'general').map(c => c.date);
     expect(out.slice(0, 2)).toEqual(['2026-12-29', '2027-01-12']);
   });
+});
+
+it('distinguishes Christmas bins and Bryson boxes and drops completed days',()=>{
+  const html='<table><tr><th>Type of bin</th></tr>'+['General waste bin','Bryson recycling box'].map(label=>
+    '<tr><td>'+label+'</td><td>Friday</td><td>Weekly</td><td>Fri Dec 25 2026</td></tr>').join('')+'</table>';
+  expect(parseBelfastCollections(html,new Date('2026-12-18')).map(c=>c.date)).toEqual(['2026-12-19','2026-12-27']);
+  expect(parseBelfastCollections(html,new Date('2026-12-20')).map(c=>c.date)).toEqual(['2026-12-27']);
 });

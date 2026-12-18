@@ -8,7 +8,7 @@ const projected = new Set([
 
 export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
   if (projected.has(code)) return 'estimated';
-  return code === 'N09000003' || code === 'W06000014' ? 'mixed' : null;
+  return code === 'W06000014' ? 'mixed' : null;
 }
 
 export function dateNotice(code: string): string | null {
@@ -21,7 +21,7 @@ export function dateNotice(code: string): string | null {
   }
   if (code === 'E07000087') return 'Fareham lists a weekday for food waste. Only collections with published dates are shown.';
   if (code === 'N09000003') {
-    return 'The council gives one next date per bin. Later dates are estimates based on its collection frequency.';
+    return 'Belfast publishes one next date per bin. Published holiday changes are included.';
   }
   if (code === 'W06000014') {
     return 'Some dates are estimated from the regular collection pattern. Garden waste requires a subscription.';
