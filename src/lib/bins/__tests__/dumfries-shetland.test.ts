@@ -5,7 +5,6 @@ import {
   parseShetlandSearch,
   recordUrl,
   shetlandAdapter,
-  upcomingWeekdayDates,
 } from '../adapters/shetland';
 
 // All fixtures are synthetic: made-up postcodes, streets and ids.
@@ -96,6 +95,9 @@ const SEARCH_HTML = `<ul class="list list--record">
 </ul>`;
 
 const RECORD_HTML = `<dl class="definition">
+  <dt>Post Codes</dt><dd>ZE9 9ZZ</dd>
+  <dt>Vehicle</dt><dd>Lerwick</dd>
+  <dt>Calendars</dt><dd>/downloads/file/13129/test /downloads/file/14004/test</dd>
   <dt class="definition__heading">Street Name / House Name</dt>
   <dd class="definition__content">Example Road</dd>
   <dt class="definition__heading">
@@ -127,40 +129,29 @@ describe('Shetland directory', () => {
     expect(recordUrl({ uprn: 'abc', display: 'x', postcode: '' })).toBeNull();
   });
 
-  it('projects weekdays including today, in London time', () => {
-    expect(upcomingWeekdayDates('Thursday', 2, NOW)).toEqual(['2026-12-17', '2026-12-24']);
-    expect(upcomingWeekdayDates('monday', 1, NOW)).toEqual(['2026-12-21']);
-    expect(upcomingWeekdayDates('Someday', 1, NOW)).toEqual([]);
-  });
-
-  it('parses <dt>/<dd> collection days', () => {
-    const out = parseShetlandRecord(RECORD_HTML, NOW);
-    expect(out.map(c => [c.date, c.bin_type])).toEqual([
-      ['2026-12-17', 'general'],
-      ['2026-12-21', 'recycling'],
-      ['2026-12-24', 'general'],
-      ['2026-12-28', 'recycling'],
+  it('matches separate rubbish and recycling weekdays to the calendar and festive moves',()=>{
+    const dates=parseShetlandRecord(RECORD_HTML,'ZE9 9ZZ',NOW);
+    expect(dates.slice(0,4).map(d=>[d.date,d.colour,d.dateSource])).toEqual([
+      ['2026-12-17','unknown','calendar'],
+      ['2026-12-20','grey','holiday'],
+      ['2026-12-31','unknown','calendar'],
+      ['2027-01-04','blue','calendar'],
     ]);
+    expect(parseShetlandRecord(RECORD_HTML.replace('Thursday','Friday'),'ZE9 9ZZ',NOW)
+      .some(d=>d.date==='2027-01-03')).toBe(true);
   });
 
-  it('falls back to the nearest postcode with a record', async () => {
-    const urls: string[] = [];
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      urls.push(url);
-      if (url.includes('api.postcodes.io')) {
-        return textResponse(JSON.stringify({
-          result: [{ postcode: 'ZE9 9ZZ' }, { postcode: 'ZE9 9ZY' }, { postcode: 'ZE9 9ZX' }],
-        }), 'application/json');
-      }
-      if (url.includes('keywords=ZE9+9ZX')) return textResponse(SEARCH_HTML);
-      return textResponse('<p>No results</p>');
-    }));
-    const out = await shetlandAdapter.lookupAddresses('ze99zz');
-    expect(out.map(a => a.uprn)).toEqual(['101/example-road', '102/sample-lane']);
-    expect(out[0].postcode).toBe('ZE9 9ZZ');
-    // The queried postcode itself is not searched twice.
-    expect(urls.filter(u => u.includes('keywords=ZE9+9ZZ'))).toHaveLength(1);
+  it('rejects adjacent roads, unknown calendars and dates outside the published window',()=>{
+    expect(parseShetlandRecord(RECORD_HTML,'ZE9 9ZY',NOW)).toEqual([]);
+    expect(parseShetlandRecord(RECORD_HTML.replaceAll('/downloads/','/other/'),'ZE9 9ZZ',NOW)).toEqual([]);
+    expect(parseShetlandRecord(RECORD_HTML,'ZE9 9ZZ',new Date('2027-12-20'))).toEqual([]);
+  });
+
+  it('does not substitute another postcode when there is no record',async()=>{
+    const fetchMock=vi.fn(async()=>textResponse('<p>No results</p>'));
+    vi.stubGlobal('fetch',fetchMock);
+    expect(await shetlandAdapter.lookupAddresses('ze99zz')).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('rejects non-Shetland postcodes without fetching', async () => {

@@ -1,32 +1,12 @@
-/**
- * Shetland Islands Council bin day adapter.
- * GSS: S12000027
- *
- * Jadu CMS directory 12 ("Rubbish Collection Calendar"): one record per
- * street/area, each listing its postcode and the collection weekdays.
- *
- *   Address:    GET /directory/search?directoryID=12&keywords={postcode}
- *               → <ul class="list--record"> of /directory-record/{id}/{slug}
- *               links. Postcodes that no record lists (e.g. non-residential
- *               or new postcodes) fall back to the nearest postcodes from
- *               postcodes.io, searched in distance order.
- *   Collection: GET /directory-record/{id}/{slug} (404s without the slug,
- *               so the address uprn stores "{id}/{slug}") →
- *               <dl> of <dt>Recycling Collection Day</dt><dd>Monday</dd> /
- *               <dt>Rubbish Collection Day</dt>… — projected to the next
- *               occurrences of that weekday.
- *
- * The old adapter browsed the A-to-Z by ward initial (unrelated streets) and
- * parsed "Day: Monday" text / <th><td> rows, which the <dl> markup never
- * matched, so it always returned 0 collections.
- */
-
+// Shetland's directory identifies roads, not properties. Use the exact
+// record's linked colour calendar and separate rubbish/recycling weekdays.
+import {londonDateKey} from '../collection-time';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 
 const BASE = 'https://www.shetland.gov.uk';
 const DIR_ID = '12';
-const NEAREST_LIMIT = 10;
+
 
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (compatible; BinBot/1.0)',
@@ -57,28 +37,6 @@ function formatPostcode(raw: string): string {
   return c.length > 3 ? `${c.slice(0, -3)} ${c.slice(-3)}` : c;
 }
 
-/** Today's date in Europe/London as a UTC-midnight Date. */
-function londonToday(now: Date): Date {
-  const iso = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(now);
-  return new Date(`${iso}T00:00:00Z`);
-}
-
-/** The next `count` dates (YYYY-MM-DD) falling on `weekday`, today included. */
-export function upcomingWeekdayDates(weekday: string, count: number, now: Date = new Date()): string[] {
-  const target = WEEKDAYS[weekday.trim().toLowerCase()];
-  if (target === undefined) return [];
-  const start = londonToday(now);
-  const diff = (target - start.getUTCDay() + 7) % 7;
-  const out: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const d = new Date(start.getTime() + (diff + 7 * i) * 86_400_000);
-    out.push(d.toISOString().slice(0, 10));
-  }
-  return out;
-}
-
 /** Parse the directory search results list. Exported for tests. */
 export function parseShetlandSearch(html: string, postcode: string): BinAddress[] {
   const list = html.match(/<ul[^>]*class="[^"]*list--record[^"]*"[^>]*>([\s\S]*?)<\/ul>/i);
@@ -97,36 +55,57 @@ export function parseShetlandSearch(html: string, postcode: string): BinAddress[
   return out;
 }
 
-/** Parse a directory record's <dt>/<dd> pairs into collections. Exported for tests. */
-export function parseShetlandRecord(html: string, now: Date = new Date()): BinCollection[] {
-  const out: BinCollection[] = [];
-  const pairRe = /<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = pairRe.exec(html)) !== null) {
-    const label = decode(m[1]);
-    const value = decode(m[2]);
-    if (!/collection\s+day/i.test(label)) continue;
-    const isRecycling = /recycl/i.test(label);
-    const isRubbish = /rubbish|refuse|general|waste/i.test(label);
-    if (!isRecycling && !isRubbish) continue;
 
-    // A value may name more than one day, e.g. "Monday and Thursday".
-    const days = value.match(/\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/gi) ?? [];
-    for (const day of days) {
-      for (const date of upcomingWeekdayDates(day, 2, now)) {
-        out.push({
-          bin_type: isRecycling ? 'recycling' : 'general',
-          date,
-          colour: 'unknown',
-          frequency: 'unknown',
-          notes:
-            `${label}: ${day}. Projected from the collection weekday — check the ` +
-            'Shetland Islands Council collection calendar for holiday changes.',
-        });
-      }
-    }
+// One letter per published Mon-Fri row, starting 14 Dec 2026. R = rubbish,
+// G = grey lid, B = blue lid. Stop before next Christmas's unconfirmed shifts.
+// https://www.shetland.gov.uk/downloads/download/265/recycling-and-rubbish-collection-calendars
+const grids = [
+  {files:[13129,14004], weeks:'RGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBR'},
+  {files:[13130,14005], weeks:'BRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRB'},
+  {files:[13679,14006], weeks:'GRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRGRBRG'},
+];
+
+// https://www.shetland.gov.uk/recycling-rubbish/christmas-schedule
+function festiveDate(date:string, area:number, vehicle:string){
+  if(date<'2026-12-21'||date>'2027-01-01') return date;
+  if(area===2) return date<'2026-12-28'?'2026-12-23':'2026-12-30';
+  if(date<='2026-12-25') return '2026-12-'+(Number(date.slice(-2))-1);
+  if(date==='2027-01-01') return '2027-01-03';
+  if(date!=='2026-12-28') return date;
+  if(area===1 || /lerwick|scalloway|east mainland|bressay/i.test(vehicle)) return '2026-12-29';
+  return null; // Do not guess which Monday exception applies.
+}
+
+export function parseShetlandRecord(html:string,postcode:string,now=new Date()):BinCollection[]{
+  const fields=new Map<string,string>();
+  for(const [,label,content] of html.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi)){
+    fields.set(decode(label).toLowerCase(),decode(content));
   }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.bin_type.localeCompare(b.bin_type));
+  const codes=fields.get('post codes')?.toUpperCase().match(/ZE\d\s*\d[A-Z]{2}/g);
+  if(!codes?.some(p=>formatPostcode(p)===formatPostcode(postcode))) return [];
+  const files=new Set([...html.matchAll(/\/downloads\/file\/(\d+)\//g)].map(m=>Number(m[1])));
+  const matches=grids.filter(g=>g.files.some(id=>files.has(id)));
+  if(matches.length!==1) return [];
+  const grid=matches[0];
+  const today=londonDateKey(now);
+  const out=new Map<string,BinCollection>();
+  for(const [week,stream] of [...grid.weeks].entries()){
+    const general=stream==='R';
+    const text=fields.get(general?'rubbish collection day':'recycling collection day')??'';
+    if(!/^(monday|tuesday|wednesday|thursday|friday)$/i.test(text)) continue;
+    const day=WEEKDAYS[text.toLowerCase()];
+    const normal=new Date(Date.UTC(2026,11,14+week*7+day-1)).toISOString().slice(0,10);
+    if(!files.has(grid.files[normal.startsWith('2026')?0:1])) continue;
+    const date=festiveDate(normal,grids.indexOf(grid),fields.get('vehicle')??'');
+    if(!date||date<today) continue;
+    out.set(date+stream,{
+      date,bin_type:general?'general':'recycling',frequency:'unknown',
+      colour:general?'unknown':stream==='G'?'grey':'blue',
+      notes:general?'General waste':stream==='G'?'Plastic bottles, cans, tins and cartons':'Paper, card and cardboard',
+      dateSource:date===normal?'calendar':'holiday',
+    });
+  }
+  return [...out.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,12);
 }
 
 async function fetchText(url: string, accept = HEADERS.Accept): Promise<string | null> {
@@ -136,8 +115,7 @@ async function fetchText(url: string, accept = HEADERS.Accept): Promise<string |
     const res = await fetch(url, { headers: { ...HEADERS, Accept: accept }, signal: ctrl.signal });
     if (!res.ok) return null;
     return await res.text();
-  } catch (err) {
-    console.error('[shetland] fetch error:', String(err));
+  } catch {
     return null;
   } finally {
     clearTimeout(timer);
@@ -165,44 +143,21 @@ async function searchDirectory(keywords: string, postcode: string): Promise<BinA
   return html ? parseShetlandSearch(html, postcode) : [];
 }
 
-async function nearestPostcodes(postcode: string): Promise<string[]> {
-  const clean = postcode.replace(/\s+/g, '');
-  const text = await fetchText(
-    `https://api.postcodes.io/postcodes/${encodeURIComponent(clean)}/nearest?limit=${NEAREST_LIMIT + 1}&radius=2000`,
-    'application/json',
-  );
-  if (!text) return [];
-  try {
-    const j = JSON.parse(text) as { result?: Array<{ postcode?: string }> | null };
-    return (j.result ?? [])
-      .map(r => r.postcode ?? '')
-      .filter(p => p && p.replace(/\s+/g, '') !== clean.toUpperCase());
-  } catch {
-    return [];
-  }
-}
-
 export const shetlandAdapter: BinAdapter = {
   async lookupAddresses(postcode: string): Promise<BinAddress[]> {
     const pc = formatPostcode(postcode);
     if (!/^ZE\d/.test(pc)) return [];
 
-    const direct = await searchDirectory(pc, pc);
-    if (direct.length) return direct;
-
-    // No record lists this postcode: offer the records for the nearest
-    // postcodes that do have one.
-    for (const near of await nearestPostcodes(pc)) {
-      const hits = await searchDirectory(near, pc);
-      if (hits.length) return hits;
-    }
-    return [];
+    const choices=await searchDirectory(pc,pc);
+    return choices.map(a=>({...a,uprn:'sic-'+a.uprn}));
   },
 
   async getCollections(address: BinAddress): Promise<BinCollection[]> {
-    const url = recordUrl(address);
-    if (!url) return [];
-    const html = await fetchText(url);
-    return html ? parseShetlandRecord(html) : [];
+    const choices=await searchDirectory(formatPostcode(address.postcode),address.postcode);
+    const offered=choices.find(a=>'sic-'+a.uprn===address.uprn);
+    const url=offered && recordUrl(offered);
+    if(!url) return [];
+    const html=await fetchText(url);
+    return html ? parseShetlandRecord(html,address.postcode) : [];
   },
 };

@@ -3,7 +3,7 @@ const projected = new Set([
   'N09000004',
   'E09000033', 'S12000036', 'W06000024', 'E08000009', 'E09000030',
   'E07000071', 'E09000011', 'E09000013', 'E09000017', 'E09000019',
-  'E09000023', 'S12000027',
+  'E09000023',
 ]);
 
 export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
@@ -12,6 +12,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'S12000027') return 'Road collections follow the colour calendar and the 2026 festive schedule. Dates are available through 17 December 2027.';
   if (code === 'E06000030') return 'Swindon lists the next and following collections separately for each service. Later dates may cover only some bins.';
   if (code === 'W06000024') return 'These dates are estimated from your postcode’s collection week. The Christmas 2026 changes are included. Garden waste pauses from 28 November 2026 through 28 March 2027.';
   if (code === 'E09000012') return 'Hackney lists upcoming collections by property. Communal bin results may only include food and recycling.';

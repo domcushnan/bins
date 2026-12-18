@@ -213,7 +213,7 @@ export function highlandRescheduled(day:string){
 }
 
 export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean {
-  if(['S12000023','E06000030','W06000024','E09000012','E06000011','E07000041','W06000014','E08000035'].includes(code)) return dates.some(d=>!d.dateSource);
+  if(['S12000027','S12000023','E06000030','W06000024','E09000012','E06000011','E07000041','W06000014','E08000035'].includes(code)) return dates.some(d=>!d.dateSource);
   if(code==='N09000003') return dates.some(d=>d.dateSource!=='council' && d.dateSource!=='holiday');
   if(code==='E07000126') return dates.some(d=>d.date==='2026-12-25' || d.date==='2027-01-01' ||
     (d.bin_type==='garden' && d.date>'2026-12-18' && d.date<'2027-01-18'));
