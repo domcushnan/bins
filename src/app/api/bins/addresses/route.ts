@@ -84,8 +84,7 @@ export async function POST(req: NextRequest) {
     const adapter = getAdapter(gss_code);
     if (!adapter) return fail('No shared service', 'council_unsupported', 404);
     try {
-      const addresses = detail ? await adapter.lookupAddresses(postcode, detail)
-        : await jointAddresses(adapter, gss_code, postcode);
+      const addresses = await jointAddresses(adapter, gss_code, postcode);
       return NextResponse.json({ supported:true, gss_code, council_name, addresses,
         next_step:nextStep(gss_code,addresses).kind });
     } catch {

@@ -4,6 +4,7 @@ import {assertNotBlocked} from '../parsing';
 import type {BinAddress,BinCollection} from '../types';
 import type {BinAdapter} from './base';
 
+// Local only while the hosted connection times out.
 // The public My Street service indexes streets by initial, not postcode.
 // Share directory pages and calendars across postcodes without storing searches.
 const base='https://apps.castlepoint.gov.uk/cpapps/index.cfm?fa=';

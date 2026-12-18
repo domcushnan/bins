@@ -34,11 +34,11 @@ it('rejects mismatched streets and corrupt day numbers',()=>{
   expect(()=>streetCalendar(html,'TEST ROAD NORTH',now)).toThrow();
   expect(()=>streetCalendar(html.replace('DOY_2','DOY_3'),'TEST ROAD',now)).toThrow();
 });
-it('respects administrative changes to Castle Point',()=>{
+it('keeps Castle Point local while the live transport times out',()=>{
   const code='E07000069';
   const plan={gss_code:code,active:false,adapter_type:'planned',scrape_status:'planned',last_success:null,last_scraped:null,
     base_url:'https://apps.castlepoint.gov.uk',notes:'Lookup is by street name only (no postcode or property search); would need the street-search flow. No adapter.'};
-  expect(jointService(code,plan)).toBe(true);
+  expect(jointService(code,plan)).toBe(false);
   expect(jointService(code,{...plan,notes:'Disabled'})).toBe(false);
   expect(jointService(code,{...plan,last_success:'2026-01-01'})).toBe(false);
 });
