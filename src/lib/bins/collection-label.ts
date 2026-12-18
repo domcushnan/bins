@@ -16,6 +16,11 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if(code==='E07000139' && c.bin_type==='food') return 'Food waste caddy';
   if(code==='E07000139' && c.bin_type==='general' && c.colour==='black') return 'Black bin (general waste)';
   if(code==='E06000007') return ({general:'Black bin (general waste)',recycling:'Blue bin (recycling)',garden:'Green bin (subscribers)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type];
+  if(code==='E06000009' && c.bin_type==='recycling'){
+    if(c.colour==='brown')return 'Brown lid (paper and card)';
+    if(c.colour==='blue')return 'Blue bin (glass, cans and plastics)';
+  }
+  if(code==='E07000041' && c.bin_type==='garden')return 'Garden waste (subscribers only)';
   if(code==='E06000010') return ({garden:'Brown bin (food and garden)',general:'Black bin (general waste)',recycling:'Blue bin (recycling)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type];
   if(code==='W06000023' && c.bin_type==='other' && c.colour==='purple') return 'Purple bags';
   if((code==='E07000193'||code==='E08000010') && c.notes) return c.notes;

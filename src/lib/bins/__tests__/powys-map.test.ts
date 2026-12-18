@@ -83,3 +83,19 @@ it('retains same-day black and green collections and rejects unrelated labels',(
   expect(mapEvents(food,input.uprn,now,council).map(d=>d.bin_type)).toEqual(['general','food']);
   expect(mapEvents({...data,council:'E07000064'},input.uprn,now,'E07000064')).toEqual([]);
 });
+
+it('preserves distinct Blackpool containers and drops repeated rows',()=>{
+  const council='E06000009';
+  const dates=['Paper & Card','Blue bin','Food Caddy','Blue bin'].map(label=>row('2026-12-30',label));
+  const visits=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(visits.map(v=>[v.bin_type,v.colour])).toEqual([
+    ['recycling','brown'],['recycling','blue'],['food','unknown'],
+  ]);
+});
+it('recognises next dates only in the relevant council vocabulary',()=>{
+  for(const [council,label] of [['E06000059','Rubbish'],['E07000065','Rubbish'],['E07000041','Refuse']] as const){
+    const dates=[row('2026-12-23',label),row('2027-01-02','Recycling')];
+    expect(mapEvents({...input,council,dates},input.uprn,now,council).map(e=>e.bin_type)).toEqual(['general','recycling']);
+    expect(mapEvents({...input,council,dates},input.uprn,now,'E06000009')).toEqual([]);
+  }
+});

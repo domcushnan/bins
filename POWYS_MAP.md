@@ -29,6 +29,10 @@ Use the same inputs, licence notices and build command for each area. Replace th
 | Warrington | E06000007.json | 100,268 |
 | North Kesteven | E07000139.json | 65,449 |
 | Rother | E07000064.json | 55,433 |
+| Blackpool | E06000009.json | 59,343 |
+| Dorset | E06000059.json | 253,336 |
+| Exeter | E07000041.json | 52,611 |
+| Wealden | E07000065.json | 88,574 |
 | Hull | E06000010.json | 140,042 |
 | North Somerset | E06000024.json | 106,922 |
 

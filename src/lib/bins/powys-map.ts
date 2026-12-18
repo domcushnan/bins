@@ -1,6 +1,10 @@
 import type {MapArea} from './map-areas';
 import {isMapArea} from './map-areas';
 const layers={
+  E06000059:()=>import('./E06000059.json'),
+  E07000065:()=>import('./E07000065.json'),
+  E07000041:()=>import('./E07000041.json'),
+  E06000009:()=>import('./E06000009.json'),
   E07000064:()=>import('./E07000064.json'),
   E07000139:()=>import('./E07000139.json'),
   E06000007:()=>import('./E06000007.json'),
@@ -12,11 +16,23 @@ const layers={
   E06000010:()=>import('./E06000010.json'),
   E06000024:()=>import('./E06000024.json'),
 };
-const indices=new Map<MapArea,Promise<number[][]>>();
+// Packed triples avoid retaining hundreds of thousands of nested arrays.
+// Use doubles throughout as property references can exceed 32 bits.
+const indices=new Map<MapArea,Promise<Float64Array>>();
 async function index(code:MapArea){
   let result=indices.get(code);
   if(!result){
-    result=layers[code]().then(data=>data.default.points.split(';').map(row=>row.split(',').map(Number)));
+    result=layers[code]().then(data=>{
+      const rows=data.default.points.split(';');
+      const points=new Float64Array(rows.length*3);
+      for(let i=0;i<rows.length;i++){
+        const [y,x,id]=rows[i].split(',');
+        points[i*3]=Number(y);
+        points[i*3+1]=Number(x);
+        points[i*3+2]=Number(id);
+      }
+      return points;
+    });
     indices.set(code,result);
     result.catch(()=>indices.delete(code));
   }
@@ -35,14 +51,14 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
   const nearby=[];
   // Build files are ordered by latitude in millionths of a degree.
   const low=(latitude-3000/111200)*1e6;
-  let start=0,end=points.length;
+  let start=0,end=points.length/3;
   while(start<end){
     const mid=Math.floor((start+end)/2);
-    if(points[mid][0]<low)start=mid+1;
+    if(points[mid*3]<low)start=mid+1;
     else end=mid;
   }
-  for(let i=start;i<points.length;i++){
-    const [y,x,id]=points[i];
+  for(let i=start*3;i<points.length;i+=3){
+    const y=points[i],x=points[i+1],id=points[i+2];
     const dy=(y/1e6-latitude)*111200;
     if(dy>3000)break;
     const distance=Math.hypot(dy,(x/1e6-longitude)*scale);

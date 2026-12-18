@@ -5,7 +5,7 @@ import {z} from 'zod';
 import {collectionDateKey,londonDateKey} from './collection-time';
 import type {BinCollection} from './types';
 import {checkRateLimit} from './rate-limit';
-import {dedupeCollections} from './parsing';
+
 
 const response=z.object({
   council:z.string(),uprn:z.string(),deeplink:z.null().optional(),
@@ -40,6 +40,10 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
         E06000007:{'black bin':'general','blue bin':'recycling','green bin':'garden','food waste':'food'},
         E07000139:{'orange lidded caddy':'food','black':'general','green lidded':'recycling','purple lidded':'recycling','brown':'garden'},
         E07000064:{refuse:'general',recycling:'recycling','food waste':'food','garden waste':'garden'},
+        E06000009:{'grey bin':'general','blue bin':'recycling','paper & card':'recycling','food caddy':'food','green bin':'garden'},
+        E07000041:{refuse:'general',recycling:'recycling','food waste':'food','garden waste':'garden'},
+        E07000065:{rubbish:'general',recycling:'recycling',food:'food','garden waste':'garden'},
+        E06000059:{rubbish:'general',recycling:'recycling','food waste':'food','garden waste':'garden'},
         E08000023:{household:'general',recycling:'recycling'},
         E06000010:{'black bin':'general','brown bin':'garden','blue bin':'recycling'},
         E06000024:{rubbish:'general',food:'food',recycling:'recycling','garden waste':'garden'},
@@ -48,7 +52,11 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
       const labels=services[area];
       if(!Object.hasOwn(labels,label.toLowerCase())) return [];
       const bin_type=labels[label.toLowerCase()];
-      if(area==='E07000139'){
+      if(area==='E06000009'){
+        const colour=label.toLowerCase()==='paper & card'?'brown':
+          bin_type==='food'?'unknown':label.toLowerCase().split(' ')[0];
+        events.push({date,colour,bin_type,frequency:'unknown',dateSource:'council'});
+      }else if(area==='E07000139'){
         const colour=label.toLowerCase().split(' ')[0];
         events.push({date,colour,bin_type,frequency:'unknown',dateSource:'council',notes:bin_type==='food'?'Food waste caddy':label+' bin'});
       }else add(bin_type);
@@ -60,7 +68,9 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:MapArea='W0
       colour:'purple',dateSource:'council',notes:'Purple bags'});
     else return []; // Never silently omit an unfamiliar service.
   }
-  return dedupeCollections(events).sort((a,b)=>a.date.localeCompare(b.date));
+  // Two recycling containers can be due on the same day.
+  const unique=new Map(events.map(e=>[[e.date,e.bin_type,e.colour,e.notes].join('|'),e]));
+  return [...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 
 let resume=0;

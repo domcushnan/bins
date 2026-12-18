@@ -1,4 +1,4 @@
-export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007','E07000139','E07000064'] as const;
+export const mapAreas=['W06000023','E08000023','E06000025','E06000024','E06000010','S12000006','S12000010','E06000007','E07000139','E07000064','E06000009','E07000041','E07000065','E06000059'] as const;
 export type MapArea=typeof mapAreas[number];
 export function isMapArea(code:string):code is MapArea {
   return mapAreas.some(area=>area===code);
@@ -17,11 +17,22 @@ function reviewedPicker(code:string,row:unknown){
     String(r.last_success).startsWith('2026-12-17T');
 }
 
+// These legacy adapters already failed from the hosted runtime. Keep them
+// disabled and offer the independent schedule only for these exact records.
+const retired:Record<string,string>={
+  E06000009:'the self-service host refuses connections from Vercel',
+  E07000041:'the address finder returns 403 to Vercel',
+  E07000065:'the council site returns 403 to Vercel',
+  E06000059:'the council site returns 403 to Vercel',
+};
 export function allowsMap(code:string,row:unknown):boolean{
   if(code==='E07000064' && row===null)return true;
   if(!isMapArea(code)||!row||typeof row!=='object')return false;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code)return false;
+  if(Object.hasOwn(retired,code))return plan.active===false && plan.adapter_type==='custom' &&
+    plan.scrape_status==='error' && plan.last_success===null && plan.last_scraped===null &&
+    plan.notes==='Works from a home connection but '+retired[code]+'; inactive, no workaround.';
   if(plan.active===true)return true;
   if (code === 'E06000007' && row && typeof row === 'object') {
     const plan = row as Record<string,unknown>;
