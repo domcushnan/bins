@@ -637,7 +637,7 @@ export default function BinsPage() {
               : data.gss_code==='E06000004'
               ? 'Dates via UK Bin Day. Food waste is missing. Check your council timetable for additional services.'
               : data.gss_code==='E07000221'
-              ? 'Dates via UK Bin Day. Check your council calendar for garden waste.'
+              ? 'Dates via UK Bin Day. Garden waste needs a permit and may be missing from this calendar.'
               : data.gss_code==='E06000037'
               ? 'Dates via UK Bin Day. Only the next visit per service may be shown. Later visits may be missing.'
               : data.gss_code==='W06000024'

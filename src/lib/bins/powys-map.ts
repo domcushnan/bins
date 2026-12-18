@@ -2,6 +2,8 @@ import {isAddressMap,hasMapLabels,numberedArea,type LabelledMap} from '@/lib/bin
 import type {MapArea} from './map-areas';
 import {isMapArea} from './map-areas';
 const layers={
+  E06000037:()=>import('./E06000037.json'),
+  E07000221:()=>import('./E07000221.json'),
   W06000004:()=>import('./W06000004.json'),
   E09000013:()=>import('./E09000013.json'),
   W06000024:()=>import('./W06000024.json'),
@@ -63,8 +65,6 @@ const buildingSources={
   E07000122:()=>import('./pendle-buildings.json'),
   E06000004:()=>import('./stockton-buildings.json'),
   E07000193:()=>import('./east-staffs-buildings.json'),
-  E06000037:()=>import('./west-berkshire-buildings.json'),
-  E07000221:()=>import('./stratford-buildings.json'),
   E07000171:()=>import('./bassetlaw-buildings.json'),
   E06000057:()=>import('./northumberland-buildings.json'),
   E07000143:()=>import('./breckland-buildings.json'),
@@ -93,6 +93,8 @@ const buildingSources={
   E07000121:()=>import('./lancaster-buildings.json'),
 };
 const labelledSources={
+  E06000037:()=>import('./west-berkshire-buildings.json'),
+  E07000221:()=>import('./stratford-buildings.json'),
   W06000004:()=>import('./denbighshire-buildings.json'),
   E09000013:()=>import('./fulham-buildings.json'),
   W06000024:()=>import('./merthyr-buildings.json'),

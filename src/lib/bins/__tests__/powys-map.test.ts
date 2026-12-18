@@ -608,6 +608,8 @@ it.each([
 });
 
 it.each([
+  ['E07000221','WR11 8AF',52.159825,-1.887503,34,'Food waste','food'],
+  ['E06000037','RG14 2BB',51.405364,-1.309358,75,'FoodWaste','food'],
   ['W06000024','CF48 2LF',51.772859,-3.399253,72,'Household Waste','general'],
   ['W06000004','LL18 6LN',53.305342,-3.416598,40,'garden','garden'],
   ['E09000013','SW6 5ED',51.475256,-0.210435,34,'Waste','general'],
@@ -636,17 +638,16 @@ it('moves the two festive Fridays and skips suspended Merthyr garden visits',()=
     ['2026-12-27','general','holiday'],['2027-01-03','recycling','holiday'],
     ['2027-03-29','garden','council']]);
 });
-it('offers numbered homes and keeps the reported dates and council-specific labels',async()=>{
-  for(const [council,postcode,service,kind] of [
-    ['E07000221','WR11 8AF','Food waste','food'],
-    ['E06000037','RG14 2BB','FoodWaste','food'],
-  ] as const){
-    const homes=await mapPoints({postcode,gss_code:council,council_name:'Test',latitude:52,longitude:-1});
-    expect(homes.length).toBeGreaterThan(0);
-    const get=(label:string)=>mapEvents({...input,council,dates:[row('2026-12-29',label)]},input.uprn,now,council);
-    expect(get(service)).toMatchObject([{date:'2026-12-29',bin_type:kind}]);
-    expect(get('Unknown')).toEqual([]);
-  }
+it('keeps Stratford services together and excludes garden dates during the festive suspension',()=>{
+  const council='E07000221';
+  const dates=['2026-12-21','2026-12-28','2027-01-08','2027-01-09'].map(day=>row(day,'Garden waste'));
+  dates.push(row('2026-12-21','Refuse'),row('2026-12-21','Recycling'),row('2026-12-21','Food waste'),
+    row('2027-01-08','Recycling'));
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(events.filter(x=>x.date==='2026-12-21').map(x=>x.bin_type).sort()).toEqual(['food','garden','general','recycling']);
+  expect(events.filter(x=>x.bin_type==='garden').map(x=>[x.date,x.notes])).toEqual([
+    ['2026-12-21','Garden waste (permit holders)'],['2027-01-09','Garden waste (permit holders)']]);
+  expect(events).toHaveLength(6);
 });
 
 it('preserves separate blue bag and bin entries and leaves missing services out',()=>{

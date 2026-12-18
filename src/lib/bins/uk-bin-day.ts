@@ -87,6 +87,7 @@ const namedServices:Record<import('./weekday-codes').WeekdayCode|NumberedArea|Ad
     'waste':['general','unknown','General waste'],
   },
   E07000221:{
+    'garden waste':['garden','green','Garden waste (permit holders)'],
     'food waste':['food','unknown','Food waste'],
     'recycling':['recycling','unknown','Recycling'],
     'refuse':['general','unknown','Refuse'],
@@ -285,6 +286,9 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     if(collectionDateKey(reported)!==reported)continue;
     // Some upstream records use sentinel dates centuries in the future.
     if(daysBetween(today,reported)>1096)return [];
+    // https://www.stratford.gov.uk/waste-recycling/christmas-recycling-and-rubbish-collections.cfm
+    if(area==='E07000221' && type.label.trim().toLowerCase()==='garden waste' &&
+      reported>='2026-12-28' && reported<'2027-01-09')continue;
     // These authorities explicitly move these two Fridays to Sundays.
     // Apply the move before filtering so Saturday still shows Sunday's visit.
     if(area==='W06000024' && type.label.trim().toLowerCase()==='garden waste' &&

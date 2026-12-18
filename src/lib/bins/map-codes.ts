@@ -3,7 +3,6 @@ const streetCodes=[
   'E09000030',
   'E07000122',
   'E07000193','E06000004',
-  'E07000221','E06000037',
   'E07000171',
   'E06000057',
   'E07000143',
@@ -14,7 +13,7 @@ const streetCodes=[
   'E07000107','E08000024','E07000113','E07000106','E07000115','E08000010','E07000125',
 ] as const;
 const numberedCodes=[...streetCodes,'E07000228','E07000214','E07000217','E07000216','E07000121'] as const;
-const addressMaps=['W06000024','E09000013','W06000004'] as const;
+const addressMaps=['E07000221','E06000037','W06000024','E09000013','W06000004'] as const;
 export type AddressMap=typeof addressMaps[number];
 export function isAddressMap(code:string):code is AddressMap {
   return addressMaps.some(area=>area===code);
