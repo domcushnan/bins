@@ -626,6 +626,8 @@ export default function BinsPage() {
           const horizon=providerPoint && serviceHorizon(data.gss_code,data.collections,today);
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
           const notice = stage.street ? <>Council calendar {stage.street.name} for <a href={stage.street.url}>your street</a>. Put bins out by 7am. Green bins are for subscribers only. Shared bins may differ.</>
+            : data.gss_code==='E07000010'
+            ? 'Dates from the Fenland Bins app service. The calendar covers a limited period. Brown bins need a subscription.'
             : gedling ? 'Gedling’s four-week collection list for your selected address.'
             : broxtowe ? 'Next collection for each bin listed by Broxtowe. The council includes bank holiday changes.'
             : data.gss_code==='E07000148' && data.uprn.startsWith('nor-')
@@ -926,7 +928,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !stage.street && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !stage.street && !data.uprn.startsWith('fen-') && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>
