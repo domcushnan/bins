@@ -10,6 +10,10 @@ import { southGloucestershireAdapter } from '../src/lib/bins/adapters/south-glou
 import { shropshireAdapter } from '../src/lib/bins/adapters/shropshire';
 import { newryMourneDownAdapter, GSS_CODE as NEWRY } from '../src/lib/bins/adapters/newry-mourne-down';
 import { blackburnAdapter, BLACKBURN_GSS_CODE } from '../src/lib/bins/adapters/blackburn';
+import { checkedHousehold, privateOnly } from './private-household';
+import { blackpoolAdapter } from '../src/lib/bins/adapters/blackpool';
+import { rotherAdapter } from '../src/lib/bins/adapters/rother';
+import { northKestevenAdapter } from '../src/lib/bins/adapters/north-kesteven';
 import { powysAdapter } from '../src/lib/bins/adapters/powys';
 import { southTynesideAdapter } from '../src/lib/bins/adapters/south-tyneside';
 import { southamptonAdapter } from '../src/lib/bins/adapters/southampton';
@@ -21,6 +25,7 @@ import type { BinAdapter } from '../src/lib/bins/adapters/base';
 
 const adapters: Record<string,BinAdapter> = { [NEWRY]:newryMourneDownAdapter, [BLACKBURN_GSS_CODE]:blackburnAdapter, W06000023:powysAdapter, E06000045:southamptonAdapter,
   E06000025:southGloucestershireAdapter, E06000051:shropshireAdapter, E08000010:wiganPicker, E06000024:northSomersetPicker, E08000031:wolvesCalendarAdapter, E07000193:eastStaffsPicker,
+  E06000009:blackpoolAdapter, E07000064:rotherAdapter, E07000139:northKestevenAdapter,
   E08000023:southTynesideAdapter, E07000115:tonbridgeMallingAdapter };
 const root = resolve(process.env.BINS_STORE_DIR || join(homedir(),'.bins-private'));
 const file = (code:string,postcode:string) => join(root,code + '-' + postcode.replace(' ','') + '.bins.json');
@@ -97,7 +102,7 @@ async function run() {
       return;
     }
     if (cmd==='publish') {
-      if (gss_code===NEWRY || gss_code===BLACKBURN_GSS_CODE || !old || process.env.BINS_APPROVED_PUBLISH!==gss_code) throw new Error('Publishing disabled');
+      if (privateOnly.has(gss_code) || !old || process.env.BINS_APPROVED_PUBLISH!==gss_code) throw new Error('Publishing disabled');
       const { binsDb }=await import('../src/lib/bins/db');
       const verified_at=old.properties.map(p=>p.checked).sort().at(-1);
       const {error}=await binsDb.from('bin_verified_snapshots').upsert({gss_code,postcode,payload:old,verified_at},
@@ -106,15 +111,10 @@ async function run() {
       console.log(JSON.stringify({gss_code,published:true}));return;
     }
     const previous=old?.properties.find(p=>p.uprn===uprn);
-    if (gss_code===BLACKBURN_GSS_CODE) {
-      // Confirm the same property is still offered before requesting a calendar.
-      // A moved or renamed property requires a new manual selection.
-      const offered=await blackburnAdapter.lookupAddresses(postcode);
-      if (!offered.some(a=>a.postcode===postcode && a.uprn===uprn && a.display===display)) {
-        throw new Error('Selection changed');
-      }
-    }
-    const dates=await adapters[gss_code].getCollections({postcode,uprn,display});
+    const choice={postcode,uprn,display};
+    const dates=privateOnly.has(gss_code) && gss_code!==NEWRY
+      ? await checkedHousehold(adapters[gss_code],choice)
+      : await adapters[gss_code].getCollections(choice);
     const { row, changed, added, removed }=updateProperty(previous,{uprn,display},dates,new Date());
     const properties=[...(old?.properties.filter(p=>p.uprn!==uprn) ?? []),row];
     await save(path,snapshot.parse({version:1,gss_code,postcode,council,properties}));

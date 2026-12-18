@@ -135,7 +135,7 @@ Links compiled from council sites and the [Local authority services directory](h
 
 ## Serve verified dates without a council lookup per visitor
 
-The default site uses an address cache, a schedule cache and a nightly Vercel refresh (up to 20 rows). A miss can still call an upstream service. The optional stored-only path separates visitor reads from council checks. It is off by default. The current worker covers one explicitly selected property per working directory, using Powys, Southampton, South Tyneside, Tonbridge and Malling, Wigan, North Somerset, East Staffordshire, South Gloucestershire, Shropshire or Wolverhampton. Never use the worker to enumerate properties. A broader feed requires authority to retrieve and redistribute the source material.
+The default site uses an address cache, a schedule cache and a nightly Vercel refresh (up to 20 rows). A miss can still call an upstream service. The optional stored-only path separates visitor reads from council checks. It is off by default. The current worker covers one explicitly selected property per working directory, using Powys, Southampton, South Tyneside, Tonbridge and Malling, Wigan, North Somerset, East Staffordshire, South Gloucestershire, Shropshire, Wolverhampton, Newry Mourne and Down, Blackburn with Darwen, Blackpool, Rother or North Kesteven. Never use the worker to enumerate properties. A broader feed requires authority to retrieve and redistribute the source material.
 
 ### Local household pilot
 
@@ -150,6 +150,8 @@ npm run household -- refresh
 Newry, Mourne and Down supports a private selection via the council postcode picker. A refresh requires the same unique address label and a known PDF with a matching SHA-256 digest. Unknown, revised or expired calendars require review and leave the previous snapshot in place. Only the seven reviewed printed references are supported. This worker cannot publish these files or add new calendars automatically.
 
 Blackburn with Darwen supports one private selection. On refresh the worker checks the postcode list again and requires an exact match on both reference and label before reading the council calendar. If the property has changed, select it again. The snapshot includes individually dated entries only. Same-day food advice is separate. Publishing these files is disabled. Use a separate BINS_STORE_DIR if you already have another selection or scheduled job. Check reuse and automated access permission before scheduling.
+
+Blackpool, Rother and North Kesteven support private checks only. Each refresh checks the selected reference and address against the council picker. New addresses, missing matches and renamed properties require a new selection. The publish command stays disabled for these areas, even with an approval environment variable. Keep snapshots outside the checkout and avoid storing them in shared folders.
 
 Refresh rechecks the selected property only. The worker compares upcoming events by date, stream, colour, frequency and notes, excluding elapsed visits. Added and removed entries include the rolling end of the calendar as well as corrections. A checked timestamp advances on success. The changed timestamp advances when the future series or label changes. A failed, empty or invalid response leaves the previous file intact. The worker uses a lock and an atomic rename. After a hard crash, remove worker.lock only once you know no worker remains.
 
