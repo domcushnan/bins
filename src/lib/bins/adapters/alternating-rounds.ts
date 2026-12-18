@@ -1,3 +1,4 @@
+import {bucksEnd,bucksFestive} from './bucks-festive';
 import {antrimChecked,antrimStored} from './antrim-checked';
 import {shropshireChecked,shropshireStored} from './shropshire-checked';
 import {blackburnStored} from './blackburn-rounds';
@@ -49,6 +50,13 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
+  if(code==='E06000060'){
+    // The guest sign-in remains unavailable. Only use the public timetable.
+    return plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='error' &&
+      plan.last_success===null && plan.last_scraped===null &&
+      plan.notes==='Bin days only available after a reCAPTCHA guest sign-in; no workaround.' &&
+      londonDateKey(new Date())<=bucksEnd ? bucksFestive:null;
+  }
   if(code==='E06000051'){
     return plan.active===true && postcode && shropshireChecked(postcode).length ? shropshireStored:null;
   }

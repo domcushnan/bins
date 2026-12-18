@@ -14,6 +14,7 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if(code==='E06000060')return BIN_LABEL[c.bin_type]+(c.dateSource==='holiday'?' · Holiday timetable':' (estimated)');
   if(code==='E06000043' && c.notes)return c.notes;
   // Torbay collects the food caddy with the recycling boxes.
   // https://www.torbay.gov.uk/recycling/what-goes-in-my-bin/food-bins/
