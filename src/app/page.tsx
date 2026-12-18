@@ -385,6 +385,7 @@ export default function BinsPage() {
                 ? 'Council-wide results. Check your street and area.'
                 : <>{stage.councilName} · {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</>}</small>
             </h2>
+            {stage.gssCode === 'N09000010' && <p className="k-hint">Dates are currently available for Thursday Zone 1 only. Choose your address to check its calendar.</p>}
             <div className="k-card k-addresses">
               {stage.addresses.map((addr, i) => (
                 <button
@@ -422,12 +423,13 @@ export default function BinsPage() {
             ? 'Highland Christmas changes for 2026. Collections due on 25 December move to 21–24 December. Those due on 1 January move to 29–31 December. The council gives no exact day for these collections.'
             : dateNotice(data.gss_code);
           const powys = data.gss_code === 'W06000023';
+          const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
-          const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : eastCambsBags ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, powys ? 450 : newry ? 360 : eastCambsBags ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c);
           const firstBinTypes = first ? first.collections.map(labelFor) : [];
           const timedStreet=data.gss_code==='E09000030';
-          const punchline = !timedStreet && !powys && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
+          const punchline = !timedStreet && !powys && !newry && !eastCambsBags && !windows.length && first && firstStatus ? punchlineFor(firstStatus, firstBinTypes, first.dateKey) : null;
           const isToday = firstStatus === 'today-before-cutoff' || firstStatus === 'today-after-cutoff';
           const firstDiff = first ? daysBetween(today, first.dateKey) : 0;
           const tone =
@@ -508,6 +510,7 @@ export default function BinsPage() {
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {powys ? <p className="k-next-note">Powys asks for containers out by 7:30am. <a href="https://en.powys.gov.uk/binday">Check for changes</a></p>
+                    : newry ? <p className="k-next-note">Put bins at the kerbside by 6am on collection day.</p>
                     : eastCambsBags ? <p className="k-next-note">Put bags and caddies out between 6pm the evening before and 6:30am on collection day.</p>
                     : !timedStreet && (isToday || firstStatus === 'tomorrow') && <p className="k-next-note">{CUTOFF_NOTE}</p>}
                   {data.gss_code === 'W06000024' && <p className="k-next-note">Dates calculated from the council’s weekly pattern. Check holiday changes with the council.</p>}

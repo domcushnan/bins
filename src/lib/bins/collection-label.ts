@@ -11,6 +11,7 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if (code === 'N09000010' && c.notes) return c.notes;
   if (code === 'S12000005' && c.notes) return c.notes;
   if (code === 'E07000009' && c.notes) return c.notes;
   if (code==='E09000030') return c.bin_type==='recycling' ? 'Clear recycling sacks' : 'Black rubbish sacks';
