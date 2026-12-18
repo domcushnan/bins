@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
     '/api/cron/bins-refresh': calendarRuntime,
     '/api/cron/bins-health-probe': calendarRuntime,
     '/api/cron/bins-health-check': calendarRuntime,
+    '/api/cron/bins-postcode-sweep': calendarRuntime,
   },
   // The app used to live under /bins on the main site; keep old links working.
   async redirects() {
