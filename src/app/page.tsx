@@ -1,5 +1,6 @@
 'use client';
 
+import {nuneatonStreet} from '@/lib/bins/nuneaton-streets';
 import {serviceHorizon} from '@/lib/bins/service-horizon';
 import {weekdayCalendar} from '@/lib/bins/weekday-codes';
 import {requiresStreet,numberedArea} from '@/lib/bins/map-codes';
@@ -202,7 +203,7 @@ type Stage =
   | { name: 'addresses'; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; weekdayOnly?: boolean; fromDevice?:boolean }
+  | { name: 'schedule'; data: BinSchedule; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -215,6 +216,7 @@ export default function BinsPage() {
   const [stage, setStage] = useState<Stage>({ name: 'input' });
   const [weekdayOnly,setWeekdayOnly]=useState(false);
   const [edinburghHome,setEdinburghHome]=useState(false);
+  const [skipStreet,setSkipStreet]=useState(false);
   const [skipBinable,setSkipBinable]=useState(false);
   const [useSaved, setUseSaved] = useState(false);
   const [postcode, setPostcode] = useState('');
@@ -270,7 +272,7 @@ export default function BinsPage() {
     setStage({name:'addresses', addresses, councilName:data.council, gssCode:data.gss_code, postcode:data.postcode});
   }
 
-  async function handleAddressSelect(address: BinAddress, gssCode: string, zone?:'A'|'B') {
+  async function handleAddressSelect(address: BinAddress, gssCode: string, zone?:'A'|'B', home?:string) {
     if (stage.name === 'addresses' || stage.name === 'detail') setPrevious(stage);
     if (privateFile) {
       const data = fromSnapshot(privateFile,address.uprn);
@@ -287,10 +289,14 @@ export default function BinsPage() {
     const result = await fetchSchedule(gssCode, address, fetch,
       stage.name==='addresses' && (weekdayCalendar(gssCode)||gssCode==='E08000009'||gssCode==='E09000017') && !weekdayOnly,zone);
     if (result.kind === 'error') setStage({ name: 'error', error: result.error });
-    else setStage({ name: 'schedule', data: result.schedule });
+    else if(home && street && street.choice.uprn===result.schedule.uprn && street.homes.includes(home)){
+      setStage({name:'schedule',street:{name:street.name,url:street.url},
+        data:{...result.schedule,address:home+', '+address.postcode}});
+    }else setStage({ name: 'schedule', data: result.schedule });
   }
 
   function reset() {
+    setSkipStreet(false);
     setSkipBinable(false);
     setEdinburghHome(false);
     setUseSaved(false);
@@ -310,6 +316,8 @@ export default function BinsPage() {
     }
     setStage({name:'refresh-copy',data});
   }
+  const street=stage.name==='addresses' && stage.gssCode==='E07000219' && !skipStreet && !privateFile
+    ? nuneatonStreet(stage.postcode,stage.suggestions,stage.addresses):null;
   const showSteps = stage.name === 'input';
 
   return (
@@ -336,7 +344,23 @@ export default function BinsPage() {
 
       <main className="k-main">
 
-        {stage.name==='refresh-copy' && binableArea(code,postcode) ?
+        {street ? <div>
+          <h2 className="k-section-title">Which address?
+            <small>Nuneaton and Bedworth · {street.choice.postcode}</small>
+          </h2>
+          <p className="k-hint">Choose your home to see the council’s street calendar. Flats and shared bins may have different dates. Only some homes are listed.</p>
+          <button className="k-link" onClick={()=>{setSkipStreet(true);setSkipBinable(true);}}>Choose my calendar instead</button>
+          {binableArea(code,postcode) && <p><button className="k-link" onClick={()=>setSkipStreet(true)}>Check another address with Binable</button></p>}
+          <div className="k-card k-addresses">
+            {street.homes.map(home=><button key={home} className="k-address"
+              onClick={()=>handleAddressSelect(street.choice,'E07000219',undefined,home)}>
+              <span>{home}</span><span aria-hidden>→</span>
+            </button>)}
+          </div>
+          <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
+            Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
+          <button className="k-link" onClick={reset}>← Try another postcode</button>
+        </div> : stage.name==='refresh-copy' && binableArea(code,postcode) ?
           <BinableLookup code={code} postcode={postcode} reset={reset} saved={stage.data}
             fallback={()=>setStage({name:'schedule',data:stage.data,fromDevice:true})}
             onResult={data=>setStage({name:'schedule',data})}/>
@@ -588,7 +612,8 @@ export default function BinsPage() {
           const providerPoint=data.uprn.startsWith('pm-');
           const horizon=providerPoint && serviceHorizon(data.gss_code,data.collections,today);
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
-          const notice = gedling ? 'Gedling’s four-week collection list for your selected address.'
+          const notice = stage.street ? <>Council calendar {stage.street.name} for <a href={stage.street.url}>your street</a>. Put bins out by 7am. Green bins are for subscribers only. Shared bins may differ.</>
+            : gedling ? 'Gedling’s four-week collection list for your selected address.'
             : broxtowe ? 'Next collection for each bin listed by Broxtowe. The council includes bank holiday changes.'
             : data.gss_code==='E07000148' && data.uprn.startsWith('nor-')
             ? 'Norwich household calendar. Food waste is collected on both weeks. The dates include bank holiday changes. Garden subscriptions are separate.'
@@ -888,7 +913,7 @@ export default function BinsPage() {
                 </>
               )}
 
-              {!privateFile && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
+              {!privateFile && !stage.street && !data.uprn.startsWith('nm27-') && !data.uprn.startsWith('nor-') && !data.provider && !providerPoint && !gedling && !regionalPicker && !wolves && !round && !southTyne && !pendle && !rossendale && !northMap && !stage.weekdayOnly && <SaveAddress account={account} setAccount={setAccount} schedule={data} />}
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>

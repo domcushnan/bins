@@ -106,7 +106,7 @@ def join(pbf,rows):
  return out
 result=join(args.pbf,rows)
 if args.code=='E07000219':
-    result={k:v for k,v in result.items() if k.startswith(('CV10 ','CV11 '))}
+    result={k:v for k,v in result.items() if k.startswith(('CV10 ','CV11 ')) or k in ('CV12 0JP','CV12 0JR','CV12 0JW','CV12 0NG')}
 if args.code in ('E08000039','S12000036','E07000219','E06000043','E06000018','E08000021'):
     result={k:[n+' '+s for n,s,_ in v] for k,v in result.items()}
 args.output.write_text(json.dumps({'buildings':json.dumps(result,separators=(',',':'))})+'\n')
