@@ -323,3 +323,9 @@ The supplementary footprint checks also cover these four areas. Rebuild using th
 | North Kesteven | Lincolnshire | 1,755 | 232 | 87 |
 
 Nottingham stores number and street only. Sending a selection to Binable still requires explicit consent. Boston and Bassetlaw require numbered addresses. North Kesteven retains the map and reference options. For one new NG34 7PA choice the council reference and normalised street address agreed. The council and the provider both listed black bin and food caddy on 21 December. No council directory or personal calendar forms part of this build.
+
+### Kensington and Chelsea garden waste, 18 December 2026
+
+Run the numbered building builder for E09000020 with the Greater London Geofabrik extract. It discards references and writes 1,947 candidate labels across 472 postcodes. Only 384 on 12 streets across 31 postcodes have a checked garden area. The other postcodes offer the printed area choice only. An address match is no proof of subscription.
+
+[Council guide for 2026–27](https://www.rbkc.gov.uk/sites/default/files/media/documents/Waste%20Garden%20Calendar%202026%20to%202027.pdf), SHA-256 aba07f33f6979f2b5979a44d1aedcb1b9e4d89404d8df62abbce8efaa8b884ce. On page 2 the blue Wednesdays are North and orange Wednesdays South. The 12 exact street entries are on pages 6, 7, 9, 10, 12, 13, 17, 18 and 22. Only the remaining dates in the guide are included. Recheck street, service and colour assignments when replacing the guide. The two older domestic refuse documents returned 404 and were excluded.

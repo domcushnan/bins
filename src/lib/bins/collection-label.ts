@@ -14,6 +14,7 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if(code==='E09000020' && c.bin_type==='garden')return c.notes??'Garden waste (subscribers only)';
   if(code==='E07000038'||code==='E07000119')return (c.notes??BIN_LABEL[c.bin_type])+' (estimated)';
   if(code==='E06000060')return BIN_LABEL[c.bin_type]+(c.dateSource==='holiday'?' · Holiday timetable':' (estimated)');
   if(code==='E06000043' && c.notes)return c.notes;

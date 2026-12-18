@@ -1,3 +1,4 @@
+import {rbkcGarden} from './rbkc-garden';
 import {fylde,fyldeEnd} from './fylde';
 import {derbyshireChristmas,derbyshireEnd} from './north-east-derbyshire';
 import {bucksEnd,bucksFestive} from './bucks-festive';
@@ -52,6 +53,11 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
+  if(code==='E09000020'){
+    return plan.active===true && plan.adapter_type==='custom' && plan.scrape_status==='planned' &&
+      plan.last_success===null && plan.notes==='OFFLINE: Cyber-attack from November 2025 has taken all online services down. Website redirects to incident notice. Adapter returns empty results until service is restored.' &&
+      londonDateKey(new Date())<='2027-03-31' ? rbkcGarden:null;
+  }
   if(code==='E07000119'){
     return plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='planned' &&
       plan.last_success===null && plan.last_scraped===null &&

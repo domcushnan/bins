@@ -13,6 +13,7 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if(code==='E09000020')return 'Kensington and Chelsea garden waste calendar through March 2027. Subscribers only. Subscription not checked. Rubbish and recycling dates are unavailable.';
   if(code==='E07000119')return 'Estimated from your weekday and last collection. Your address has not been checked. Fylde’s Christmas changes are included. Garden waste is excluded. Food is shown only if selected. Put containers out by 7am.';
   if(code==='E07000038')return 'Christmas week only. Estimated from your chosen area and weekday. Your address has not been checked. Friday 25 December moves to Tuesday 29 December. Garden bins are excluded.';
   if(code==='E07000131')return 'Next collections from Harborough’s FCC calendar. Put bins out before 7am. Garden collections require a subscription.';
