@@ -28,6 +28,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if((code==='E07000033'||code==='E08000009'||code==='E07000134'||code==='E08000028'||code==='S12000011'||code==='S12000028'||code==='S12000047') && c.notes)return c.notes;
   if(code==='E08000021' && c.bin_type==='garden')return 'Garden waste (subscribers only)';
   if(['E07000140','E07000047','E07000040','E07000064','E07000065'].includes(code) && c.bin_type==='garden')return 'Garden waste (subscribers only)';
+  if(code==='E06000008' && c.notes)return c.notes;
   if(code==='E07000202' && c.dateSource==='calendar' && c.notes)return c.notes;
   if(code==='E07000010' && c.notes)return c.notes;
   if(code==='E07000140' && c.bin_type==='food' && c.dateSource==='calendar' && c.notes)return c.notes;

@@ -1,3 +1,4 @@
+import {blackburnStored} from './blackburn-rounds';
 import {ipswichFestive,ipswichPlan} from './ipswich-festive';
 import {newryPrintedAdapter} from './newry-calendars';
 import {residentCode,residentInfo,type ResidentCode} from '../resident-rounds';
@@ -46,6 +47,12 @@ export function residentAdapter(code:string,row:unknown){
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
+  if(code==='E06000008'){
+    return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='error' &&
+      plan.last_success===null && plan.last_scraped===null && londonDateKey(new Date())<='2027-05-31' &&
+      plan.notes==='Works from a home connection but the council site refuses connections from Vercel; inactive, no workaround.'
+      ? blackburnStored:null;
+  }
   if(code==='E07000202')return ipswichPlan(plan) && londonDateKey(new Date())<='2027-01-14'?ipswichFestive:null;
   if(code==='N09000010'){
     return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='planned' &&
