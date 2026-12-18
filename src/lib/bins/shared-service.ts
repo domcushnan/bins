@@ -90,14 +90,6 @@ export function jointService(code: string, row: unknown) {
       plan.last_scraped === '2026-05-24T19:39:29.254+00:00' &&
       plan.notes === 'JS-rendered form, platform unknown — headless browser likely needed';
   }
-  // Original planned entry for the public form, before the calendar reader.
-  if (code === 'N09000010' && row && typeof row === 'object') {
-    const plan = row as Record<string,unknown>;
-    return plan.gss_code === code && plan.active === false && plan.adapter_type === 'custom' &&
-      plan.scrape_status === 'planned' && plan.last_success === null &&
-      plan.last_scraped === '2026-05-24T19:39:54.64+00:00' &&
-      plan.notes === 'BLOCKED: JS-rendered postcode form only, no PDF or API — requires reverse-engineering form endpoint';
-  }
   return row === null && independent.has(code);
 }
 

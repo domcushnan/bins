@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { localLookup } from '../local';
+import { plannedAdapter } from '../factories/planned';
 import type { BinAdapter } from './base';
 import type { BinCollection } from '../types';
 import { publicForm } from './_public-form';
@@ -74,8 +76,12 @@ async function read(postcode:string,id?:string) {
   return {offers,selection:choice ? {address:choice.address,collections:await calendar(choice.path)} : null};
 }
 
-export const newryMourneDownAdapter: BinAdapter = {
+const localAdapter: BinAdapter = {
   async lookupAddresses(pc) { return (await read(pc)).offers; },
   async lookupSelection(pc,id) { return (await read(pc,id)).selection; },
   async getCollections({postcode,uprn}) { return (await read(postcode,uprn)).selection?.collections ?? []; },
 };
+
+// Hosted Chrome received HTTP 403. Do not retry from the hosted service.
+export const newryMourneDownAdapter = localLookup() ? localAdapter :
+  plannedAdapter(GSS_CODE, 'Council calendar picker unavailable from hosted lookup');

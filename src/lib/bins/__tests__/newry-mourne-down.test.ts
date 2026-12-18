@@ -20,11 +20,11 @@ it('preserves the normal Christmas Eve service and combined food and garden bin'
   ]);
   expect(dates.every(c=>c.dateSource==='calendar' && new Date(c.date).getUTCDay()===4)).toBe(true);
 });
-it('does not replace an edited or subsequently probed entry', () => {
+it('keeps the hosted form disabled after a refusal', () => {
   const row={gss_code:code,active:false,adapter_type:'custom',scrape_status:'planned',
     last_success:null,last_scraped:'2026-05-24T19:39:54.64+00:00',
     notes:'BLOCKED: JS-rendered postcode form only, no PDF or API — requires reverse-engineering form endpoint'};
-  expect(jointService(code,row)).toBe(true);
+  expect(jointService(code,row)).toBe(false);
   expect(jointService(code,{...row,notes:'paused'})).toBe(false);
   expect(jointService(code,{...row,last_scraped:'2026-12-17'})).toBe(false);
 });
