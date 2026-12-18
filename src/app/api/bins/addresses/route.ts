@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
 
   const detail = typeof body.detail === 'string' ? body.detail.trim() : '';
   if (body.detail !== undefined && (!detail || detail.length > 70 ||
-      !['E07000202','E06000053','S12000036','E06000003','E09000033','E07000069'].includes(gss_code))) {
+      !['E06000053','S12000036','E06000003','E09000033','E07000069'].includes(gss_code))) {
     return fail('Invalid search detail', 'invalid_request', 400);
   }
   if (storedOnly(gss_code, postcode)) {
@@ -89,16 +89,6 @@ export async function POST(req: NextRequest) {
     return fail('Database error', 'database_error', 500);
   }
 
-  if(!local && gss_code==='E07000202' && body.propertyMap===true){
-    const ip=await import('@/lib/bins/adapters/ipswich-homes');
-    if(ip.homePlan(council)){
-      try{
-        const addresses=detail?await ip.ipswichChoices(postcode,detail):ip.ipswichHomes(postcode);
-        if(addresses.length)return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:nextStep(gss_code,addresses).kind});
-        if(detail)return fail('No calendar for this street','empty_schedule',404);
-      }catch{return fail('Street calendar unavailable','adapter_failed',502);}
-    }
-  }
   if(!local && (gss_code!=='E09000033'||!body.detail) && allowsMap(gss_code,council) && isMapArea(gss_code) && body.propertyMap===true){
     const {mapPoints}=await import('@/lib/bins/powys-map');
     const addresses=await mapPoints(lookup.match);

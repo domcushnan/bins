@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
   // shared policy, and an expired row may be needed as a marked fallback.
   const now = new Date();
   const [cacheRes, councilNameRes] = await Promise.all([
-    force || (gss_code==='E07000202' && uprn.startsWith('ip-')) || gedling || broxtowe || (isMapArea(gss_code)&&uprn.startsWith('pm-'))
+    force || gedling || broxtowe || (isMapArea(gss_code)&&uprn.startsWith('pm-'))
       ? Promise.resolve({ data: null, error: null })
       : binsDb
           .from('bin_cache')
@@ -196,18 +196,6 @@ export async function POST(req: NextRequest) {
     return fail('Database error', 'database_error', 500);
   }
 
-  if(gss_code==='E07000202' && uprn.startsWith('ip-')){
-    const ip=await import('@/lib/bins/adapters/ipswich-homes');
-    if(!ip.homePlan(council))return fail('Unavailable','council_unsupported',404);
-    const place=await lookupPostcode(postcode);
-    if(place.status!=='found'||place.match.gss_code!==gss_code)return fail('Invalid postcode','invalid_postcode',400);
-    try{
-      const result=await ip.ipswichDates(place.match.postcode,uprn,address);
-      if(!result)return fail('Choose a listed address','invalid_request',400);
-      if(!result.collections.length)return fail('No dates','empty_schedule',404);
-      return NextResponse.json({gss_code,council:place.match.council_name,postcode:place.match.postcode,uprn,address,...result});
-    }catch{return fail('Calendar unavailable','adapter_failed',502);}
-  }
   if(allowsMap(gss_code,council) && isMapArea(gss_code) && uprn.startsWith('pm-')){
     const place=await lookupPostcode(postcode);
     if(place.status!=='found'||place.match.gss_code!==gss_code) return fail('Invalid postcode','invalid_postcode',400);
