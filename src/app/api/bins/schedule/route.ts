@@ -61,6 +61,9 @@ export async function POST(req: NextRequest) {
     return fail('Invalid gss_code, uprn, postcode or address', 'invalid_request', 400);
   }
 
+  if (gss_code === 'N09000004' && !uprn.startsWith('week1/')) {
+    return fail('Choose an area and weekday', 'invalid_request', 400);
+  }
   if (gss_code === 'S12000013' && !/^\d{5,12}$/.test(uprn)) {
     return fail('Choose a property instead of an island group', 'invalid_request', 400);
   }

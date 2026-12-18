@@ -2,6 +2,7 @@
 
 import { BIN_LABEL, collectionLabel } from '@/lib/bins/collection-label';
 import { dateNotice } from '@/lib/bins/date-source';
+import CausewayPicker from '@/components/CausewayPicker';
 import SnapshotPicker from '@/components/SnapshotPicker';
 import { fromSnapshot, type Snapshot } from '@/lib/bins/snapshot';
 import CouncilDetail from '@/components/CouncilDetail';
@@ -371,7 +372,9 @@ export default function BinsPage() {
 
         {stage.name === 'detail' && <div className="k-card k-message"><CouncilLink code={code} /></div>}
         {/* Stage: address list */}
-        {stage.name === 'addresses' && (
+        {stage.name === 'addresses' && stage.gssCode === 'N09000004' && !privateFile &&
+          <CausewayPicker choices={stage.addresses} select={a => handleAddressSelect(a, stage.gssCode)} />}
+        {stage.name === 'addresses' && (stage.gssCode !== 'N09000004' || privateFile) && (
           <div>
             <h2 className="k-section-title">
               {['S12000036','E09000033','E09000030'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}

@@ -1,5 +1,6 @@
 // Also applies to old cache rows which predate any event-level metadata.
 const projected = new Set([
+  'N09000004',
   'E09000033', 'S12000036', 'W06000024', 'E08000009', 'E09000030',
   'E07000071', 'E09000011', 'E09000013', 'E09000017', 'E09000019',
   'E09000023', 'S12000023', 'S12000027', 'E06000030',
@@ -11,6 +12,9 @@ export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
 }
 
 export function dateNotice(code: string): string | null {
+  if (code === 'N09000004') {
+    return 'Dates are estimated from the council’s black and blue bin weeks and the weekday you chose. Brown bins are separate. Holiday changes may be missing. Christmas Day 2026 is omitted because its replacement is unconfirmed.';
+  }
   if (code === 'E07000087') return 'Fareham lists a weekday for food waste. Only collections with published dates are shown.';
   if (code === 'N09000003') {
     return 'The council gives one next date per bin. Later dates are estimates based on its collection frequency.';

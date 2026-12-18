@@ -107,7 +107,7 @@ export async function POST(req: NextRequest) {
 
   // 4. Look up addresses, using the week-long cache when we have it
   // Do not reuse unverified address lists from the legacy Recollect parser.
-  const freshLookup = ['E09000033','W06000018','S12000008','S12000030'].includes(gss_code);
+  const freshLookup = ['N09000004','E09000033','W06000018','S12000008','S12000030'].includes(gss_code);
   const cached = detail || local || freshLookup ? null : await readCachedAddresses(postcode, gss_code);
   // Ignore cached instructions from a replaced postcode form.
   const oldForm = (gss_code === 'E08000013' || gss_code === 'E08000022') &&
