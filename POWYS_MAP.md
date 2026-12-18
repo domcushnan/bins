@@ -271,3 +271,18 @@ Sandwell showed six through 13 January, with food ending on 29 December.
 Powys SY22 6FG showed 15 through 15 March, with food and recycling ending on
 18 January. The page flags earlier ends to these weekly lists without assuming
 a later visit or a cancellation.
+
+## Nuneaton and Bedworth street checks, 18 December 2026
+
+The council [directory](https://www.nuneatonandbedworth.gov.uk/bin-day) uses street names for collection days. Each indexed record below gives one weekday and cycle letter without a property range. The app checks every suggested street name in the postcode and requires one exact calendar match. It never applies a result to another postcode by proximity.
+
+| Directory record | Calendar | Postcodes | Open numbered homes |
+|---|---|---|---:|
+| [Somerset Drive](https://www.nuneatonandbedworth.gov.uk/directory-record/268795/somerset-drive) | Monday B | CV10 8DD | 40 |
+| [Watitune Avenue](https://www.nuneatonandbedworth.gov.uk/directory-record/269477/watitune-avenue) | Tuesday B | CV10 0BF and 0DG | 41 |
+| [Smorrall Lane](https://www.nuneatonandbedworth.gov.uk/directory-record/269832/smorrall-lane) | Friday A | CV12 0JP, 0JR and 0JW | 68 |
+| [Camp Hill Road](https://www.nuneatonandbedworth.gov.uk/directory-record/269982/camp-hill-road) | Monday A | CV10 0JT and 0JU | 22 |
+| [Roman Avenue](https://www.nuneatonandbedworth.gov.uk/directory-record/268675/roman-avenue) | Wednesday A | CV11 6AF and 6ZS | 15 |
+| [The Lawns](https://www.nuneatonandbedworth.gov.uk/directory-record/269843/the-lawns) | Friday A | CV12 0NG | 15 |
+
+Recheck each council record when replacing the [printed calendars](https://www.nuneatonandbedworth.gov.uk/bin-calendars). Current coverage ends in September 2027. Shared bins may have different arrangements. Garden dates are subscriber only. The street choice does not establish a private subscription.
