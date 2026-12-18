@@ -129,6 +129,9 @@ import { rochfordAdapter }             from './adapters/rochford';
 import { northNorfolkAdapter }         from './adapters/north-norfolk';
 import { broxbourneAdapter }           from './adapters/broxbourne';
 
+import { southendOnSeaAdapter }        from './adapters/southend-on-sea';
+import { northWarwickshireAdapter }    from './adapters/north-warwickshire';
+
 // ── English councils — London ──────────────────────────────────────────────
 import { barkingDagenhamAdapter }      from './adapters/barking-dagenham';
 import { barnetAdapter }               from './adapters/barnet';
@@ -498,6 +501,9 @@ const registry: Record<string, BinAdapter> = {
   'E07000075': rochfordAdapter,           // Rochford
   'E07000147': northNorfolkAdapter,       // North Norfolk
   'E07000095': broxbourneAdapter,         // Broxbourne
+
+  'E06000033': southendOnSeaAdapter,      // Southend-on-Sea
+  'E07000218': northWarwickshireAdapter,  // North Warwickshire
 
   // ── London ───────────────────────────────────────────────────────────────
   'E09000002': barkingDagenhamAdapter,    // Barking and Dagenham
