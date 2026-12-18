@@ -1,6 +1,7 @@
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
 import {isAddressMap,type AddressMap,requiresStreet,numberedArea,type NumberedArea} from '@/lib/bins/map-codes';
+import {southHollandVisits} from './south-holland';
 import {towerVisit} from './tower-christmas';
 import {bolsoverVisits} from './bolsover';
 import {warringtonFood} from './warrington-food';
@@ -458,6 +459,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
   // Two recycling containers can be due on the same day.
   const unique=new Map(events.map(e=>[[e.date,e.bin_type,e.colour,e.notes].join('|'),e]));
   const sorted=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  if(area==='E07000140')return southHollandVisits(sorted).sort((a,b)=>a.date.localeCompare(b.date));
   return area==='E07000033'?bolsoverVisits(sorted,today,zone):sorted;
 }
 
