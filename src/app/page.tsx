@@ -750,7 +750,9 @@ export default function BinsPage() {
             ? (data.gss_code==='S12000036'?<>Dates via Binable. Glass may be missing. Organic waste is unconfirmed. Edinburgh collects food weekly.{today<='2027-01-12' && <> Brown garden bins are <a href="https://www.edinburgh.gov.uk/festivedates">paused from 14 December to 12 January</a>.</>}</>:
               data.gss_code==='E07000225'?'Next dates via Binable. Check the food caddy separately as its day may differ. Garden waste is for subscribers only. The council has not independently confirmed this address match.':
               data.gss_code==='E07000086'?'Next dates via Binable. Food is collected weekly but only the next reported date is shown. Garden waste requires a subscription. Shared bins may differ.':
-              data.gss_code==='E06000043'?'Dates via Binable. Organic waste may mean food or garden waste. Confirm the service before putting it out.':
+              data.gss_code==='E06000043'?'Dates via Binable. Garden collections may be missing.'+
+                (today<='2027-01-03'?' Garden waste pauses from 19 December to 3 January.':'')+
+                (data.collections.some(c=>c.bin_type==='other')?' Organic waste may mean food or garden waste. Confirm the service before putting it out.':''):
               data.gss_code==='E08000039'?'Next date for each bin via Binable. More dates may be available from Sheffield.':
               (['E06000018','E08000021'].includes(data.gss_code)?'Dates from ReCollect via Binable.':'Dates via Binable.')+
               ' Check the address carefully. The council has not independently confirmed the match. Extra services may be missing.')
@@ -899,7 +901,9 @@ export default function BinsPage() {
           const putOutOnly=data.gss_code==='S12000011' && first?.collections.some(c=>c.dateSource==='holiday');
           const reminderOnly=(trafford && first?.collections.length===1 && first.collections[0].bin_type==='food') || putOutOnly || (caddyReminder && first?.collections.length===1);
           const derbyshireEstimate=data.uprn.startsWith('ned26-');
-          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : southAyr ? 345 : sandwell || data.uprn.startsWith('en26-') || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
+          const brighton=data.gss_code==='E06000043' && data.provider==='binable';
+          const brightonCaddy=brighton && first?.collections.some(c=>c.bin_type==='food'||c.bin_type==='other');
+          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : brighton ? (brightonCaddy ? 300 : 360) : southAyr ? 345 : sandwell || data.uprn.startsWith('en26-') || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +(weekdayCalendar(data.gss_code) && data.provider==='uk-bin-day'
             ? (c.dateSource==='calendar'?' · Matched date':'')
             : data.gss_code==='E09000017' && data.provider==='uk-bin-day'
@@ -1006,6 +1010,7 @@ export default function BinsPage() {
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {derbyshireEstimate ? <p className="k-next-note">Check your printed calendar before putting bins out.</p>
+                    : brighton ? <p className="k-next-note">Put food caddies out by 5am and other bins by 6am. {firstStatus==='today-after-cutoff' && 'The crew may already have visited.'}</p>
                     : caddyReminder ? <p className="k-next-note">Put the food caddy out by 5:45am on Saturday. Leave it out for weekend collection.</p>
                     : southAyr ? <p className="k-next-note">Put containers out before 5:45am, ideally the night before.</p>
                     : putOutOnly ? <p className="k-next-note">Leave bins out until collected. The pickup date is unconfirmed.</p>

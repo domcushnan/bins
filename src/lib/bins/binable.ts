@@ -74,6 +74,13 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
       if(collectionDateKey(date)!==date||daysBetween(today,date)>1096)return [];
       // https://www.chichester.gov.uk/article/25610/Countdown-to-Christmas
       if(chichester && bin_type==='garden' && date>'2026-12-18' && date<'2027-01-04')continue;
+      // Garden collections pause 19 Dec–3 Jan. During this window the
+      // organic service is food, independently checked on 19 December.
+      // https://theshingle.co.uk/city/christmas-bin-collections-brighton-hove-2026/
+      if(brighton && key==='bio' && date>='2026-12-19' && date<='2027-01-03'){
+        if(date>=today)events.push({date,bin_type:'food',notes:'Food waste',colour,dateSource:'calendar',frequency:'unknown'});
+        continue;
+      }
       // A normal Friday cannot be treated as a firm collection over Christmas.
       if(edinburgh && (date==='2026-12-25'||date==='2027-01-01'))return [];
       // Keep yesterday only for determining whether today's service is disputed.

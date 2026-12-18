@@ -89,7 +89,7 @@ it('checks local provider, town and service mappings',()=>{
   }
 });
 
-it('keeps Brighton paper separate and does not guess what bio collects',()=>{
+it('keeps Brighton paper separate and identifies food only during the garden pause',()=>{
   const home={...input,code:'E06000043',postcode:'bn2 8rb'};
   expect(requestSchema.safeParse({...home,postcode:'BN3 1AA'}).success).toBe(false);
   const expected=payload(requestSchema.parse(home));
@@ -98,7 +98,10 @@ it('keeps Brighton paper separate and does not guess what bio collects',()=>{
     collections:{residualWaste:day,reusableMaterials:day,paper:day,bio:day}};
   expect(binableEvents(raw,expected,now).map(x=>[x.bin_type,x.notes])).toEqual([
     ['general',undefined],['recycling',undefined],['recycling','Paper recycling'],
-    ['other','Organic waste (type unconfirmed)']]);
+    ['food','Food waste']]);
+  const multi={bio:{dates:['2026-12-18','2026-12-19','2027-01-02','2027-01-04']}};
+  expect(binableEvents({...raw,collections:multi},expected,now).map(x=>x.bin_type))
+    .toEqual(['other','food','food','other']);
   expect(binableEvents({...raw,provider},expected,now)).toEqual([]);
 });
 
