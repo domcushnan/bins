@@ -1,3 +1,4 @@
+# https://download.geofabrik.de/europe/united-kingdom/england/suffolk.html (E07000202)
 # Open building lookup, selected districts. Python 3, osmium, Shapely 2.
 # © OpenStreetMap contributors https://www.openstreetmap.org/copyright
 # Contains OS data © Crown copyright and database right 2026.
@@ -55,7 +56,7 @@ p.add_argument('archive',type=Path)
 p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('pbf',type=Path)
-p.add_argument('--code',choices=['E07000033','E09000030','E07000122','E08000039','S12000036','E07000219','E07000193','E06000004','E06000043','E07000221','E06000037','W06000024','E07000171','W06000004','E09000013','E08000023', 'E07000134', 'E08000025', 'E08000028', 'E07000040', 'E07000041', 'E07000047', 'E07000139', 'E07000140', 'E06000009', 'S12000011', 'S12000028', 'S12000006', 'S12000010', 'E06000010', 'E08000034', 'E06000024', 'E07000064', 'E07000065', 'E06000059', 'E06000025','W06000023','W06000013','S12000047','E06000057','E07000143','E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
+p.add_argument('--code',choices=['E07000202','E07000033','E09000030','E07000122','E08000039','S12000036','E07000219','E07000193','E06000004','E06000043','E07000221','E06000037','W06000024','E07000171','W06000004','E09000013','E08000023', 'E07000134', 'E08000025', 'E08000028', 'E07000040', 'E07000041', 'E07000047', 'E07000139', 'E07000140', 'E06000009', 'S12000011', 'S12000028', 'S12000006', 'S12000010', 'E06000010', 'E08000034', 'E06000024', 'E07000064', 'E07000065', 'E06000059', 'E06000025','W06000023','W06000013','S12000047','E06000057','E07000143','E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
 args=p.parse_args()
 source=json.loads(args.boundary.read_text())
 assert source['crs']['properties']['name']=='EPSG:27700' and len(source['features'])==1
@@ -105,6 +106,13 @@ def join(pbf,rows):
   if addresses:out[pc]=sorted(addresses,key=lambda row:(row[1],int(row[0])))
  return out
 result=join(args.pbf,rows)
+if args.code=='E07000202':
+    # Only whole streets independently checked against one council round.
+    rounds={result[p][0][1]:day for p,day in [('IP1 5BT',2),('IP2 0TN',5),('IP2 9NF',5),('IP3 9UN',4),('IP3 8RQ',4)]}
+    data={p:[rounds[a[0][1]],[n+' '+s for n,s,k in a]] for p,a in result.items()
+          if {s for n,s,k in a}=={a[0][1]} and a[0][1] in rounds}
+    args.output.write_text(json.dumps({'streets':json.dumps(data,separators=(',',':'))})+'\n')
+    raise SystemExit
 if args.code=='E07000219':
     result={k:v for k,v in result.items() if k.startswith(('CV10 ','CV11 ')) or k in ('CV12 0JP','CV12 0JR','CV12 0JW','CV12 0NG')}
 if args.code in ('E08000039','S12000036','E07000219','E06000043','E06000018','E08000021'):

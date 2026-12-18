@@ -1,3 +1,4 @@
+import {ipswichFestive,ipswichPlan} from './ipswich-festive';
 import {newryPrintedAdapter} from './newry-calendars';
 import {residentCode,residentInfo,type ResidentCode} from '../resident-rounds';
 import type {BinAdapter} from './base';
@@ -45,6 +46,7 @@ export function residentAdapter(code:string,row:unknown){
   if(!row||typeof row!=='object') return null;
   const plan=row as Record<string,unknown>;
   if(plan.gss_code!==code) return null;
+  if(code==='E07000202')return ipswichPlan(plan) && londonDateKey(new Date())<='2027-01-14'?ipswichFestive:null;
   if(code==='N09000010'){
     return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='planned' &&
       plan.last_success===null && plan.last_scraped==='2026-05-24T19:39:54.64+00:00' &&
