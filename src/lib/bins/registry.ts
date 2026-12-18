@@ -270,6 +270,7 @@ import { sunderlandAdapter }           from './adapters/sunderland';
 // ── English councils — West Yorkshire ─────────────────────────────────────
 import { bradfordAdapter }             from './adapters/bradford';
 import { calderdaleAdapter }           from './adapters/calderdale';
+import { nuneatonAdapter } from './adapters/nuneaton';
 import { kirkleesAdapter }             from './adapters/kirklees';
 import { leedsAdapter }                from './adapters/leeds';
 import { wakefieldAdapter }            from './adapters/wakefield';
@@ -667,6 +668,7 @@ const registry: Record<string, BinAdapter> = {
   // ── West Yorkshire ────────────────────────────────────────────────────────
   'E08000032': bradfordAdapter,           // Bradford
   'E08000033': calderdaleAdapter,         // Calderdale
+  'E07000219': nuneatonAdapter,
   'E08000034': kirkleesAdapter,           // Kirklees
   'E08000035': leedsAdapter,              // Leeds
   'E08000036': wakefieldAdapter,          // Wakefield

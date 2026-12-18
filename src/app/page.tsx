@@ -399,6 +399,7 @@ export default function BinsPage() {
             <h2 className="k-section-title">
               {stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
                stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
+               stage.gssCode==='E07000219' && !privateFile ? 'Which collection calendar?' :
                ['E08000034','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
               <small>{stage.gssCode==='N09000005' && !privateFile
@@ -411,6 +412,8 @@ export default function BinsPage() {
                 ? 'Edinburgh lists collections by street. Check your street section and house number range before choosing.'
                 : ['E06000017','E07000090'].includes(stage.gssCode) && !privateFile
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
+                : stage.gssCode==='E07000219' && !privateFile
+                ? 'Nuneaton and Bedworth · Choose your usual weekday and letter, or match the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.'
                 : stage.gssCode==='E08000034' && !privateFile
                 ? 'Kirklees · Choose your usual collection day and the bin due on the date shown. Bins uses your choice to match a council calendar. No address has been checked. If you’re unsure, don’t guess.'
                 : stage.gssCode === 'E06000053'
