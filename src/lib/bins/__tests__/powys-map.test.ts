@@ -1,3 +1,4 @@
+import {lookupPostcode} from '../postcodes';
 import {afterEach,expect,it,vi} from 'vitest';
 import {powysEvents,powysLookup} from '../uk-bin-day';
 import {powysPoints} from '../powys-map';
@@ -41,4 +42,12 @@ it('coalesces requests, rejects stale results and retains the original cache tim
   expect(await lookup()).toEqual(b);
   expect(call).toHaveBeenCalledTimes(2);
   expect(String(call.mock.calls[1][0])).toBe('https://ukbinday.co.uk/api/v2/W06000023/view/12345678?postcode=ZZ1+1ZZ');
+});
+
+it('keeps the coordinates when the live postcode flow resolves Powys',async()=>{
+  const lookup=await lookupPostcode('SY226FG',async()=>Response.json({status:200,result:{
+    postcode:'SY22 6FG',admin_district:'Powys',codes:{admin_district:'W06000023'},
+    latitude:52.728601,longitude:-3.104761,
+  }}));
+  expect(lookup.status==='found' && powysPoints(lookup.match).length).toBe(250);
 });
