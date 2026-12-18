@@ -258,3 +258,11 @@ describe('Harlow', () => {
     await expect(harlowAdapter.lookupAddresses(PC)).rejects.toBeInstanceOf(LookupBlockedError);
   });
 });
+
+it('distinguishes property results from calendar dates and requires food evidence',()=>{
+  const page={next:{general:'2026-12-18'},calendars:[]};
+  expect(buildCollections(page,[],NOW).map(c=>[c.bin_type,c.dateSource])).toEqual([['general','council']]);
+  const events=[{summary:'Refuse and Food Waste',dates:['2026-12-18','2027-01-02']}];
+  expect(buildCollections(page,[events],NOW).map(c=>c.dateSource)).toEqual(['calendar','council','calendar','calendar']);
+  expect(expandCalendar('BEGIN:VEVENT\nDTSTART:20270101\nSUMMARY:Refuse\nEND:VEVENT','2026-12-31')).toEqual([]);
+});

@@ -1,3 +1,4 @@
+import {WRITES_ON_LOOKUP} from './health/write-on-lookup';
 import type { BinAdapter } from './adapters/base';
 import type { BinAddress, BinCollection } from './types';
 
@@ -18,7 +19,8 @@ const independent = new Set([
   'E07000138', // Lincoln
   'E07000087', 'E07000034', 'E07000220', // Fareham, Chesterfield, Rugby
   'E07000108', // Dover
-  'E07000079', 'E07000080', 'E07000181', // Cotswold, Forest of Dean, West Oxfordshire
+  'E07000061', 'E07000063', 'E07000073', // Eastbourne, Lewes, Harlow
+  'E07000192', 'E07000213', 'E07000215', // Cannock Chase, Spelthorne, Tandridge
   'E07000170', 'E07000174', 'E07000036', // Ashfield, Mansfield, Erewash
   'E07000146', 'E07000241', 'E07000243', // West Norfolk, Welwyn Hatfield, Stevenage
   'E07000082', 'E07000083', 'E07000239', // Stroud, Tewkesbury, Wyre Forest
@@ -32,6 +34,7 @@ const independent = new Set([
   'E07000032', 'E07000195', // Amber Valley, Newcastle-under-Lyme
 ]);
 export function jointService(code: string, row: unknown) {
+  if(Object.hasOwn(WRITES_ON_LOOKUP,code)) return false;
   // The batch 7 seed only marked this as planned because a browser
   // adapter was missing. A configured, previously live or edited row wins.
   // The two older eform hosts in the seed have been superseded by the
@@ -49,13 +52,6 @@ export function jointService(code: string, row: unknown) {
       plan.scrape_status==='planned' && plan.last_success===null &&
       plan.base_url==='https://my.guildford.gov.uk' &&
       plan.notes==='Lookup is a Salesforce Experience Cloud component that needs a browser; no adapter yet.';
-  }
-  if(code==='E07000181' && row && typeof row==='object'){
-    const plan=row as Record<string,unknown>;
-    return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&
-      plan.scrape_status==='planned' && plan.last_success===null &&
-      plan.base_url==='https://community.westoxon.gov.uk' &&
-      plan.notes==='Lookup is a Salesforce Experience Cloud enquiry form that needs a browser; no adapter yet.';
   }
   return row === null && independent.has(code);
 }

@@ -22,7 +22,6 @@ import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { londonDateKey } from '../collection-time';
 import {
-  assertNotBlocked,
   dedupeCollections,
   inferBinType,
   normalisePostcode,

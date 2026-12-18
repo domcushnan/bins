@@ -121,7 +121,10 @@ export function parseHousePage(html: string, now: Date = new Date()): HousePage 
     ...new Set([...html.matchAll(/href="([^"]+\.ics)"/gi)].map(x => new URL(x[1], `${BASE}/`).toString())),
   ];
   if (!Object.keys(next).length && !calendars.length && !/collection details/i.test(html)) return null;
-  return { next, calendars };
+  return { next, calendars: calendars.filter(link=>{
+    const url=new URL(link);
+    return url.origin===BASE && url.pathname.startsWith('/downloads/') && !url.username && !url.password;
+  }) };
 }
 
 export interface CalendarEvent {
@@ -164,6 +167,7 @@ export function expandCalendar(ics: string, until: string): CalendarEvent[] {
     const dates: string[] = [];
     const rule = prop('RRULE');
     if (!rule) {
+      if (start > until) continue;
       dates.push(start);
     } else {
       const parts = Object.fromEntries(
@@ -171,6 +175,9 @@ export function expandCalendar(ics: string, until: string): CalendarEvent[] {
       ) as Record<string, string>;
       const step = parts.FREQ === 'DAILY' ? 1 : parts.FREQ === 'WEEKLY' ? 7 : 0;
       if (!step) continue; // Other frequencies don't occur in these feeds.
+      // Only expand rules whose weekday agrees with the anchor.
+      if (parts.BYDAY && parts.BYDAY !== ['SU','MO','TU','WE','TH','FR','SA'][new Date(start).getUTCDay()]) continue;
+      if (Object.keys(parts).some(k=>!['FREQ','INTERVAL','BYDAY','COUNT','UNTIL'].includes(k))) continue;
       const interval = Math.max(1, Number(parts.INTERVAL) || 1);
       const ruleEnd = parts.UNTIL ? ymd(parts.UNTIL) : null;
       const last = ruleEnd && ruleEnd < until ? ruleEnd : until;
@@ -205,14 +212,16 @@ export function buildCollections(
 ): BinCollection[] {
   const today = londonDateKey(now);
   const out: BinCollection[] = [];
-  const add = (stream: Stream, date: string, withFood: boolean) => {
+  const add = (stream: Stream, date: string, withFood: boolean, dateSource:'council'|'calendar') => {
     if (date < today) return;
-    out.push(entry(stream, date, LABEL[stream]));
-    if (withFood) out.push(entry('food', date, 'Food waste'));
+    out.push({...entry(stream, date, LABEL[stream]),dateSource});
+    if (withFood) out.push({...entry('food', date, 'Food waste'),dateSource:'calendar'});
   };
 
   for (const [stream, date] of Object.entries(page.next) as [Stream, string][]) {
-    add(stream, date, stream !== 'garden');
+    const withFood=calendars.some(events=>events.some(e=>streamFor(e.summary)===stream &&
+      /food/i.test(e.summary) && e.dates.includes(date)));
+    add(stream, date, withFood, 'council');
   }
   for (const events of calendars) {
     for (const ev of events) {
@@ -222,7 +231,7 @@ export function buildCollections(
       const withFood = /food/i.test(ev.summary);
       for (const d of ev.dates) {
         if (after && d <= after) continue;
-        add(stream, d, withFood);
+        add(stream, d, withFood, 'calendar');
       }
     }
   }
@@ -267,6 +276,7 @@ async function getCollections(address: BinAddress, council: string): Promise<Bin
     // The page's next dates still stand if a calendar file is unavailable.
     if (!r || !r.ok) {
       console.warn(`[${TAG}] calendar unavailable: ${r?.status ?? 'no answer'} ${redactUrl(cal)}`);
+      if (r && [401,403,429].includes(r.status)) break;
       continue;
     }
     const text = await r.text();
