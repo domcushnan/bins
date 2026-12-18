@@ -107,7 +107,7 @@
     },
     "E06000009": {
       "name": "Blackpool",
-      "result": "unresolved"
+      "result": "partial"
     },
     "W06000019": {
       "name": "Blaenau Gwent",
@@ -363,7 +363,7 @@
     },
     "E06000059": {
       "name": "Dorset",
-      "result": "unresolved"
+      "result": "verified"
     },
     "E07000108": {
       "name": "Dover",
@@ -463,7 +463,7 @@
     },
     "E07000041": {
       "name": "Exeter",
-      "result": "unresolved"
+      "result": "verified"
     },
     "S12000014": {
       "name": "Falkirk",
@@ -1335,7 +1335,7 @@
     },
     "E07000065": {
       "name": "Wealden",
-      "result": "unresolved"
+      "result": "verified"
     },
     "E07000241": {
       "name": "Welwyn Hatfield",
