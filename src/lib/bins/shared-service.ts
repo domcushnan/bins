@@ -49,6 +49,13 @@ export function jointService(code: string, row: unknown) {
       plan.notes === 'Ebase form behind a gateway that filters by user agent; not built.';
   }
   // Only the unchanged placeholder predating the council calendar adapter.
+  if(code==='E07000069' && row && typeof row==='object'){
+    const plan=row as Record<string,unknown>;
+    return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&
+      plan.scrape_status==='planned' && plan.last_success===null && plan.last_scraped===null &&
+      plan.base_url==='https://apps.castlepoint.gov.uk' &&
+      plan.notes==='Lookup is by street name only (no postcode or property search); would need the street-search flow. No adapter.';
+  }
   if(code==='E07000098' && row && typeof row==='object'){
     const plan=row as Record<string,unknown>;
     return plan.gss_code===code && plan.active===false && plan.adapter_type==='planned' &&

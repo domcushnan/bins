@@ -358,8 +358,9 @@ export default function BinsPage() {
         {/* Stage: postcode found, but the council lists no addresses */}
         {stage.name === 'no-addresses' && (
           <div className="k-card k-message">
-            <h2>No addresses found</h2>
-            <p><strong>{stage.councilName}</strong> returned no matches for {stage.postcode}.</p>
+            <h2>{code==='E07000069' ? 'No matching streets' : 'No addresses found'}</h2>
+            {code==='E07000069' ? <button className="k-link" onClick={() => setStage({name:'detail',kind:'street',council:stage.councilName,postcode:stage.postcode,gssCode:code})}>Try the first few letters of your street</button> : (
+            <p><strong>{stage.councilName}</strong> returned no matches for {stage.postcode}.</p>)}
             <CouncilLink code={code} />
             <button onClick={reset} className="k-link">← Try another postcode</button>
           </div>
@@ -377,8 +378,10 @@ export default function BinsPage() {
         {stage.name === 'addresses' && (stage.gssCode !== 'N09000004' || privateFile) && (
           <div>
             <h2 className="k-section-title">
-              {['S12000036','E09000033','E09000030'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
-              <small>{stage.councilName} · {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</small>
+              {['S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
+              <small>{stage.gssCode === 'E07000069'
+                ? 'Council-wide results. Check your street and area.'
+                : <>{stage.councilName} · {stage.addresses.length} address{stage.addresses.length !== 1 ? 'es' : ''} in {stage.postcode}</>}</small>
             </h2>
             <div className="k-card k-addresses">
               {stage.addresses.map((addr, i) => (
@@ -393,7 +396,7 @@ export default function BinsPage() {
                 </button>
               ))}
             </div>
-            {stage.gssCode === 'S12000036' && (
+            {['S12000036','E07000069'].includes(stage.gssCode) && (
               <button className="k-link" onClick={() => setStage({name:'detail', kind:'street', council:stage.councilName, postcode:stage.postcode, gssCode:stage.gssCode})}>Search by street name</button>
             )}
             <button onClick={reset} className="k-link">← Try another postcode</button>
