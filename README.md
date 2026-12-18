@@ -147,6 +147,8 @@ npm run household -- select "YOUR POSTCODE"
 npm run household -- refresh
 ```
 
+Newry, Mourne and Down supports a private selection via the council postcode picker. A refresh requires the same unique address label and a known PDF with a matching SHA-256 digest. Unknown, revised or expired calendars require review and leave the previous snapshot in place. Only the seven reviewed printed references are supported. This worker cannot publish these files or add new calendars automatically.
+
 Blackburn with Darwen supports one private selection. On refresh the worker checks the postcode list again and requires an exact match on both reference and label before reading the council calendar. If the property has changed, select it again. The snapshot includes individually dated entries only. Same-day food advice is separate. Publishing these files is disabled. Use a separate BINS_STORE_DIR if you already have another selection or scheduled job. Check reuse and automated access permission before scheduling.
 
 Refresh rechecks the selected property only. The worker compares upcoming events by date, stream, colour, frequency and notes, excluding elapsed visits. Added and removed entries include the rolling end of the calendar as well as corrections. A checked timestamp advances on success. The changed timestamp advances when the future series or label changes. A failed, empty or invalid response leaves the previous file intact. The worker uses a lock and an atomic rename. After a hard crash, remove worker.lock only once you know no worker remains.

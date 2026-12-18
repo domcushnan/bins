@@ -2,9 +2,11 @@ import { z } from 'zod';
 import { collectionDateKey, londonDateKey, MAX_STALE_FALLBACK_MS } from './collection-time';
 import type { BinCollection, BinSchedule } from './types';
 
-// South Tyneside uses a prefixed address code. Preserve the offered value.
-const id = z.string().regex(/^(?:\d{1,12}|[A-Za-z]\d{12})$/);
+// South Tyneside uses a prefixed address code. Newry uses a local label
+// fingerprint. A printed calendar reference is never a property.
+const id = z.string().regex(/^(?:\d{1,12}|[A-Za-z]\d{12}|nmd-[a-f0-9]{32})$/);
 export function validStoredId(code:string,value:unknown){
+  if (code==='N09000010')return typeof value==='string' && /^nmd-[a-f0-9]{32}$/.test(value);
   return typeof value==='string' && (/^\d{1,12}$/.test(value) ||
     (code==='E08000023' && /^[A-Za-z]\d{12}$/.test(value)));
 }

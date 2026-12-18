@@ -55,3 +55,13 @@ it('preserves a South Tyneside address code only for its issuing authority',()=>
   const parsed=snapshot.parse({...record,gss_code:'E08000023',properties});
   expect(fromSnapshot(parsed,properties[0].uprn,now)?.uprn).toBe(properties[0].uprn);
 });
+
+it('only accepts Newry label fingerprints for the Newry household worker',()=>{
+  const code='N09000010';
+  const check=(gss_code:string,uprn:string)=>snapshot.safeParse({...record,gss_code,properties:[{...saved,uprn}]}).success;
+  const id='nmd-'+'a'.repeat(32);
+  expect(check(code,id)).toBe(true);
+  for(const invalid of ['nm27-BT358LA-MON-Z1','123',id+'1','nmd-'+'z'.repeat(32)])
+    expect(check(code,invalid)).toBe(false);
+  expect(check('W06000023',id)).toBe(false);
+});

@@ -1,7 +1,7 @@
 import {newryOptions,newryPrintedAdapter} from '../adapters/newry-calendars';
 import {residentAdapter} from '../adapters/alternating-rounds';
 import { expect, it } from 'vitest';
-import { newryDates } from '../adapters/newry-mourne-down';
+import { newryDates, newryPicker } from '../adapters/newry-mourne-down';
 import { jointService } from '../shared-service';
 import { collectionLabel } from '../collection-label';
 
@@ -47,4 +47,17 @@ it('keeps holiday variants and brown bin pairings distinct even on the same stre
 it('rejects codes from another postcode and unreviewed editions',async()=>{
   for (const id of ['nm27-BT330HB-FRI-Z2','nm27-BT358LA-FRI-V2'])
     expect(await newryPrintedAdapter.lookupSelection!('BT35 8LA',id)).toBeNull();
+});
+
+it('tracks the exact edition and rejects an ambiguous household or unknown link',()=>{
+  const postcode='BT35 8LA';
+  const link={label:'1 Example Road, '+postcode,href:'https://www.newrymournedown.org'+path+'?v=5'};
+  const {offers}=newryPicker(postcode,[link]);
+  expect(offers).toHaveLength(1);
+  const id=offers[0].uprn;
+  expect(newryPicker(postcode,[link],id).choice?.path).toEqual(path+'?v=5');
+  for(const href of [link.href+'&x=1','https://example.org'+path,'https://www.newrymournedown.org/unverified.pdf']){
+    expect(newryPicker(postcode,[{...link,href}],id).choice).toBeNull();
+    expect(newryPicker(postcode,[link,{...link,href}],id).offers).toEqual([]);
+  }
 });
