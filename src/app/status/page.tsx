@@ -1,3 +1,4 @@
+import {withinCoverageWindow,checkedThrough} from '@/lib/bins/coverage-window';
 import coverage from '@/lib/bins/coverage.json';
 import {surreyAreas,surreyStart} from '@/lib/bins/surrey';
 import {londonDateKey} from '@/lib/bins/collection-time';
@@ -74,7 +75,9 @@ export default async function BinsStatusPage() {
   const today=londonDateKey(new Date());
   const auditDate=new Date(coverage.asOf).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
   const areas=Object.entries(coverage.areas).map(([code,area])=>({
-    code, name:area.name, result:((code==='E07000202' && today>'2027-01-14') || (code==='E06000008' && today>'2027-05-31')?'unresolved':area.result) as keyof typeof RESULTS, country:countryOf(code), check:health.get(code),
+    code, name:area.name,
+    result:(withinCoverageWindow(code,today)?area.result:'unresolved') as keyof typeof RESULTS,
+    country:countryOf(code), check:health.get(code),
   })).sort((a,b)=>a.name.localeCompare(b.name,'en-GB'));
   const total=areas.length;
   const count=(key:string)=>areas.filter(a=>a.result===key).length;
@@ -121,8 +124,9 @@ export default async function BinsStatusPage() {
           <p><b>Estimates</b> include dates calculated from collection patterns. <b>Unconfirmed</b> means the app displayed dates that still need a source check. <b>Some bins</b> means a known service is missing. <b>Calendar only</b> means you choose a round without an address match.</p>
           <p>Brighton (BN1 and BN2), parts of Edinburgh, Norwich, Nottingham, Newcastle upon Tyne, Sheffield and parts of Nuneaton offer a street and house number lookup via <a href="https://binable.app/en/integration/api">Binable</a>. Sheffield’s next dates matched the selected home’s council calendar. Brighton, Edinburgh and Nottingham still need an independent address check. Norwich uses the council’s address list and collection calendar for kerbside homes.</p>
           <p>Some areas use a property map and <a href="https://ukbinday.co.uk/api-docs">UK Bin Day</a>. The map includes neighbouring postcodes and omits shared points. Hull’s overlapping dates were checked against <a href="https://whenbin.co.uk/hull/hu51hu/">WhenBin</a>. The Warrington, Rother and South Holland feeds omitted food collections. Caddy reminders in Warrington, Stockton and South Holland follow council guidance. Blackpool’s short calendar ended before the next grey bin.</p>
-          {today<='2027-05-31' && <p>Blackburn with Darwen has only four checked homes sharing three calendars through May 2027. Other households need to match the dates and colours on their printed calendar. Garden waste is separate.</p>}
-          {today<='2027-01-14' && <p>Ipswich has five checked streets with dates ending between 8 and 14 January 2027. The <a href="https://www.ipswich.gov.uk/waste-and-recycling/household-waste-and-recycling-collections-christmas-and-new-year-202627">weekday timetable</a> ends on 2 January.</p>}
+          {today<=checkedThrough.E06000051 && <p>Shropshire covers only four checked homes. General waste and recycling dates end between 11 and 17 March 2027. Garden waste is separate.</p>}
+          {today<=checkedThrough.E06000008 && <p>Blackburn with Darwen has only four checked homes sharing three calendars through May 2027. Other households need to match the dates and colours on their printed calendar. Garden waste is separate.</p>}
+          {today<=checkedThrough.E07000202 && <p>Ipswich has five checked streets with dates ending between 8 and 14 January 2027. The <a href="https://www.ipswich.gov.uk/waste-and-recycling/household-waste-and-recycling-collections-christmas-and-new-year-202627">weekday timetable</a> ends on 2 January.</p>}
           <p>Two Fenland homes matched the Fenland Bins app service. Seven holiday changes agreed with the <a href="https://www.fenland.gov.uk/article/19025/Accessing-Council-services-over-Christmas-and-New-Year">council timetable</a>.</p>
           <p>Kirklees showed two property dates and 50 later visits from the matching printed timetable. Two Powys properties matched the council calendar. For Blaby and North Norfolk we compared upcoming collections with UK Bin Day for one property each.</p>
           <p>Automated checks run separately. They test individual services and can miss problems with specific addresses.</p>
