@@ -6,7 +6,6 @@ import type { BinAddress, BinCollection } from './types';
 // Exclude form submissions that would write a record on the council's side.
 const independent = new Set([
   'E07000108', // Dover
-  'E07000044', 'E07000047', // South Hams and West Devon
   'E07000079', 'E07000080', 'E07000181', // Cotswold, Forest of Dean, West Oxfordshire
   'E07000170', 'E07000174', 'E07000036', // Ashfield, Mansfield, Erewash
   'E07000146', 'E07000241', 'E07000243', // West Norfolk, Welwyn Hatfield, Stevenage

@@ -56,3 +56,8 @@ it('only replaces the original unimplemented West Oxfordshire planning entry',()
     expect(jointService(gss_code,{...seed,...change})).toBe(false);
   }
 });
+
+it('does not send rollout traffic to the two Devon forms that refused production',()=>{
+  expect(jointService('E07000044',null)).toBe(false);
+  expect(jointService('E07000047',null)).toBe(false);
+});
