@@ -175,6 +175,10 @@ import { arunAdapter }                 from './adapters/arun';
 import { midSussexAdapter }            from './adapters/mid-sussex';
 import { maidstoneAdapter }            from './adapters/maidstone';
 
+import { warwickAdapter }              from './adapters/warwick';
+import { newarkSherwoodAdapter }       from './adapters/newark-sherwood';
+import { lichfieldAdapter }            from './adapters/lichfield';
+
 // ── English councils — South Yorkshire ────────────────────────────────────
 import { barnsleyAdapter }             from './adapters/barnsley';
 import { doncasterAdapter }            from './adapters/doncaster';
@@ -424,6 +428,10 @@ const registry: Record<string, BinAdapter> = {
   'E07000224': arunAdapter,               // Arun
   'E07000228': midSussexAdapter,          // Mid Sussex
   'E07000110': maidstoneAdapter,          // Maidstone
+
+  'E07000222': warwickAdapter,            // Warwick
+  'E07000175': newarkSherwoodAdapter,     // Newark and Sherwood
+  'E07000194': lichfieldAdapter,          // Lichfield
 
   // ── South Yorkshire ───────────────────────────────────────────────────────
   'E08000038': barnsleyAdapter,           // Barnsley (new GSS post-2019 boundary review)
