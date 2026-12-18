@@ -147,6 +147,8 @@ npm run household -- select "YOUR POSTCODE"
 npm run household -- refresh
 ```
 
+Blackburn with Darwen supports one private selection. On refresh the worker checks the postcode list again and requires an exact match on both reference and label before reading the council calendar. If the property has changed, select it again. The snapshot includes individually dated entries only. Same-day food advice is separate. Publishing these files is disabled. Use a separate BINS_STORE_DIR if you already have another selection or scheduled job. Check reuse and automated access permission before scheduling.
+
 Refresh rechecks the selected property only. The worker compares upcoming events by date, stream, colour, frequency and notes, excluding elapsed visits. Added and removed entries include the rolling end of the calendar as well as corrections. A checked timestamp advances on success. The changed timestamp advances when the future series or label changes. A failed, empty or invalid response leaves the previous file intact. The worker uses a lock and an atomic rename. After a hard crash, remove worker.lock only once you know no worker remains.
 
 Open **Open saved bin dates** on the main page and select the resulting .bins.json file. The browser reads it locally and does not save it to the account. Reopen the file for subsequent updates. Alternatively start the local app in stored-only mode to reread the file automatically on each lookup.

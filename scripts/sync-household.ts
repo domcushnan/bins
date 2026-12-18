@@ -8,6 +8,7 @@ import { wolvesCalendarAdapter } from '../src/lib/bins/adapters/wolverhampton-ca
 import { eastStaffsPicker } from '../src/lib/bins/adapters/east-staffs-picker';
 import { southGloucestershireAdapter } from '../src/lib/bins/adapters/south-gloucestershire';
 import { shropshireAdapter } from '../src/lib/bins/adapters/shropshire';
+import { blackburnAdapter, BLACKBURN_GSS_CODE } from '../src/lib/bins/adapters/blackburn';
 import { powysAdapter } from '../src/lib/bins/adapters/powys';
 import { southTynesideAdapter } from '../src/lib/bins/adapters/south-tyneside';
 import { southamptonAdapter } from '../src/lib/bins/adapters/southampton';
@@ -17,7 +18,7 @@ import { snapshot, updateProperty, validStoredId, type Snapshot } from '../src/l
 import { localLookup } from '../src/lib/bins/local';
 import type { BinAdapter } from '../src/lib/bins/adapters/base';
 
-const adapters: Record<string,BinAdapter> = { W06000023:powysAdapter, E06000045:southamptonAdapter,
+const adapters: Record<string,BinAdapter> = { [BLACKBURN_GSS_CODE]:blackburnAdapter, W06000023:powysAdapter, E06000045:southamptonAdapter,
   E06000025:southGloucestershireAdapter, E06000051:shropshireAdapter, E08000010:wiganPicker, E06000024:northSomersetPicker, E08000031:wolvesCalendarAdapter, E07000193:eastStaffsPicker,
   E08000023:southTynesideAdapter, E07000115:tonbridgeMallingAdapter };
 const root = resolve(process.env.BINS_STORE_DIR || join(homedir(),'.bins-private'));
@@ -95,7 +96,7 @@ async function run() {
       return;
     }
     if (cmd==='publish') {
-      if (!old || process.env.BINS_APPROVED_PUBLISH!==gss_code) throw new Error('Publishing disabled');
+      if (gss_code===BLACKBURN_GSS_CODE || !old || process.env.BINS_APPROVED_PUBLISH!==gss_code) throw new Error('Publishing disabled');
       const { binsDb }=await import('../src/lib/bins/db');
       const verified_at=old.properties.map(p=>p.checked).sort().at(-1);
       const {error}=await binsDb.from('bin_verified_snapshots').upsert({gss_code,postcode,payload:old,verified_at},
@@ -104,6 +105,14 @@ async function run() {
       console.log(JSON.stringify({gss_code,published:true}));return;
     }
     const previous=old?.properties.find(p=>p.uprn===uprn);
+    if (gss_code===BLACKBURN_GSS_CODE) {
+      // Confirm the same property is still offered before requesting a calendar.
+      // A moved or renamed property requires a new manual selection.
+      const offered=await blackburnAdapter.lookupAddresses(postcode);
+      if (!offered.some(a=>a.postcode===postcode && a.uprn===uprn && a.display===display)) {
+        throw new Error('Selection changed');
+      }
+    }
     const dates=await adapters[gss_code].getCollections({postcode,uprn,display});
     const { row, changed, added, removed }=updateProperty(previous,{uprn,display},dates,new Date());
     const properties=[...(old?.properties.filter(p=>p.uprn!==uprn) ?? []),row];
