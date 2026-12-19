@@ -159,7 +159,12 @@ def join(area):
   ids={ref for group in old.values() for _,_,ref in group}
   used={(pc,n) for pc,group in old.items() for n,_,_ in group}
   rows=[]
+  anchors={(pc,k):(n,st) for pc,group in old.items() for n,st,k in group}
+  peers={}
   for k,x,y,pc in load(g):
+   if (pc,k) in anchors:
+    num,street=anchors[pc,k]
+    if num.isdigit() and int(num)>0:peers[pc,street,int(num)]=(x,y)
    if not pc or k not in found or len(found[k])!=1 or k in ids:continue
    n,st=found[k][0]
    rows.append((pc,n,st,k,x,y))
@@ -171,7 +176,19 @@ def join(area):
   more=collections.defaultdict(list)
   for (pc,st),group in bystreet.items():
    for n,k,x,y in group:
-    if sum(1 for _,_,xx,yy in group if math.hypot((x-xx)*70000,(y-yy)*111200)<130)<3:continue
+    if sum(1 for _,_,xx,yy in group if math.hypot((x-xx)*70000,(y-yy)*111200)<130)<3:
+     # Fill a gap only between two existing postcoded labels whose
+     # street and ONS postcode match this single-point footprint.
+     def bracketed(step):
+      a=peers.get((pc,st,int(n)-step))
+      b=peers.get((pc,st,int(n)+step))
+      if not a or not b:return False
+      scale=111200*math.cos(math.radians(y))
+      span=math.hypot((a[0]-b[0])*scale,(a[1]-b[1])*111200)
+      offset=math.hypot((x-(a[0]+b[0])/2)*scale,(y-(a[1]+b[1])/2)*111200)
+      return 6<=span<=50 and offset<=min(4,span/5)
+     if not any(bracketed(d) for d in (1,2)):continue
+     supported.add(k)
     more[pc].append([n,st,k])
   for l in more.values():l.sort(key=lambda r:(r[1],int(r[0])))
   print(g,sum(map(len,old.values())),len(rows),len(more),sum(map(len,more.values())),sorted([(len(v),k) for k,v in more.items() if k not in old],reverse=True)[:2],flush=True)
@@ -180,6 +197,9 @@ def join(area):
 def publish(groups,filename):
  result={}
  blocked=[
+   "ba524a33d642df1dee43ee0b776e0482",
+   "3df1e1102c2feeb7c0735c230a11f421",
+   "173ff1a966bbf0f9237d7f28f99d378d",
    "2e8af661cf0092bbc8207af97d044d5a",
    "55d73ace30f506802dc0956677a3dec9",
    "5f3b717f79027599757bd2d9e0790f5c",
@@ -209,9 +229,9 @@ def publish(groups,filename):
   for pc,rows in pcs.items():
    if pc in ('TN35 4NP','TN40 2RA','SY21 7TG'):continue
    keep=[r for r in rows if hashlib.sha256((pc+'/'+r[2]).encode()).hexdigest()[:32] not in blocked]
-   peers=collections.Counter(r[1] for r in keep)
+   peers=collections.Counter(r[1] for r in keep if r[2] not in supported)
    for n,st,ref in keep:
-    if peers[st]<3:continue
+    if peers[st]<3 and ref not in supported:continue
     assert ref not in ids and (pc,n) not in keys
     ids.add(ref);keys.add((pc,n))
     result.setdefault(g,{}).setdefault(pc,[]).append([n,st,ref])
@@ -219,6 +239,7 @@ def publish(groups,filename):
  filename.write_text(json.dumps({'buildings':json.dumps(result,separators=(',',':'),sort_keys=True)})+'\n')
  return result
 
+supported=set()
 if __name__=='__main__':
  import tempfile,os
  archive=Path(sys.argv[1]).resolve()
