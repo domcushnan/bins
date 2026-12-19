@@ -10,7 +10,10 @@ import {isMapArea} from './map-codes';
 // contains no addresses or configuration. A successful live read updates
 // this worker even after the bootstrap snapshot expires. Never extend a
 // check on a timeout, or fall back after observing a disable or missing row.
-const eligible=new Set(seed.active);
+// The directory's adapter_type can be a historic placeholder. Require
+// the reviewed value AND a live, active row to renew each individual check.
+const eligible=new Map<string,string>(seed.active.map(code=>[code,'custom']));
+for(const [code,type] of Object.entries(seed.otherTypes))eligible.set(code,type);
 const checks=new Map<string,number>();
 const week=7*86400000;
 function direct(code:string){
@@ -27,7 +30,7 @@ export function rememberDirectory(code:string,response:DirectoryRead,now=Date.no
   if(!direct(code)||!response.status)return;
   const row=response.data as Record<string,unknown>|null;
   const current=response.status===200 && !response.error && row?.gss_code===code &&
-    row.active===true && row.adapter_type==='custom' && row.scrape_status==='live';
+    row.active===true && row.adapter_type===eligible.get(code) && row.scrape_status==='live';
   checks.set(code,current?now:-Infinity);
 }
 

@@ -10,7 +10,8 @@
 
 import type { BinAddress, BinCollection } from '../types';
 import { jsonApiAdapter } from '../factories/json-api';
-import { dedupeCollections } from '../parsing';
+import { collectionDateKey, londonDateKey } from '../collection-time';
+import type {Container} from '../containers';
 
 export const GSS_CODE = 'E06000022';
 
@@ -43,18 +44,40 @@ const FEATURE_TYPE_MAP: Record<string, BinCollection['bin_type']> = {
   clinical: 'clinical',
 };
 
-const COLOUR_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/food/i, 'brown'],
-  [/garden/i, 'green'],
-  [/glass/i, 'clear'],
-  [/recycl/i, 'blue'],
-  [/residual|refuse|rubbish/i, 'black'],
-];
-
-function inferBanesColour(featureType: string, featureNames: string): string {
-  const text = `${featureType} ${featureNames}`;
-  for (const [re, colour] of COLOUR_PATTERNS) if (re.test(text)) return colour;
-  return 'unknown';
+// One Recycling entry may cover several communal bins, including food.
+// Keep the council's descriptions, without guessing colours from materials.
+export function bathCollections(json:unknown,now=new Date()):BinCollection[]{
+  if(!Array.isArray(json))return [];
+  const today=londonDateKey(now);
+  const groups=new Map<string,BinCollection>();
+  for(const entry of json as BanesCollectionEntry[]){
+    const date=typeof entry?.nextCollectionDate==='string'?collectionDateKey(entry.nextCollectionDate):null;
+    if(!date||date<today)continue;
+    const type=entry.featureType?.toLowerCase().trim()??'';
+    const service=Object.hasOwn(FEATURE_TYPE_MAP,type)?FEATURE_TYPE_MAP[type]:'other';
+    const names=entry.features?.map(f=>f.featureDisplayName?.replace(/\s+/g,' ').trim()).filter(Boolean)??[];
+    for(const name of names.length?names:['']){
+      const detail=/^Recycling Bin for (.+?)(?: \(\d+L\))?$/i.exec(name)?.[1];
+      const bin_type=service==='recycling' && detail?.toLowerCase()==='food'?'food':
+        service==='recycling' && detail?.toLowerCase()==='glass'?'glass':service;
+      const key=date+bin_type;
+      const frequency=/^weekly$/i.test(entry.week)?'weekly':/^[AB]$/i.test(entry.week)?'fortnightly':'unknown';
+      const row:BinCollection=groups.get(key)??{date,bin_type,frequency,colour:'unknown',dateSource:'council',standardContainers:[]};
+      if(row.frequency!==frequency)row.frequency='unknown';
+      const containers=row.standardContainers!;
+      if(name && !row.notes?.split(' · ').includes(name)){
+        row.notes=[row.notes,name].filter(Boolean).join(' · ');
+        if(/\bbin\b/i.test(name)){
+          const colour=/^black (?:rubbish )?bin\b/i.test(name)?'black':null;
+          const item:Container={kind:'bin',colour,contents:detail??name};
+          containers.push(item);
+          row.colour=containers.length===1 && colour?colour:'unknown';
+        }
+      }
+      groups.set(key,row);
+    }
+  }
+  return [...groups.values()];
 }
 
 export const bathAndNesAdapter = jsonApiAdapter({
@@ -75,23 +98,7 @@ export const bathAndNesAdapter = jsonApiAdapter({
   collectionUrl: (address) =>
     `${API_ROOT}/BinsAPI/v2/BartecFeaturesandSchedules/CollectionSummary/${encodeURIComponent(address.uprn)}`,
 
-  parseCollections: (json): BinCollection[] => {
-    if (!Array.isArray(json)) return [];
-    const out: BinCollection[] = [];
-    for (const entry of json as BanesCollectionEntry[]) {
-      const iso = entry.nextCollectionDate?.slice(0, 10);
-      if (!iso) continue;
-      const featureNames = entry.features?.map(f => f.featureDisplayName).join(', ') ?? '';
-      out.push({
-        bin_type: FEATURE_TYPE_MAP[entry.featureType?.toLowerCase().trim() ?? ''] ?? 'other',
-        date: iso,
-        colour: inferBanesColour(entry.featureType, featureNames),
-        frequency: (entry.week ?? '').toLowerCase() === 'weekly' ? 'weekly' : 'fortnightly',
-        notes: featureNames || undefined,
-      });
-    }
-    return dedupeCollections(out);
-  },
+  parseCollections: json=>bathCollections(json),
 
   requestInit: {
     headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },

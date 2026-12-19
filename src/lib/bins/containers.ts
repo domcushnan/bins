@@ -60,6 +60,14 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.gwynedd.llyw.cymru/en-gb/bins-recycling/when-is-my-waste-collected
+  if(code==='W06000002' && c.dateSource==='council'){
+    if(c.bin_type==='food')return [{kind:'caddy',colour:'brown',contents:'Food waste'}];
+    if(c.bin_type==='general')return [{kind:'bin',colour:'green',contents:'General waste',alternative:{kind:'sack',colour:'black'}}];
+    if(c.bin_type==='garden')return [{kind:'bin',colour:'brown',contents:'Garden waste (subscribers only)'}];
+    if(c.bin_type==='recycling')return [{kind:'box',colour:'blue',contents:'Recycling'}];
+  }
+  if(code==='E06000022' && c.dateSource==='council')return c.standardContainers??[];
   // https://www.nuneatonandbedworth.gov.uk/household-bins/additional-bins/2
   if(code==='E07000219'){
     if(c.bin_type==='recycling')return [{kind:'bin',colour:null,lid:'brown',contents:'Recycling'}];

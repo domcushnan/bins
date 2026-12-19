@@ -9,10 +9,11 @@
  *      → HTML with waste section containing
  *        "Blue box / food waste: Friday 15/05/2026" lines
  *
- * Gwynedd frequency: blue/food = weekly, green = every 3 weeks (mapped
- * to monthly — no 'triweekly' in enum), brown = fortnightly.
+ * https://www.gwynedd.llyw.cymru/en-gb/bins-recycling/when-is-my-waste-collected
  */
 
+import {collectionDateKey} from '../collection-time';
+import {dedupeCollections} from '../parsing';
 import type { BinAddress, BinCollection } from '../types';
 import { htmlScrapeAdapter } from '../factories/html-scrape';
 
@@ -22,7 +23,7 @@ const SEARCH_URL = `${BASE_URL}/Daearyddol/en/ChwilioCyfeiriad`;
 const DETAIL_URL = `${BASE_URL}/Daearyddol/en/LleDwinByw/Index`;
 
 const TYPE_PATTERNS: ReadonlyArray<readonly [RegExp, BinCollection['bin_type']]> = [
-  [/blue\s+box|food\s+waste/i, 'recycling'],
+  [/blue\s+box/i, 'recycling'],
   [/green\s+bin/i, 'general'],
   [/brown\s+bin|garden/i, 'garden'],
   [/glass/i, 'glass'],
@@ -54,7 +55,7 @@ function inferColour(label: string): string {
 }
 function inferFrequency(label: string): BinCollection['frequency'] {
   if (/blue\s+box|food\s+waste/i.test(label)) return 'weekly';
-  if (/green\s+bin/i.test(label)) return 'monthly'; // 3-weekly approximation
+  if (/green\s+bin/i.test(label)) return 'three-weekly';
   if (/brown\s+bin|garden/i.test(label)) return 'fortnightly';
   return 'unknown';
 }
@@ -89,7 +90,7 @@ function parseAddresses(html: string, postcode: string): BinAddress[] {
   return out;
 }
 
-function parseCollections(html: string): BinCollection[] {
+export function gwyneddCollections(html: string): BinCollection[] {
   const sectionMatch = html.match(/<h3>Waste collection<\/h3>([\s\S]*?)<\/section>/i);
   if (!sectionMatch) return [];
 
@@ -107,15 +108,22 @@ function parseCollections(html: string): BinCollection[] {
   while ((m = LINE_RE.exec(text)) !== null) {
     const label = m[1].trim();
     const iso = parseDdMmYyyy(m[2]);
-    if (!iso) continue;
+    if (!iso || !collectionDateKey(iso)) continue;
+    const bin_type=inferBinType(label);
+    const food=/food\s+waste/i.test(label);
+    if(bin_type==='recycling' && food){
+      out.push({bin_type:'food',date:iso,colour:'brown',frequency:'weekly',dateSource:'council'});
+    }
     out.push({
-      bin_type: inferBinType(label),
+      bin_type,
       date: iso,
-      colour: inferColour(label),
+      colour: bin_type==='food'?'brown':inferColour(label),
       frequency: inferFrequency(label),
+      dateSource:'council',
+      ...(bin_type==='garden'?{notes:'Subscribers only'}:{}),
     });
   }
-  return out;
+  return dedupeCollections(out);
 }
 
 export const gwyneddAdapter = htmlScrapeAdapter({
@@ -130,7 +138,7 @@ export const gwyneddAdapter = htmlScrapeAdapter({
   parseAddresses,
   collectionUrl: (address) => `${DETAIL_URL}/${encodeURIComponent(address.uprn)}`,
   collectionRequestInit: () => ({ redirect: 'follow' }),
-  parseCollections,
+  parseCollections:gwyneddCollections,
 });
 
 export { GSS_CODE as GWYNEDD_GSS_CODE };

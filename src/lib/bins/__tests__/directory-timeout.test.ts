@@ -49,3 +49,18 @@ it('renews a live read after snapshot expiry but drops disabled, missing and ref
     expect(directoryDeadline(code,later+200)).toBeUndefined();
   }
 });
+
+it.each([
+  ['E06000022','bartec'],['S12000039','playwright'],['N09000009','playwright'],
+  ['W06000002','planned'],['E09000016','whitespace'],['E09000024','ical'],
+])('only renews the checked live directory type for %s',(gss_code,adapter_type)=>{
+  const now=Date.parse('2026-12-19T05:00Z');
+  const data={active:true,gss_code,adapter_type,scrape_status:'live'};
+  expect(directoryDeadline(gss_code,now)).toBeDefined();
+  for(const change of [{adapter_type:'custom'},{active:false},{scrape_status:'planned'}]){
+    rememberDirectory(gss_code,{status:200,data:{...data,...change},error:null},now);
+    expect(directoryDeadline(gss_code,now+100)).toBeUndefined();
+    rememberDirectory(gss_code,{status:200,data,error:null},now+200);
+    expect(directoryDeadline(gss_code,now+300)).toBeDefined();
+  }
+});

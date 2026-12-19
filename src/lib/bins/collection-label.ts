@@ -15,6 +15,18 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if(code==='W06000002' && c.dateSource==='council'){
+    if(c.bin_type==='food')return 'Brown food waste bin';
+    if(c.bin_type==='recycling')return 'Blue recycling box or cartgylchu';
+    if(c.bin_type==='general')return 'Green rubbish bin or black sacks';
+    if(c.bin_type==='garden')return 'Brown garden bin · subscribers only';
+  }
+  if(code==='E06000022' && c.dateSource==='council'){
+    const bins=c.standardContainers??[];
+    if(c.bin_type==='recycling' && bins.length)return 'Recycling · '+bins.map(b=>b.contents).join(' · ');
+    if(c.bin_type==='general' && c.colour==='black')return 'Black rubbish bin';
+    return c.bin_type==='other' && c.notes?c.notes:BIN_LABEL[c.bin_type];
+  }
   if(code==='E07000178'){
     if(c.bin_type==='general' && c.colour==='green')return 'Rubbish · Green bin or lilac sacks';
     if(c.bin_type==='recycling' && c.colour==='blue')return 'Recycling · Blue bin or clear sacks';
