@@ -184,6 +184,7 @@ const labelledSources={
 };
 const mapBuildings:Partial<Record<LabelledMap,Record<string,[string,string,string][]>>>={};
 let supplemental:typeof mapBuildings|undefined;
+let scottishNodes:typeof mapBuildings|undefined;
 let eastNodes:Record<string,[string,string,string][]>|undefined;
 async function postcodeLabels(area:LabelledMap,postcode:string){
   if(!supplemental){
@@ -192,11 +193,16 @@ async function postcodeLabels(area:LabelledMap,postcode:string){
   }
   const homes=supplemental?.[area]?.[postcode]??[];
   const labels=new Map(homes.map(([n,street,id])=>[id,n+' '+street+', '+postcode]));
+  let additions: [string,string,string][]|undefined;
   if(area==='S12000011'){
     eastNodes??=JSON.parse((await import('../../../public/east-renfrewshire-nodes.json')).default.buildings);
-    for(const [n,street,id] of eastNodes?.[postcode]??[]){
-      if(!labels.has(id))labels.set(id,n+' '+street+', '+postcode);
-    }
+    additions=eastNodes?.[postcode];
+  }else if(['S12000006','S12000010','S12000028','S12000047'].includes(area)){
+    scottishNodes??=JSON.parse((await import('../../../public/scottish-address-nodes.json')).default.buildings);
+    additions=scottishNodes?.[area]?.[postcode];
+  }
+  for(const [n,street,id] of additions??[]){
+    if(!labels.has(id))labels.set(id,n+' '+street+', '+postcode);
   }
   return labels;
 }

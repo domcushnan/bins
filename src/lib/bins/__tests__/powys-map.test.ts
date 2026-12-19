@@ -881,13 +881,18 @@ it('keeps a provider snapshot and retrieval time separate on repeated map hits',
 });
 
 it.each([
-  ['G76 7XD',55.783573,-4.293460,50],
-  ['G77 5QN',55.774643,-4.325799,38],
-  ['G78 3RD',55.788309,-4.421395,17],
-  ['G44 3SW',55.804109,-4.273205,39],
-  ['G46 7BU',55.804740,-4.310216,35],
-] as const)('adds numbered East Renfrewshire choices only on matching points at %s',async(postcode,latitude,longitude,count)=>{
-  const place={postcode,latitude,longitude,gss_code:'S12000011',council_name:'East Renfrewshire'};
+  ['S12000006','DG9 8SW',54.896909,-4.952396,3],
+  ['S12000010','EH39 5HT',56.055221,-2.789625,21],
+  ['S12000028','KA7 4XG',55.429326,-4.620352,14],
+  ['S12000047','KY11 2RW',56.037372,-3.422445,48],
+  ['S12000047','KY11 2LH',56.041084,-3.408263,48],
+  ['S12000011','G76 7XD',55.783573,-4.293460,50],
+  ['S12000011','G77 5QN',55.774643,-4.325799,38],
+  ['S12000011','G78 3RD',55.788309,-4.421395,17],
+  ['S12000011','G44 3SW',55.804109,-4.273205,39],
+  ['S12000011','G46 7BU',55.804740,-4.310216,35],
+] as const)('adds numbered Scottish choices only on matching points in %s at %s',async(gss_code,postcode,latitude,longitude,count)=>{
+  const place={postcode,latitude,longitude,gss_code,council_name:'Test'};
   const points=await mapPoints(place);
   const labelled=points.filter(o=>o.display.endsWith(', '+postcode));
   expect(labelled).toHaveLength(count);

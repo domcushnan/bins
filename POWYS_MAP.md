@@ -486,3 +486,43 @@ Licence v3.0. Contains OS data © Crown copyright and database right 2026.
 Contains Royal Mail data © Royal Mail copyright and Database right 2026.
 Contains GeoPlace data © Local Government Information House Limited
 copyright and database right 2026.
+
+### Further Scottish address choices, 19 December 2026
+
+The [address layer](public/scottish-address-nodes.json) contains 2,500
+additional labels across 287 postcode units. The picker compares each
+property reference to the postcode directory and keeps the original map
+points. The label suggests an address for the user to confirm. It gives
+no information about a household's service or schedule.
+
+|District|Code|Base file|Added labels|
+|---|---|---|---:|
+|Dumfries and Galloway|S12000006|S12000006-buildings.json|3|
+|East Lothian|S12000010|S12000010-buildings.json|21|
+|South Ayrshire|S12000028|S12000028-buildings.json|54|
+|Fife|S12000047|fife-buildings.json|2,422|
+
+Dumfries and Galloway and East Lothian are limited to DG9 8SW and
+EH39 5HT. The council pickers disagreed with three candidate labels
+on the same references. The generator excludes those three. Fife and
+South Ayrshire labels use the open data checks only. No council list
+or household calendar is distributed here.
+
+Use the East Renfrewshire command above with `--address-nodes` in
+place of `--east-nodes`, the appropriate district code, boundary and
+base file from the table, and a separate output named CODE.json for
+each district. Combine the four outputs in the repository root using
+Python 3.
+
+```python
+import json
+from pathlib import Path
+codes = ['S12000006', 'S12000010', 'S12000028', 'S12000047']
+layers = {c: json.loads(json.loads(Path(c+'.json').read_text())['buildings']) for c in codes}
+packed = json.dumps(layers, sort_keys=True, separators=(',', ':'))
+Path('public/scottish-address-nodes.json').write_text(json.dumps({'buildings': packed})+'\n')
+```
+
+The same data versions, credits and ODbL terms as the East Renfrewshire
+layer apply. Postcodes screened against November 2026 ONSPD must be
+active, small-user, grid quality 1 and in the named district.

@@ -61,11 +61,11 @@ p.add_argument('output',type=Path)
 p.add_argument('pbf',type=Path)
 p.add_argument('--code',choices=['S12000021','E09000010','E07000079','E07000181','E07000080','E06000046','E07000045','E07000044','E07000225','E07000086','E09000020','E06000051','E06000008','E07000202','E07000033','E09000030','E07000122','E08000039','S12000036','E07000219','E07000193','E06000004','E06000043','E07000221','E06000037','W06000024','E07000171','W06000004','E09000013','E08000023', 'E07000134', 'E08000025', 'E08000028', 'E07000040', 'E07000041', 'E07000047', 'E07000139', 'E07000140', 'E06000009', 'S12000011', 'S12000028', 'S12000006', 'S12000010', 'E06000010', 'E08000034', 'E06000024', 'E07000064', 'E07000065', 'E06000059', 'E06000025','W06000023','W06000013','S12000047','E06000057','E07000143','E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
 p.add_argument('--onsud',type=Path,help='September 2026 ONS UPRN Directory ZIP (required for home suggestions)')
-p.add_argument('--east-nodes',nargs=2,type=Path,metavar=('BASE','SUPPLEMENT'),
-    help='Build additional East Renfrewshire labels from the two existing numbered layers')
+p.add_argument('--address-nodes','--east-nodes',nargs=2,type=Path,metavar=('BASE','SUPPLEMENT'),
+    help='Build additional postcode-matched labels from the two existing numbered layers')
 args=p.parse_args()
-if args.east_nodes and (args.code!='S12000011' or not args.onsud):
-    p.error('--east-nodes needs --code S12000011 and --onsud')
+if args.address_nodes and (args.code not in ('S12000011','S12000006','S12000010','S12000028','S12000047') or not args.onsud):
+    p.error('--address-nodes needs a supported district and --onsud')
 regions={'S12000021':'SC','E06000018':'EM','E08000021':'NE','E06000043':'SE','S12000036':'SC',
          'E07000219':'WM','E08000039':'YH','E07000086':'SE','E07000225':'SE'}
 if args.code in regions and not args.onsud:
@@ -79,7 +79,7 @@ shapely.prepare(border)
 west,south,east,north=border.bounds
 points=collections.defaultdict(set)
 extended={'S12000021','S12000036','E07000219','E07000086','E08000039','E08000021'}
-expanded=bool(args.east_nodes) or args.code in extended or args.code in {'E07000225','E07000122','W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140','E06000018','E07000136','E07000171','E07000139'}
+expanded=bool(args.address_nodes) or args.code in extended or args.code in {'E07000225','E07000122','W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140','E06000018','E07000136','E07000171','E07000139'}
 raw=[]
 with zipfile.ZipFile(args.archive) as archive:
     for name in archive.namelist():
@@ -202,7 +202,7 @@ def additions(regular,entries):
   added[pc].append([num,st,key])
  return added
 
-if args.east_nodes:
+if args.address_nodes:
     # September ONSUD and an explicit postcode on a building or interior
     # address node must agree. Do not fill missing tags or use nearby pins.
     code=args.code
@@ -215,7 +215,7 @@ if args.east_nodes:
                     postcodes[ref.decode()]=' '.join(pc.decode().split())
     def unpack(path):
         return json.loads(json.loads(path.read_text())['buildings'])
-    base,extra=args.east_nodes
+    base,extra=args.address_nodes
     prior=unpack(base)
     for pc,group in unpack(extra)[code].items():
         prior.setdefault(pc,[]).extend(group)
@@ -223,6 +223,16 @@ if args.east_nodes:
     entries=[row for row in supplement(str(args.pbf),raw)
              if row[4] in unique and row[1]==postcodes.get(row[4])]
     labels=additions(prior,entries)
+    # Only retain the two reviewed units in these districts. The council
+    # pickers disagreed with three map labels at the same property references.
+    reviewed={'S12000006':'DG9 8SW','S12000010':'EH39 5HT'}
+    if code in reviewed:
+        import hashlib
+        pc=reviewed[code]
+        excluded_refs={'dcae025412fb9acc31d3233b9e68cdb1',
+                       'b79f16665069eb9a31308f01e802f60c',
+                       '70207f6dc9184cad8d97a6b71882f3bc'}
+        labels={pc:[r for r in labels[pc] if hashlib.sha256((pc+'/'+r[2]).encode()).hexdigest()[:32] not in excluded_refs]}
     for group in labels.values():
         group.sort(key=lambda row:(row[1],int(row[0])))
     packed=json.dumps(labels,separators=(',',':'),sort_keys=True)

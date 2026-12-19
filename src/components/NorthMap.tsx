@@ -25,6 +25,7 @@ export default function NorthMap(props:Props) {
     <button className="k-link" type="button" onClick={()=>setMapOnly(true)}>Use the map or a property reference instead</button>
     <p className="k-hint">If Bins has no saved council dates, choosing an address sends the property reference and postcode to UK Bin Day.
       {' '}<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a> · <a download href="/postcode-buildings.json">Additional building data</a> · <a download href="/postcode-buildings.py">Build method for additional data</a>.
+      {/(Dumfries|East Lothian|South Ayrshire|Fife)/.test(props.providerArea) && <> <a download href="/scottish-address-nodes.json">Additional Scottish address data</a>. </>}
       {props.providerArea.includes('East Renfrewshire') && <> <a download href="/east-renfrewshire-nodes.json">East Renfrewshire address data</a>. </>}
       Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
     <div className="k-card k-addresses">{homes.map(a=>
