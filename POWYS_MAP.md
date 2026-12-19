@@ -689,3 +689,19 @@ python3 public/numbered-buildings.py uprn.zip E07000119-clip.json src/lib/bins/f
 ### Gateshead address pairs, 19 December 2026
 
 The Gateshead rebuild above now yields 4,172 candidates across 311 postcode units before postcode review. Nine additional choices in five active postcode units use the same pair checks as Nottingham. Both houses must have distinct, explicit residential footprints, individual property points, street and number labels, and the same postcode confirmed by ONSUD. Numbers must differ by one or two, within 35 metres, without introducing a duplicate number and street. The pair establishes possible address choices only. Each calendar still requires a separate match for the selected property.
+
+### Powys and Bridgend address pairs, 19 December 2026
+
+The new layer uses the September 2026 ONSUD postcode of a unique OS Open UPRN inside an explicitly residential building. Both numbers must be mapped on the same street, differ by one or two and lie within 35 metres. Existing labels and references take priority. Only matching postcode points on the existing map can display an additional name. The name never supplies dates.
+
+Both pairs at SY22 5DN and LD3 9BU matched the Powys address picker by reference and label. The trial at SY21 7BU failed that check and is excluded. SY22 6FG remains a point selection. The three Bridgend pairs are candidates from open data only. No council address lists are redistributed.
+
+Rebuild from the root using the same December OS Open UPRN, LAD26 boundary and Welsh extract as above. Keep map-postcode-labels.json alongside postcode-buildings.json.
+
+```sh
+for area in powys bridgend; do
+  code=W06000023
+  if test "$area" = bridgend; then code=W06000013; fi
+  python3 public/numbered-buildings.py uprn.zip "$code-clip.json" "public/$area-nodes.json" wales.osm.pbf --code "$code" --onsud ud.zip --address-nodes "src/lib/bins/$area-buildings.json" public/postcode-buildings.json
+done
+```

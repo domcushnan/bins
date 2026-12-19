@@ -186,6 +186,7 @@ const mapBuildings:Partial<Record<LabelledMap,Record<string,[string,string,strin
 let supplemental:typeof mapBuildings|undefined;
 let directoryLabels:typeof mapBuildings|undefined;
 let scottishNodes:typeof mapBuildings|undefined;
+const welshNodes:typeof mapBuildings={};
 let eastNodes:Record<string,[string,string,string][]>|undefined;
 async function postcodeLabels(area:LabelledMap,postcode:string){
   if(!supplemental){
@@ -195,7 +196,12 @@ async function postcodeLabels(area:LabelledMap,postcode:string){
   const homes=supplemental?.[area]?.[postcode]??[];
   const labels=new Map(homes.map(([n,street,id])=>[id,n+' '+street+', '+postcode]));
   let additions: [string,string,string][]|undefined;
-  if(area==='S12000011'){
+  if(area==='W06000023'||area==='W06000013'){
+    welshNodes[area]??=JSON.parse((area==='W06000023'
+      ? await import('../../../public/powys-nodes.json')
+      : await import('../../../public/bridgend-nodes.json')).default.buildings);
+    additions=welshNodes[area]?.[postcode];
+  }else if(area==='S12000011'){
     eastNodes??=JSON.parse((await import('../../../public/east-renfrewshire-nodes.json')).default.buildings);
     additions=eastNodes?.[postcode];
   }else if(['S12000006','S12000010','S12000028','S12000047'].includes(area)){

@@ -70,7 +70,8 @@ if args.enfield_homes and (args.code!='E09000010' or not args.onsud):
     p.error('--enfield-homes requires --code E09000010 and --onsud')
 if args.code=='E07000119' and not args.onsud:
     p.error('Fylde requires --onsud')
-if args.address_nodes and (args.code not in ('S12000011','S12000006','S12000010','S12000028','S12000047') or not args.onsud):
+welsh_nodes=bool(args.address_nodes) and args.code in ('W06000023','W06000013')
+if args.address_nodes and (args.code not in ('W06000013','W06000023','S12000011','S12000006','S12000010','S12000028','S12000047') or not args.onsud):
     p.error('--address-nodes needs a supported district and --onsud')
 regions={'E07000119':'NW','E08000037':'NE','E07000136':'EM','S12000021':'SC','E06000018':'EM','E08000021':'NE','E06000043':'SE','S12000036':'SC',
          'E07000219':'WM','E08000039':'YH','E07000086':'SE','E07000225':'SE'}
@@ -178,7 +179,7 @@ def supplement(pbf,rows,fill=None):
   # Keep a postcode-less residential address node only when
   # it can be linked to a single building and one official property point.
   partial=None
-  if args.code in ('E07000119','S12000021','E06000018','E08000037','S12000011') and 'addr:postcode' not in n.tags:
+  if (welsh_nodes or args.code in ('E07000119','S12000021','E06000018','E08000037','S12000011')) and 'addr:postcode' not in n.tags:
    partial={k:v for k,v in n.tags} if not any(k in n.tags for k in excluded) else None
   nodes.append((n.location.lon,n.location.lat,label(n.tags),partial))
  lookup=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in nodes]))
@@ -200,7 +201,7 @@ def supplement(pbf,rows,fill=None):
    t['addr:street']=links[way.id]
   tagged=label(t)
   supplied=False
-  if args.code in ('E06000018','E08000037') and fill and kind in fill_types and 'addr:postcode' not in t:
+  if (welsh_nodes or args.code in ('E06000018','E08000037')) and fill and kind in fill_types and 'addr:postcode' not in t:
    tagged=label(t,fill.get(key,''))
    supplied=bool(tagged)
   if len(near):
@@ -234,7 +235,7 @@ def additions(regular,entries,directory=None):
  streets=collections.defaultdict(list)
  for row in unique:streets[row[1],row[3]].append(row)
  adjacent=collections.defaultdict(list)
- if args.code in ('E06000018','S12000011','E07000119','E08000037'):
+ if welsh_nodes or args.code in ('E06000018','S12000011','E07000119','E08000037'):
   # A new pair must not displace another home with the same label.
   existing={(n,street.casefold()) for group in regular.values() for n,street,_ in group}
   occurrences=collections.Counter((r[2],r[3].casefold()) for r in entries)
@@ -252,7 +253,7 @@ def additions(regular,entries,directory=None):
    # residential labels across postcode boundaries only when an explicit
    # numbered home is between them. ONSUD checks the postcode separately.
    fylde_pair=args.code=='E07000119' and pc in ('PR4 1DP','PR4 1HJ','PR4 1RS','PR4 1ZA')
-   if not (fylde_pair or args.code in ('E06000018','S12000011','E08000037')) or not num.isdigit() or kind not in ('house','detached','semidetached_house','terrace','bungalow'):continue
+   if not (welsh_nodes or fylde_pair or args.code in ('E06000018','S12000011','E08000037')) or not num.isdigit() or kind not in ('house','detached','semidetached_house','terrace','bungalow'):continue
    def has_neighbour(offset):
     homes=adjacent[st,int(num)+offset]
     return sum(math.hypot((x-r[7])*70000,(y-r[8])*111200)<70 for r in homes)==1
@@ -270,13 +271,14 @@ def additions(regular,entries,directory=None):
  return added
 
 if args.address_nodes:
-    # Require exact September ONSUD agreement. In East Renfrewshire only,
+    # Require exact September ONSUD agreement. In East Renfrewshire, Powys and Bridgend,
     # a unique point within a house can supply an absent postcode. Never
     # replace a postcode tag or guess the building from a nearby point.
     code=args.code
     postcodes={}
     with zipfile.ZipFile(args.onsud) as z:
-        with z.open('Data/ONSUD_E128_SEP_2026_SC.csv') as directory:
+        region='WA' if welsh_nodes else 'SC'
+        with z.open(f'Data/ONSUD_E128_SEP_2026_{region}.csv') as directory:
             for line in directory:
                 ref,_,_,pc,_,_,district,_=line.split(b',',7)
                 if district==code.encode():
@@ -285,12 +287,24 @@ if args.address_nodes:
         return json.loads(json.loads(path.read_text())['buildings'])
     base,extra=args.address_nodes
     prior=unpack(base)
-    for pc,group in unpack(extra)[code].items():
-        prior.setdefault(pc,[]).extend(group)
+    layers=[extra]
+    if welsh_nodes:
+        layers.append(extra.with_name('map-postcode-labels.json'))
+    for layer in layers:
+        for pc,group in unpack(layer).get(code,{}).items():
+            prior.setdefault(pc,[]).extend(group)
     unique={ref for _,_,ref in rows}
-    entries=[row for row in supplement(str(args.pbf),raw,postcodes if code=="S12000011" else None)
+    entries=[row for row in supplement(str(args.pbf),raw,postcodes if welsh_nodes or code=="S12000011" else None)
              if row[4] in unique and row[1]==postcodes.get(row[4])]
     labels=additions(prior,entries,postcodes)
+    if welsh_nodes:
+        # Publish only reviewed postcode units. Address labels are never
+        # used to infer the collection round or a neighbouring schedule.
+        units={'W06000023':('LD3 9BU','SY22 5DN'),
+               'W06000013':('CF32 0AH','CF32 0AF','CF32 0AE')}
+        labels={pc:labels[pc] for pc in units[code]}
+        if any(len(group)!=2 for group in labels.values()):
+            raise ValueError('Welsh postcode candidates changed, review before publication')
     # Only retain the two reviewed units in these districts. The council
     # pickers disagreed with three map labels at the same property references.
     reviewed={'S12000006':'DG9 8SW','S12000010':'EH39 5HT'}

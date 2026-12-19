@@ -112,3 +112,20 @@ it('marks conflicting Bridgend labels for review and preserves property identity
   expect(flagged).toHaveLength(40);
   expect(flagged.every(r=>!r.point?.postcodeMatch && revised.some(v=>v.uprn===r.uprn && v.point?.postcodeMatch))).toBe(true);
 });
+
+it.each([
+  ['W06000013','CF32 0AE',51.531695,-3.644584],
+  ['W06000013','CF32 0AF',51.531805,-3.639946],
+  ['W06000013','CF32 0AH',51.531443,-3.647848],
+  ['W06000023','LD3 9BU',51.948899,-3.392328],
+  ['W06000023','SY22 5DN',52.766670,-3.271164],
+] as const)('adds only the two postcode-matched Welsh houses in %s at %s',async(gss_code,postcode,latitude,longitude)=>{
+  const options=await mapPoints({postcode,gss_code,latitude,longitude,council_name:'Test'});
+  const named=options.filter(o=>o.display.endsWith(', '+postcode));
+  expect(named).toHaveLength(2);
+  expect(new Set(named.map(o=>o.uprn)).size).toBe(2);
+  expect(new Set(named.map(o=>o.display)).size).toBe(2);
+  expect(named.every(o=>o.point?.postcodeMatch && !o.postcodeConflict && !o.point.distant)).toBe(true);
+  const other=await mapPoints({postcode:'ZZ1 1ZZ',gss_code,latitude,longitude,council_name:'Test'});
+  expect(other.every(o=>o.display==='Selected property near ZZ1 1ZZ')).toBe(true);
+});
