@@ -51,6 +51,7 @@ export interface BinSchedule {
   rotherCopy?: true
   // Hillingdon's optional planning view never contributes to the next collection.
   laterTimetable?: BinCollection[]
+  traffordBlueConflict?: true
   newYearConflict?: import('./nottingham-dates').NewYearService[]
   provider?: 'uk-bin-day' | 'binable'
   northArea?: 'arran' | 'mainland-cumbrae'

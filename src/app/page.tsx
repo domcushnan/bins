@@ -918,7 +918,8 @@ export default function BinsPage() {
             : data.provider==='uk-bin-day' && data.gss_code==='E09000017'
             ? 'The next dates match UK Bin Day and the council timetable. Later weekly dates are estimates. Flats and businesses may have different arrangements.'
             : data.provider==='uk-bin-day'
-            ? 'Partial calendar via UK Bin Day. Green bin and food caddy dates are missing from the feed. Bin colours have not been independently checked for this property.'
+            ? 'Partial calendar via UK Bin Day. Green bin and food caddy dates are missing from the feed. Bin colours have not been independently checked for this property.'+
+              (data.traffordBlueConflict && today<='2026-12-28'?' A blue bin entry for 28 December conflicts with Trafford’s Friday holiday timetable and has been left out. Check your council calendar.':'')
             : data.rotherCopy && data.gss_code==='E07000064'
             ? <>Next dates from <a href="https://www.rother.gov.uk/whenismybinday">Find My Nearest</a> © Rother District Council. Checked 18 December 2026. One visit each for refuse, recycling and food. No garden date was listed. Past dates drop off and later visits are unknown. Check for changes before putting bins out.</>
             : matchedCalendar

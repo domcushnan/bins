@@ -106,3 +106,23 @@ it('reuses only an exact Trafford postcode selection and recomputes weekdays acr
     expect(cachedTraffordDates(bad,selected,time)).toBeNull();
   expect(call).toHaveBeenCalledTimes(1);
 });
+
+it('withholds the extra blue entry only on the corroborated Friday holiday sequence',async()=>{
+  const time=new Date('2026-12-19T10:00Z');
+  vi.useFakeTimers();vi.setSystemTime(time);
+  const friday=[weekday('2027-01-08')];
+  const extra=row('2026-12-28','Blue');
+  const shifts=[row('2026-12-29','Grey'),row('2027-01-03','Blue'),row('2027-01-08','Grey')];
+  const dates=[extra,...shifts,row('2027-01-15','Black')];
+  expect(traffordDates(friday,visits(extra,...shifts.slice(1)),time)).toEqual([]);
+  expect(traffordDates(friday,visits(...dates,row('2026-12-30','Blue')),time)).toEqual([]);
+  expect(traffordDates(friday,visits(...dates,row('2027-01-18','Grey')),time)).toEqual([]);
+  expect(traffordDates([weekday('2026-12-21')],visits(extra),time)[0].date).toBe('2026-12-28');
+  const ref='12345679';
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue(Response.json({council:code,uprn:ref,dates})));
+  const result=await withTraffordCalendar({...schedule,uprn:ref,postcode:'M41 7BH',collections:friday},'M417BH');
+  expect(result.traffordBlueConflict).toBe(true);
+  expect(result.collections.map(c=>[c.date,c.dateSource])).toEqual([
+    ['2026-12-29','holiday'],['2027-01-03','holiday'],['2027-01-08','calendar'],['2027-01-15','calendar'],
+  ]);
+});

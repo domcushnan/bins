@@ -14,9 +14,16 @@ export function traffordDates(weekdays:BinCollection[],visits:BinCollection[],no
   const days=new Set(weekdays.map(row=>weekday(row.date)));
   if(days.size!==1 || !weekdays.every(row=>row.bin_type==='other'))return [];
   const today=londonDateKey(now);
+  // The Friday feed can include an extra blue event on the green-only
+  // replacement day. Quarantine it only when the two actual holiday
+  // replacements and the returning Friday round are independently present.
+  const has=(date:string,colour:string)=>visits.some(c=>c.date===date && c.colour===colour);
+  const extraBlue=days.has(5) && has('2026-12-29','grey') && has('2027-01-03','blue') &&
+    has('2027-01-08','grey') && !has('2026-12-30','blue') && !has('2026-12-25','blue');
   const out=new Map<string,BinCollection>();
   for(const visit of visits){
     const {colour,date}=visit;
+    if(extraBlue && date==='2026-12-28' && colour==='blue' && visit.bin_type==='recycling')continue;
     const replacements=moves[colour]??{};
     const moved=replacements[date];
     const alreadyMoved=days.has(5)&&Object.values(replacements).includes(date);
@@ -40,6 +47,9 @@ export async function withTraffordCalendar(schedule:BinSchedule,requestedPostcod
     if(!found)return schedule;
     const collections=traffordDates(schedule.collections,found.collections,new Date());
     if(!collections.length)return schedule;
-    return {...schedule,...found,collections,provider:'uk-bin-day'};
+    const disputed=found.collections.some(c=>c.date==='2026-12-28' && c.colour==='blue') &&
+      !collections.some(c=>c.date==='2026-12-28' && c.colour==='blue');
+    return {...schedule,...found,collections,provider:'uk-bin-day',
+      ...(disputed?{traffordBlueConflict:true as const}:{})};
   }catch{return schedule;}
 }
