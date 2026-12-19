@@ -570,3 +570,18 @@ For a generic building without a postcode, the [builder](public/numbered-buildin
 Eight individual postcode and house number checks now include EN1 1HS, N13 4LR and N14 7EX. These three selections each have one open property reference in a single residential footprint matching September ONSUD. The [lookup](https://mybin.day/bin-collection-days/enfield) did not confirm the property reference. The downloadable file contains open building labels only. See [the reconstruction method](public/numbered-buildings.py).
 
 The [holiday table](https://www.enfield.gov.uk/services/rubbish-and-recycling/christmas-and-new-year-rubbish-and-recycling-collections) adjusts nominal dates when the reported pair supports that weekday. We omit conflicting entries. Optional weekly food reminders follow the [service guide](https://www.enfield.gov.uk/services/rubbish-and-recycling/find-my-collection-day) and remain separate from the household calendar.
+
+### Nottingham street relations, 19 December 2026
+
+The directory now has 51,323 labels across 2,971 postcode units. Some
+buildings have a number but no street tag. The Nottingham builder accepts
+an explicit house or address membership in a named OSM street or
+associatedStreet relation when all such memberships agree. It skips
+generic buildings and footprints containing another address node for
+this step. A road passing near a house cannot supply the street name.
+
+Each additional label requires one property reference inside the
+footprint and an exact district and postcode match in September ONSUD.
+The adjacent-number check now tests the building type of each neighbour.
+The download contains labels only. Dates require a separate, consented
+lookup. New Year conflicts remain excluded.

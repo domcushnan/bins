@@ -148,7 +148,20 @@ def label(t,missing=''):
  if not re.fullmatch('[A-Z]{1,2}[0-9]{2,3}[A-Z]{2}',pc) or not re.fullmatch('[1-9][0-9]{0,3}[A-Za-z]?' if args.code in ('E06000018','E07000225') else '[1-9][0-9]{0,3}',num):return None
  if not 2<=len(st)<=72 or not all(ch.isalpha() or ch in " .’'-" for ch in st):return None
  return pc[:-3]+' '+pc[-3:],num.upper(),st
+def street_links(pbf):
+ # Only explicit house or address membership in a named street relation.
+ # Never infer a street from a road's proximity to a building.
+ links=collections.defaultdict(set)
+ for rel in osmium.FileProcessor(pbf,osmium.osm.RELATION).with_filter(osmium.filter.KeyFilter('type')):
+  if rel.tags.get('type') not in ('street','associatedStreet'):continue
+  name=rel.tags.get('name','')
+  for member in rel.members:
+   if member.type=='w' and member.role in ('house','address'):
+    links[member.ref].add(name)
+ return {key:next(iter(names)) for key,names in links.items() if len(names)==1 and '' not in names}
+
 def supplement(pbf,rows,fill=None):
+ links=street_links(pbf) if args.code=='E06000018' else {}
  fill_types={'house','detached','semidetached_house','terrace','bungalow'}
  if args.code=='E06000018':fill_types.update(('residential','yes'))
  tree=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in rows]))
@@ -174,6 +187,9 @@ def supplement(pbf,rows,fill=None):
   if not code or not poly.contains(shapely.Point(x,y)):continue
   near=lookup.query(poly,predicate='intersects')
   if len(near)>1:continue
+  if way.id in links and 'addr:street' not in t and not len(near) and kind in fill_types and kind!='yes':
+   t=dict(t)
+   t['addr:street']=links[way.id]
   tagged=label(t)
   supplied=False
   if args.code in ('E06000018','E08000037') and fill and kind in fill_types and 'addr:postcode' not in t:
@@ -212,7 +228,7 @@ def additions(regular,entries):
  adjacent=collections.defaultdict(list)
  if args.code=='E06000018':
   for row in unique:
-   if row[2].isdigit() and row[6] in ('house','detached','semidetached_house','terrace','bungalow'):
+   if row[2].isdigit() and row[5] in ('house','detached','semidetached_house','terrace','bungalow'):
     adjacent[row[3],int(row[2])].append(row)
  added=collections.defaultdict(list)
  for code,pc,num,st,key,kind,node,x,y in unique:
