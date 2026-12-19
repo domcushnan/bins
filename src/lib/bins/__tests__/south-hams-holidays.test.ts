@@ -43,6 +43,8 @@ it('keeps opposite Tuesday refuse rounds separate and labels reminders and proje
 });
 
 it.each([
+  ['PL9 8FU','2026-12-21','2027-01-06','2027-01-12'],
+  ['TQ6 9GB','2026-12-24',null,'2027-01-15'],
   ['PL7 5JQ','2026-12-23','2027-01-08','2027-01-14'],
   ['TQ7 1TP','2026-12-22','2027-01-07','2027-01-13'],
   ['TQ10 9FE','2026-12-29',null,'2027-01-16'],

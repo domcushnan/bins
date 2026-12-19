@@ -52,6 +52,7 @@ export interface BinSchedule {
   containerPolicy?: string
   // When Bins retrieved a provider response. cached_at remains the source timestamp.
   retrieved_at?: string
+  southHamsCheck?: {verified:string,hasRefuse:boolean}
   bolsoverCalendar?: 'A' | 'B' | 'shared'
   rotherCopy?: true
   // Hillingdon's optional planning view never contributes to the next collection.

@@ -68,7 +68,8 @@ export function southHamsHomes(postcode:string,now=new Date()){
       }else add(event.date,'recycling','holiday','Recycling · holiday timetable');
     }
     const display=name+', '+postcode;
-    return [{choice:{postcode,uprn:'sh26-home-'+key,display},address:display,collections}];
+    return [{choice:{postcode,uprn:'sh26-home-'+key,display},address:display,collections,
+      southHamsCheck:{verified:match.verified,hasRefuse:refuse!==null}}];
   });
 }
 export function southHamsChoices(postcode:string,now=new Date()){

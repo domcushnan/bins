@@ -143,7 +143,7 @@ export async function POST(req: NextRequest) {
     const row=calendar(location.match.postcode,now).find(option=>option.choice.uprn===uprn);
     if(!row)return fail('Choose a current calendar','invalid_request',400);
     return scheduleResponse({gss_code,uprn,council:location.match.council_name,postcode:row.choice.postcode,
-      address:row.address,collections:row.collections,cached_at:now.toISOString(),
+      address:row.address,collections:row.collections,southHamsCheck:row.southHamsCheck,cached_at:now.toISOString(),
       expires_at:new Date(now.getTime()+cacheTtlMs(row.collections,now)).toISOString()});
   }
   if(gss_code==='N09000004'){
