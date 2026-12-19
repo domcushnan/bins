@@ -17,9 +17,15 @@ export function traffordDates(weekdays:BinCollection[],visits:BinCollection[],no
   // The Friday feed can include an extra blue event on the green-only
   // replacement day. Quarantine it only when the two actual holiday
   // replacements and the returning Friday round are independently present.
-  const has=(date:string,colour:string)=>visits.some(c=>c.date===date && c.colour===colour);
-  const extraBlue=days.has(5) && has('2026-12-29','grey') && has('2027-01-03','blue') &&
-    has('2027-01-08','grey') && !has('2026-12-30','blue') && !has('2026-12-25','blue');
+  // FRI-A and FRI-B have opposite Christmas and New Year colours.
+  // Match the whole window, including the first ordinary Friday. A mixed
+  // sequence or any other off-round date must still fail validation.
+  const window=new Set(visits.filter(c=>c.date>='2026-12-25' && c.date<='2027-01-08')
+    .map(c=>c.date+'/'+c.colour));
+  const extraBlue=days.has(5) && window.size===4 && window.has('2026-12-28/blue') && (
+    (window.has('2026-12-29/grey') && window.has('2027-01-03/blue') && window.has('2027-01-08/grey')) ||
+    (window.has('2026-12-30/blue') && window.has('2027-01-03/grey') && window.has('2027-01-08/black'))
+  );
   const out=new Map<string,BinCollection>();
   for(const visit of visits){
     const {colour,date}=visit;

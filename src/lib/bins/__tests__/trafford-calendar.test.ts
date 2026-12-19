@@ -126,3 +126,27 @@ it('withholds the extra blue entry only on the corroborated Friday holiday seque
     ['2026-12-29','holiday'],['2027-01-03','holiday'],['2027-01-08','calendar'],['2027-01-15','calendar'],
   ]);
 });
+
+it('keeps the second Friday sequence when the extra blue date precedes the real paper collection',async()=>{
+  const time=new Date('2026-12-19T10:00Z');
+  vi.useFakeTimers();vi.setSystemTime(time);
+  const friday=[weekday('2027-01-08')];
+  const dates=[row('2026-12-28','Blue'),row('2026-12-30','Blue'),
+    row('2027-01-03','Grey'),row('2027-01-08','Black'),row('2027-01-15','Grey')];
+  for(const i of [1,2,3]){
+    expect(traffordDates(friday,visits(...dates.filter((_,j)=>i!==j)),time)).toEqual([]);
+  }
+  for(const extra of [row('2026-12-29','Grey'),row('2027-01-03','Blue'),row('2027-01-08','Grey'),row('2027-01-11','Blue')]){
+    expect(traffordDates(friday,visits(...dates,extra),time)).toEqual([]);
+  }
+  const ref='12345680';
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue(Response.json({council:code,uprn:ref,dates})));
+  const result=await withTraffordCalendar({...schedule,uprn:ref,postcode:'M41 8RA',collections:friday},'M418RA');
+  expect(result.traffordBlueConflict).toBe(true);
+  expect(result.collections.map(c=>[c.date,c.colour,c.dateSource])).toEqual([
+    ['2026-12-30','blue','holiday'],['2027-01-03','grey','holiday'],
+    ['2027-01-08','black','calendar'],['2027-01-15','grey','calendar'],
+  ]);
+  expect(traffordFood(result.collections,'2026-12-19').map(c=>c.date)).toEqual(['2026-12-28','2027-01-08','2027-01-15']);
+  expect(traffordDates(friday,visits(...dates.slice(1)),new Date('2026-12-29'))).toEqual(result.collections);
+});
