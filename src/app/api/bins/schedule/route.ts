@@ -236,7 +236,8 @@ export async function POST(req: NextRequest) {
         gss_code==='E07000033' && (body.zone==='A'||body.zone==='B')?body.zone:undefined);
       if(!entry?.collections.length) return fail('No calendar for this point','map_no_dates',404);
       return NextResponse.json({gss_code,uprn,council:place.match.council_name,address:choice.display,
-        postcode:choice.postcode,...entry});
+        postcode:choice.postcode,...entry,
+        ...(gss_code==='E07000136'?scheduleDates(gss_code,entry.collections):{})});
     }catch{
       return fail('Calendar unavailable','map_unavailable',502);
     }

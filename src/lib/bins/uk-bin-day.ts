@@ -1,3 +1,4 @@
+import {bostonEvent,bostonVisits} from './boston-holidays';
 import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
 import {createHash} from 'node:crypto';
 import {exeterGardenPause} from './exeter-garden';
@@ -350,7 +351,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       festive && reported==='2027-01-01'?'2027-01-03':reported;
     if(!date)continue;
     const dateSource=date===reported?'council':'holiday';
-    if(date<today && !(area==='E08000009' && (date==='2026-12-25'||date==='2027-01-01')))continue;
+    if(date<today && !(area==='E07000136' && (date==='2026-12-25'||date==='2026-12-28')) && !(area==='E08000009' && (date==='2026-12-25'||date==='2027-01-01')))continue;
     const label=type.label.trim();
     const add=(bin_type:BinCollection['bin_type'])=>events.push({
       date,bin_type,frequency:'unknown',colour:'unknown',dateSource,
@@ -373,6 +374,11 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       const labels=namedServices[area];
       if(!Object.hasOwn(labels,label.toLowerCase()))return [];
       const [bin_type,colour,notes]=labels[label.toLowerCase()];
+      if(area==='E07000136'){
+        const event=bostonEvent({date,bin_type,colour,notes,frequency:'unknown',dateSource});
+        if((event.windowEnd??event.date)>=today)events.push(event);
+        continue;
+      }
       if(area==='S12000028' && bin_type==='food' && (date==='2026-12-26'||date==='2027-01-02')){
         events.push({date,bin_type,colour,notes:'Food caddy · Put out by 5:45am for weekend collection',frequency:'unknown',dateSource:'holiday'});
         continue;
@@ -476,7 +482,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
   // Do not treat a partial response as the four next visits.
   if(area==='E08000010' && new Set(events.map(e=>e.colour)).size!==4)return [];
   // Two recycling containers can be due on the same day.
-  const unique=new Map(events.map(e=>[[e.date,e.bin_type,e.colour,e.notes].join('|'),e]));
+  const retained=area==='E07000136'?bostonVisits(events):events;
+  const unique=new Map(retained.map(e=>[[e.date,e.bin_type,e.colour,e.notes].join('|'),e]));
   const sorted=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
   if(area==='E07000140')return southHollandVisits(sorted).sort((a,b)=>a.date.localeCompare(b.date));
   return area==='E07000033'?bolsoverVisits(sorted,today,zone):sorted;

@@ -1,3 +1,4 @@
+import {bostonEvent,paperWindow} from './boston-holidays';
 import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
 import {exeterGardenPause} from './exeter-garden';
 import {fulhamDate} from './fulham-holidays';
@@ -14,6 +15,10 @@ const copy=z.object({
   provider:z.literal('binable').optional(),gss_code:z.string(),postcode:z.string().regex(/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/),
   council:z.string().min(1).max(120),uprn:z.string().max(16),
   address:z.string().min(1).max(140),cached_at:z.iso.datetime(),expires_at:z.iso.datetime(),
+  collectionWindows:z.array(z.object({
+    first:z.literal(paperWindow.first),second:z.literal(paperWindow.second),
+    services:z.tuple([z.literal(paperWindow.services[0])]),
+  })).length(1).optional(),
   newYearConflict:z.array(z.enum(['general','recycling'])).min(1).max(2).optional(),
   collections:z.array(z.object({
     date:z.string().refine(d=>collectionDateKey(d)===d),
@@ -40,6 +45,8 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     if(s.newYearConflict && (s.provider!=='binable'||s.gss_code!=='E06000018'))return null;
     if(s.gss_code==='E07000228' && collections.some(c=>c.bin_type==='garden' && midSussexGardenPause(c.date)))return null;
     if(s.gss_code==='E07000041' && collections.some(c=>c.bin_type==='garden' && exeterGardenPause(c.date)))return null;
+    if(s.collectionWindows && (s.gss_code!=='E07000136'||s.provider))return null;
+    if(s.gss_code==='E07000136' && s.collections.some(c=>bostonEvent(c)!==c))return null;
     if(s.gss_code==='E09000013' && collections.some(c=>fulhamDate(c.date)!==c.date))return null;
     if(s.gss_code==='S12000028' && collections.some(c=>
       c.date==='2026-12-25'||c.date==='2027-01-01'||

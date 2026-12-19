@@ -1074,10 +1074,12 @@ export default function BinsPage() {
               {windows.length > 0 && (
                 <section className="k-card k-message" aria-label="Holiday collection dates">
                   <h2>Holiday collections</h2>
-                  <p>Put bins out on the first day and leave them out until collected.</p>
+                  {data.gss_code==='E07000136'
+                    ? <p>The council gives a range for the purple bin normally due on 28 December. No exact day is confirmed.</p>
+                    : <p>Put bins out on the first day and leave them out until collected.</p>}
                   {windows.map(w => (
                     <p key={w.first}>
-                      <strong>{formatCollectionDate(w.first)} or {formatCollectionDate(w.second)}</strong>
+                      <strong>{formatCollectionDate(w.first)} {data.gss_code==='E07000136'?'to':'or'} {formatCollectionDate(w.second)}</strong>
                       <br />{w.services.join(' · ')}
                     </p>
                   ))}
@@ -1148,7 +1150,7 @@ export default function BinsPage() {
 
               {!first ? (
                 <div className="k-card k-message">
-                  <h2>{disputed?'No other dates listed':'Nothing on the rota'}</h2>
+                  <h2>{disputed || windows.length?'No other dates listed':'Nothing on the rota'}</h2>
                   <CouncilLink code={data.gss_code} />
                 </div>
               ) : (
@@ -1156,7 +1158,7 @@ export default function BinsPage() {
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {data.uprn.startsWith('reg26-') || data.uprn.startsWith('pr26-') ? 'Next estimated regular date' : data.uprn.startsWith('sh26-home-') ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {data.uprn.startsWith('reg26-') || data.uprn.startsWith('pr26-') ? 'Next estimated regular date' : data.uprn.startsWith('sh26-home-') ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh || data.gss_code==='E07000136' ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>

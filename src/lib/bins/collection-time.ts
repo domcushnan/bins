@@ -1,3 +1,4 @@
+import {paperWindow} from './boston-holidays';
 import {exeterGardenPause} from './exeter-garden';
 /**
  * Calendar and cache-freshness rules for bin collections.
@@ -245,6 +246,9 @@ export function scheduleDates(code:string,rows:BinCollection[]){
   if(code==='E08000009') return {collections:rows.filter(c=>c.bin_type!=='other'||(c.date!=='2026-12-25' && c.date!=='2027-01-01'))};
   if(code==='E09000016') return {collections:haveringRounds(rows)};
   if(code==='E07000120') return {collections:hyndburnIntervals(rows)};
+  if(code==='E07000136' && rows.some(c=>c.windowEnd)){
+    return {collections:rows.filter(c=>!c.windowEnd),collectionWindows:[paperWindow]};
+  }
   if(code!=='S12000036') return {collections:rows};
   const windows=new Map<string,CollectionWindow>();
   for(const row of rows){
