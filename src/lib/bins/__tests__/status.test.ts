@@ -1,18 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const select = vi.fn();
+const readWithSignal=vi.fn();
 let result: { data: unknown; error: { message: string } | null };
 
 vi.mock('../db', () => {
   const chain = {
     select: (cols: string) => { select(cols); return chain; },
     order: () => chain,
+    abortSignal: (signal:AbortSignal) => readWithSignal(signal),
     then: (resolve: (v: unknown) => void) => resolve(result),
   };
   return { binsDb: { from: () => chain } };
 });
 
-import { getCouncilStatus, PUBLIC_COUNCIL_COLUMNS } from '../status';
+import { getStatusForPage, getCouncilStatus, PUBLIC_COUNCIL_COLUMNS } from '../status';
 
 beforeEach(() => { select.mockClear(); });
 
@@ -39,5 +41,28 @@ describe('getCouncilStatus', () => {
   it('throws on a database error so callers can say so instead of showing an empty table', async () => {
     result = { data: null, error: { message: 'boom' } };
     await expect(getCouncilStatus()).rejects.toThrow(/boom/);
+  });
+});
+
+describe('optional automated results on the browser coverage page',()=>{
+  it('cancels slow reads even if the database does not settle',async()=>{
+    vi.useFakeTimers();
+    try {
+      readWithSignal.mockReturnValueOnce(new Promise(()=>{}));
+      const request=getStatusForPage();
+      const signal=readWithSignal.mock.lastCall![0];
+      const rejected=expect(request).rejects.toThrow('Automated results timed out');
+      await vi.advanceTimersByTimeAsync(3000);
+      await rejected;
+      expect(signal.aborted).toBe(true);
+    } finally {vi.useRealTimers();}
+  });
+  it('retains fast results and clears the deadline',async()=>{
+    vi.useFakeTimers();
+    try {
+      readWithSignal.mockResolvedValueOnce({data:[{name:'Test council',active:true}],error:null});
+      expect((await getStatusForPage()).stats.active).toBe(1);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {vi.useRealTimers();}
   });
 });

@@ -7,7 +7,7 @@ import WheelieBin from '@/components/WheelieBin';
 import BinLorry from '@/components/BinLorry';
 import TipLink from '@/components/TipLink';
 import type { BinCouncil } from '@/lib/bins/types';
-import { getCouncilStatus, type PublicCouncil } from '@/lib/bins/status';
+import { getStatusForPage, type PublicCouncil } from '@/lib/bins/status';
 
 // Read on request: the old hourly static page fetched its own public API,
 // which fails at build time and behind the bot checkpoint, then cached an
@@ -65,7 +65,7 @@ export default async function BinsStatusPage() {
   let loadFailed = false;
 
   try {
-    councils = (await getCouncilStatus()).councils;
+    councils = (await getStatusForPage()).councils;
   } catch (err) {
     console.error('[status page]', err instanceof Error ? err.message : err);
     loadFailed = true;
@@ -202,7 +202,7 @@ export default async function BinsStatusPage() {
                     const sc=RESULTS[result];
                     const area=surreyAreas[code as keyof typeof surreyAreas];
                     const ran=check?.active && check.last_scraped;
-                    const status=!check?'No test record':!check.active?'Inactive':ran?checks[check.scrape_status]:'No test yet';
+                    const status=loadFailed?'Unavailable':!check?'No test record':!check.active?'Inactive':ran?checks[check.scrape_status]:'No test yet';
                     return (
                       <li key={code} className="s-row" id={code}>
                         <span className="s-name">{name}
