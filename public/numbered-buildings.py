@@ -240,7 +240,10 @@ if args.code=='E07000219':
 if args.code=='E07000086':
     result={k:v for k,v in result.items() if k.startswith(('SO50 ','SO53 '))}
 if args.code=='E07000225':
-    result={k:v for k,v in result.items() if k.startswith('PO19 ') or k in ('PO18 0PR','PO18 0GE')}
+    # The two mapped PO19 6FX references disagree with September 2026 ONSUD.
+    # Do not transfer those numbers to a different postcode.
+    extra={'PO18 0PR','PO18 0GE','PO20 8FG','PO20 0RB','GU28 0EH'}
+    result={k:v for k,v in result.items() if (k.startswith('PO19 ') and k!='PO19 6FX') or k in extra}
 if args.code in ('E07000225','E07000086','E09000020','E06000051','E06000008','E08000039','S12000036','E07000219','E06000043','E06000018','E08000021'):
     result={k:[n+' '+s for n,s,_ in v] for k,v in result.items()}
 args.output.write_text(json.dumps({'buildings':json.dumps(result,separators=(',',':'))})+'\n')

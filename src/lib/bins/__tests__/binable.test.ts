@@ -201,3 +201,22 @@ it('limits the Chichester expansion to checked PO18 postcode lists with consent'
     expect(homeSuggestions(code,postcode)).toBeUndefined();
   }
 });
+
+it('routes checked Chichester postcodes by postal town and requires the district provider',async()=>{
+  const {homeSuggestions}=await import('../home-suggestions');
+  const code='E07000225';
+  for(const [postcode,city,n] of [['PO20 8FG','Chichester',35],['PO20 0RB','Chichester',2],['GU28 0EH','Petworth',17]] as const){
+    const addr=payload(requestSchema.parse({...input,code,postcode:postcode.toLowerCase()}));
+    expect(addr.city).toBe(city);
+    expect(homeSuggestions(code,postcode)).toHaveLength(n);
+    const record={provider:{name:'Chichester District Council'},address:addr,collections:{bio:{dates:['2026-12-21']}}};
+    expect(binableEvents(record,addr,now)[0].bin_type).toBe('food');
+    expect(binableEvents({...record,provider},addr,now)).toEqual([]);
+    expect(binableEvents({...record,address:{...addr,city:'Other'}},addr,now)).toEqual([]);
+  }
+  expect(homeSuggestions(code,'PO19 6FX')).toBeUndefined();
+  expect(requestSchema.safeParse({...input,code,postcode:'PO19 6FX'}).success).toBe(true);
+  for(const postcode of ['PO20 8EF','GU28 0EG','GU27 3SX'])
+    expect(requestSchema.safeParse({...input,code,postcode}).success).toBe(false);
+  expect(requestSchema.safeParse({...input,postcode:'GU28 0EH'}).success).toBe(false);
+});
