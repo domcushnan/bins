@@ -64,3 +64,21 @@ it.each([
     expect(directoryDeadline(gss_code,now+300)).toBeDefined();
   }
 });
+
+it('coalesces matching single-session selections, but rechecks changed labels and IDs',async()=>{
+  const adapter:BinAdapter={
+    lookupAddresses:vi.fn(),getCollections:vi.fn(),
+    lookupOffered:vi.fn(async choice=>choice.display===row.display && choice.uprn===row.uprn
+      ? [{date:'2027-01-01',colour:'unknown',frequency:'unknown' as const,bin_type:'food' as const}]:null),
+  };
+  const get=(choice=row)=>matchedSchedule(adapter,'E09000031','Test',choice,false);
+  const [first,second]=await Promise.all([get(),get()]);
+  expect(first?.collections).toHaveLength(1);
+  expect(second).toBe(first);
+  expect(adapter.lookupOffered).toHaveBeenCalledOnce();
+  expect(await get({...row,display:'Changed'})).toBeNull();
+  expect(await get({...row,uprn:'999'})).toBeNull();
+  expect(adapter.lookupOffered).toHaveBeenCalledTimes(3);
+  expect(adapter.lookupAddresses).not.toHaveBeenCalled();
+  expect(adapter.getCollections).not.toHaveBeenCalled();
+});

@@ -74,16 +74,24 @@ export function offeredRows(adapter:BinAdapter,code:string,postcode:string){
 
 export async function matchedSchedule(adapter:BinAdapter,code:string,council:string,choice:BinAddress,calendar:boolean){
   if(adapter.externalOnly||!choice.uprn)return null;
-  const rows=await offeredRows(adapter,code,choice.postcode);
-  const matches=rows.filter(row=>row.uprn===choice.uprn);
-  const selected=matches[0];
-  if(matches.length!==1 || selected.display!==choice.display || selected.postcode!==choice.postcode)return null;
   const now=new Date();
-  const key=JSON.stringify([code,selected,calendar,londonDateKey(now)]);
+  const key=JSON.stringify([code,choice.postcode,choice.uprn,choice.display,calendar,londonDateKey(now)]);
   return schedules(key,async()=>{
-    const collections=code==='E08000009'
-      ? (await import('./adapters/trafford')).cachedTraffordDates(rows,selected,now)
-      : await adapter.getCollections(selected);
+    // On separate workers a second postcode search could launch a whole
+    // extra browser. Reuse the form's own selection check where available.
+    let selected=choice;
+    let collections;
+    if(adapter.lookupOffered){
+      collections=await adapter.lookupOffered(choice);
+    }else{
+      const rows=await offeredRows(adapter,code,choice.postcode);
+      const matches=rows.filter(row=>row.uprn===choice.uprn);
+      selected=matches[0];
+      if(matches.length!==1 || selected.display!==choice.display || selected.postcode!==choice.postcode)return null;
+      collections=code==='E08000009'
+        ? (await import('./adapters/trafford')).cachedTraffordDates(rows,selected,now)
+        : await adapter.getCollections(selected);
+    }
     if(!collections?.length)return null;
     const result:BinSchedule={gss_code:code,council,address:selected.display,uprn:selected.uprn,
       postcode:selected.postcode,...scheduleDates(code,collections),cached_at:now.toISOString(),

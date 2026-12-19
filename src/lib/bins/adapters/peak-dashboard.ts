@@ -187,10 +187,10 @@ export function dashboard(host: 'highpeak' | 'staffsmoorlands' | 'portsmouth'): 
     return { session, page, postcode, rows: peakPremises(page, postcode) };
   }
 
-  async function lookupSelection(pc: string, uprn: string) {
+  async function lookupSelection(pc: string, uprn: string, expected?:string) {
     const { session, page, postcode, rows } = await search(pc);
     const selected = rows.find(r => r.uprn === uprn);
-    if (!selected) return null;
+    if (!selected || (expected!==undefined && selected.display!==expected)) return null;
     const token = tokenOf(page);
     if (!token) throw new Error(`${tag}: no form token after search`);
     const result = await session.post('SelectPrem', {
@@ -201,6 +201,9 @@ export function dashboard(host: 'highpeak' | 'staffsmoorlands' | 'portsmouth'): 
 
   return {
     lookupSelection,
+    async lookupOffered({postcode,uprn,display}) {
+      return (await lookupSelection(postcode,uprn,display))?.collections ?? null;
+    },
     async lookupAddresses(pc) { return (await search(pc)).rows; },
     async getCollections(a) { return (await lookupSelection(a.postcode, a.uprn))?.collections ?? []; },
   };

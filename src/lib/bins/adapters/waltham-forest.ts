@@ -26,7 +26,7 @@ export function walthamDates(text: string, now = new Date()) {
   return [...rows.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 
-async function read(postcode:string, uprn?:string) {
+async function read(postcode:string, uprn?:string, expected?:string) {
   return publicForm(url,async page=>{
     const frame = await page.waitForFrame(f=>f.url().startsWith('https://portal.walthamforest.gov.uk/fillform/'));
     await frame.waitForSelector('#postcode_search',{visible:true});
@@ -39,7 +39,7 @@ async function read(postcode:string, uprn?:string) {
     })));
     const offers = postcodeChoices(options,postcode,true);
     const selected = offers.find(o=>o.uprn===uprn);
-    if (!selected) return {offers, selection:null};
+    if (!selected || (expected!==undefined && selected.display!==expected))return {offers,selection:null};
     await frame.click('.select2-choice');
     await frame.waitForSelector('.select2-result-selectable',{visible:true});
     const labels = await frame.$$('.select2-result-selectable');
@@ -58,6 +58,9 @@ async function read(postcode:string, uprn?:string) {
 
 export const walthamForestAdapter: BinAdapter = {
   async lookupAddresses(pc) { return (await read(pc)).offers; },
+  async lookupOffered({postcode,uprn,display}) {
+    return (await read(postcode,uprn,display)).selection?.collections ?? null;
+  },
   async lookupSelection(pc,id) { return (await read(pc,id)).selection; },
   async getCollections({postcode,uprn}) { return (await read(postcode,uprn)).selection?.collections ?? []; },
 };

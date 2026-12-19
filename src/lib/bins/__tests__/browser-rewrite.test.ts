@@ -105,6 +105,14 @@ describe('public dashboard parsing', () => {
 });
 
 describe('public dashboard adapter', () => {
+  it('rejects a changed label before selecting the premises',async()=>{
+    const calls=stubFetch(()=>({body:premises(PREMISES)}));
+    const choice={postcode:PC,uprn:'99990001',display:'Changed label'};
+    await expect(highPeakAdapter.lookupOffered!(choice)).resolves.toBeNull();
+    expect(calls.some(c=>c.url.endsWith('handler=SelectPrem'))).toBe(false);
+    expect(calls.filter(c=>c.url.endsWith('handler=SearchPostcode'))).toHaveLength(1);
+  });
+
   it('searches the postcode, selects the premises and reads the calendar', async () => {
     freezeTime();
     const calls = stubFetch((url, init) => {
