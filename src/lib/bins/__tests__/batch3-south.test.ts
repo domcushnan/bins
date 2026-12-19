@@ -1,6 +1,8 @@
 // Synthetic tests for the Basingstoke and Deane, Adur, Worthing and Exeter
 // adapters. fetch is faked; nothing leaves the process. Postcodes, UPRNs and
 // addresses are made up.
+import {collectionLabel} from '../collection-label';
+import {withStandardContainers} from '../containers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   adurAdapter,
@@ -63,6 +65,20 @@ describe('Adur & Worthing parsing', () => {
   it('returns [] for the no-results message and throws on an unknown page', () => {
     expect(parseAddressPage(AW_NO_RESULTS, PC)).toEqual([]);
     expect(() => parseAddressPage('<html>maintenance</html>', PC)).toThrow();
+  });
+
+  it.each(['E07000223','E07000229'])('keeps the lid separate from the body for %s',gss_code=>{
+    const {collections}=withStandardContainers({gss_code,collections:parseSchedulePage(AW_SCHEDULE,NOW)});
+    expect(collections.map(c=>collectionLabel(gss_code,c))).toEqual([
+      'Recycling · Blue bin lid','Food waste · Orange caddy lid',
+      'General rubbish · Grey bin lid','General rubbish · Grey bin lid']);
+    expect(collections.every(c=>c.standardContainers?.[0].colour===null)).toBe(true);
+    const ambiguous=awRow('Garden waste','Black bin with green lid','Weekly',['Monday 21st December']);
+    const undated=awRow('Food waste','Orange bin lid','Weekly',[]);
+    const visits=parseSchedulePage(ambiguous+undated,NOW);
+    expect(visits).toHaveLength(1);
+    expect(visits[0].colour).toBe('unknown');
+    expect(collectionLabel(gss_code,visits[0])).toBe('Garden waste');
   });
 
   it('parses year-less dates, drops past ones and maps types and colours', () => {

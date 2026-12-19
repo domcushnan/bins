@@ -18,6 +18,7 @@
  * The same code serves both councils; only the exported name and GSS differ.
  */
 
+import type { Container } from '../containers';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { dedupeCollections, normalisePostcode, parseUkDate, safeFetch } from '../parsing';
@@ -82,11 +83,12 @@ function binTypeFor(title: string): BinCollection['bin_type'] {
   return 'other';
 }
 
-function colourFrom(text: string): string {
-  const m = /\b(black|blue|green|brown|grey|gray|purple|red|orange|white|yellow)\b/i.exec(text);
-  if (!m) return 'unknown';
-  const c = m[1].toLowerCase();
-  return c === 'gray' ? 'grey' : c;
+// The property page identifies the lid, not the colour of the body.
+function lidFor(text: string, contents: string): Container | undefined {
+  const m = /^(black|blue|green|brown|grey|gray|purple|red|orange|white|yellow) (bin|caddy) lid$/i.exec(text);
+  if (!m) return;
+  const lid = m[1].toLowerCase().replace('gray','grey') as NonNullable<Container['lid']>;
+  return {kind:m[2].toLowerCase()==='bin'?'bin':'caddy',colour:null,lid,contents};
 }
 
 function frequencyFrom(text: string): BinCollection['frequency'] {
@@ -123,7 +125,7 @@ export function parseSchedulePage(html: string, now: Date = new Date()): BinColl
     const next = paragraphs.find(p => /Next collections?(?:\s+dates?)?:/i.test(p));
     if (!next) continue;
 
-    const colour = lid ? colourFrom(htmlToText(lid)) : 'unknown';
+    const item = lid ? lidFor(htmlToText(lid),title) : undefined;
     const frequency = freq ? frequencyFrom(htmlToText(freq)) : 'unknown';
     const afterLabel = next.replace(/^[\s\S]*?Next collections?(?:\s+dates?)?:\s*(?:<\/strong>)?/i, '');
     for (const piece of afterLabel.split(/<br\s*\/?>/i)) {
@@ -131,7 +133,8 @@ export function parseSchedulePage(html: string, now: Date = new Date()): BinColl
       if (!text) continue;
       const date = parseUkDate(text, now);
       if (!date || date < today) continue;
-      out.push({ bin_type, date, colour, frequency, notes: title });
+      out.push({ bin_type, date, colour:item?.lid??'unknown', frequency, notes:title,
+        dateSource:'council', ...(item?{standardContainers:[item]}:{}) });
     }
   }
   return dedupeCollections(out).sort((a, b) => a.date.localeCompare(b.date));
