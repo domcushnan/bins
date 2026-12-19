@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {parseGuide} from '../src/lib/bins/adapters/rbkc-guide';
 import {gardenOptions} from '../src/lib/bins/adapters/rbkc-garden';
+import squares from '../public/rbkc-squares.json';
 import source from '../src/lib/bins/rbkc-buildings.json';
 
 async function check(){
@@ -12,7 +13,7 @@ async function check(){
   const roads=new Set<string>();
   let homes=0,postcodes=0;
   const today=new Date('2026-12-18T12:00Z');
-  for(const pc of Object.keys(JSON.parse(source.buildings))){
+  for(const pc of Object.keys({...JSON.parse(source.buildings),...squares})){
     const options=gardenOptions(pc,today);
     const rows=options.filter(o=>o.address.uprn.startsWith('kc27-home-'));
     if(rows.length)postcodes++;
@@ -29,7 +30,7 @@ async function check(){
     }
   }
   const counts={roads:roads.size,homes,postcodes};
-  assert.deepEqual(counts,{roads:45,homes:923,postcodes:113});
+  assert.deepEqual(counts,{roads:47,homes:937,postcodes:118});
   console.log(counts);
 }
 check().catch(()=>{console.error('Garden guide check failed. Review the edition, streets and dates.');process.exitCode=1;});

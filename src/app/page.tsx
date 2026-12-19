@@ -519,7 +519,7 @@ export default function BinsPage() {
         {stage.name === 'detail' && <div className="k-card k-message"><CouncilLink code={code} /></div>}
         {/* Stage: address list */}
         {stage.name==='addresses' && stage.gssCode==='E09000020' && !privateFile && stage.addresses[0]?.uprn.startsWith('kc27-') &&
-          <RbkcHousehold key={stage.postcode} today={londonDateKey(now)} />}
+          <RbkcHousehold key={stage.postcode} postcode={stage.postcode} today={londonDateKey(now)} />}
         {stage.name==='addresses' && stage.gssCode==='E06000017' && !privateFile &&
           <RutlandPicker key={stage.postcode} choices={stage.addresses} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name==='addresses' && stage.gssCode==='N09000005' && !privateFile &&
@@ -707,7 +707,7 @@ export default function BinsPage() {
                 : 'No matches. Try another spelling or clear the filter.'}</p>
             </>}
             {!privateFile && stage.addresses[0]?.uprn.startsWith('kc27-home-') && <>
-              <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Building method</a></p>
+              <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Building method</a> · <a download href="/rbkc-squares.py">Square method</a></p>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>a.uprn.startsWith('kc27-area-'))})}>Choose my printed area instead</button>
             </>}
             {!privateFile && stage.addresses[0]?.uprn.startsWith('mea-home-') &&

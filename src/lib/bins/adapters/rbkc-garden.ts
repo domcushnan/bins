@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
 import type {BinAdapter} from './base';
+import {squareChoices} from '../rbkc-household';
 import labels from '../rbkc-buildings.json';
 
 // Council garden waste guide 2026–27, p2. Blue = North, orange = South.
@@ -11,9 +12,11 @@ const days={
   South:['2026-12-23','2027-01-06','2027-01-20','2027-02-03','2027-02-17','2027-03-03','2027-03-17','2027-03-31'],
 };
 type Area=keyof typeof days;
-// Retain only checked routes for streets with at least 12 open labels.
+// Checked garden streets from the original directory and two reviewed squares.
 // No network calls or postcode-wide assignment. See scripts/check-rbkc.ts.
 const areas=new Map<string,Area>([
+  ["Earl's Court Square",'South'],
+  ["Ovington Square",'South'],
   ["Addison Road",'South'],
   ["Bedford Gardens",'North'],
   ["Billing Road",'South'],
@@ -70,7 +73,9 @@ export function gardenOptions(postcode:string,now=new Date()){
       notes:area+' · Garden waste (subscribers only)',
     }));
     if(!collections.length)continue;
-    for(const name of Object.hasOwn(buildings,postcode)?buildings[postcode]:[]){
+    const existing=Object.hasOwn(buildings,postcode)?buildings[postcode]:[];
+    const squares=squareChoices(postcode).map(o=>o.label.replaceAll('’',"'"));
+    for(const name of new Set([...existing,...squares])){
       if(areas.get(name.slice(name.indexOf(' ')+1))!==area)continue;
       const key=createHash('sha256').update(postcode+'/'+name).digest('hex').slice(0,24);
       rows.push({address:{postcode,uprn:'kc27-home-'+key,display:name+', '+postcode},collections});

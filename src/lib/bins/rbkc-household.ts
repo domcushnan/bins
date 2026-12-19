@@ -1,7 +1,8 @@
+import buildings from '../../../public/rbkc-squares.json';
 import {collectionDateKey} from './collection-time';
 
 // https://www.rbkc.gov.uk/waste-and-recycling/bin-collections/household-rubbish-and-recycling
-// The resident supplies both days. Garden street areas have no bearing on them.
+// Use confirmed weekdays or a selected building’s local guide, never garden areas.
 export const rbkcWeekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const closures=new Map([
   ['2026-12-25','Christmas Day'],['2027-01-01','New Year’s Day'],['2027-03-26','Good Friday'],
@@ -17,4 +18,16 @@ export function rbkcHousehold(days:string[],today:string){
     if(days.includes(rbkcWeekdays[d.getUTCDay()]))rows.push({date,closed:closures.get(date)});
   }
   return rows;
+}
+
+// Residents' guides give rubbish weekdays only. Neither a garden area nor
+// a postcode identifies a household's recycling or food arrangements.
+const guides={
+  'Earl’s Court Square':{days:['Monday','Thursday'],url:'https://ecsra.co.uk/local-links/useful-numbers/'},
+  'Ovington Square':{days:['Tuesday','Friday'],url:'https://www.ovingtongarden.com/useful-information'},
+};
+export function squareChoices(postcode:string){
+  if(!Object.hasOwn(buildings,postcode))return [];
+  return buildings[postcode as keyof typeof buildings].flatMap(([number,street])=>
+    Object.hasOwn(guides,street)?[{label:number+' '+street,street,...guides[street as keyof typeof guides]}]:[]);
 }

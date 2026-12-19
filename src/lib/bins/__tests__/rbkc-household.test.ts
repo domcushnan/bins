@@ -24,3 +24,26 @@ it('includes today, skips Good Friday and stops at the March cut-off across the 
     expect(rbkcHousehold([other,day],'2027-01-10')).toEqual(rows);
   }
 });
+
+it('confines square timetables to matching buildings and keeps garden membership separate',async()=>{
+  const {squareChoices}=await import('../rbkc-household');
+  const {gardenOptions}=await import('../adapters/rbkc-garden');
+  for(const [pc,n] of [['SW3 1LJ',3],['SW3 1LR',5],['SW5 9BA',2],['SW5 9BQ',2],['SW5 9BY',2]] as const){
+    const choices=squareChoices(pc);
+    expect(choices).toHaveLength(n);
+    expect(new Set(choices.map(c=>c.label)).size).toBe(n);
+    const garden=gardenOptions(pc,new Date('2026-12-19T12:00Z')).filter(o=>o.address.uprn.startsWith('kc27-home-'));
+    expect(garden).toHaveLength(n);
+    for(const choice of choices){
+      const west=pc.startsWith('SW5');
+      expect(choice.days).toEqual(west?['Monday','Thursday']:['Tuesday','Friday']);
+      expect(choice.url).toContain(west?'ecsra.co.uk':'ovingtongarden.com');
+      const rows=rbkcHousehold(choice.days,'2026-12-19');
+      expect(rows.filter(r=>r.closed)).toHaveLength(west?0:2);
+      const guide=garden.find(o=>o.address.display===choice.label.replaceAll('’',"'")+', '+pc);
+      expect(guide?.collections).toHaveLength(8);
+      expect(guide?.collections.every(v=>v.bin_type==='garden' && v.dateSource==='calendar' && v.notes?.startsWith('South'))).toBe(true);
+    }
+  }
+  for(const pc of ['SW3 1LN','W8 7SH','W8 7LN','__proto__'])expect(squareChoices(pc)).toEqual([]);
+});
