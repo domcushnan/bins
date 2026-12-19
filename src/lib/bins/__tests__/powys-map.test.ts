@@ -846,3 +846,21 @@ it('only offers Merthyr reminders on listed recycling dates, including holiday m
   expect(withFood.some(e=>e.bin_type==='food')).toBe(true);
   expect(merthyrFood(withFood,'2026-12-19')).toEqual([]);
 });
+
+it('distinguishes an empty matched handoff without following or caching a link',async()=>{
+  const council='E07000136';
+  const reply={council,uprn:input.uprn,dates:[],deeplink:{url:'https://example.org/ignored'}};
+  const call=vi.fn()
+    .mockResolvedValueOnce(Response.json(reply))
+    .mockResolvedValueOnce(Response.json({...reply,uprn:'99999999'}))
+    .mockResolvedValueOnce(Response.json({...reply,council:'W06000023'}))
+    .mockResolvedValueOnce(Response.json({...reply,dates:[row('2026-12-25','Green Refuse Bin')]}))
+    .mockResolvedValueOnce(Response.json({...reply,deeplink:null,dates:[row('2026-12-25','Green Refuse Bin')]}));
+  vi.useFakeTimers();vi.setSystemTime(now);vi.stubGlobal('fetch',call);
+  const lookup=()=>mapLookup(input.uprn,'PE20 2BU',council,'10','Example Street');
+  await expect(lookup()).rejects.toThrow('No dates in provider handoff');
+  for(let i=0;i<3;i++)await expect(lookup()).rejects.toThrow('Unverified calendar');
+  expect((await lookup())?.collections[0].date).toBe('2026-12-28');
+  expect(call).toHaveBeenCalledTimes(5);
+  expect(call.mock.calls.every(([url])=>new URL(url).hostname==='ukbinday.co.uk')).toBe(true);
+});

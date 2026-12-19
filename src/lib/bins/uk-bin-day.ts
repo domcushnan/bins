@@ -1,3 +1,4 @@
+import {MapHandoff} from './map-handoff';
 import {bostonEvent,bostonVisits} from './boston-holidays';
 import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
 import {createHash} from 'node:crypto';
@@ -524,7 +525,15 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
     }
     // A provider handoff or wrong-property response is not evidence that
     // this home has no dates. Do not store either as a negative match.
-    const parsed=response.safeParse(await r.json());
+    const body:unknown=await r.json();
+    const parsed=response.safeParse(body);
+    if(!parsed.success){
+      const handoff=z.object({
+        council:z.literal(area),uprn:z.literal(id),dates:z.array(z.unknown()).length(0).nullish(),
+        deeplink:z.union([z.object({}),z.string().trim().min(1)]),
+      });
+      if(handoff.safeParse(body).success)throw new MapHandoff();
+    }
     if(!parsed.success || parsed.data.council!==area || parsed.data.uprn!==id)
       throw new Error('Unverified calendar');
     const data=parsed.data;

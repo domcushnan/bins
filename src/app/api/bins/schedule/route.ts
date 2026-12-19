@@ -1,3 +1,4 @@
+import {MapHandoff} from '@/lib/bins/map-handoff';
 import {weekdayCalendar} from '@/lib/bins/weekday-codes';
 import {withWeekdayCalendar} from '@/lib/bins/weekday-calendar';
 import {requiresStreet,numberedArea} from '@/lib/bins/map-codes';
@@ -238,7 +239,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({gss_code,uprn,council:place.match.council_name,address:choice.display,
         postcode:choice.postcode,...entry,
         ...(gss_code==='E07000136'?scheduleDates(gss_code,entry.collections):{})});
-    }catch{
+    }catch(error){
+      if(error instanceof MapHandoff)return fail('No dates supplied','map_handoff',404);
       return fail('Calendar unavailable','map_unavailable',502);
     }
   }

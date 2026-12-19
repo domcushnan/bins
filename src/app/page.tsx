@@ -1,5 +1,6 @@
 'use client';
 
+import BostonChanges from '@/components/BostonChanges';
 import FulhamTimetable from '@/components/FulhamTimetable';
 import {southHollandGaps} from '@/lib/bins/south-holland';
 import {blackpoolCycle} from '@/lib/bins/blackpool-cycle';
@@ -1323,6 +1324,8 @@ export default function BinsPage() {
             {previous?.name==='addresses' && previous.gssCode==='E07000148' &&
               <p>The council’s standard calendar may not apply to communal bins. No dates have been inferred.</p>}
             <p>{stage.error.detail}</p>
+            {stage.error.missingDates && previous?.name==='addresses' && previous.gssCode==='E07000136' &&
+              <BostonChanges today={londonDateKey(now)} />}
             {previous?.name==='addresses' && previous.gssCode==='E09000033' && previous.addresses[0]?.uprn.startsWith('pm-') &&
               <p><button className="k-link" onClick={()=>search(undefined,false)}>Search by street name instead</button></p>}
             {previous?.name==='addresses' && ((previous.gssCode==='E07000172' && previous.addresses[0]?.uprn.startsWith('bx-')) || (previous.gssCode==='E07000173' && previous.addresses[0]?.uprn.startsWith('gd-'))) && !privateFile &&

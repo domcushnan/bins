@@ -9,6 +9,7 @@ import type { BinAddress, BinSchedule, BinsErrorCode } from './types';
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface FriendlyError {
+  missingDates?: boolean;
   title: string;
   detail: string;
 }
@@ -65,7 +66,13 @@ const MESSAGES: Record<BinsErrorCode, FriendlyError> = {
     title: 'No current stored dates for this property.',
     detail: 'This area uses scheduled updates. Try again after the next refresh.',
   },
+  map_handoff: {
+    title: 'No dates supplied for this home.',
+    detail: 'UK Bin Day returned a link without a collection schedule. We can’t confirm your dates from that response.',
+    missingDates: true,
+  },
   map_no_dates: {
+    missingDates: true,
     title: 'No dates confirmed for this home.',
     detail: 'Check your postcode and selection. If your home is missing, don’t choose a neighbour.',
   },

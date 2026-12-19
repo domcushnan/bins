@@ -88,6 +88,8 @@ function errorText(err: BinsErrorResponse | null, fallback: string): string {
     case 'adapter_failed':
     case 'address_lookup_failed':
       return "The council's own website is not answering right now. Try again later."
+    case 'map_handoff':
+      return 'The provider returned a link without dates for this property.'
     case 'map_no_dates':
       return 'No dates confirmed for the selected point. Verify the postcode and property.'
     case 'map_unavailable':
