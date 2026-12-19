@@ -866,6 +866,10 @@ it('distinguishes an empty matched handoff without following or caching a link',
   vi.useFakeTimers();vi.setSystemTime(now);vi.stubGlobal('fetch',call);
   const lookup=()=>mapLookup(input.uprn,'PE20 2BU',council,'10','Example Street');
   await expect(lookup()).rejects.toThrow('No dates in provider handoff');
+  vi.advanceTimersByTime(59999);
+  await expect(lookup()).rejects.toThrow('No dates in provider handoff');
+  expect(call).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(1);
   for(let i=0;i<3;i++)await expect(lookup()).rejects.toThrow('Unverified calendar');
   expect((await lookup())?.collections[0].date).toBe('2026-12-28');
   expect(call).toHaveBeenCalledTimes(5);
@@ -925,4 +929,24 @@ it('retains the warning on the disputed Gateshead postcode',async()=>{
   const options=await mapPoints({postcode:'NE8 4QB',gss_code:'E08000037',council_name:'Gateshead',latitude:54.95,longitude:-1.6});
   expect(options).toHaveLength(1);
   expect(options[0].postcodeConflict).toBe(true);
+});
+
+it('keeps link-only cooldowns local to one selection and never prolongs them on a hit',async()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const id='12345001',other='12345002';
+  const call=vi.fn()
+    .mockResolvedValueOnce(Response.json({council:input.council,uprn:id,dates:[],deeplink:'ignored'}))
+    .mockResolvedValueOnce(Response.json({...input,uprn:other}))
+    .mockResolvedValueOnce(Response.json({...input,uprn:id}));
+  vi.stubGlobal('fetch',call);
+  const lookup=(key=id)=>mapLookup(key,'ZZ9 7XY');
+  const pair=await Promise.allSettled([lookup(),lookup()]);
+  expect(pair.map(r=>r.status==='rejected' && r.reason.message)).toEqual(Array(2).fill('No dates in provider handoff'));
+  expect((await lookup(other))?.collections).toHaveLength(3);
+  vi.advanceTimersByTime(45000);
+  await expect(lookup()).rejects.toThrow('No dates in provider handoff');
+  expect(call).toHaveBeenCalledTimes(2);
+  vi.advanceTimersByTime(15000);
+  expect((await lookup())?.collections).toHaveLength(3);
+  expect(call).toHaveBeenCalledTimes(3);
 });

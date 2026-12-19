@@ -4,7 +4,7 @@ import {stocktonDate} from './stockton-holidays';
 import {MapHandoff,MapPause} from './map-handoff';
 import {bostonEvent,bostonVisits} from './boston-holidays';
 import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
-import {createHash} from 'node:crypto';
+import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {exeterGardenPause} from './exeter-garden';
 // Public schedule API only. Never request an address list from UK Bin Day.
 // https://ukbinday.co.uk/api-docs
@@ -523,17 +523,22 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
 
 let resume=0;
 type Entry={printed?:import('./bolsover').PrintedCalendars,collections:BinCollection[],cached_at:string,retrieved_at:string,expires_at:string};
-const memo=new Map<string,{expires:number,task:Promise<Entry|null>}>();
+const salt=randomBytes(32);
+const memo=new Map<string,{expires:number,task:Promise<Entry|null>|null}>();
 export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string,street?:string,zone?:BinSchedule['bolsoverCalendar']){
   if(!/^\d{5,12}$/.test(id)) return null;
   if(numberedArea(area)?!/^[1-9]\d{0,3}$/.test(houseNumber??''):houseNumber!==undefined)return null;
   if(requiresStreet(area)?!/^[A-Za-z .’'-]{2,75}$/.test(street??''):street!==undefined)return null;
   const day=londonDateKey(new Date());
-  const keyFor=(calendar:typeof zone)=>area+'/'+(calendar??'')+'/'+id+'/'+(street??'')+'/'+(houseNumber??'')+'/'+postcode+'/'+day;
+  const keyFor=(calendar:typeof zone)=>createHmac('sha256',salt)
+    .update(JSON.stringify([area,calendar,id,street,houseNumber,postcode,day])).digest('hex');
   const key=keyFor(zone);
   const now=Date.now();
   const saved=memo.get(key);
-  if(saved && saved.expires>now) return saved.task;
+  if(saved && saved.expires>now){
+    if(saved.task===null)throw new MapHandoff();
+    return saved.task;
+  }
   if(now<resume)throw new MapPause(resume);
   const budget=checkRateLimit('uk-bin-day',20,60000);
   if(!budget.allowed)throw new MapPause(now+budget.retryAfterSeconds*1000);
@@ -615,7 +620,12 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
       memo.set(key,{task,expires:rows?Date.parse(rows.expires_at):Date.now()+300000});
     return rows;
   }catch(error){
-    if(memo.get(key)?.task===task)memo.delete(key);
+    if(memo.get(key)?.task===task){
+      // Suppress immediate repeats of an exact, link-only reply. Retain
+      // neither the link nor a rejected promise. Other failures can retry.
+      if(error instanceof MapHandoff)memo.set(key,{expires:Date.now()+60000,task:null});
+      else memo.delete(key);
+    }
     throw error;
   }
 }
