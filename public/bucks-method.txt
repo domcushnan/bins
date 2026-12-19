@@ -31,3 +31,12 @@ Rebuild with /bucks-north.py using Python, osmium and Shapely 2
 python bucks-north.py uprn.zip boundary.json bucks-north.json buckinghamshire.osm.pbf ud.zip src/lib/bins/bucks-areas.json
 No council schedule data in this download. Optional single weekday check uses
 https://www.arcgis.com/home/item.html?id=bfaeaf6609df45e79aa1bc5ed597c8f0
+
+19 December update
+Each numbered house needs exactly one OS Open UPRN inside its mapped
+footprint. Shared coordinates count towards this check. We reject a
+conflicting postcode. Where the building lacks a postcode, we use the
+September directory for that property only when there are at least
+three eligible houses on the same street in the same postcode unit.
+Explicit building postcodes take precedence over duplicate candidates.
+No dates or rotations are inferred from nearby properties.

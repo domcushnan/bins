@@ -35,7 +35,16 @@ with zipfile.ZipFile(args.archive) as archive:
                 if not shapely.contains_xy(border,float(x),float(y)):continue
                 if not key.isdigit():raise ValueError('Invalid property reference')
                 points[round(float(lat)*1000000),round(float(lon)*1000000)].add(int(key))
-rows=[(y,x,str(next(iter(ids)))) for (y,x),ids in sorted(points.items()) if len(ids)==1]
+# Include shared coordinates as blockers when testing a footprint.
+rows=[(y,x,str(ref)) for (y,x),ids in sorted(points.items()) for ref in sorted(ids)]
+north=set(json.loads(args.areas.read_text())['north'].split())
+directory={}
+with zipfile.ZipFile(args.onsud) as archive:
+ for row in archive.open('Data/ONSUD_E128_SEP_2026_SE.csv'):
+  ref,_,_,pc,_,_,district,_=row.split(b',',7)
+  if district==b'E06000060':
+   postcode=' '.join(pc.decode().split())
+   if postcode.replace(' ','') in north:directory[ref.decode()]=postcode
 def join(pbf,rows):
  points=shapely.points([(int(x)/1e6,int(y)/1e6) for y,x,_ in rows])
  tree=shapely.STRtree(points)
@@ -45,7 +54,7 @@ def join(pbf,rows):
   pc=way.tags.get('addr:postcode','').upper()
   n=way.tags.get('addr:housenumber','')
   street=way.tags.get('addr:street','')
-  if not re.fullmatch('[A-Z]{1,2}[0-9]{1,2} [0-9][A-Z]{2}',pc) or not re.fullmatch('[0-9]{1,4}',n) or not street:continue
+  if (pc and not re.fullmatch('[A-Z]{1,2}[0-9]{1,2} [0-9][A-Z]{2}',pc)) or not re.fullmatch('[1-9][0-9]{0,3}',n) or not street:continue
   try:
    if not way.is_closed():continue
    poly=Polygon([(nd.lon,nd.lat) for nd in way.nodes])
@@ -54,29 +63,32 @@ def join(pbf,rows):
   if not re.fullmatch(r"[A-Za-z .’'-]{2,75}",street):continue
   if not poly.is_valid:continue
   ids=tree.query(poly,predicate='contains')
-  if len(ids)==1:matches[pc].append((n,street,rows[ids[0]][2]))
+  if len(ids)!=1:continue
+  ref=rows[ids[0]][2]
+  # Never override a conflicting postcode. Fill an absent one only for
+  # a district and area checked property reference.
+  unit=pc or directory.get(ref)
+  if unit:matches[unit].append((n,street,ref,bool(pc)))
 
- keys=collections.Counter(key for group in matches.values() for _,_,key in group)
+ # Prefer explicit, uniquely labelled and located homes. A second,
+ # postcode-less candidate with a similar label cannot displace one.
+ explicit_labels={(n,s.casefold()) for group in matches.values() for n,s,_,present in group if present}
+ explicit_numbers={(pc,n) for pc,group in matches.items() for n,_,_,present in group if present}
+ for pc,group in matches.items():
+  matches[pc]=[r for r in group if r[3] or
+               ((r[0],r[1].casefold()) not in explicit_labels and (pc,r[0]) not in explicit_numbers)]
+ keys=collections.Counter(key for group in matches.values() for _,_,key,_ in group)
+ labels=collections.Counter((n,s.casefold()) for group in matches.values() for n,s,_,_ in group)
  out={}
  for pc,group in sorted(matches.items()):
-  counts=collections.Counter(n for n,_,_ in group)
-  addresses=[(n,street,key) for n,street,key in group if counts[n]==1 and keys[key]==1]
-  if addresses:out[pc]=sorted(addresses,key=lambda row:(row[1],int(row[0])))
+  counts=collections.Counter(n for n,_,_,_ in group)
+  eligible=[(n,s,key,explicit) for n,s,key,explicit in group if directory.get(key)==pc and
+            counts[n]==1 and keys[key]==1 and labels[n,s.casefold()]==1]
+  streets=collections.Counter(s.casefold() for _,s,_,_ in eligible)
+  homes=[[n+' '+s,key] for n,s,key,explicit in sorted(eligible,key=lambda r:(r[1],int(r[0])))
+         if explicit or streets[s.casefold()]>=3]
+  if homes:out[pc]=homes
  return out
-result=join(args.pbf,rows)
-
-m=result
-north=set(json.loads(args.areas.read_text())['north'].split())
-lookup={k:pc for pc,rows in m.items() if pc.replace(' ','') in north for _,_,k in rows}
-valid=set()
-with zipfile.ZipFile(args.onsud) as archive:
- for row in archive.open('Data/ONSUD_E128_SEP_2026_SE.csv'):
-  ref,_,_,pc,_,_,district,_=row.split(b',',7)
-  if district==b'E06000060' and lookup.get(ref.decode())==' '.join(pc.decode().split()):valid.add(ref.decode())
-counts=collections.Counter((n,s.casefold()) for rows in m.values() for n,s,k in rows)
-out={}
-for pc,rows in sorted(m.items()):
- homes=[[n+' '+s,k] for n,s,k in rows if k in valid and counts[n,s.casefold()]==1 and re.fullmatch('[1-9][0-9]{0,3}',n)]
- if homes:out[pc]=homes
+out=join(args.pbf,rows)
 assert len({ref for group in out.values() for _,ref in group})==sum(map(len,out.values()))
 args.output.write_text(json.dumps(out,separators=(',',':')))
