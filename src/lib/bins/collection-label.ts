@@ -367,7 +367,12 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if (code === 'E09000018' && c.notes && ['glass','recycling'].includes(c.bin_type)) return c.notes;
   if (code === 'E07000108' && c.notes?.startsWith('Paper/Card')) return 'Paper and card';
   if (['E07000079','E07000080','E07000181'].includes(code) && c.notes) return c.notes;
-  if (code === 'S12000033' && c.notes === 'Food and Garden Bin') return 'Food and garden waste';
+  if(code==='S12000033'){
+    const item=standardContainers(code,c)[0];
+    if(item?.lid==='brown')return 'Food and permitted garden waste · Brown lid';
+    if(item?.lid==='blue')return 'Mixed recycling · Blue lid';
+    if(item?.colour==='grey')return 'General waste · Grey bin';
+  }
   if (code === 'S12000017' && c.bin_type==='recycling' && c.notes) return c.notes;
   if (code === 'S12000038') {
     if (c.colour === 'blue') return 'Paper and cardboard';

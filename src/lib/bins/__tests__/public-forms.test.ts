@@ -1,3 +1,4 @@
+import {collectionLabel} from '../collection-label';
 import {standardContainers} from '../containers';
 import {it,expect} from 'vitest';
 import {aberdeenDates} from '../adapters/aberdeen';
@@ -21,6 +22,11 @@ Tuesday 05 January 2027`,now);
   expect(rows.every(row=>row.dateSource==='council')).toBe(true);
   const standard=rows.flatMap(row=>standardContainers('S12000033',row));
   expect(rows.flatMap(row=>standardContainers('S12000033',{...row,dateSource:undefined}))).toEqual(standard);
+  for(const dateSource of ['council',undefined] as const){
+    expect(rows.map(row=>collectionLabel('S12000033',{...row,dateSource}))).toEqual([
+      'Mixed recycling · Blue lid','Food and permitted garden waste · Brown lid','General waste · Grey bin',
+    ]);
+  }
   expect(standard).toEqual([
     {kind:'bin',colour:null,lid:'blue',contents:'Mixed recycling'},
     {kind:'bin',colour:null,lid:'brown',contents:'Food and permitted garden waste'},
