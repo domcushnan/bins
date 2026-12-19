@@ -56,6 +56,8 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Pr
   const [expanded,setExpanded]=useState(false);
   const matched=choices.filter(c=>c.point?.postcodeMatch).length;
   const narrow=!expanded && matched>0 && matched<choices.length;
+  const wide=choices.some(c=>c.point?.distant);
+  const fitPostcode=narrow || (wide && matched===choices.length);
   const [chosen,setChosen]=useState<number>();
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -66,11 +68,11 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Pr
     let map:import('leaflet').Map|undefined;
     import('leaflet').then(L=>{
       if(disposed)return;
-      const view=L.map(node,{minZoom:14,maxZoom:21}).setView([centre.centreLat,centre.centreLng],18);
+      const view=L.map(node,{minZoom:wide?7:12,maxZoom:21}).setView([centre.centreLat,centre.centreLng],18);
       map=view;
       const bounds=L.latLngBounds(choices.flatMap(a=>a.point && (!narrow || a.point.postcodeMatch)?[L.latLng(a.point.lat,a.point.lng)]:[]));
       overview.current=()=>view.fitBounds(bounds,{padding:[24,24],maxZoom:18});
-      if(narrow) view.fitBounds(bounds,{padding:[24,24],maxZoom:19});
+      if(fitPostcode) view.fitBounds(bounds,{padding:[24,24],maxZoom:19});
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
         attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         maxNativeZoom:19,maxZoom:21
@@ -90,11 +92,12 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Pr
       });
     }).catch(()=>setFailed(true));
     return ()=>{disposed=true;overview.current=null;map?.remove();};
-  },[choices,narrow]);
+  },[choices,narrow,wide,fitPostcode]);
   return <section>
     <h2 className="k-section-title">Select your home on the map
-      <small>{providerArea?providerArea:manual?'Perth and Kinross':'North Ayrshire'} · Zoom in and choose the dot on your building. {narrow?`Showing ${matched} locations listed under ${choices[0].postcode} in the ONS directory. Some may have no household service.`:'Nearby postcodes are included.'} If your home is missing or unclear, don’t choose a neighbour.</small>
+      <small>{providerArea?providerArea:manual?'Perth and Kinross':'North Ayrshire'} · Zoom in and choose the dot on your building. {fitPostcode?`Showing ${matched} locations listed under ${choices[0].postcode} in the ONS directory. Some may have no household service.`:'Nearby postcodes are included.'} If your home is missing or unclear, don’t choose a neighbour.</small>
     </h2>
+    {wide && <p className="k-hint">Some postcode matches are more than 3 km from the centre. Zoom in to check your building before selecting it.</p>}
     {fallback && <p className="k-hint">Shared locations and some flats are omitted. If you can’t identify your home, <button type="button" className="k-link" onClick={fallback}>{fallbackLabel??'use weekday estimates instead'}</button>.</p>}
     {manual && <p className="k-hint">Some points are businesses or other sites without household collections. Shared points are omitted. <button type="button" className="k-link" onClick={manual}>Use my property number instead</button></p>}
     {matched>0 && matched<choices.length && <button className="k-link" type="button" onClick={()=>{
@@ -103,7 +106,7 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Pr
       setExpanded(!expanded);
     }}>{narrow?'Include nearby postcodes':'Show only '+choices[0].postcode}</button>}
     <div ref={host} aria-label="Nearby property locations" style={{height:355,borderRadius:16,isolation:'isolate'}} />
-    <button type="button" className="k-link" onClick={()=>overview.current?.()}>{narrow?'Fit postcode points on map':'Show all nearby points'}</button>
+    <button type="button" className="k-link" onClick={()=>overview.current?.()}>{fitPostcode?'Fit postcode points on map':'Show all nearby points'}</button>
     {failed && <p role="alert">Some map details could not load. Only continue if you can identify your building.</p>}
     {providerArea && <ProviderNotice />}
     {chosen!==undefined && <button type="button" className="k-btn" style={{marginTop:14}} onClick={()=>select(choices[chosen])}>Show bin days for the orange point</button>}

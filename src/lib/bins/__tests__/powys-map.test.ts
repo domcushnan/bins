@@ -21,11 +21,13 @@ it('rejects other properties, other authorities, unsupported labels and link-onl
   for(const change of [{council:'E06000010'},{uprn:'12345679'},{dates:[row('2026-12-21','unknown')]},{deeplink:{}}])
     expect(mapEvents({...input,...change},input.uprn,now)).toEqual([]);
 });
-it('offers only distinct nearby Powys locations',async()=>{
+it('caps nearby points and retains exact Powys matches even with an offset centre',async()=>{
   const place={postcode:'SY22 6FG',gss_code:'W06000023',council_name:'Powys',latitude:52.775,longitude:-3.07};
   const choices=await mapPoints(place);
   expect(choices.length).toBeGreaterThan(0);
-  expect(choices.length).toBeLessThanOrEqual(250);
+  expect(choices.filter(c=>!c.point?.postcodeMatch)).toHaveLength(250);
+  expect(choices.slice(250)).toHaveLength(11);
+  expect(choices.slice(250).every(c=>c.point?.postcodeMatch && c.point.distant)).toBe(true);
   expect(new Set(choices.map(a=>a.uprn)).size).toBe(choices.length);
   expect(await mapPoints({...place,gss_code:'E06000011'})).toEqual([]);
   expect(await mapPoints({...place,latitude:undefined})).toEqual([]);

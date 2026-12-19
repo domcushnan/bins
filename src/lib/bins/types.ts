@@ -17,7 +17,7 @@ export interface BinAddress {
   suggestedWeekday?: 'Thursday' | 'Monday'
   suggestedCalendar?: 'North' | 'South'
   postcodeConflict?: boolean
-  point?: {postcodeMatch?:boolean;lat:number;lng:number;centreLat:number;centreLng:number}
+  point?: {postcodeMatch?:boolean;distant?:boolean;lat:number;lng:number;centreLat:number;centreLng:number}
   uprn: string
   display: string
   postcode: string

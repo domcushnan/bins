@@ -60,3 +60,21 @@ it.each(samples)('only offers supplementary labels at exact postcode points in %
   expect(new Set(named.map(a=>a.display)).size).toBe(count);
   expect(new Set(offers.map(a=>a.uprn)).size).toBe(offers.length);
 });
+
+it.each([
+  ['LD6 5HF','W06000023',52.253565,-3.63854,83,46],
+  ['NP8 1NU','W06000023',51.85378,-3.278037,83,23],
+  ['G76 0PW','S12000011',55.703819,-4.269222,16,1],
+  ['CF32 8AH','W06000013',51.626633,-3.585383,50,1],
+] as const)('keeps remote exact postcode points separate from nearby suggestions at %s',async(postcode,gss_code,latitude,longitude,total,remote)=>{
+  const input={postcode,gss_code,latitude,longitude,council_name:'Test'};
+  const offers=await mapPoints(input);
+  const nearby=await mapPoints({...input,postcode:'ZZ1 1ZZ'});
+  expect(offers.slice(0,nearby.length).map(c=>c.uprn)).toEqual(nearby.map(c=>c.uprn));
+  expect(offers.filter(c=>c.point?.postcodeMatch)).toHaveLength(total);
+  expect(new Set(offers.map(c=>c.uprn)).size).toBe(offers.length);
+  const added=offers.filter(c=>c.point?.distant);
+  expect(added).toHaveLength(remote);
+  expect(added.every(c=>c.point?.postcodeMatch && !c.display.includes(','))).toBe(true);
+  expect(nearby.every(c=>!c.point?.distant && !c.point?.postcodeMatch)).toBe(true);
+});

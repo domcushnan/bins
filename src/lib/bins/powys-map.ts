@@ -70,13 +70,24 @@ const postcodeLayers={
   E06000010:()=>import('./map-postcodes/E06000010.json'),
   E06000024:()=>import('./map-postcodes/E06000024.json'),
 };
-type Directory={codes:Map<string,number>;ids:Buffer};
+type Directory={codes:Map<string,number>;ids:Buffer;first:Uint32Array;next:Uint32Array};
 export function pointDirectory(points:string,count:number,data:{sha256:string;codes:string;index:string}):Directory|null{
   if(createHash('sha256').update(points).digest('hex')!==data.sha256)return null;
   const ids=Buffer.from(data.index,'base64');
   if(ids.length!==count*2)return null;
   const codes=new Map(data.codes.split(',').map((pc,i)=>[pc,i+1]));
-  return {codes,ids};
+  // Link exact directory matches once per layer. One-based row indices
+  // reserve zero for the end of a list. No full scan on a postcode lookup.
+  const first=new Uint32Array(codes.size+1);
+  const next=new Uint32Array(count);
+  for(let i=count-1;i>=0;i--){
+    const code=ids.readUInt16LE(i*2);
+    if(!code)continue;
+    if(code>codes.size)return null;
+    next[i]=first[code];
+    first[code]=i+1;
+  }
+  return {codes,ids,first,next};
 }
 type Layer={points:Float64Array;directory:Directory|null};
 // Packed triples avoid retaining hundreds of thousands of nested arrays.
@@ -274,9 +285,26 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
       if(p.postcodeMatch && !existing.has(p.id) && !labels?.has(String(p.id)))included.push(p);
     }
   }
-  return included
+  const offers:BinAddress[]=included
     .map(({y,x,id,postcodeMatch})=>({
       postcode,uprn:'pm-'+id,display:labels?.get(String(id))??(postcodeMatch?extra?.get(String(id)):undefined)??'Selected property near '+postcode,
       point:{...(postcodeMatch?{postcodeMatch:true}:{}),lat:y/1e6,lng:x/1e6,centreLat:latitude,centreLng:longitude},
     }));
+  // A rural postcode can extend well beyond its centre. Keep the old offer
+  // order and the radius for neighbours. A directory match alone can add
+  // a selectable point, never an uncorroborated street label or a schedule.
+  if(target && directory){
+    const existing=new Set(included.map(p=>p.id));
+    for(let row=directory.first[target];row;row=directory.next[row-1]){
+      const i=(row-1)*3;
+      const id=points[i+2];
+      if(existing.has(id))continue;
+      const lat=points[i]/1e6,lng=points[i+1]/1e6;
+      const distant=Math.hypot((lat-latitude)*111200,(lng-longitude)*scale)>3000;
+      offers.push({postcode,uprn:'pm-'+id,display:'Selected property near '+postcode,
+        point:{postcodeMatch:true,...(distant?{distant:true}:{}),lat,lng,centreLat:latitude,centreLng:longitude}});
+      existing.add(id);
+    }
+  }
+  return offers;
 }
