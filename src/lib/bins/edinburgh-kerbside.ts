@@ -1,3 +1,4 @@
+import {checkThursdays} from './edinburgh-thursdays';
 import type {BinCollection} from './types';
 import {daysBetween} from './collection-time';
 
@@ -22,7 +23,7 @@ const wed2=new Set([
 // selected address. No projected glass collections or postcode-wide defaults.
 // https://www.edinburgh.gov.uk/downloads/file/30262/wednesday-2-kerbside-calendar
 export function edinburghKerbside(street:string,events:BinCollection[]){
-  const rows=[...events];
+  const rows=[...checkThursdays(street,events)];
   const dates=(type:BinCollection['bin_type'])=>rows.filter(c=>c.bin_type===type).map(c=>c.date).sort();
   const recycling=dates('recycling');
   const general=dates('general');
@@ -34,7 +35,8 @@ export function edinburghKerbside(street:string,events:BinCollection[]){
   // https://www.edinburgh.gov.uk/festivedates
   // https://www.edinburgh.gov.uk/foodwaste
   // Only identify the weekly organic stream within the brown-bin pause.
-  const paused=dates('other').filter(d=>d>='2026-12-14' && d<='2027-01-10');
+  const paused=rows.filter(c=>c.bin_type==='other' && c.notes==='Organic waste (type unconfirmed)')
+    .map(c=>c.date).sort().filter(d=>d>='2026-12-14' && d<='2027-01-10');
   if(paused.length<2||!paused.every((d,i)=>!i||daysBetween(paused[i-1],d)===7))return rows;
   return rows.map((row):BinCollection=>row.bin_type==='other' && row.notes==='Organic waste (type unconfirmed)' &&
     paused.includes(row.date)?{...row,bin_type:'food',notes:'Food caddy'}:row);

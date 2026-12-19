@@ -2,6 +2,7 @@
 
 import {swatches as COLOUR_SWATCH, bridgendGuide, bridgendRecycling, powysBoxes, powysPolicy, southHamsRecycling, southHamsGuide, deanRecycling, cotswoldRecycling, cotswoldGuide} from '@/lib/bins/containers';
 import type {BucksArea} from '@/lib/bins/types';
+import {thursdayDispute} from '@/lib/bins/edinburgh-thursdays';
 import BucksContainers from '@/components/BucksContainers';
 import CollectionIcon from '@/components/CollectionIcon';
 
@@ -931,7 +932,7 @@ export default function BinsPage() {
                 <>Glass on 23 December matches the <a href="https://www.edinburgh.gov.uk/downloads/file/30262/wednesday-2-kerbside-calendar">council’s Wed_2 calendar</a> and the recycling date for this address.</>:
                 'Glass may be missing.'}
                 {today<='2027-01-04' && <> No collections on 25 December or 1 January. For affected Friday rounds, put wheelie bins and glass boxes out on {today<='2026-12-28'?'27 December or 3 January':'3 January'} for Sunday or Monday collection. Friday food moves to {today<='2026-12-28'?'28 December or 4 January':'4 January'}. City-centre red and blue boxes and recycling gull-proof sacks move to Saturday. </>}
-                {data.collections.some(c=>c.bin_type==='food') && 'Weekly organic visits during the garden pause are shown as food.'} {data.collections.some(c=>c.bin_type==='other') && 'Other organic visits are unconfirmed.'} {today<='2027-01-12' && <> Brown garden bins are <a href="https://www.edinburgh.gov.uk/festivedates">paused from 14 December to 12 January</a>.</>}</>:
+                {data.collections.some(c=>c.bin_type==='food') && 'Weekly organic visits during the garden pause are shown as food.'} {data.collections.some(c=>c.notes==='Organic waste (type unconfirmed)') && 'Other organic visits are unconfirmed.'} {today<='2027-01-12' && <> Brown garden bins are <a href="https://www.edinburgh.gov.uk/festivedates">paused from 14 December to 12 January</a>.</>}</>:
               data.gss_code==='E07000225'?'Next dates via Binable. Check the orange-lidded food bin separately as its day may differ. Garden waste is for subscribers only. The council has not independently confirmed this address match.':
               data.gss_code==='E07000086'?'Next dates via Binable. Food is collected weekly. Only reported dates are shown. Garden waste requires a subscription and pauses for two weeks over Christmas and New Year. Shared bins may differ.':
               data.gss_code==='E06000043'?'Dates via Binable. Garden collections may be missing.'+
@@ -1091,6 +1092,8 @@ export default function BinsPage() {
           const perth=data.gss_code==='S12000048';
           const powys = data.gss_code === 'W06000023';
           const edinburgh = data.gss_code==='S12000036';
+          const thursdays=edinburgh && data.provider==='binable'
+            ? data.collections.filter(c=>c.date>=today).map(thursdayDispute).filter(c=>c!==undefined) : [];
           const bucks = data.uprn.startsWith('bucks-');
           const rutland = data.gss_code==='E06000017';
           const city=data.gss_code===CITY_CODE?cityService(data.postcode,data.uprn):undefined;
@@ -1145,6 +1148,14 @@ export default function BinsPage() {
               </div>
 
               {!printedRound && !data.uprn.startsWith('nl26-') && ['E07000079','E07000080','E07000181'].includes(data.gss_code) && <p className="k-hint">The council lists the weekday, day and month. We match those to the next matching date within 60 days.</p>}
+              {thursdays.length>0 && <section className="k-card k-message" aria-label="Conflicting bin types">
+                <h2>Check which bin is due</h2>
+                <p>Binable and the <a href={thursdays[0].url}>council’s {thursdays[0].code} street calendar</a> disagree. Check your household calendar before putting a bin out.</p>
+                {thursdays.map(row=><p key={row.date}>
+                  <strong>{formatCollectionDate(row.date)}</strong><br/>
+                  Council · {row.council}<br/>Binable · {row.provider}
+                </p>)}
+              </section>}
               {disputed && <section className="k-card k-message" aria-label="Conflicting collection dates">
                 <h2>Check your New Year collection</h2>
                 <p>The calendar lists {disputed.toLowerCase()} on both Friday 1 January and Saturday 2 January. We can’t confirm which date applies, so both are excluded from the schedule below.</p>

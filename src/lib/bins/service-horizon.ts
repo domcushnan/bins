@@ -1,3 +1,4 @@
+import {thursdayDispute} from './edinburgh-thursdays';
 import {daysBetween,formatCollectionDate} from './collection-time';
 import type {BinCollection} from './types';
 
@@ -26,10 +27,11 @@ export function binableHorizon(visits:BinCollection[],today:string,code?:string)
   const end=rows.map(v=>v.date).sort().at(-1);
   if(!end)return null;
   const limits=[];
+  const disputed=code==='S12000036' && rows.some(thursdayDispute);
   for(const type of ['general','recycling'] as const){
     const last=rows.filter(v=>v.bin_type===type).map(v=>v.date).sort().at(-1);
     const name=type==='general'?'General waste':'Recycling';
-    if(!last)limits.push(name+' dates are missing.');
+    if(!last)limits.push(name+(disputed?' dates are unconfirmed.':' dates are missing.'));
     else if(daysBetween(last,end)>=7)limits.push(name+' dates end on '+formatCollectionDate(last)+'.');
   }
   // Chichester can list just one weekly food visit and an additional

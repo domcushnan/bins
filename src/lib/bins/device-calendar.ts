@@ -1,3 +1,4 @@
+import {checkThursdays} from './edinburgh-thursdays';
 import {matchesSharedVisits} from './bolsover';
 import {stocktonDate} from './stockton-holidays';
 import {bostonEvent,paperWindow} from './boston-holidays';
@@ -88,6 +89,11 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     }
     if(!binableArea(s.gss_code,s.postcode)||
       !s.address.endsWith(', '+s.postcode)||!/^\d+[a-z]? [^,]+, /i.test(s.address))return null;
+    if(s.gss_code==='S12000036'){
+      // Recheck older copies before displaying a bin colour.
+      const street=s.address.split(',')[0].replace(/^\d+[a-z]? /i,'');
+      return {...s,collections:checkThursdays(street,collections),uprn:'',council:cities.S12000036};
+    }
     const result=s.gss_code==='E06000018'?nottinghamDates(s.collections,today,s.newYearConflict):{collections,newYearConflict:undefined};
     if(!result.collections.length)return null;
     return {...s,...result,newYearConflict:result.newYearConflict,uprn:'',council:cities[s.gss_code]};

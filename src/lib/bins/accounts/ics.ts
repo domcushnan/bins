@@ -3,6 +3,7 @@ import {bostonEvent,bostonVisits} from '../boston-holidays';
 import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
 import {exeterGardenPause} from '../exeter-garden';
 import {fulhamDate} from '../fulham-holidays';
+import {thursdayDispute} from '../edinburgh-thursdays';
 import {nottinghamDates} from '../nottingham-dates';
 import {residentCode,residentDeadline} from '../resident-rounds';
 import { createHash } from 'node:crypto';
@@ -43,6 +44,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
   for (const raw of collections) {
     const c = code==='E06000066' ? somersetEvent(raw) : raw;
     if (!c) continue;
+    if(code==='S12000036' && thursdayDispute(c))continue;
     if(code==='N09000004' && c.dateSource==='estimate') continue;
     if(c.windowEnd || ((code==='S12000036' || code==='N09000004') && (!c.dateSource || c.date==='2026-12-25' || c.date==='2027-01-01'))) continue;
     if(code==='E07000228' && c.bin_type==='garden' && midSussexGardenPause(c.date))continue;
