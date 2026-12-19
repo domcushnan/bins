@@ -1,5 +1,5 @@
 import {it,expect,vi} from 'vitest';
-import {savedAfterLookupFailure,recentSelection,readCopy,compareVisits,lifetime,shorterCalendar} from '../device-calendar';
+import {savedAfterLookupFailure,recentSelection,readCopy,compareVisits,lifetime,shorterCalendar,olderProviderCalendar} from '../device-calendar';
 import type {BinSchedule} from '../types';
 const now=new Date('2027-06-20T23:15:00Z');
 const home:BinSchedule={
@@ -233,4 +233,15 @@ it('warns when a refresh stops earlier without splicing old visits into it',()=>
   expect(shorterCalendar(home,{...fresh,collections:[home.collections[0]]},now)).toBeNull();
   expect(shorterCalendar(home,{...fresh,collections:[home.collections[2]]},now)).toBeNull();
   expect(shorterCalendar({...home,collections:[home.collections[1],{...home.collections[2],dateSource:'estimate'}]},fresh,now)).toBeNull();
+});
+
+it('distinguishes the actual calendar age from recent delivery for map points',()=>{
+  const point={...home,provider:undefined,gss_code:'W06000023',uprn:'pm-12345678',
+    address:'Selected property near SY22 6FG',postcode:'SY22 6FG',retrieved_at:now.toISOString(),
+    cached_at:new Date(+now-lifetime).toISOString()};
+  expect(olderProviderCalendar(point,now)).toBe(true);
+  expect(readCopy(JSON.stringify(point),now)).toBeNull();
+  expect(olderProviderCalendar(point,new Date(+now-1))).toBe(false);
+  for(const patch of [{stale:true},{stored:true},{rotherCopy:true},{retrieved_at:undefined},{uprn:''}])
+    expect(olderProviderCalendar({...point,...patch},now)).toBe(false);
 });

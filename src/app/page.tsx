@@ -40,7 +40,7 @@ import RutlandPicker from '@/components/RutlandPicker';
 import DerryPicker from '@/components/DerryPicker';
 import CausewayPicker from '@/components/CausewayPicker';
 import {binableArea,brightonArea} from '@/lib/bins/binable-areas';
-import {recentDeviceSelection,savedAfterLookupFailure} from '@/lib/bins/device-calendar';
+import {olderProviderCalendar,recentDeviceSelection,savedAfterLookupFailure} from '@/lib/bins/device-calendar';
 import DeviceCalendar from '@/components/DeviceCalendar';
 import BinableLookup from '@/components/BinableLookup';
 import SavedCalendar from '@/components/SavedCalendar';
@@ -902,6 +902,7 @@ export default function BinsPage() {
           const wolvesHoliday=wolves && today<='2026-12-31' && data.collections.some(c=>
             c.bin_type!=='garden' && new Date(c.date).getUTCDay()===5);
           const providerPoint=data.uprn.startsWith('pm-');
+          const olderCalendar=!privateFile && olderProviderCalendar(data,now);
           const hollandGaps=providerPoint && data.gss_code==='E07000140' && !data.stale && !privateFile
             ? southHollandGaps(data.collections,today) : [];
           const horizon=data.provider==='binable' ? binableHorizon(data.collections,today,data.gss_code)
@@ -1288,6 +1289,10 @@ export default function BinsPage() {
                   {stage.greenReminder && <p role="status">Reminders use your answer and listed bin days.{stage.greenReminder==='bin' && ' Garden waste requires a permit.'}</p>}
                 </section>
               )}
+              {olderCalendar && <p role="status" className="k-hint">
+                UK Bin Day supplied a cached calendar from <time dateTime={data.cached_at}>{new Date(data.cached_at).toLocaleString('en-GB',{timeZone:'Europe/London',dateStyle:'medium',timeStyle:'short'})}</time> UK time.
+                {' '}Dates may have changed. Saving is unavailable because the calendar is at least 24 hours old.
+              </p>}
               {stage.fromDevice && <p role="status" className="k-hint">{stage.paused && <strong>{stage.paused} No new dates were checked. </strong>}Saved copy from {relativeTime(data.cached_at,now)}. Dates may have changed.</p>}
               {/* Stale fallback: council failed, showing an older copy */}
               {data.stored && <p className="k-hint" role="status">
@@ -1572,7 +1577,7 @@ export default function BinsPage() {
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>
-                  : !data.stored && !leedsOpen && <span>Schedule loaded {relativeTime(data.cached_at, now)}</span>}
+                  : !data.stored && !leedsOpen && <span>{olderCalendar?'Calendar retrieved ':'Schedule loaded '}{relativeTime(olderCalendar?data.retrieved_at!:data.cached_at, now)}</span>}
                 <button onClick={reset} className="k-link">← New search</button>
               </div>
             </div>

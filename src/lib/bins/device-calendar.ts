@@ -39,6 +39,12 @@ const copy=z.object({
 export const DEVICE_KEY='bins:binable:home:1';
 export const lifetime=86400000;
 
+// Receipt of a cached response does not renew the source check.
+export function olderProviderCalendar(s:BinSchedule,now:Date){
+  return !!s.retrieved_at && s.uprn.startsWith('pm-') && !s.rotherCopy && !s.stored &&
+    !s.stale && now.getTime()-Date.parse(s.cached_at)>=lifetime;
+}
+
 export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
   if(!raw || raw.length>300000)return null;
   try{
