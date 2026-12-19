@@ -216,7 +216,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const addresses = detail ? await adapter.lookupAddresses(postcode, detail) : await adapter.lookupAddresses(postcode);
+    let addresses = detail ? await adapter.lookupAddresses(postcode, detail) : await adapter.lookupAddresses(postcode);
+    const district=lookup.match.causewayDistrict;
+    if(gss_code==='N09000004' && district && body.propertyMap===true){
+      addresses=addresses.map(a=>a.uprn.startsWith('week1/'+district+'/')?{...a,suggestedDistrict:true}:a);
+    }
     if (!local && !detail && !freshLookup && addresses.length && addresses.every(a => a.uprn)) await writeCachedAddresses(postcode, gss_code, addresses);
     return NextResponse.json({
       supported: true,

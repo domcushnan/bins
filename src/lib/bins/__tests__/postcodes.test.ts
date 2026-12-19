@@ -34,3 +34,23 @@ describe('lookupPostcode', () => {
     expect(friendlyError('postcode_lookup_unavailable').title).toMatch(/couldn’t check/);
   });
 });
+
+describe('Causeway postcode suggestions',()=>{
+  const district=async(lsoa11:unknown,quality=1,code='N09000004',postcode=PC)=>{
+    const result=await lookupPostcode(PC.toLowerCase().replace(' ',''),json(200,{
+      status:200,result:{postcode,quality,admin_district:'Test',codes:{admin_district:code,lsoa11}},
+    }));
+    return result.status==='found'?result.match.causewayDistrict:undefined;
+  };
+  it.each([['95JJ07W1','Coleraine'],['95EE13W1','Ballymoney'],['95RR13W1','Limavady'],['95UU99C6','Moyle']])(
+    'recognises former districts from 2011 geography %s',async(code,name)=>{
+      expect(await district(code)).toBe(name);
+    });
+  it('does not guess from a postcode, another authority, low quality match or malformed code',async()=>{
+    for(const value of [undefined,null,95,'95JJ','95UU99C6x','N21000362','95AA99C6'])
+      expect(await district(value)).toBeUndefined();
+    expect(await district('95JJ07W1',5)).toBeUndefined();
+    expect(await district('95JJ07W1',1,'N09000001')).toBeUndefined();
+    expect(await district('95JJ07W1',1,'N09000004','ZZ1 2ZZ')).toBeUndefined();
+  });
+});
