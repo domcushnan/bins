@@ -1,16 +1,20 @@
 import {expect,it} from 'vitest';
 import {mapPoints} from '../powys-map';
-import {rotherChecked} from '../rother-checked';
+import copies from '../rother-checked.json';
+import {checkedThrough} from '../coverage-window';
+import {rotherChecked,rotherExpiry} from '../rother-checked';
 import {readCopy} from '../device-calendar';
 
 const place={gss_code:'E07000064',postcode:'TN33 0BD',council_name:'Rother',latitude:50.916017,longitude:0.49578};
-const now=new Date('2026-12-18T23:00:00Z');
+const now=new Date('2026-12-19T08:00:00Z');
 
 it('uses the checked Rother dates for one offered home only, including the separate food day',async()=>{
   const offers=await mapPoints(place);
   const matches=offers.filter(o=>rotherChecked(o,now));
   expect(matches).toHaveLength(1);
   const hit=matches[0];
+  expect(rotherChecked({...hit,display:'Changed label'},now)).toBeNull();
+  expect(rotherChecked({...hit,postcodeConflict:true},now)).toBeNull();
   const schedule=rotherChecked(hit,now)!;
   expect(schedule.collections.map(v=>[v.date,v.bin_type])).toEqual([
     ['2026-12-23','general'],['2026-12-24','food'],['2027-01-02','recycling'],
@@ -34,4 +38,19 @@ it.each([
   const matches=offers.flatMap(o=>rotherChecked(o,now)?.collections??[]);
   expect(matches).toHaveLength(3);
   expect(matches.find(c=>c.bin_type==='food')?.date).toBe(food);
+});
+
+it('keeps the public coverage cutoff tied to the last complete Rother example',()=>{
+  const cutoffs=Object.values(copies).map(({events})=>{
+    expect(events.map(([,type])=>type).sort()).toEqual(['food','general','recycling']);
+    const days=events.map(([day])=>day);
+    expect(days).toEqual([...days].sort());
+    return days[0];
+  });
+  expect(checkedThrough.E07000064).toBe(cutoffs.sort().at(-1));
+});
+
+it('expires a date at London midnight including both clock changes',()=>{
+  expect(rotherExpiry('2027-03-28')).toBe('2027-03-28T23:00:00.000Z');
+  expect(rotherExpiry('2027-10-31')).toBe('2027-11-01T00:00:00.000Z');
 });

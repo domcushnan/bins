@@ -1,3 +1,5 @@
+import rother from './rother-checked.json';
+
 // Last published day across the checked samples in each time-limited area.
 // Individual lookups can run out earlier and filter their dates separately.
 export const checkedThrough:Record<string,string>={
@@ -9,7 +11,7 @@ export const checkedThrough:Record<string,string>={
     E07000117:'2027-03-25', E07000137:'2027-03-25', E06000006:'2027-03-25',
     E07000123:'2027-03-25',
     E07000140:'2026-12-24', // last day with the two confirmed Friday anchors
-    E07000064:'2026-12-23', // last sample with all three household services still upcoming
+    E07000064:Object.values(rother).map(row=>row.events.map(([day])=>day).sort()[0]).sort().at(-1)!,
     E06000053:'2027-01-04',
     S12000036:'2026-12-23',
     E07000181:'2027-03-31',

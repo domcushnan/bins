@@ -151,7 +151,7 @@ Newry, Mourne and Down supports a private selection via the council postcode pic
 
 Blackburn with Darwen supports one private selection. On refresh the worker checks the postcode list again and requires an exact match on both reference and label before reading the council calendar. If the property has changed, select it again. The snapshot includes individually dated entries only. Same-day food advice is separate. Publishing these files is disabled. Use a separate BINS_STORE_DIR if you already have another selection or scheduled job. Check reuse and automated access permission before scheduling.
 
-Blackpool, Rother and North Kesteven support private checks only. Each refresh checks the selected reference and address against the council picker. New addresses, missing matches and renamed properties require a new selection. The publish command stays disabled for these areas, even with an approval environment variable. Keep snapshots outside the checkout and avoid storing them in shared folders.
+The household worker supports private checks only for Blackpool, Rother and North Kesteven. Each refresh checks the selected reference and address against the council picker. New addresses, missing matches and renamed properties require a new selection. The publish command stays disabled for these areas, even with an approval environment variable. Keep snapshots outside the checkout and avoid storing them in shared folders.
 
 Refresh rechecks the selected property only. The worker compares upcoming events by date, stream, colour, frequency and notes, excluding elapsed visits. Added and removed entries include the rolling end of the calendar as well as corrections. A checked timestamp advances on success. The changed timestamp advances when the future series or label changes. A failed, empty or invalid response leaves the previous file intact. The worker uses a lock and an atomic rename. After a hard crash, remove worker.lock only once you know no worker remains.
 
@@ -200,3 +200,19 @@ Disabled by default. [WhenIsBins](https://whenisbins.com/v1/guide) requires a to
 The resident explicitly shares the postcode, then selects a council candidate or supplies the requested street and property. The second step can create a saved lookup with the provider. The route supports property_id and street_and_property only. For an offered property token it reads an existing calendar before submitting a job. Only an explicit no_schedule on that read allows creation. A street search has no known token and uses the provider lookup flow. Short-lived encrypted receipts bind the offered choice and any subsequent job to the postcode and council. The same receipt preserves the idempotency key for a retry within 15 minutes. Status checks wait at least five seconds, respect Retry-After and stop automatically after two minutes. Rate limits are per process. No background job or new database table is required.
 
 Only exact household results are displayed. The page preserves source links, evidence level, subscription warnings and confidence labels. No inferred visits, account saving, calendar exports or reminders are generated from this source. The route returns private, non-cacheable responses. No real provider lookup jobs are created by the unit tests. Validate against consenting households and council evidence before claiming live coverage.
+
+
+### Checking the four stored Rother examples
+
+The separate local Chrome checker compares the four existing examples with [Find My Nearest](https://www.rother.gov.uk/whenismybinday) © Rother District Council. See [reuse terms](https://www.rother.gov.uk/privacy-copyright-and-legal/). It has no address input, upload or publish command. It does not read private household snapshots.
+
+Use Python 3.9+ in a virtual environment with Playwright installed and local Chrome available.
+
+```sh
+python -B -m unittest discover -s scripts -p test_rother_check.py
+python -B scripts/rother_check.py
+```
+
+The manual check uses one postcode search and one offered selection per home. It waits at least 5 seconds between homes and stops on failed form requests, a mismatched address or unexpected dates. It requires all three domestic services within 42 days. Dates with omitted years must match a unique weekday and day in that window. No new visits are generated. Exit 0 means unchanged, 1 means dates differ and 2 means incomplete. Logs contain postcodes and dated services. No automatic job is installed. Review access permission before scheduling or extending checks.
+
+An optional new output filename outside the checkout saves a candidate for review only after all four checks succeed. Keep it private. Matching digests are pseudonymous. Verify any differences against the original service before updating rother-checked.json, run the tests and recheck the four production selections after release. The status page uses the latest of the four earliest visits as the last date with a complete example.
