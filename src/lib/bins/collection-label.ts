@@ -142,6 +142,10 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if(code==='E06000060'){
     if(c.dateSource==='calendar' && c.bin_type==='other')return 'Organic waste (type unconfirmed)';
     const north=c.bucksArea==='north';
+    if(c.bucksArea==='south' && c.bin_type==='recycling' && c.dateSource==='calendar'){
+      if(c.notes==='Paper and card')return 'Paper and card · Black box';
+      if(c.notes==='Mixed recycling')return 'Mixed recycling · Blue bin';
+    }
     const label=!north && c.bucksArea!=='south' ? BIN_LABEL[c.bin_type]
       : c.bin_type==='food' ? (north?'Green food caddy':'Brown food caddy')
       : c.bin_type==='recycling' ? (north?'Recycling · Green bin with blue lid':'Recycling · Blue bin and black paper box')

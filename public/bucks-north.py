@@ -1,4 +1,4 @@
-"""Offline household labels for North Buckinghamshire. No collection data.
+"""Offline household labels for Buckinghamshire. No collection data.
 © OpenStreetMap contributors, ODbL. See bucks-method.txt for terms and sources.
 Python with osmium and shapely 2. Use the November ONSPD areas from scripts/bucks-areas.py.
 """
@@ -14,6 +14,7 @@ p.add_argument('output',type=Path)
 p.add_argument('pbf',type=Path)
 p.add_argument('onsud',type=Path)
 p.add_argument('areas',type=Path)
+p.add_argument('--amersham',action='store_true',help='Only South HP6 and HP7 labels, without property references')
 args=p.parse_args()
 args.code='E06000060'
 source=json.loads(args.boundary.read_text())
@@ -37,14 +38,14 @@ with zipfile.ZipFile(args.archive) as archive:
                 points[round(float(lat)*1000000),round(float(lon)*1000000)].add(int(key))
 # Include shared coordinates as blockers when testing a footprint.
 rows=[(y,x,str(ref)) for (y,x),ids in sorted(points.items()) for ref in sorted(ids)]
-north=set(json.loads(args.areas.read_text())['north'].split())
+units=set(json.loads(args.areas.read_text())['south' if args.amersham else 'north'].split())
 directory={}
 with zipfile.ZipFile(args.onsud) as archive:
  for row in archive.open('Data/ONSUD_E128_SEP_2026_SE.csv'):
   ref,_,_,pc,_,_,district,_=row.split(b',',7)
   if district==b'E06000060':
    postcode=' '.join(pc.decode().split())
-   if postcode.replace(' ','') in north:directory[ref.decode()]=postcode
+   if postcode.replace(' ','') in units:directory[ref.decode()]=postcode
 def join(pbf,rows):
  points=shapely.points([(int(x)/1e6,int(y)/1e6) for y,x,_ in rows])
  tree=shapely.STRtree(points)
@@ -91,4 +92,6 @@ def join(pbf,rows):
  return out
 out=join(args.pbf,rows)
 assert len({ref for group in out.values() for _,ref in group})==sum(map(len,out.values()))
+if args.amersham:
+ out={pc:[label for label,_ in rows] for pc,rows in out.items() if pc.startswith(('HP6 ','HP7 '))}
 args.output.write_text(json.dumps(out,separators=(',',':')))

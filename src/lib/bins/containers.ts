@@ -487,6 +487,10 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
   // https://www.buckinghamshire.gov.uk/waste/bin-collections/waste-collection-policy-2026/your-bins-and-containers/
   if(code==='E06000060' && (c.bucksArea==='north'||c.bucksArea==='south')){
     const north=c.bucksArea==='north';
+    if(!north && c.bin_type==='recycling' && c.dateSource==='calendar'){
+      if(c.notes==='Paper and card')return [{kind:'box',colour:'black',contents:'Paper and cardboard'}];
+      if(c.notes==='Mixed recycling')return [{kind:'bin',colour:'blue',contents:'Mixed recycling excluding paper and card'}];
+    }
     if(c.bin_type==='general')return [{kind:'bin',colour:north?'green':'black',contents:'General waste'}];
     if(c.bin_type==='food')return [{kind:'caddy',colour:north?'green':'brown',contents:'Food waste'}];
     if(c.bin_type==='recycling')return north?

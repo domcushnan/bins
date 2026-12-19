@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinCollection} from './types';
 
-import {cities,codes,binableArea,brightonArea,petworthPostcode} from './binable-areas';
+import {cities,amershamPostcode,codes,binableArea,brightonArea,petworthPostcode} from './binable-areas';
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
 const addressFields = z.object({
   code:z.enum(codes),
@@ -23,7 +23,7 @@ export const brightonSearch=addressFields.pick({postcode:true}).extend({
 export function payload(input:z.infer<typeof requestSchema>){
   const zip=input.postcode.replace(' ','');
   const city=input.code==='E07000225' && petworthPostcode(zip)?'Petworth':cities[input.code];
-  if(input.code==='E06000060')return {city:zip.startsWith('MK18')?'Buckingham':'Aylesbury',
+  if(input.code==='E06000060')return {city:amershamPostcode(zip)?'Amersham':zip.startsWith('MK18')?'Buckingham':'Aylesbury',
     country:'GB',zip,street:input.street,houseNumber:input.houseNumber};
   return {city,country:'GB',zip,
     street:input.street,houseNumber:input.houseNumber};
@@ -54,7 +54,9 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const eastleigh=expected.city==='Eastleigh';
   const chichester=expected.city==='Chichester'||(expected.city==='Petworth' && petworthPostcode(expected.zip));
   const enfield=expected.city==='Enfield';
-  const bucks=expected.city==='Buckingham'||expected.city==='Aylesbury';
+  const south=expected.city==='Amersham';
+  const bucks=south||expected.city==='Buckingham'||expected.city==='Aylesbury';
+  if(bucks && south!==amershamPostcode(expected.zip))return [];
   if(bucks && !binableArea('E06000060',expected.zip))return [];
   const source=bucks?'Buckinghamshire Council':enfield?'Enfield Council':chichester?'Chichester District Council':eastleigh?'Eastleigh Borough Council':edinburgh?'The City of Edinburgh Council':expected.city==='Brighton'?'Brighton & Hove City Council':expected.city==='Sheffield'?'Sheffield':expected.city==='Norwich'?'Norwich':
     expected.city==='Nuneaton'?'Nuneaton':'ReCollect';
@@ -74,8 +76,10 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
     const recycling=new Set(collections.reusableMaterials?.dates);
     if(collections.paper?.dates.some(d=>!expired(d) && !recycling.has(d)))return [];
   }
-  // Brighton reports one recycling visit for coincident paper and mixed
-  // dates. Retain paper if it has a separate collection day.
+  // Amersham has separate containers. Only combine them on shared dates.
+  const paperDays=new Set(south?collections.paper?.dates:[]);
+  const mixedDays=new Set(south?collections.reusableMaterials?.dates:[]);
+  // Brighton reports one recycling visit on shared dates.
   const brighton=source==='Brighton & Hove City Council';
   const mixed=brighton ? new Set(collections.reusableMaterials?.dates) : null;
   for(const [key,group] of Object.entries(collections)){
@@ -85,11 +89,14 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
     if(enfield && (key==='bio'||key==='hedgeTreeTrimming'))continue;
     if(chichester && key==='paper')continue;
     if(bucks){
-      // The North timetable lists weekly food. During the separately
+      // Buckinghamshire lists weekly food. During the separately
       // published garden suspension the organic visit can only be food.
       // Outside it, retain the provider's ambiguity. Never infer a week.
       // https://www.buckinghamshire.gov.uk/waste/christmas-collections/
-      if(!['bio','residualWaste','reusableMaterials'].includes(key)){
+      // The south feed also reports "toxic". Its contents are unknown.
+      // Never turn this into a household hazardous-waste collection.
+      if(south && key==='toxic')continue;
+      if(!(south && key==='paper') && !['bio','residualWaste','reusableMaterials'].includes(key)){
         if(group.dates.every(expired))continue;
         return [];
       }
@@ -97,10 +104,15 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
         if(collectionDateKey(date)!==date || daysBetween(today,date)>1096)return [];
         if(date<today)continue;
         if(['2026-12-25','2026-12-28','2027-01-01'].includes(date))return [];
-        const bin_type=key==='residualWaste'?'general':key==='reusableMaterials'?'recycling':
+        if(key==='paper' && mixedDays.has(date))continue;
+        const bin_type=key==='residualWaste'?'general':key==='reusableMaterials'||key==='paper'?'recycling':
           date>='2026-12-14' && date<='2027-01-22'?'food':'other';
-        events.push({date,bin_type,colour:bin_type==='other'?'unknown':'green',bucksArea:'north',
-          ...(bin_type==='other'?{notes:'Organic waste (type unconfirmed)'}:{}),
+        const notes=bin_type==='other'?'Organic waste (type unconfirmed)':
+          key==='paper'?'Paper and card':south && key==='reusableMaterials' && !paperDays.has(date)?'Mixed recycling':undefined;
+        const colour=bin_type==='other'?'unknown':!south?'green':bin_type==='food'?'brown':
+          key==='reusableMaterials'?'blue':'black';
+        events.push({date,bin_type,colour,bucksArea:south?'south':'north',
+          ...(notes?{notes}:{}),
           dateSource:'calendar',frequency:'unknown'});
       }
       continue;

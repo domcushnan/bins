@@ -433,7 +433,8 @@ export default function BinsPage() {
           ((code==='E07000148' && stage.name==='error' && !previous) ||
             (['detail','addresses','unsupported','no-addresses'].includes(stage.name) &&
               !(code==='E07000148' && stage.name==='addresses'))) ?
-          <BinableLookup suggestions={stage.name==='detail'||stage.name==='addresses'||stage.name==='no-addresses'?stage.suggestions:undefined}
+          <BinableLookup bucksWeekdays={code==='E06000060' && stage.name==='addresses' && stage.addresses[0]?.uprn.startsWith('bucks-')}
+            suggestions={stage.name==='detail'||stage.name==='addresses'||stage.name==='no-addresses'?stage.suggestions:undefined}
             key={code+postcode} code={code} postcode={postcode} reset={reset}
             fallback={()=>{
               if(enfieldLookup){setEnfieldLookup(false);return;}
@@ -1006,7 +1007,9 @@ export default function BinsPage() {
                 'Glass may be missing.'}
                 {today<='2027-01-04' && <> No collections on 25 December or 1 January. For affected Friday rounds, put wheelie bins and glass boxes out on {today<='2026-12-28'?'27 December or 3 January':'3 January'} for Sunday or Monday collection. Friday food moves to {today<='2026-12-28'?'28 December or 4 January':'4 January'}. City-centre red and blue boxes and recycling gull-proof sacks move to Saturday. </>}
                 {data.collections.some(c=>c.bin_type==='food') && 'Weekly organic visits during the garden pause are shown as food.'} {data.collections.some(c=>c.notes==='Organic waste (type unconfirmed)') && 'Other organic visits are unconfirmed.'} {today<='2027-01-12' && <> Brown garden bins are <a href="https://www.edinburgh.gov.uk/festivedates">paused from 14 December to 12 January</a>.</>}</>:
-              data.gss_code==='E06000060'?'Next dates via Binable for your selected address. North Buckinghamshire colours are standard guidance. Organic collections during the garden pause are shown as food. Check garden waste separately.':
+              data.gss_code==='E06000060'?'Next dates via Binable for your selected address. '+
+                (data.collections[0]?.bucksArea==='south'?'South Buckinghamshire colours are standard guidance. Only rubbish, recycling and organic dates are shown. ':'North Buckinghamshire colours are standard guidance. ')+
+                'Organic collections during the garden pause are shown as food. Check garden waste separately.':
               data.gss_code==='E09000010'?'Partial dates via Binable. Only reported rubbish and recycling visits are shown. Food and garden waste are excluded.'+
                 (today<='2027-01-09'?' Use the festive timetable for 25 December to 9 January.':''):
               data.gss_code==='E07000225'?'Next dates via Binable. Check the orange-lidded food bin separately as its day may differ. Garden waste is for subscribers only. The council has not independently confirmed this address match.':

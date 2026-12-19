@@ -288,3 +288,15 @@ it.each([['HP19 9RG',39],['HP11 2SR',0]] as const)('scopes north labels to %s',a
   expect(data.addresses).toHaveLength(15);
   expect(data.addresses.flatMap((a:{bucksHomes?:string[][]})=>a.bucksHomes??[])).toHaveLength(n);
 });
+
+it('offers Amersham labels without North property references and keeps the seasonal picker separate',async()=>{
+  state.code='E06000060';
+  state.postcode='HP6 5DD';
+  const read=async()=>await (await addresses(request({postcode:state.postcode,preferSuggestions:true}))).json();
+  const data=await read();
+  expect(data.suggestions).toHaveLength(27);
+  expect(data.addresses).toHaveLength(15);
+  expect(data.addresses.some((a:{bucksHomes?:unknown})=>a.bucksHomes)).toBe(false);
+  vi.setSystemTime(new Date('2027-01-17T10:00Z'));
+  expect(await read()).toMatchObject({addresses:[],suggestions:data.suggestions});
+});
