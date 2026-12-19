@@ -26,6 +26,7 @@ export function withinCoverageWindow(code:string,today:string){
 }
 
 export function coverageResult(code:string,result:string,today:string){
+  if(code==='E09000010' && result==='partial' && today>'2026-12-31' && withinCoverageWindow(code,today))return 'calendar';
   if(code==='E07000079' && result==='verified' && today>'2026-12-30' && withinCoverageWindow(code,today))return 'partial';
   if(code==='E07000181' && result==='verified' && today>'2027-03-23' && withinCoverageWindow(code,today)){
     return today<='2027-03-30'?'partial':'calendar';

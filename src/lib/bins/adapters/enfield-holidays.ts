@@ -1,6 +1,9 @@
+import {createHash} from 'node:crypto';
+import labels from '../../../../public/enfield-open.json';
+import checks from '../enfield-checked.json';
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
-import {printedOptions} from './printed-options';
+import {printedOptions,type Option} from './printed-options';
 
 // https://www.enfield.gov.uk/services/rubbish-and-recycling/christmas-and-new-year-rubbish-and-recycling-collections
 // Normal dates and actual dates in service order. The resident must confirm
@@ -14,7 +17,7 @@ const table=[
 ];
 export function enfieldOptions(postcode:string,now=new Date()){
   const today=londonDateKey(now);
-  const choices=[];
+  const choices:Option[]=[];
   for(const [day,usual,...dates] of table){
     for(const first of ['general','recycling']){
       const collections:BinCollection[]=[];
@@ -24,8 +27,8 @@ export function enfieldOptions(postcode:string,now=new Date()){
         order.push(rubbish?'Rubbish':'Recycling');
         if(date<today)continue;
         const common={date,dateSource:'holiday' as const,frequency:'unknown' as const};
-        collections.push(rubbish?{...common,bin_type:'general',colour:'unknown',notes:'Black or grey rubbish bin'}:
-          {...common,bin_type:'recycling',colour:'blue',notes:'Blue recycling bin'});
+        collections.push(rubbish?{...common,bin_type:'general',colour:'unknown',notes:'Black or grey lid · Rubbish'}:
+          {...common,bin_type:'recycling',colour:'blue',notes:'Blue lid · Recycling'});
         collections.push({...common,bin_type:'food',colour:'brown',notes:'Brown food bin'});
       }
       if(!collections.length)continue;
@@ -34,6 +37,44 @@ export function enfieldOptions(postcode:string,now=new Date()){
       choices.push({choice:{display,postcode,uprn},address:display,collections});
     }
   }
-  return choices;
+  // For residents who know the weekday but not the alternating bin,
+  // show only food dates shared by both versions of the timetable.
+  const weekly:Option[]=[];
+  for(const [day] of table){
+    const pair=choices.filter(o=>o.choice.display.startsWith(day+' ·'));
+    if(pair.length!==2)continue;
+    const collections=pair[0].collections.filter(c=>c.bin_type==='food');
+    if(!collections.length || collections.some(c=>!pair[1].collections.some(b=>b.bin_type==='food' && b.date===c.date)))continue;
+    const display=day+' · Show food only';
+    const uprn=pair[0].choice.uprn.replace(/-general$/,'-food');
+    weekly.push({choice:{display,postcode,uprn},address:display,collections});
+  }
+  return [...choices,...weekly];
 }
-export const enfieldHolidays=printedOptions(enfieldOptions);
+export function enfieldHomes(postcode:string,now=new Date()){
+  const today=londonDateKey(now);
+  const rows=enfieldOptions(postcode,now);
+  if(!Object.hasOwn(checks,postcode) || today<'2026-12-19')return rows;
+  const pc=postcode as keyof typeof checks;
+  const check=checks[pc];
+  const matched=labels[pc].filter(line=>
+    createHash('sha256').update(pc+'/'+line).digest('hex').slice(0,24)===check.key);
+  if(matched.length!==1)return rows;
+  const collections:BinCollection[]=[];
+  const base={dateSource:'calendar' as const,frequency:'unknown' as const};
+  if(check.food>=today)collections.push({...base,date:check.food,bin_type:'food',colour:'brown',notes:'Brown food bin'});
+  if('recycling' in check && check.recycling>=today)
+    collections.push({...base,date:check.recycling,bin_type:'recycling',colour:'blue',notes:'Blue lid · Recycling'});
+  // A 23/30 December Wednesday pair matches the unshifted pattern.
+  // The other sample's 31 December recycling doesn't match its Monday,
+  // so no recycling or inferred rotation is stored for that home.
+  const moved=check.general==='2026-12-30' && 'recycling' in check && check.recycling==='2026-12-23';
+  const date=moved?'2026-12-31':check.general;
+  if(date>=today)collections.push({...base,date,bin_type:'general',colour:'unknown',notes:'Black or grey lid · Rubbish',
+    ...(moved?{dateSource:'holiday' as const,usualDate:check.general}:{})});
+  if(!collections.length)return rows;
+  const display=matched[0]+', '+pc;
+  rows.unshift({choice:{display,postcode,uprn:'en26-home-'+check.key},address:display,collections});
+  return rows;
+}
+export const enfieldHolidays=printedOptions(enfieldHomes);

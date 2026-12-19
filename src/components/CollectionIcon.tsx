@@ -7,6 +7,15 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
   const first=containers[0];
   const colour=first?swatches[first.colour]:swatch(event.colour);
   const props={className:'k-bin',width:size,height:size*1.25,viewBox:'0 0 40 50','aria-hidden':true,style:{flexShrink:0}};
+  // Only the recycling lid colour is specified. Leave the body unfilled.
+  if(code==='E09000010' && event.bin_type==='recycling' && event.colour==='blue')return (
+    <svg {...props} data-container="blue-lid">
+      <path d="M6 10h28l-3 32H9z" stroke="currentColor" strokeWidth="2" fill="none"/>
+      <path d="M3 4h34v8H3z" fill={swatches.blue}/>
+      <circle cx="10" cy="44" r="4" fill="currentColor"/>
+      <circle cx="30" cy="44" r="4" fill="currentColor"/>
+    </svg>
+  );
   if(first?.kind==='bin' && first.lid && containers[1]?.kind==='box')return (
     <svg {...props} data-container="bin-and-box">
       <path d="M4 7h25l-2 34H7z" fill={colour}/>

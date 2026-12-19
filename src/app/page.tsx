@@ -319,6 +319,7 @@ export default function BinsPage() {
   const islandStreets=stage.name==='addresses' && stage.gssCode==='E06000053' && !privateFile
     ? stage.addresses.filter(a=>streetKey(a.display).includes(streetKey(streetQuery))) : null;
   const islandHomes=islandStreets && stage.name==='addresses' && stage.addresses.some(a=>/^\d+ /.test(a.display));
+  const enfieldHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('en26-home-');
   const cotswoldHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('cd26-home-');
   const westHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('wo26-home-');
   const west=!westHome && stage.name==='addresses' && !privateFile && stage.gssCode==='E07000181' &&
@@ -523,7 +524,7 @@ export default function BinsPage() {
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.addresses[0]?.uprn.startsWith('gy26-') ? 'Which dates normally match your bins?' :
                havant ? 'What’s your usual bin day?' :
-               (southHamsHome || teignHome || wightHome || westHome || cotswoldHome || deanHome) ? 'Is this your address?' :
+               (southHamsHome || teignHome || wightHome || westHome || enfieldHome || cotswoldHome || deanHome) ? 'Is this your address?' :
                stage.addresses[0]?.uprn.startsWith('sh26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('en26-') ? 'Which order matches your bins?' :
                stage.addresses[0]?.uprn.startsWith('wal26-') ? 'Which Friday is your normal bin day?' :
@@ -580,6 +581,8 @@ export default function BinsPage() {
                 ? <>{stage.councilName} · For alternating household and recycling bins only. Choose your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.</>
                 : havant
                 ? <>Havant · Your postcode suggests the {havant} calendar. Choose your usual weekday for an estimate. Check the previous bin shown if you can. Your address has not been checked.</>
+                : enfieldHome
+                ? 'Enfield · Only this address has a household result here. For another home, choose your normal dates below.'
                 : cotswoldHome
                 ? 'Cotswold · Select only this exact address. For another home, choose your regular dates below.'
                 : westHome
@@ -613,7 +616,7 @@ export default function BinsPage() {
                 : stage.addresses[0]?.uprn.startsWith('sh26-')
                 ? 'South Hams · Match your usual black bin dates before the holiday changes. Only for households with weekly food and recycling on the same weekday. Your address has not been checked. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('en26-')
-                ? 'Enfield · Match the normal dates and bins in order before holiday changes. Only for homes with weekly food on the same day. Your address has not been checked. Skip if unsure or using shared bins.'
+                ? 'Enfield · Match the normal dates and bins in order before holiday changes. Only for homes with weekly food on the same day. Your address has not been checked. Choose food only below if you’re unsure about the order. Excludes shared bins.'
                 : stage.addresses[0]?.uprn.startsWith('wal26-')
                 ? 'Walsall · Friday rounds only. Choose the usual date for your grey and green bins before holiday changes. Your address has not been checked. If you use another day or are unsure, don’t choose either round.'
                 : stage.addresses[0]?.uprn.startsWith('cd26-')
@@ -704,6 +707,7 @@ export default function BinsPage() {
                 (!west?.ids || west.ids.has(a.uprn)) &&
                 (!havant || havantChoice(a.uprn,havant)) &&
                 (!stage.addresses[0]?.uprn.startsWith('nl26-') || !a.uprn.startsWith('cd26-')) &&
+                (!enfieldHome || a.uprn.startsWith('en26-home-')) &&
                 (!cotswoldHome || a.uprn.startsWith('cd26-home-')) &&
                 (!westHome || a.uprn.startsWith('wo26-home-')) &&
                 (!deanHome || a.uprn.startsWith('fd26-home-')) &&
@@ -731,6 +735,10 @@ export default function BinsPage() {
             {!privateFile && stage.addresses[0]?.uprn.startsWith('nl26-') && stage.addresses.some(a=>a.uprn.startsWith('cd26-')) &&
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>a.uprn.startsWith('cd26-'))})}>Use my usual collection dates instead</button>}
             {havant && <button className="k-link" onClick={()=>setShowBothAreas(true)}>Show both North and South calendars</button>}
+            {enfieldHome && <>
+              <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('en26-home-'))})}>Choose my normal Enfield dates instead</button>
+              <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/enfield-open.json">Open building labels</a> · <a download href="/numbered-buildings.py">Method</a>. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
+            </>}
             {cotswoldHome && <>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('cd26-home-'))})}>Choose my regular dates instead</button>
               <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/cotswold-open.json">Open building labels</a> · <a download href="/numbered-buildings.py">Method</a>. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
@@ -843,6 +851,12 @@ export default function BinsPage() {
             ? <>Isle of Wight · Rubbish and recycling dates matched a MY BIN.DAY postcode and house number check on 18 December. Weekly food waste dates are estimated. Put bins out by 7am.</>
             : data.uprn.startsWith('tdc26-home-')
             ? <>Teignbridge · The next food, paper and refuse dates checked on 18 December matched one council calendar. Dates through March follow that calendar. Garden waste is for subscribers only. Put bins out by 6am.</>
+            : data.uprn.startsWith('en26-home-')
+            ? <>Enfield · Partial dates from MY BIN.DAY, checked by postcode and house number on 19 December. {data.collections.some(c=>c.usualDate==='2026-12-30')
+              ? <>The lookup listed rubbish on 30 December. The <a href="https://www.enfield.gov.uk/services/rubbish-and-recycling/christmas-and-new-year-rubbish-and-recycling-collections">council timetable</a> moves that date to 31 December.</>
+              : 'Recycling is omitted because the reported day conflicts with the holiday timetable.'} Later food visits and garden waste are excluded.</>
+            : data.uprn.startsWith('en26-') && data.uprn.endsWith('-food')
+            ? 'Enfield · Food only, based on your usual weekday. Your address has not been checked. Only festive dates from 24 December to 9 January are shown.'
             : data.uprn.startsWith('wo26-home-')
             ? <>West Oxfordshire · MY BIN.DAY matched rubbish and food on {data.postcode.replace(/\s/g,'')==='OX73ST'?'22 December and recycling on 30 December':'24 December'} by postcode and house number. Checked 19 December. Other dates follow the matching council calendar, including holiday changes. Garden waste is for subscribers only. Put bins out by 6am.</>
             : data.uprn.startsWith('fd26-home-')
