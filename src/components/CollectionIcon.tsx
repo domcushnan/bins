@@ -45,7 +45,7 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
   );
   if(first?.kind==='box' && !first.alternative)return (
     <svg {...props} data-container="boxes">
-      {containers.map((box,i)=><g key={box.colour} transform={`translate(0 ${3+i*15})`} fill={swatch(box.colour??'')}>
+      {containers.map((box,i)=><g key={box.contents} transform={`translate(0 ${3+i*15})`} fill={swatch(box.colour??'')??'none'} stroke={box.colour?undefined:'currentColor'}>
         <path d="M3 2h34l-3 11H6z"/><rect x="1" width="38" height="3" rx="1"/>
         <rect x="14" y="4" width="12" height="3" rx="1.5" fill="#0004"/>
       </g>)}
@@ -68,7 +68,7 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
       <path d="M14 12h12" stroke="#fff" strokeWidth="2"/>
     </svg>
   );
-  if(first?.kind==='caddy')return (
+  if(first?.kind==='caddy' && !first.alternative)return (
     <svg {...props} data-container="caddy" fill={colour??'none'} stroke={colour?undefined:'currentColor'} strokeWidth={2}>
       <path d="M5 18v-4a15 11 0 0 1 30 0v4" fill="none" stroke="currentColor" strokeWidth="3"/>
       <path d="M3 17h34l-4 29H7z"/><rect x="1" y="13" width="38" height="6" rx="2" fill={first.lid?swatches[first.lid]:undefined}/>

@@ -1,4 +1,4 @@
-import {directoryDeadline,timedOut,offeredRows} from '@/lib/bins/directory-timeout';
+import {rememberDirectory,directoryDeadline,timedOut,offeredRows} from '@/lib/bins/directory-timeout';
 import {independentPicker} from '@/lib/bins/map-codes';
 import {ducklingtonDay} from '@/lib/bins/west-oxfordshire-picker';
 import {havantArea} from '@/lib/bins/havant';
@@ -123,13 +123,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({supported:true,gss_code,council_name,addresses,suggestions,next_step:'choose'});
   }
   // 2. Check bin_councils table
-  const deadline=!local && body.propertyMap===true ? directoryDeadline(gss_code) : undefined;
+  const deadline=!local && !detail && body.propertyMap===true ? directoryDeadline(gss_code) : undefined;
   const directory=local?null:binsDb.from('bin_councils').select('*').eq('gss_code',gss_code);
   const result=directory ? await (deadline?directory.abortSignal(deadline):directory).maybeSingle()
     : {data:{name:council_name,active:true},error:null,status:200};
+  if(!local)rememberDirectory(gss_code,result);
   if(timedOut(deadline,result)){
     const adapter=getAdapter(gss_code);
-    if(!adapter)return fail('No adapter','no_adapter',404);
+    if(!adapter||adapter.externalOnly)return fail('No adapter','no_adapter',404);
     try{
       const addresses=await offeredRows(adapter,gss_code,postcode);
       return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:nextStep(gss_code,addresses).kind},

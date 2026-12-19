@@ -1,5 +1,5 @@
 import {expect,it,vi} from 'vitest';
-import {directoryDeadline,matchedSchedule,offeredRows,timedOut} from '../directory-timeout';
+import {rememberDirectory,directoryDeadline,matchedSchedule,offeredRows,timedOut} from '../directory-timeout';
 import type {BinAdapter} from '../adapters/base';
 
 const code='S12000034';
@@ -9,7 +9,7 @@ it('only allows a timed out directory read for recently checked active councils'
   const now=Date.parse('2026-12-19T03:00Z');
   expect(directoryDeadline(code,now)).toBeDefined();
   expect(directoryDeadline('E08000009',now)).toBeDefined();
-  expect(directoryDeadline('E08000008',now)).toBeUndefined();
+  expect(directoryDeadline('E07000099',now)).toBeUndefined();
   expect(directoryDeadline(code,now+7*86400000)).toBeUndefined();
   const failed={status:0,data:null,error:{}};
   expect(timedOut(undefined,failed)).toBe(false);
@@ -34,4 +34,18 @@ it('matches offered choices before loading a schedule and shares concurrent work
   expect(results[0]).toBe(results[1]);
   expect(adapter.getCollections).toHaveBeenCalledTimes(1);
   expect(adapter.lookupAddresses).toHaveBeenCalledTimes(2);
+});
+
+it('renews a live read after snapshot expiry but drops disabled, missing and refused entries',()=>{
+  const later=Date.parse('2027-01-04T10:00Z');
+  const live={status:200,data:{active:true,gss_code:code,adapter_type:'custom',scrape_status:'live'},error:null};
+  expect(directoryDeadline(code,later)).toBeUndefined();
+  for(const change of [{data:null},{data:{...live.data,active:false}},{status:403},{data:{...live.data,gss_code:'X'}}]){
+    rememberDirectory(code,live,later);
+    expect(directoryDeadline(code,later+100)).toBeDefined();
+    rememberDirectory(code,{status:0,data:null,error:{}},later+100);
+    expect(directoryDeadline(code,later+7*86400000)).toBeUndefined();
+    rememberDirectory(code,{...live,...change},later+150);
+    expect(directoryDeadline(code,later+200)).toBeUndefined();
+  }
 });

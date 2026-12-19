@@ -1,17 +1,37 @@
 import type {BinAdapter} from './adapters/base';
 import type {BinAddress,BinSchedule} from './types';
-import {cacheTtlMs,londonDateKey} from './collection-time';
+import {cacheTtlMs,londonDateKey,scheduleDates} from './collection-time';
 
-// Last active in the public directory on 18 Dec. Limit this compatibility
-// window to a week. Missing records, inactive flags and HTTP errors are
-// never timeouts. Stored-only routes take priority in both handlers.
+import seed from './directory-seed.json';
+import {WRITES_ON_LOOKUP} from './health/write-on-lookup';
+import {isMapArea} from './map-codes';
+
+// Restricted to reviewed direct pickers. The public directory snapshot
+// contains no addresses or configuration. A successful live read updates
+// this worker even after the bootstrap snapshot expires. Never extend a
+// check on a timeout, or fall back after observing a disable or missing row.
+const eligible=new Set(seed.active);
+const checks=new Map<string,number>();
+const week=7*86400000;
+function direct(code:string){
+  return eligible.has(code) && !Object.hasOwn(WRITES_ON_LOOKUP,code) && !isMapArea(code);
+}
 export function directoryDeadline(code:string,now=Date.now()){
-  if(['E08000009','S12000034','S12000020','E06000050'].includes(code) &&
-    now>=Date.parse('2026-12-18T11:02Z') && now<Date.parse('2026-12-25T00:44Z'))
-    return AbortSignal.timeout(3000);
+  if(!direct(code))return;
+  const checked=checks.get(code)??Date.parse(seed.checkedAt);
+  if(now>=checked && now-checked<week)return AbortSignal.timeout(3000);
 }
 
-export function timedOut(signal:AbortSignal|undefined,response:{status:number;error:unknown;data:unknown}){
+type DirectoryRead={status:number;error:unknown;data:unknown};
+export function rememberDirectory(code:string,response:DirectoryRead,now=Date.now()){
+  if(!direct(code)||!response.status)return;
+  const row=response.data as Record<string,unknown>|null;
+  const current=response.status===200 && !response.error && row?.gss_code===code &&
+    row.active===true && row.adapter_type==='custom' && row.scrape_status==='live';
+  checks.set(code,current?now:-Infinity);
+}
+
+export function timedOut(signal:AbortSignal|undefined,response:DirectoryRead){
   return !!signal?.aborted && response.status===0 && !!response.error && !response.data;
 }
 
@@ -50,6 +70,7 @@ export function offeredRows(adapter:BinAdapter,code:string,postcode:string){
 }
 
 export async function matchedSchedule(adapter:BinAdapter,code:string,council:string,choice:BinAddress,calendar:boolean){
+  if(adapter.externalOnly||!choice.uprn)return null;
   const rows=await offeredRows(adapter,code,choice.postcode);
   const matches=rows.filter(row=>row.uprn===choice.uprn);
   const selected=matches[0];
@@ -62,7 +83,7 @@ export async function matchedSchedule(adapter:BinAdapter,code:string,council:str
       : await adapter.getCollections(selected);
     if(!collections?.length)return null;
     const result:BinSchedule={gss_code:code,council,address:selected.display,uprn:selected.uprn,
-      postcode:selected.postcode,collections,cached_at:now.toISOString(),
+      postcode:selected.postcode,...scheduleDates(code,collections),cached_at:now.toISOString(),
       expires_at:new Date(now.getTime()+cacheTtlMs(collections,now)).toISOString()};
     return code==='E08000009' && calendar
       ? (await import('./trafford-calendar')).withTraffordCalendar(result,choice.postcode)

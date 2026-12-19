@@ -10,7 +10,7 @@ export const southHamsRecycling:Container[]=[
 
 export const swatches = {
   black:'#1a1a1a', blue:'#1d4ed8', green:'#16a34a', brown:'#92400e', red:'#dc2626',
-  purple:'#7c3aed', grey:'#6b7280', gray:'#6b7280', yellow:'#ca8a04', orange:'#ea580c',
+  lilac:'#c8a2c8', purple:'#7c3aed', grey:'#6b7280', gray:'#6b7280', yellow:'#ca8a04', orange:'#ea580c',
   white:'#e5e7eb', silver:'#9ca3af', aqua:'#19b8c2', burgundy:'#851e42', pink:'#db4787',
 };
 type Colour = keyof typeof swatches;
@@ -22,7 +22,7 @@ export type Container = {
   lid?:Colour;
   contents:string;
   // One of two alternatives for the same service, never two visits.
-  alternative?:Pick<Container,'kind'|'colour'|'lid'>;
+  alternative?:Pick<Container,'kind'|'colour'|'lid'|'transparent'>;
 };
 // https://fdean.gov.uk/media/42yin2pg/waste-and-recycling-policy-2026.pdf
 export const deanRecycling:(Container & {colour:Colour})[]=[
@@ -60,6 +60,31 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.angus.gov.uk/sites/default/files/2024-05/Your%20NEW%20recycling%20service%20leaflet.pdf
+  if(code==='S12000041' && c.dateSource==='council'){
+    if(c.bin_type==='food' && c.colour==='brown')return [{kind:'caddy',colour:'brown',contents:'Food waste'}];
+    if(c.bin_type==='general' && c.colour==='purple')return [{kind:'bin',colour:'purple',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'Plastics, cans and cartons'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Paper and card'}];
+    if(c.bin_type==='garden' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Garden waste for subscribers'}];
+  }
+  // https://www.oxford.gov.uk/goes-bin
+  if(code==='E07000178'){
+    if(c.bin_type==='food')return [{kind:'caddy',colour:'green',alternative:{kind:'bin',colour:'red'},contents:'Food waste'}];
+    if(c.bin_type==='general' && c.colour==='green')return [{kind:'bin',colour:'green',alternative:{kind:'sack',colour:'lilac'},contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',alternative:{kind:'sack',colour:null,transparent:true},contents:'Mixed recycling'}];
+    if(c.bin_type==='garden' && c.colour==='brown')return [{kind:'bin',colour:'brown',alternative:{kind:'sack',colour:null},contents:'Garden waste for subscribers'}];
+  }
+  // https://www.ceredigion.gov.uk/resident/bins-recycling/ceredigion-household-recycling-pack/
+  if(code==='W06000008'){
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'sack',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='clear')return [{kind:'sack',colour:null,transparent:true,contents:'Mixed recycling'}];
+    if(c.bin_type==='food')return [{kind:'bin',colour:null,contents:'Food waste'}];
+    if(c.bin_type==='glass')return [{kind:'box',colour:null,contents:'Glass bottles and jars'}];
+  }
+  // https://www.belfastcity.gov.uk/bins-recycling-environment/bins-boxes-collections/report-request-order-bin-box/order-a-bin
+  if(code==='N09000003' && c.bin_type==='general' && c.colour==='black' && /^General waste bin\b/i.test(c.notes??''))
+    return [{kind:'bin',colour:'black',contents:'General waste'}];
   // https://www.moray.gov.uk/environment-and-waste/recycling-and-waste/domestic-collection/
   if(code==='S12000020' && c.dateSource==='council'){
     if(c.bin_type==='general')return [{kind:'bin',colour:'green',contents:'General waste'}];

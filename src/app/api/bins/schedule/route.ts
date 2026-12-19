@@ -1,4 +1,4 @@
-import {directoryDeadline,timedOut,matchedSchedule} from '@/lib/bins/directory-timeout';
+import {rememberDirectory,directoryDeadline,timedOut,matchedSchedule} from '@/lib/bins/directory-timeout';
 import {independentPicker} from '@/lib/bins/map-codes';
 import {withStandardContainers,powysPolicy} from '@/lib/bins/containers';
 import {MapHandoff} from '@/lib/bins/map-handoff';
@@ -222,8 +222,9 @@ export async function POST(req: NextRequest) {
     (deadline?directory.abortSignal(deadline):directory).maybeSingle(),
   ]);
 
+  rememberDirectory(gss_code,councilRes);
   const { data: cached, error: cacheError } = cacheRes;
-  if (cacheError) {
+  if (cacheError && !timedOut(deadline,councilRes)) {
     console.error('[bins/schedule] Cache lookup error:', cacheError.message);
   }
 
@@ -275,6 +276,7 @@ export async function POST(req: NextRequest) {
       const schedule=await matchedSchedule(adapter,gss_code,location.match.council_name,
         {postcode:location.match.postcode,uprn,display:address},body.includeCalendar===true);
       if(!schedule)return fail('No matching collection dates','empty_schedule',404);
+      if(gss_code!=='E08000009')return respond(schedule);
       return scheduleResponse(schedule,{headers:{'Cache-Control':'private, no-store'}});
     }catch{return fail('Lookup failed','adapter_failed',502);}
   }

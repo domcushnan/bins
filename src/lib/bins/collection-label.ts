@@ -15,6 +15,20 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if(code==='E07000178'){
+    if(c.bin_type==='general' && c.colour==='green')return 'Rubbish · Green bin or lilac sacks';
+    if(c.bin_type==='recycling' && c.colour==='blue')return 'Recycling · Blue bin or clear sacks';
+    if(c.bin_type==='food')return 'Food waste · Green caddy or red bin';
+    if(c.bin_type==='garden' && c.colour==='brown')return 'Garden subscription · Brown bin or eco sacks';
+  }
+  if(code==='W06000008'){
+    if(c.bin_type==='general' && c.colour==='black')return 'Black bags · General waste';
+    if(c.bin_type==='recycling' && c.colour==='clear')return 'Clear bags · Mixed recycling';
+    if(c.bin_type==='food')return 'Kerbside food waste bin';
+    if(c.bin_type==='glass')return 'Glass box · Bottles and jars';
+  }
+  if(code==='N09000003' && c.bin_type==='general' && c.colour==='black' && /^General waste bin\b/i.test(c.notes??''))
+    return 'Black bin · General waste';
   if(code==='E06000050' && c.dateSource==='council' && c.notes){
     if(c.bin_type==='food')return 'Brown food caddy';
     if(c.bin_type==='recycling' && (c.colour==='blue'||c.colour==='red'))return (c.colour==='blue'?'Blue':'Red')+' lid · '+c.notes;
@@ -211,7 +225,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
     if (c.colour==='blue') return 'Blue bin (paper and card)';
     if (c.colour==='green') return 'Green bin (garden subscribers)';
     if (c.colour==='purple') return 'Purple bin (general waste)';
-    if (c.colour==='brown') return 'Brown bin (food waste)';
+    if (c.colour==='brown') return 'Brown food caddy';
   }
   if (code==='E06000033' && c.bin_type==='recycling') {
     if (c.colour==='pink') return 'Pink lid recycling';
