@@ -184,13 +184,21 @@ const labelledSources={
 };
 const mapBuildings:Partial<Record<LabelledMap,Record<string,[string,string,string][]>>>={};
 let supplemental:typeof mapBuildings|undefined;
+let eastNodes:Record<string,[string,string,string][]>|undefined;
 async function postcodeLabels(area:LabelledMap,postcode:string){
   if(!supplemental){
     const layer=await import('../../../public/postcode-buildings.json');
     supplemental=JSON.parse(layer.default.buildings);
   }
   const homes=supplemental?.[area]?.[postcode]??[];
-  return new Map(homes.map(([n,street,id])=>[id,n+' '+street+', '+postcode]));
+  const labels=new Map(homes.map(([n,street,id])=>[id,n+' '+street+', '+postcode]));
+  if(area==='S12000011'){
+    eastNodes??=JSON.parse((await import('../../../public/east-renfrewshire-nodes.json')).default.buildings);
+    for(const [n,street,id] of eastNodes?.[postcode]??[]){
+      if(!labels.has(id))labels.set(id,n+' '+street+', '+postcode);
+    }
+  }
+  return labels;
 }
 async function mapLabels(area:LabelledMap,postcode:string){
   if(!mapBuildings[area]){

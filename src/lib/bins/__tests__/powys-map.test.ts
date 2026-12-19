@@ -879,3 +879,20 @@ it('keeps a provider snapshot and retrieval time separate on repeated map hits',
   expect(await lookup()).toEqual(first);
   expect(call).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  ['G76 7XD',55.783573,-4.293460,50],
+  ['G77 5QN',55.774643,-4.325799,38],
+  ['G78 3RD',55.788309,-4.421395,17],
+  ['G44 3SW',55.804109,-4.273205,39],
+  ['G46 7BU',55.804740,-4.310216,35],
+] as const)('adds numbered East Renfrewshire choices only on matching points at %s',async(postcode,latitude,longitude,count)=>{
+  const place={postcode,latitude,longitude,gss_code:'S12000011',council_name:'East Renfrewshire'};
+  const points=await mapPoints(place);
+  const labelled=points.filter(o=>o.display.endsWith(', '+postcode));
+  expect(labelled).toHaveLength(count);
+  expect(new Set(labelled.map(o=>o.display)).size).toBe(count);
+  expect(labelled.every(o=>o.point?.postcodeMatch && !o.point.distant)).toBe(true);
+  const near=await mapPoints({...place,postcode:'ZZ1 1ZZ'});
+  expect(near.every(o=>o.display==='Selected property near ZZ1 1ZZ')).toBe(true);
+});

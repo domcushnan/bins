@@ -457,3 +457,32 @@ The derived files follow the numbered building layer's ODbL terms. © OpenStreet
 The [supplemental database](public/postcode-buildings.json) now has 54,705 labels in 4,742 postcodes. This adds 111 candidate labels across 100 existing postcode areas in 20 authorities. The [builder](public/postcode-buildings.py) also accepts a single-point footprint between two previously mapped numbered homes. Both must have the same street and ONS postcode as the candidate. Their numbers must bracket the supplied OSM house number by one or two on each side. Require a span of 6–50 metres and a distance from the midpoint of at most four metres and at most one fifth of the span. The number comes from the footprint or its address node. No number or date is interpolated. These labels remain suggestions under the same open database terms above.
 
 Checks against the Powys, Exeter and Dorset address selectors identified three discrepancies among eight preliminary candidates. All three are excluded. The remaining five matched the offered property reference, number and street prefix. This small check cannot verify the whole layer.
+
+### East Renfrewshire numbered homes, 19 December 2026
+
+[Additional labels](public/east-renfrewshire-nodes.json) use explicit postcode,
+street and number tags on a building or its single address node. Each
+building must contain exactly one OS Open UPRN point. Exclude conflicting
+labels, shared points, repeated labels and previously offered references.
+Two nearby same-street labels must corroborate the postcode. The ONS
+directory must match both the district and postcode. The map still shows
+unlabelled points and residents must choose their own home.
+
+This adds 7,400 numbered options in 505 active postcode units, including 455
+units with no previous numbered choice. The three layers together contain
+10,479 labels in 721 units. These counts describe address options only.
+The script uses the existing Python dependencies, the May 2026 ONS BFC
+district geometry in EPSG:27700, December OS Open UPRN, the Scotland
+Geofabrik extract and September 2026 ONSUD.
+
+```sh
+python3 public/numbered-buildings.py uprn.zip S12000011-clip.json public/east-renfrewshire-nodes.json scotland.osm.pbf --code S12000011 --onsud ud.zip --east-nodes src/lib/bins/S12000011-buildings.json public/postcode-buildings.json
+```
+
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+Source: Office for National Statistics licensed under the Open Government
+Licence v3.0. Contains OS data © Crown copyright and database right 2026.
+Contains Royal Mail data © Royal Mail copyright and Database right 2026.
+Contains GeoPlace data © Local Government Information House Limited
+copyright and database right 2026.
