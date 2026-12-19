@@ -74,7 +74,7 @@ border=shapely.geometry.shape(feature['geometry'])
 shapely.prepare(border)
 west,south,east,north=border.bounds
 points=collections.defaultdict(set)
-expanded=args.code in {'E07000122','W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140','E06000018','E07000136','E07000171','E07000139'}
+expanded=args.code in {'E07000225','E07000122','W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140','E06000018','E07000136','E07000171','E07000139'}
 raw=[]
 with zipfile.ZipFile(args.archive) as archive:
     for name in archive.namelist():
@@ -121,17 +121,17 @@ def join(pbf,rows):
  return out
 types={'house','detached','semidetached_house','terrace','bungalow','residential','yes'}
 excluded={'addr:unit','addr:flats','addr:housename','shop','office','amenity','tourism','industrial','brand','craft','healthcare','building:flats','building:units','building:use','disused:shop','name'}
-def nottingham_postcodes(archive):
+def missing_postcodes(archive,code):
  # Fill only absent postcode tags. Retain all other geometry, residential
  # and neighbouring street checks. Never replace a conflicting OSM tag.
  postcodes={}
  with zipfile.ZipFile(archive) as directory:
-  with directory.open('Data/ONSUD_E128_SEP_2026_EM.csv') as rows:
+  with directory.open(f'Data/ONSUD_E128_SEP_2026_{regions[code]}.csv') as rows:
    for row in rows:
     ref,_,_,pc,_,_,area,_=row.split(b',',7)
-    if area!=b'E06000018':continue
+    if area!=code.encode():continue
     pc=pc.decode().strip()
-    if re.fullmatch(r'NG[1-9][0-9]? [0-9][A-Z]{2}',pc):
+    if re.fullmatch(r'(?:NG[1-9][0-9]?|PO19) [0-9][A-Z]{2}',pc):
      postcodes[ref.decode()]=pc
  return postcodes
 
@@ -193,7 +193,7 @@ result=join(args.pbf,rows)
 if expanded:
     # The original numbered directory is kept. Additional labels can also be
     # inside the footprint on a unique tagged node. Never join by nearest pin.
-    fill=nottingham_postcodes(args.onsud) if args.code=='E06000018' else None
+    fill=missing_postcodes(args.onsud,args.code) if args.code in ('E06000018','E07000225') else None
     additional=additions(result,list(supplement(str(args.pbf),raw,fill)))
     # All 35 proposed labels in this postcode disagreed with the
     # Rother picker for the same references on 18 December 2026.

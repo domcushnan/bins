@@ -185,10 +185,10 @@ it('matches Edinburgh glass only for a listed street and both dates, and scopes 
   expect(read('Bonaly Wester',undefined,['2026-12-23','2027-01-06']).some(c=>c.bin_type==='food')).toBe(false);
 });
 
-it('limits the Chichester expansion to checked PO18 postcode lists with consent',async()=>{
+it('limits the Chichester expansion to checked PO18 and PO19 postcode lists with consent',async()=>{
   const {homeSuggestions}=await import('../home-suggestions');
   const code='E07000225';
-  for(const [postcode,count] of [['PO18 0PR',27],['PO18 0GE',6],['PO19 5EB',49]] as const){
+  for(const [postcode,count] of [['PO19 3AP',24],['PO19 3AL',17],['PO19 3AN',12],['PO19 6BX',9],['PO18 0PR',29],['PO18 0GE',6],['PO19 5EB',49]] as const){
     const data={...input,code,postcode:postcode.replace(' ','').toLowerCase()};
     expect(requestSchema.safeParse(data).success).toBe(true);
     expect(requestSchema.safeParse({...data,consent:false}).success).toBe(false);
