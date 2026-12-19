@@ -102,7 +102,10 @@ with zipfile.ZipFile(sys.argv[2]) as archive:
 # https://uc.checkmypostcode.uk/e17ad
 guinness = {'E1 8AB', 'E1 8AE', 'E1 8AQ'}
 east = {pc: (150382505, 'Guinness Court', 'mansell') for pc in guinness}
-east['E1 7AD'] = (27510063, 'Petticoat Square', 'middlesex')
+# Postcode centres within the estate. The suggestion must be confirmed
+# because some property points fall outside the mapped polygon.
+for pc in ('E1 7AD', 'E1 7EA', 'E1 7EB', 'E1 7ED'):
+    east[pc] = (27510063, 'Petticoat Square', 'middlesex')
 outlines = {}
 for way in osmium.FileProcessor(sys.argv[1]).with_locations().with_filter(osmium.filter.IdFilter([150382505, 27510063])):
     if not way.is_way() or not way.is_closed():
