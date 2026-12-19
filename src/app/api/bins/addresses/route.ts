@@ -1,3 +1,4 @@
+import {independentPicker} from '@/lib/bins/map-codes';
 import {ducklingtonDay} from '@/lib/bins/west-oxfordshire-picker';
 import {havantArea} from '@/lib/bins/havant';
 import {allowsMap,isMapArea} from '@/lib/bins/map-areas';
@@ -96,9 +97,9 @@ export async function POST(req: NextRequest) {
       next_step:addresses.length?'choose':'council',stored:true});
   }
   const local = localLookup();
-  // The interactive Powys picker uses local open points and a separate
+  // These interactive pickers use local open points and a separate
   // calendar provider. Manual and account searches keep the council path.
-  if(!local && gss_code==='W06000023' && body.propertyMap===true){
+  if(!local && independentPicker(gss_code) && body.propertyMap===true){
     const {mapPoints}=await import('@/lib/bins/powys-map');
     const addresses=await mapPoints(lookup.match);
     if(addresses.length)return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
@@ -142,7 +143,7 @@ export async function POST(req: NextRequest) {
       // Preserve the separately labelled open map if the city dashboard is unavailable.
     }
   }
-  if(!local && gss_code!=='W06000023' && (gss_code!=='E09000033'||!body.detail) && allowsMap(gss_code,council) && isMapArea(gss_code) && body.propertyMap===true){
+  if(!local && !independentPicker(gss_code) && (gss_code!=='E09000033'||!body.detail) && allowsMap(gss_code,council) && isMapArea(gss_code) && body.propertyMap===true){
     const {mapPoints}=await import('@/lib/bins/powys-map');
     const addresses=await mapPoints(lookup.match);
     if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});

@@ -1,3 +1,4 @@
+import {independentPicker} from '@/lib/bins/map-codes';
 import {withStandardContainers,powysPolicy} from '@/lib/bins/containers';
 import {MapHandoff} from '@/lib/bins/map-handoff';
 import {weekdayCalendar} from '@/lib/bins/weekday-codes';
@@ -184,7 +185,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if(gss_code==='W06000023' && uprn.startsWith('pm-')){
+  if(independentPicker(gss_code) && uprn.startsWith('pm-')){
     return mapSchedule(gss_code,postcode,uprn,address,body.zone);
   }
 

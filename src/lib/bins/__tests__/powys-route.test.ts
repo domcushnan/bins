@@ -55,3 +55,28 @@ it('leaves manual account lookups and other councils on their existing directory
   await expect(schedule(request({gss_code:state.code}))).rejects.toThrow('directory requested');
   expect(state.provider).not.toHaveBeenCalled();
 });
+
+it('requires the exact Boston open selection before any independent request',async()=>{
+  state.code='E07000136';
+  const display='1 Fictional Lane, ZZ1 1ZZ';
+  const place={...state.place,display};
+  const map=await import('../powys-map');
+  const offered=vi.spyOn(map,'mapPoints').mockResolvedValue([place]);
+  try{
+    const data=await (await addresses(request())).json();
+    expect(data.addresses).toEqual([place]);
+    const select=(extra:object={})=>schedule(request({gss_code:state.code,address:display,...extra}));
+    expect((await select({address:'2 Fictional Lane, ZZ1 1ZZ'})).status).toBe(400);
+    expect((await select({uprn:'pm-00000000'})).status).toBe(400);
+    expect(state.provider).not.toHaveBeenCalled();
+    expect((await select()).status).toBe(200);
+    expect(state.provider).toHaveBeenCalledWith('12345678','ZZ1 1ZZ',state.code,'1','Fictional Lane',undefined);
+    state.provider.mockResolvedValueOnce(null);
+    expect((await select()).status).toBe(404);
+    expect(state.directory).not.toHaveBeenCalled();
+    state.stored=true;
+    expect((await addresses(request())).status).toBe(404);
+    expect((await select()).status).toBe(404);
+    expect(state.provider).toHaveBeenCalledTimes(2);
+  }finally{offered.mockRestore();}
+});
