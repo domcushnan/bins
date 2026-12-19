@@ -10,7 +10,7 @@ import WestOxfordshirePicker from '@/components/WestOxfordshirePicker';
 import GatesheadChanges from '@/components/GatesheadChanges';
 import RbkcHousehold from '@/components/RbkcHousehold';
 import StocktonChanges from '@/components/StocktonChanges';
-import {bolsoverChoiceEnd} from '@/lib/bins/bolsover';
+import {bolsoverChoiceEnd,bolsoverSharedEnd} from '@/lib/bins/bolsover';
 import BostonChanges from '@/components/BostonChanges';
 import FulhamTimetable from '@/components/FulhamTimetable';
 import {southHollandGaps} from '@/lib/bins/south-holland';
@@ -269,7 +269,7 @@ export default function BinsPage() {
     setStage({name:'addresses', addresses, councilName:data.council, gssCode:data.gss_code, postcode:data.postcode});
   }
 
-  async function handleAddressSelect(address: BinAddress, gssCode: string, zone?:'A'|'B', home?:string, refresh=false) {
+  async function handleAddressSelect(address: BinAddress, gssCode: string, zone?:BinSchedule['bolsoverCalendar'], home?:string, refresh=false) {
     if (stage.name === 'addresses' || stage.name === 'detail') setPrevious(stage);
     if (privateFile) {
       const data = fromSnapshot(privateFile,address.uprn);
@@ -794,6 +794,7 @@ export default function BinsPage() {
           </h2>
           <button className="k-address" onClick={()=>handleAddressSelect(stage.address,'E07000033','A',undefined,stage.refresh)}>Calendar A · North, including Bolsover and Clowne</button>
           <button className="k-address" onClick={()=>handleAddressSelect(stage.address,'E07000033','B',undefined,stage.refresh)}>Calendar B · South, including South Normanton and Shirebrook</button>
+          {londonDateKey(now)<=bolsoverSharedEnd && <button className="k-address" onClick={()=>handleAddressSelect(stage.address,'E07000033','shared',undefined,stage.refresh)}>I’m unsure · Show shared holiday dates only</button>}
           <button className="k-link" onClick={()=>previous ? setStage(previous) : reset()}>Choose another address</button>
         </div>}
         {stage.name === 'schedule-loading' && <Loading sublabel={stage.address} />}
@@ -998,6 +999,8 @@ export default function BinsPage() {
               ? 'Next visits via UK Bin Day. '+(data.collections.some(c=>c.bin_type==='recycling')
                 ? 'Several recycling containers can be due together. Later collections may be missing.'
                 : 'Recycling dates are missing. Your recycling may be collected on a different day.')
+              : data.bolsoverCalendar==='shared'
+              ? 'Only holiday visits listed on both Bolsover calendars. Recycling dates differ. Check your printed calendar for recycling and January collections. Weekday based on UK Bin Day. This home’s round is unconfirmed.'
               : data.gss_code==='E07000033'
               ? (data.bolsoverCalendar?'Calendar '+data.bolsoverCalendar+' selected. ':'') +
                 'Dates via UK Bin Day. Check your printed calendar. This home’s round is unconfirmed. ' +
@@ -1226,7 +1229,7 @@ export default function BinsPage() {
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {(data.uprn.startsWith('wal26-') && first.collections[0]?.dateSource==='estimate') || data.uprn.startsWith('reg26-') || data.uprn.startsWith('pr26-') ? 'Next estimated regular date' : data.uprn.startsWith('sh26-home-') ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh || data.gss_code==='E07000136' ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {data.bolsoverCalendar==='shared' ? 'Shared holiday dates · Recycling excluded' : (data.uprn.startsWith('wal26-') && first.collections[0]?.dateSource==='estimate') || data.uprn.startsWith('reg26-') || data.uprn.startsWith('pr26-') ? 'Next estimated regular date' : data.uprn.startsWith('sh26-home-') ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh || data.gss_code==='E07000136' ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>

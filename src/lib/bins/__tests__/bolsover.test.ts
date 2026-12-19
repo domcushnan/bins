@@ -41,3 +41,30 @@ it('requires the calendar choice and handles northern caddy-only week',()=>{
   expect(parse(feed,'2026-12-18','A').map(v=>v.date)).toEqual(['2026-12-22','2026-12-29','2026-12-29','2026-12-29']);
   expect(parse([...fri,['2027-01-07','Black']],'2026-12-18','A')).toEqual([]);
 });
+
+it.each([
+  ['2026-12-22','2026-12-21','2026-12-29','2026-12-28','2027-01-05','2027-01-12'],
+  ['2026-12-23','2026-12-22','2026-12-30','2026-12-29','2027-01-06','2027-01-13'],
+  ['2026-12-24','2026-12-23','2026-12-31','2026-12-30','2027-01-07','2027-01-14'],
+  ['2026-12-25','2026-12-24','2027-01-01','2026-12-31','2027-01-08','2027-01-15'],
+])('only offers the published intersection on the %s round',(usual,early,next,moved,jan,following)=>{
+  const input=[[usual,'Burgundy'],[next,'Black'],[jan,'Burgundy'],[following,'Black']];
+  const today='2026-12-19';
+  const shared=parse(input,today,'shared');
+  expect(shared.map(v=>[v.date,v.bin_type,v.colour,v.dateSource])).toEqual([
+    [early,'food','brown','holiday'],[moved,'food','brown','holiday'],[moved,'general','black','holiday'],
+  ]);
+  for(const z of ['A','B']){
+    const rows=parse(input,today,z);
+    for(const {date,bin_type,colour} of shared)expect(rows).toContainEqual(expect.objectContaining({date,bin_type,colour}));
+  }
+  expect(parse([[early,'Burgundy'],[moved,'Black'],[jan,'Burgundy']],today,'shared')).toEqual(shared);
+  expect(parse(input,moved,'shared')).toEqual(shared.slice(1));
+  expect(parse(input,next,'shared')).toEqual([]);
+});
+it('rejects conflicting, expired or incomplete shared timetables',()=>{
+  for(const input of [feed.slice(0,3),feed.slice(3),[...feed,['2026-12-23','Black']],[...feed,['2027-01-05','Burgundy']]]){
+    expect(parse(input,'2026-12-19','shared')).toEqual([]);
+  }
+  expect(parse([['2027-01-15','Black']],'2027-01-09','shared')).toEqual([]);
+});

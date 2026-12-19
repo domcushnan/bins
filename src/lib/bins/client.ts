@@ -132,7 +132,7 @@ export async function fetchSchedule(
   address: BinAddress,
   fetchImpl: FetchLike = fetch,
   includeCalendar = false,
-  zone?:'A'|'B',
+  zone?:BinSchedule['bolsoverCalendar'],
 ): Promise<ScheduleLookup> {
   let res: Response;
   try {
@@ -154,6 +154,10 @@ export async function fetchSchedule(
   if (!res.ok) {
     const body=(await res.json().catch(()=>null)) as {code?:unknown}|null;
     const error=friendlyError(body?.code);
+    if(gssCode==='E07000033' && zone==='shared' && body?.code==='map_no_dates'){
+      return {kind:'error',error:{title:'No shared holiday dates available',
+        detail:'We couldn’t match any remaining shared dates for this home. If you have your printed calendar, select this home again and choose A or B.'}};
+    }
     if(gssCode==='E09000016' && body?.code==='empty_schedule'){
       return {kind:'error',error:{...error,
         detail:'Havering returned no dates for this selection. If your flat or house is listed separately, select that exact address. Another home may have different collections.'}};

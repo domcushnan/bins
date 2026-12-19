@@ -145,3 +145,19 @@ it('does not extend a Binable copy or carry a map lookup across London midnight'
   const raw=JSON.stringify({...home,retrieved_at,cached_at:'2027-06-20T21:56:00Z'});
   expect(recentSelection(raw,home,new Date('2027-06-20T22:57Z'))).toBeNull();
 });
+
+it('keeps shared Bolsover dates separate from both printed calendars on this device',()=>{
+  const at=new Date('2026-12-19T00:30Z');
+  const shared:BinSchedule={...home,gss_code:'E07000033',provider:undefined,uprn:'pm-12345678',
+    address:'12 Sample Road, NG19 8SZ',postcode:'NG19 8SZ',bolsoverCalendar:'shared',
+    cached_at:'2026-12-19T00:00:00Z',expires_at:'2026-12-19T01:00:00Z',
+    collections:[
+      ...['2026-12-24','2026-12-31'].map(date=>({date,bin_type:'food',colour:'brown',notes:'Food waste caddy',frequency:'unknown',dateSource:'holiday'} as const)),
+      {date:'2026-12-31',bin_type:'general',colour:'black',notes:'Black rubbish bin',frequency:'unknown',dateSource:'holiday'},
+    ]};
+  const raw=JSON.stringify(shared);
+  expect(recentSelection(raw,shared,at)?.collections).toHaveLength(3);
+  for(const z of ['A','B'] as const)expect(recentSelection(raw,{...shared,bolsoverCalendar:z},at)).toBeNull();
+  expect(readCopy(JSON.stringify({...shared,collections:shared.collections.slice(1)}),at)).toBeNull();
+  expect(readCopy(raw.replace('general','recycling'),at)).toBeNull();
+});

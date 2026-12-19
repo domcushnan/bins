@@ -1,5 +1,6 @@
 import type {BinCollection} from './types';
 
+export const bolsoverSharedEnd='2026-12-31';
 export const bolsoverChoiceEnd='2027-01-08';
 
 // Calendars A and B, Christmas 2026. Columns are normal day, published replacement,
@@ -13,9 +14,46 @@ const weeks=[
   ['2026-12-25','2026-12-24','2027-01-01','2026-12-31','2027-01-08','2027-01-15'],
 ];
 
+function sharedVisits([,early,,moved]:string[],today:string):BinCollection[]{
+  if(moved<today)return [];
+  return [
+    ...[early,moved].filter(date=>date>=today).map(date=>({
+      date,bin_type:'food',colour:'brown',notes:'Food waste caddy',frequency:'unknown',dateSource:'holiday',
+    } as const)),
+    {date:moved,bin_type:'general',colour:'black',notes:'Black rubbish bin',frequency:'unknown',dateSource:'holiday'},
+  ];
+}
+
+export function matchesSharedVisits(rows:BinCollection[],today:string){
+  return weeks.some(week=>{
+    const expected=sharedVisits(week,today);
+    return rows.length===expected.length && expected.every(e=>rows.some(r=>
+      r.date===e.date && r.bin_type===e.bin_type && r.colour===e.colour &&
+      r.notes===e.notes && r.dateSource===e.dateSource));
+  });
+}
+
 export function bolsoverVisits(rows:BinCollection[],today:string,zone?:unknown):BinCollection[]{
   // The feed can continue the ordinary green cycle through the winter pause.
   const active=rows.filter(r=>r.bin_type!=='garden'||r.date>='2027-03-01');
+  // Both tables name the same caddies and one black bin. The second
+  // January visit may be beyond the feed, so validate the weekday using
+  // the black visit and the first January recycling visit. No letter inferred.
+  if(zone==='shared'){
+    if(today>bolsoverSharedEnd)return [];
+    const relevant=active.filter(r=>r.date>='2026-12-21' && r.date<='2027-01-15');
+    const matches=weeks.filter(([usual,early,next,moved,jan,following])=>
+      moved>=today &&
+      relevant.some(r=>r.bin_type==='general' && (r.date===next||r.date===moved)) &&
+      relevant.some(r=>r.bin_type==='recycling' && r.date===jan) &&
+      relevant.every(r=>{
+        if(r.bin_type==='general')return [next,moved,jan,following].includes(r.date);
+        if(r.bin_type==='recycling')return [usual,early,next,moved,jan].includes(r.date);
+        return r.bin_type==='food' && [usual,early,next,moved,jan,following].includes(r.date);
+      }));
+    if(matches.length!==1)return [];
+    return sharedVisits(matches[0],today);
+  }
   if(today>bolsoverChoiceEnd || (today>='2027-01-05' && active.every(r=>r.date>'2027-01-08')))return active;
   if(zone!=='A' && zone!=='B')return [];
   // The same apparent bin sequence can occur in the north and south.

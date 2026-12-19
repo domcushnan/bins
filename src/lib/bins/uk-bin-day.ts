@@ -18,7 +18,7 @@ import {matchKirkleesCalendar} from './adapters/kirklees';
 import type {MapArea} from './map-areas';
 import {z} from 'zod';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
-import type {BinCollection} from './types';
+import type {BinCollection,BinSchedule} from './types';
 import {checkRateLimit} from './rate-limit';
 
 
@@ -514,7 +514,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
 let resume=0;
 type Entry={collections:BinCollection[],cached_at:string,retrieved_at:string,expires_at:string};
 const memo=new Map<string,{expires:number,task:Promise<Entry|null>}>();
-export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string,street?:string,zone?:'A'|'B'){
+export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string,street?:string,zone?:BinSchedule['bolsoverCalendar']){
   if(!/^\d{5,12}$/.test(id)) return null;
   if(numberedArea(area)?!/^[1-9]\d{0,3}$/.test(houseNumber??''):houseNumber!==undefined)return null;
   if(requiresStreet(area)?!/^[A-Za-z .’'-]{2,75}$/.test(street??''):street!==undefined)return null;

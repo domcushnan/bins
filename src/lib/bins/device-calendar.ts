@@ -1,3 +1,4 @@
+import {matchesSharedVisits} from './bolsover';
 import {stocktonDate} from './stockton-holidays';
 import {bostonEvent,paperWindow} from './boston-holidays';
 import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
@@ -13,7 +14,7 @@ import type {BinSchedule} from './types';
 
 const copy=z.object({
   retrieved_at:z.iso.datetime().optional(),
-  bolsoverCalendar:z.enum(['A','B']).optional(),
+  bolsoverCalendar:z.enum(['A','B','shared']).optional(),
   rotherCopy:z.literal(true).optional(),
   provider:z.literal('binable').optional(),gss_code:z.string(),postcode:z.string().regex(/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/),
   council:z.string().min(1).max(120),uprn:z.string().max(16),
@@ -49,6 +50,7 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     if(s.collections.some(c=>daysBetween(today,c.date)>1096))return null;
     const collections=s.collections.filter(c=>c.date>=today);
     if(!collections.length)return null;
+    if(s.bolsoverCalendar==='shared' && !matchesSharedVisits(collections,today))return null;
     if(s.newYearConflict && (s.provider!=='binable'||s.gss_code!=='E06000018'))return null;
     if(s.gss_code==='E07000228' && collections.some(c=>c.bin_type==='garden' && midSussexGardenPause(c.date)))return null;
     if(s.gss_code==='E07000041' && collections.some(c=>c.bin_type==='garden' && exeterGardenPause(c.date)))return null;
