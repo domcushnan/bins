@@ -132,3 +132,18 @@ it('ends Rutland on the final printed dates, including the short week at BST cha
   expect(last.map(r=>r.address)).toEqual(['Main round · Wednesday','Farms and lodges · Wednesday']);
   expect(roundOptions(rutland,'LE15 6QT',new Date('2027-03-31T23:10Z'))).toEqual([]);
 });
+
+it.each([
+  ['PO7 8BB',50.856719,-1.030349,'North'],
+  ['PO9 3LX',50.849915,-1.023189,'North'],
+  ['PO9 3RR',50.865132,-0.98635,'South'],
+  ['PO9 1QT',50.850481,-0.976923,'South'],
+  ['PO9 4QJ',50.867924,-0.988961,'South'],
+  ['PO9 3JP',50.850322,-1.013832,null],
+  ['PO7 8NT',50.887806,-1.01405,null],
+  ['PO9 9SB',50.850481,-0.976923,null],
+  ['PO9 1QT',NaN,-0.976923,null],
+  ['PO9 3LX',50.849915,0,null],
+] as const)('only suggests a Havant calendar well away from the boundary at %s', (pc,y,x,expected)=>{
+  expect(havantArea(pc.toLowerCase().replace(' ',''),y,x)).toBe(expected);
+});

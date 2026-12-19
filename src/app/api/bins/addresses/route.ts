@@ -1,3 +1,4 @@
+import {havantArea} from '@/lib/bins/havant';
 import {allowsMap,isMapArea} from '@/lib/bins/map-areas';
 import {residentAdapter} from '@/lib/bins/adapters/alternating-rounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
@@ -135,9 +136,13 @@ export async function POST(req: NextRequest) {
       : offline || getAdapter(gss_code);
     if (!adapter) return fail('No shared service', 'council_unsupported', 404);
     try {
-      const addresses = detail && gss_code==='E06000053'
+      let addresses = detail && gss_code==='E06000053'
         ? await adapter.lookupAddresses(postcode,detail)
         : await jointAddresses(adapter, gss_code, postcode);
+      if(gss_code==='E07000090'){
+        const area=havantArea(postcode,lookup.match.latitude,lookup.match.longitude);
+        if(area)addresses=addresses.map(row=>({...row,suggestedCalendar:area}));
+      }
       return NextResponse.json({ supported:true, gss_code, council_name, addresses, suggestions,
         next_step:nextStep(gss_code,addresses).kind });
     } catch {

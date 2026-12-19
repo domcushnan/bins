@@ -347,7 +347,7 @@ export default function BinsPage() {
     ? stage.addresses.filter(a=>streetKey(a.display).includes(streetKey(streetQuery))) : null;
   const islandHomes=islandStreets && stage.name==='addresses' && stage.addresses.some(a=>/^\d+ /.test(a.display));
   const suggestedArea=stage.name==='addresses' && stage.gssCode==='E07000090' && !privateFile && !showBothAreas
-    ? havantArea(stage.postcode):null;
+    ? stage.addresses[0]?.suggestedCalendar ?? havantArea(stage.postcode):null;
   const havant=suggestedArea && stage.name==='addresses' &&
     stage.addresses.some(a=>havantChoice(a.uprn,suggestedArea) && a.uprn.endsWith('-food')===includeFood)
     ? suggestedArea:null;
@@ -726,7 +726,8 @@ export default function BinsPage() {
                   className="k-address"
                   onClick={() => handleAddressSelect(addr, stage.gssCode)}
                 >
-                  <span>{addr.display}{addr.postcodeConflict && <small style={{display:'block'}}>
+                  <span>{stage.gssCode==='E07000090' && !privateFile && !havant &&
+                    (havantChoice(addr.uprn,'North')?'North · ':'South · ')}{addr.display}{addr.postcodeConflict && <small style={{display:'block'}}>
                     Check carefully. The ONS directory lists a different postcode for this property.
                   </small>}</span>
                   <span aria-hidden>→</span>
