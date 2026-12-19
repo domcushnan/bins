@@ -74,7 +74,8 @@ border=shapely.geometry.shape(feature['geometry'])
 shapely.prepare(border)
 west,south,east,north=border.bounds
 points=collections.defaultdict(set)
-expanded=args.code in {'E07000225','E07000122','W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140','E06000018','E07000136','E07000171','E07000139'}
+extended={'E07000219','E07000086','E08000039','E08000021'}
+expanded=args.code in extended or args.code in {'E07000225','E07000122','W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140','E06000018','E07000136','E07000171','E07000139'}
 raw=[]
 with zipfile.ZipFile(args.archive) as archive:
     for name in archive.namelist():
@@ -131,7 +132,7 @@ def missing_postcodes(archive,code):
     ref,_,_,pc,_,_,area,_=row.split(b',',7)
     if area!=code.encode():continue
     pc=pc.decode().strip()
-    if re.fullmatch(r'(?:NG[1-9][0-9]?|PO19) [0-9][A-Z]{2}',pc):
+    if re.fullmatch(r'(?:NG[1-9][0-9]?|PO19|NE[1-9][0-9]?|S[1-9][0-9]?|SO5[03]|CV1[01]) [0-9][A-Z]{2}',pc):
      postcodes[ref.decode()]=pc
  return postcodes
 
@@ -190,10 +191,12 @@ def additions(regular,entries):
  return added
 
 result=join(args.pbf,rows)
+if args.code in extended:
+    original={ref for rows in result.values() for _,_,ref in rows}
 if expanded:
     # The original numbered directory is kept. Additional labels can also be
     # inside the footprint on a unique tagged node. Never join by nearest pin.
-    fill=missing_postcodes(args.onsud,args.code) if args.code in ('E06000018','E07000225') else None
+    fill=missing_postcodes(args.onsud,args.code) if args.code in extended or args.code in ('E06000018','E07000225') else None
     additional=additions(result,list(supplement(str(args.pbf),raw,fill)))
     # All 35 proposed labels in this postcode disagreed with the
     # Rother picker for the same references on 18 December 2026.
@@ -286,6 +289,12 @@ def checked_labels(result,code,archive,region):
 
 if args.code in regions:
     result=checked_labels(result,args.code,args.onsud,regions[args.code])
+if args.code in extended:
+    # Do not introduce an ambiguous number and street across postcodes.
+    counts=collections.Counter((n,st.casefold()) for group in result.values() for n,st,_ in group)
+    result={pc:[r for r in group if r[2] in original or counts[r[0],r[1].casefold()]==1]
+            for pc,group in result.items()}
+    result={pc:group for pc,group in result.items() if group}
 if args.code in ('E07000225','E07000086','E09000020','E06000051','E06000008','E08000039','S12000036','E07000219','E06000043','E06000018','E08000021'):
     result={k:[n+' '+s for n,s,_ in v] for k,v in result.items()}
 args.output.write_text(json.dumps({'buildings':json.dumps(result,separators=(',',':'))})+'\n')

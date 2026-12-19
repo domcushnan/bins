@@ -52,3 +52,20 @@ it.each([
     expect(requestSchema.safeParse({code,postcode,houseNumber,street:street.join(' '),consent:true}).success).toBe(true);
   }
 });
+
+it.each([
+  ['E08000021','NE3 3UB',60],['E08000021','NE5 2NZ',66],
+  ['E08000039','S10 4DA',53],['E08000039','S2 1UU',48],
+  ['E07000086','SO50 8AH',44],['E07000086','SO50 8EN',42],
+  ['E07000219','CV11 6ZE',49],
+] as const)('offers unique numbered choices for %s %s with consent',(code,postcode,count)=>{
+  const homes=homeSuggestions(code,postcode)??[];
+  expect(homes).toHaveLength(count);
+  expect(new Set(homes.map(h=>h.toLowerCase())).size).toBe(count);
+  for(const home of homes){
+    const [houseNumber,...parts]=home.split(' ');
+    const request={code,postcode,houseNumber,street:parts.join(' ')};
+    expect(requestSchema.safeParse(request).success).toBe(false);
+    expect(requestSchema.safeParse({...request,consent:true}).success).toBe(true);
+  }
+});
