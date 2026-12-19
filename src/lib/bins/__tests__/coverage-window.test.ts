@@ -7,7 +7,6 @@ it('retires the Edinburgh match after the last checked glass date',()=>{
 });
 
 it.each([
-  ['E07000228','2027-01-09','2027-01-10'],
   ['E07000145','2027-01-02','2027-01-03'],
   ['E07000044','2027-01-16','2027-01-17'],
   ['E09000010','2027-01-09','2027-01-10'],
@@ -78,4 +77,8 @@ it('shows partial coverage once the checked Swansea black bags have gone',()=>{
   expect(result('2026-12-23')).toBe('verified');
   expect(result('2026-12-24')).toBe('partial');
   expect(result('2027-01-01')).toBe('unresolved');
+});
+
+it('keeps the live Mid Sussex property service when the separate festive timetable ends',()=>{
+  expect(coverageResult('E07000228','verified','2027-01-10')).toBe('verified');
 });

@@ -7,7 +7,6 @@ export const checkedThrough:Record<string,string>={
     E07000064:'2026-12-23', // last sample with all three household services still upcoming
     E06000053:'2027-01-04',
     S12000036:'2026-12-23',
-    E07000228:'2027-01-09',
     E07000181:'2027-03-31',
     E07000080:'2027-01-02',
     E08000030:'2027-01-15',

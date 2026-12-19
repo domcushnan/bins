@@ -928,6 +928,9 @@ export default function BinsPage() {
               ? 'UK Bin Day’s bin sequence matches the Pendle '+(data.collections.find(c=>c.bin_type==='general')?.notes ?? 'calendar')+'. Check your zone. Dates include the council’s Christmas changes.'
               : data.gss_code==='E07000125'
               ? 'Refuse and recycling via UK Bin Day match the council timetable. Food caddy dates follow the council calendar. Check your own calendar for separate paper and container weeks. Garden waste is separate.'
+              : data.gss_code==='E07000228'
+              ? 'Dates via UK Bin Day for the selected property. Garden waste is for subscribers only.'+
+                (today<'2027-01-08'?' Garden collections pause from 24 December and resume on 8 January.':'')
               : numberedArea(data.gss_code)
               ? 'Dates via UK Bin Day for a home matched using open mapping. Check your address carefully. Later dates may be missing.'
               : data.gss_code==='E07000134'

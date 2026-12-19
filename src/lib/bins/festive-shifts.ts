@@ -16,3 +16,7 @@ export const replacements: Readonly<Record<string,string>> = {
 export function festiveChanges(today:string){
   return Object.entries(replacements).filter(([,revised])=>revised>=today);
 }
+
+export function midSussexGardenPause(date:string){
+  return date>='2026-12-24' && date<'2027-01-08';
+}

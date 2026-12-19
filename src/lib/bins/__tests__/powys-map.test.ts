@@ -820,3 +820,12 @@ it('offers distinct Pendle homes for BB12 9DA without crossing council boundarie
   expect(homes.every(h=>h.display.endsWith(', BB12 9DA'))).toBe(true);
   expect(await mapPoints({...place,gss_code:'E07000125'})).toEqual([]);
 });
+
+it('keeps Mid Sussex reported holiday dates and filters only the paused garden service',()=>{
+  const area='E07000228';
+  const dates=['2026-12-23','2026-12-24','2027-01-07','2027-01-08'].map(d=>row(d,'DOMESTIC GARDEN WASTE SERVICE'));
+  dates.push(row('2026-12-29','DOMESTIC REFUSE WASTE COLLECTION SERVICE'),row('2027-01-05','DOMESTIC FOOD WASTE SERVICE'));
+  expect(mapEvents({...input,council:area,dates},input.uprn,now,area).map(c=>[c.date,c.bin_type])).toEqual([
+    ['2026-12-23','garden'],['2026-12-29','general'],['2027-01-05','food'],['2027-01-08','garden'],
+  ]);
+});

@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-18",
+  "asOf": "2026-12-19",
   "areas": {
     "S12000033": {
       "name": "Aberdeen City",
@@ -767,7 +767,7 @@
     },
     "E07000228": {
       "name": "Mid Sussex",
-      "result": "calendar"
+      "result": "verified"
     },
     "N09000009": {
       "name": "Mid Ulster",

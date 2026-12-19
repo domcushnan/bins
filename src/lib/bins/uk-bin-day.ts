@@ -1,3 +1,4 @@
+import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
 import {createHash} from 'node:crypto';
 import {exeterGardenPause} from './exeter-garden';
 // Public schedule API only. Never request an address list from UK Bin Day.
@@ -328,10 +329,12 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     // https://www.stratford.gov.uk/waste-recycling/christmas-recycling-and-rubbish-collections.cfm
     if(area==='E07000221' && type.label.trim().toLowerCase()==='garden waste' &&
       reported>='2026-12-28' && reported<'2027-01-09')continue;
-    // These authorities explicitly move these two Fridays to Sundays.
-    // Apply the move before filtering so Saturday still shows Sunday's visit.
+    if(area==='E07000228' && type.label.trim().toLowerCase()==='domestic garden waste service' &&
+      midSussexGardenPause(reported))continue;
     if(area==='W06000024' && type.label.trim().toLowerCase()==='garden waste' &&
       reported>'2026-11-27' && reported<'2027-03-29')continue;
+    // These authorities explicitly move these two Fridays to Sundays.
+    // Apply the move before filtering so Saturday still shows Sunday's visit.
     const festive=area==='W06000024'||area==='S12000008'||area==='E08000028'||area==='W06000013'||area==='S12000047';
     // East Renfrewshire publishes presentation days, not guaranteed pickup dates.
     const eastRen=area==='S12000011';
