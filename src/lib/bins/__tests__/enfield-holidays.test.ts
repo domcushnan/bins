@@ -141,3 +141,45 @@ it.each(['N13 4LR','N14 7EX'])('keeps only the supported services at %s',postcod
     {date:'2026-12-30',usualDate:'2026-12-29',bin_type:'recycling',dateSource:'holiday'},
   ]);
 });
+
+it('keeps the Enfield Wednesday visit and moves only the following recycling date',()=>{
+  const on=(day:string)=>enfieldHomes('EN2 0AE',new Date(day+'T12:00Z'))
+    .filter(o=>o.choice.uprn.startsWith('en26-home-'));
+  const homes=on('2026-12-19');
+  expect(homes).toHaveLength(1);
+  const visits=homes[0].collections;
+  expect(visits).toMatchObject([
+    {bin_type:'food',date:'2026-12-23',dateSource:'calendar'},
+    {bin_type:'general',date:'2026-12-23',dateSource:'calendar'},
+    {bin_type:'recycling',date:'2026-12-31',usualDate:'2026-12-30',dateSource:'holiday'},
+  ]);
+  expect(on('2026-12-31')[0].collections).toEqual(visits.slice(-1));
+  expect(on('2027-01-01')).toHaveLength(0);
+  const feed=buildCalendar({code:'E09000010',council:'Enfield',collections:visits,
+    now:new Date('2026-12-19T12:00Z'),siteUrl:'https://example.org',uidSeed:'test'});
+  expect(feed).not.toContain('DTSTART;VALUE=DATE:20261230');
+  expect(feed.match(/DTSTART;VALUE=DATE:20261231/g)).toHaveLength(1);
+});
+
+it('keeps the Enfield Thursday pair and carries its following rubbish visit into January',()=>{
+  const at=(day:string)=>enfieldHomes('EN3 6XZ',new Date(day+'T12:00Z'))
+    .find(o=>o.choice.uprn.startsWith('en26-home-'))?.collections;
+  const rows=at('2026-12-24');
+  expect(rows).toMatchObject([
+    {date:'2026-12-24',bin_type:'food',dateSource:'calendar'},
+    {date:'2026-12-24',bin_type:'recycling',dateSource:'calendar'},
+    {date:'2027-01-02',usualDate:'2026-12-31',bin_type:'general',dateSource:'holiday'},
+  ]);
+  expect(at('2027-01-02')).toEqual(rows?.slice(-1));
+  expect(at('2027-01-03')).toBeUndefined();
+});
+
+it('omits a conflicting Thursday rubbish date from a Monday Enfield sample',()=>{
+  const at=(day:string)=>enfieldHomes('N21 1AT',new Date(day+'T12:00Z'))
+    .find(o=>o.choice.uprn.startsWith('en26-home-'))?.collections;
+  expect(at('2026-12-21')).toMatchObject([
+    {date:'2026-12-21',bin_type:'food',dateSource:'calendar'},
+    {date:'2026-12-21',bin_type:'recycling',dateSource:'calendar'},
+  ]);
+  expect(at('2026-12-22')).toBeUndefined();
+});

@@ -43,5 +43,22 @@
     "general": "2026-12-22",
     "recycling": "2026-12-29",
     "key": "7fae55c18ae8532e44eb41b6"
+  },
+  "EN2 0AE": {
+    "food": "2026-12-23",
+    "general": "2026-12-23",
+    "recycling": "2026-12-30",
+    "key": "c006a83192a20c45cb0b08d0"
+  },
+  "EN3 6XZ": {
+    "food": "2026-12-24",
+    "recycling": "2026-12-24",
+    "general": "2026-12-31",
+    "key": "375632bcdf5541fe0bdcb91f"
+  },
+  "N21 1AT": {
+    "food": "2026-12-21",
+    "recycling": "2026-12-21",
+    "key": "f7094df4f7435d0fd2604ea3"
   }
 }

@@ -31,6 +31,8 @@ const eastWittering=new Set([
     'PO208ET','PO208EW','PO208EX','PO208EY','PO208EZ','PO208FJ','PO208HA',
     'PO208HB','PO208HD','PO208HE','PO208HG','PO208HH','PO208HJ','PO208HN','PO208HQ',
     'PO208HW','PO208NE','PO208NF','PO208NR','PO208PE','PO208PS','PO208SR']);
+// RH14 also crosses the district boundary. Only enable the checked unit.
+export function billingshurstPostcode(compact:string){return compact==='RH140LZ';}
 export function petworthPostcode(compact:string){return petworth.has(compact);}
 
 // Council form coverage is independent of the optional third-party lookup.
@@ -50,9 +52,9 @@ export function binableArea(code:string,postcode:string):code is BinableArea{
   if(code==='E07000225'){
     // Witterings and Petworth are not covered by a district-wide check.
     return /^PO19\d[A-Z]{2}$/.test(compact) ||
-      petworthPostcode(compact) || eastWittering.has(compact) || ['PO189BL','PO180PR','PO180GE','PO208FG','PO200RB','PO208EJ','PO208PR','PO202ER'].includes(compact);
+      billingshurstPostcode(compact) || petworthPostcode(compact) || eastWittering.has(compact) || ['PO189BL','PO180PR','PO180GE','PO208FG','PO200RB','PO208EJ','PO208PR','PO202ER'].includes(compact);
   }
-  if(compact.startsWith('GU') || compact.startsWith('PO'))return false;
+  if(compact.startsWith('RH') || compact.startsWith('GU') || compact.startsWith('PO'))return false;
   // Bedworth also falls in the district but has a different postal town.
   return Object.hasOwn(cities,code) && (code!=='E07000219'||/^CV1[01]\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,'')));
 }

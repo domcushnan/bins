@@ -4,11 +4,11 @@ import {z} from 'zod';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinCollection} from './types';
 
-import {cities,southBucksTown,codes,binableArea,brightonArea,petworthPostcode} from './binable-areas';
+import {cities,southBucksTown,codes,binableArea,brightonArea,petworthPostcode,billingshurstPostcode} from './binable-areas';
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
 const addressFields = z.object({
   code:z.enum(codes),
-  postcode:z.string().trim().toUpperCase().regex(/^(FY|HP|MK|SL|EN|NG|NE|S|NR|CV|BN|EH|SO|PO|GU)\d{1,2} ?\d[A-Z]{2}$/),
+  postcode:z.string().trim().toUpperCase().regex(/^(FY|HP|MK|SL|EN|NG|NE|S|NR|CV|BN|EH|SO|PO|GU|RH)\d{1,2} ?\d[A-Z]{2}$/),
   street:field.max(90).regex(/\p{L}/u),houseNumber:field.max(15).regex(/^\d+[a-zA-Z]?$/),
 });
 export const requestSchema=addressFields.extend({consent:z.literal(true)}).strict().refine(v=>binableArea(v.code,v.postcode));
@@ -23,7 +23,9 @@ export const brightonSearch=addressFields.pick({postcode:true}).extend({
 
 export function payload(input:z.infer<typeof requestSchema>){
   const zip=input.postcode.replace(' ','');
-  const city=input.code==='E07000119'?'Lytham St Annes':input.code==='E07000225' && petworthPostcode(zip)?'Petworth':cities[input.code];
+  const city=input.code==='E07000119'?'Lytham St Annes':
+    input.code==='E07000225' && billingshurstPostcode(zip)?'Billingshurst':
+    input.code==='E07000225' && petworthPostcode(zip)?'Petworth':cities[input.code];
   if(input.code==='E06000060')return {city:southBucksTown(zip)??(zip.startsWith('MK18')?'Buckingham':'Aylesbury'),
     country:'GB',zip,street:input.street,houseNumber:input.houseNumber};
   return {city,country:'GB',zip,
@@ -53,7 +55,9 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const nottingham=expected.city===cities.E06000018;
   const edinburgh=expected.city==='Edinburgh';
   const eastleigh=expected.city==='Eastleigh';
-  const chichester=expected.city==='Chichester'||(expected.city==='Petworth' && petworthPostcode(expected.zip));
+  const chichester=expected.city==='Chichester'||
+    (expected.city==='Billingshurst' && billingshurstPostcode(expected.zip))||
+    (expected.city==='Petworth' && petworthPostcode(expected.zip));
   const enfield=expected.city==='Enfield';
   const town=southBucksTown(expected.zip);
   const south=expected.city==='Amersham'||expected.city==='High Wycombe'||expected.city==='Marlow';

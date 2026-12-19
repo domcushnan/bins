@@ -233,12 +233,12 @@ it('routes every open Chichester label to its postal town only with consent',asy
       const [houseNumber,...street]=home.split(' ');
       const fields={code:'E07000225',postcode,houseNumber,street:street.join(' ')};
       const addr=payload(requestSchema.parse({...fields,consent:true}));
-      if(addr.city!==(postcode.startsWith('GU28 ')?'Petworth':'Chichester'))throw Error('Unexpected postal town');
+      if(addr.city!==(postcode==='RH14 0LZ'?'Billingshurst':postcode.startsWith('GU28 ')?'Petworth':'Chichester'))throw Error('Unexpected postal town');
       towns.add(addr.city);
     }
     expect(requestSchema.safeParse({...input,code:'E07000225',postcode,consent:false}).success).toBe(false);
   }
-  expect([...towns].sort()).toEqual(['Chichester','Petworth']);
+  expect([...towns].sort()).toEqual(['Billingshurst','Chichester','Petworth']);
 });
 
 it('routes checked Chichester postcodes by postal town and requires the district provider',async()=>{
@@ -248,7 +248,7 @@ it('routes checked Chichester postcodes by postal town and requires the district
     ['GU28 0AS','Petworth',8],['GU28 0AZ','Petworth',8],['GU28 0BD','Petworth',11],['PO20 8EJ','Chichester',32],
     ['PO20 8PR','Chichester',26],['PO20 2ER','Chichester',9],['GU28 0FB','Petworth',5],
     ['GU28 9LS','Petworth',3],['GU28 0BX','Petworth',5],['GU28 0FH','Petworth',4],['PO20 8EG','Chichester',25],['PO20 8HH','Chichester',32],
-    ['PO20 8EF','Chichester',41],['PO20 8EU','Chichester',35],['PO20 8BZ','Chichester',25]] as const){
+    ['PO20 8EF','Chichester',41],['PO20 8EU','Chichester',35],['PO20 8BZ','Chichester',25],['RH14 0LZ','Billingshurst',18]] as const){
     const addr=payload(requestSchema.parse({...input,code,postcode:postcode.toLowerCase()}));
     expect(addr.city).toBe(city);
     expect(homeSuggestions(code,postcode)).toHaveLength(n);
@@ -261,7 +261,8 @@ it('routes checked Chichester postcodes by postal town and requires the district
   expect(requestSchema.safeParse({...input,code,postcode:'PO19 6FX'}).success).toBe(true);
   for(const postcode of ['PO18 9BM','GU28 9LT','GU27 3SX','RH14 0NP'])
     expect(requestSchema.safeParse({...input,code,postcode}).success).toBe(false);
-  expect(requestSchema.safeParse({...input,postcode:'GU28 0EH'}).success).toBe(false);
+  for(const postcode of ['GU28 0EH','RH14 0LZ'])
+    expect(requestSchema.safeParse({...input,postcode}).success).toBe(false);
 });
 
 it('retains all Sheffield streams when the calendar includes a green bin',async()=>{
