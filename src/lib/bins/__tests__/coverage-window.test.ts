@@ -89,3 +89,10 @@ it('returns Forest of Dean to calendar only after the final matched address expi
   expect(at('2026-12-29')).toBe('calendar');
   expect(at('2027-01-03')).toBe('unresolved');
 });
+
+it('downgrades Cotswold when only a refuse and recycling match remains',()=>{
+  const at=(day:string)=>coverageResult('E07000079','verified',day);
+  expect(at('2026-12-30')).toBe('verified');
+  expect(at('2026-12-31')).toBe('partial');
+  expect(at('2027-01-15')).toBe('unresolved');
+});

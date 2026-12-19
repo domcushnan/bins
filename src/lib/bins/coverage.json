@@ -307,7 +307,7 @@
     },
     "E07000079": {
       "name": "Cotswold",
-      "result": "partial"
+      "result": "verified"
     },
     "E06000047": {
       "name": "County Durham",
@@ -1371,7 +1371,7 @@
     },
     "E07000181": {
       "name": "West Oxfordshire",
-      "result": "calendar"
+      "result": "verified"
     },
     "E07000245": {
       "name": "West Suffolk",

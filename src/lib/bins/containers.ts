@@ -42,6 +42,15 @@ export function swatch(value:string){
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
   // https://www.stockton.gov.uk/what-can-I-recycle
+  // https://westoxon.gov.uk/media/e15fvbzv/wednesday-2.pdf p2
+  if(code==='E07000181' && (c.dateSource==='holiday' || c.dateSource==='calendar')){
+    if(c.bin_type==='food')return [{kind:'caddy',colour:'grey',contents:'Food waste'}];
+    if(c.bin_type==='general')return [{kind:'bin',colour:'grey',contents:'General waste'}];
+    if(c.bin_type==='recycling')return [
+      {kind:'bin',colour:'black',lid:'blue',contents:'Paper, card, tins and plastics'},
+      {kind:'box',colour:'black',contents:'Glass bottles and jars'},
+    ];
+  }
   if(code==='E07000080' && (c.dateSource==='holiday' || c.dateSource==='calendar')){
     if(c.bin_type==='recycling')return deanRecycling;
     if(c.bin_type==='food')return [{kind:'caddy',colour:'black',contents:'Food waste'}];

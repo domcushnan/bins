@@ -7,7 +7,7 @@ import {southHamsHolidays} from './south-hams-holidays';
 import {enfieldHolidays} from './enfield-holidays';
 import {walsallHolidays} from './walsall-holidays';
 import {deanEnd,deanHolidays} from './dean-holidays';
-import {westOxfordshireRounds} from './west-oxfordshire-rounds';
+import {westHouseholds} from './west-households';
 import {teignbridgeRounds} from './teignbridge-rounds';
 import {uplands,uplandsHomes} from './uplands';
 import {cotswoldHolidays,cotswoldEnd} from './cotswold-holidays';
@@ -76,7 +76,7 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
     return plan.active===false && plan.adapter_type==='planned' && plan.scrape_status==='planned' &&
       plan.last_scraped===null && plan.last_success===null &&
       plan.notes==='Lookup is a Salesforce Experience Cloud enquiry form that needs a browser; no adapter yet.' &&
-      londonDateKey(new Date())<='2027-03-31' ? westOxfordshireRounds:null;
+      londonDateKey(new Date())<='2027-03-31' ? westHouseholds:null;
   }
   if(code==='E07000045'){
     return plan.active===false && plan.adapter_type==='custom' && plan.scrape_status==='error' &&

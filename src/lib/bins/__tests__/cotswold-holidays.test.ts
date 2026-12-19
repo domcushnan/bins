@@ -41,3 +41,16 @@ it('keeps mapped homes first and rejects a neighbouring postcode or expired opti
   expect(residentAdapter('E07000079',plan,postcode)).toBe(adapter);
   expect(residentAdapter('E07000079',{...plan,active:true},postcode)).toBeNull();
 });
+
+it.each([['GL8 8PQ','2026-12-24','2027-01-02'],['GL7 6JB','2026-12-30','2026-12-30']])('restricts %s to individually matched visits alongside the district options',async(pc,food,both)=>{
+  vi.useFakeTimers({now:new Date('2026-12-19T12:00Z')});
+  const [home,...manual]=await adapter.lookupAddresses(pc);
+  expect(home.uprn.startsWith('cd26-home-')).toBe(true);
+  expect(manual).toHaveLength(15);
+  expect((await adapter.getCollections(home)).map(c=>[c.date,c.bin_type]).sort()).toEqual(
+    [[food,'food'],[both,'general'],[both,'recycling']].sort());
+  expect(await adapter.getCollections({...home,postcode:pc==='GL8 8PQ'?'GL7 6JB':'GL8 8PQ'})).toEqual([]);
+  vi.setSystemTime(new Date(Date.parse(both)+86400000));
+  expect(await adapter.getCollections(home)).toEqual([]);
+  expect((await adapter.lookupAddresses(pc)).some(a=>a.uprn===home.uprn)).toBe(false);
+});
