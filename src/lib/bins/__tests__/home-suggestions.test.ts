@@ -23,3 +23,10 @@ it('preserves alternative address steps when open suggestions are included',asyn
   const result=await findAddresses('NG71NW',async()=>Response.json({gss_code:'E06000018',supported:true,addresses,suggestions}));
   expect(result).toMatchObject({kind:'addresses',addresses,suggestions});
 });
+
+it('suppresses Nottingham postcode conflicts while keeping verified neighbours',()=>{
+  expect(homeSuggestions('E06000018','NG5 5HN')).toHaveLength(4);
+  expect(homeSuggestions('E06000018','NG7 2DF')).toHaveLength(35);
+  expect(homeSuggestions('E06000018','NG2 4JW')).toBeUndefined();
+  expect(homeSuggestions('E06000018','NG2 2EA')).toHaveLength(35);
+});
