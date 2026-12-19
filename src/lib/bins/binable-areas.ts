@@ -12,7 +12,7 @@ export const cities:Record<BinableArea,string>={
 // units to sampled areas with open address labels. No inferred dates.
 // See public/numbered-buildings.py for the ONS geography selection.
 const petworth=new Set(['GU280EH','GU280AZ','GU280AS','GU280BD','GU280FB',
-    'GU280AW','GU280BX','GU280EG','GU280EQ','GU280FH','GU280SG','GU289LR']);
+    'GU280AW','GU280BX','GU280EG','GU280EQ','GU280FH','GU280SG','GU289LR','GU289LS']);
 const eastWittering=new Set([
     'PO208BQ','PO208BY','PO208DP','PO208DR','PO208EE','PO208EG',
     'PO208EH','PO208EL','PO208EN','PO208EP','PO208EQ','PO208ER','PO208ES',
