@@ -361,7 +361,11 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       festive && reported==='2027-01-01'?'2027-01-03':reported;
     if(!date)continue;
     const dateSource=date===reported?'council':'holiday';
-    if(date<today && !(area==='E07000136' && (date==='2026-12-25'||date==='2026-12-28')) && !(area==='E08000009' && (date==='2026-12-25'||date==='2027-01-01')))continue;
+    // Retain the Friday round's earlier refuse evidence only while the
+    // replacement paper visit is pending. Never return a past visit.
+    const hollandAnchor=area==='E07000140' && today<='2027-01-02' &&
+      date==='2026-12-24' && type.label.trim().toLowerCase()==='refuse';
+    if(date<today && !hollandAnchor && !(area==='E07000136' && (date==='2026-12-25'||date==='2026-12-28')) && !(area==='E08000009' && (date==='2026-12-25'||date==='2027-01-01')))continue;
     const label=type.label.trim();
     const add=(bin_type:BinCollection['bin_type'])=>events.push({
       date,bin_type,frequency:'unknown',colour:area==='W06000013' && bin_type==='food'?'brown':'unknown',dateSource,
@@ -507,7 +511,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     }
   }
   const sorted=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
-  if(area==='E07000140')return southHollandVisits(sorted).sort((a,b)=>a.date.localeCompare(b.date));
+  if(area==='E07000140')return southHollandVisits(sorted).filter(c=>c.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
   return area==='E07000033'?bolsoverVisits(sorted,today,zone):sorted;
 }
 

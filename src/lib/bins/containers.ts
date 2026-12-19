@@ -60,6 +60,19 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.sholland.gov.uk/article/30463/Your-collection-schedule
+  // https://www.sholland.gov.uk/article/31081/New-waste-and-recycling-collections-to-begin-across-South-Holland
+  if(code==='E07000140'){
+    if(c.bin_type==='food' && ['calendar','holiday','council'].includes(c.dateSource??''))
+      return [{kind:'caddy',colour:null,lid:'orange',contents:'Food waste'}];
+    if(c.bin_type==='general' && c.dateSource==='council')
+      return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.dateSource==='council' && c.colour==='blue')
+      return [{kind:'bin',colour:null,lid:'blue',contents:'Mixed recycling'}];
+    if(c.bin_type==='recycling' && c.dateSource==='holiday' && c.colour==='purple')
+      return [{kind:'bin',colour:null,lid:'purple',contents:'Paper and card'}];
+    return [];
+  }
   // https://www.leeds.gov.uk/bins-and-recycling/your-bins/green-recycling-bin
   // https://www.leeds.gov.uk/bins-and-recycling/your-bins/black-bin
   if(code==='E08000035' && c.dateSource==='council'){

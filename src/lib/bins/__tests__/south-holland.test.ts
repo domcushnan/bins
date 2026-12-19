@@ -38,3 +38,30 @@ it('leaves ambiguous, different and more complete rounds alone',()=>{
   expect(coverageResult(code,'verified','2026-12-24')).toBe('verified');
   expect(coverageResult(code,'verified','2026-12-25')).toBe('partial');
 });
+
+it('preserves the documented paper and food move after Christmas Eve only with both source dates',()=>{
+  const input={uprn:'12345678',council:code,dates:[event('2026-12-24','Refuse'),event('2027-01-15','Recycling')]};
+  const lookup=(day:string,dates=input.dates)=>mapEvents({...input,dates},input.uprn,new Date(day+'T10:00Z'),code);
+  for(const day of ['2026-12-25','2027-01-01','2027-01-02']){
+    const rows=lookup(day);
+    expect(rows.map(c=>[c.date,c.bin_type])).toEqual([
+      ['2027-01-02','recycling'],['2027-01-02','food'],['2027-01-15','recycling'],['2027-01-15','food'],
+    ]);
+    expect(lookup(day,input.dates.slice(1)).some(c=>c.dateSource==='holiday')).toBe(false);
+    expect(lookup(day,[...input.dates,event('2027-01-08','Refuse')]).some(c=>c.dateSource==='holiday')).toBe(false);
+  }
+  expect(lookup('2027-01-03').map(c=>c.date)).toEqual(['2027-01-15','2027-01-15']);
+});
+
+it('distinguishes lid colours from bin colours and leaves unclassified recycling unlabelled',async()=>{
+  const {standardContainers}=await import('../containers');
+  const rows=check();
+  const equipment=rows.map(r=>standardContainers(code,r)[0]);
+  expect(equipment[0]).toMatchObject({kind:'bin',colour:'black'});
+  expect(equipment[1]).toMatchObject({kind:'caddy',colour:null,lid:'orange'});
+  expect(equipment[2]).toMatchObject({kind:'bin',colour:null,lid:'purple'});
+  expect(equipment[3]).toEqual(equipment[1]);
+  expect(equipment[4]).toBeUndefined();
+  expect(equipment[5]).toMatchObject({kind:'bin',colour:null,lid:'blue'});
+  expect(standardContainers(code,{...rows[5],colour:'unknown'})).toEqual([]);
+});
