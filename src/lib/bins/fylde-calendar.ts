@@ -30,3 +30,16 @@ export function fyldeCalendar(groups:Record<string,{dates:string[]}>,today:strin
   if(!events.some(e=>e.bin_type!=='garden'))return [];
   return events.sort((a,b)=>a.date.localeCompare(b.date));
 }
+
+// https://new.fylde.gov.uk/tag/bins/ describes same-day weekly caddies.
+// Only use listed refuse/recycling visits after the resident confirms that
+// their own weekly service has started. Do not infer a date from garden waste.
+export function fyldeFoodReminders(rows:BinCollection[],today:string):BinCollection[]{
+  if(rows.some(c=>c.bin_type==='food' && c.date>=today))return [];
+  const days=new Set(rows.filter(c=>c.dateSource==='calendar' && c.date>=today &&
+    (c.bin_type==='general'||c.bin_type==='recycling')).map(c=>c.date));
+  return [...days].sort().map(date=>({
+    date,bin_type:'food',colour:'light grey',dateSource:'estimate',frequency:'unknown',
+    standardContainers:[{kind:'caddy',colour:'light grey',contents:'Food waste'}]
+  }));
+}

@@ -72,7 +72,7 @@ if args.code=='E07000119' and not args.onsud:
     p.error('Fylde requires --onsud')
 if args.address_nodes and (args.code not in ('S12000011','S12000006','S12000010','S12000028','S12000047') or not args.onsud):
     p.error('--address-nodes needs a supported district and --onsud')
-regions={'E08000037':'NE','E07000136':'EM','S12000021':'SC','E06000018':'EM','E08000021':'NE','E06000043':'SE','S12000036':'SC',
+regions={'E07000119':'NW','E08000037':'NE','E07000136':'EM','S12000021':'SC','E06000018':'EM','E08000021':'NE','E06000043':'SE','S12000036':'SC',
          'E07000219':'WM','E08000039':'YH','E07000086':'SE','E07000225':'SE'}
 if args.code in regions and not args.onsud:
     p.error('This district needs --onsud for postcode checks')
@@ -84,7 +84,7 @@ border=shapely.geometry.shape(feature['geometry'])
 shapely.prepare(border)
 west,south,east,north=border.bounds
 points=collections.defaultdict(set)
-extended={'E08000037','E07000136','S12000021','S12000036','E07000219','E07000086','E08000039','E08000021'}
+extended={'E07000119','E08000037','E07000136','S12000021','S12000036','E07000219','E07000086','E08000039','E08000021'}
 expanded=bool(args.address_nodes) or args.code in extended or args.code in {'E07000225','E07000122','W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140','E06000018','E07000136','E07000171','E07000139'}
 raw=[]
 with zipfile.ZipFile(args.archive) as archive:
@@ -144,7 +144,7 @@ def missing_postcodes(archive,code):
     ref,_,_,pc,_,_,area,_=row.split(b',',7)
     if area!=code.encode():continue
     pc=pc.decode().strip()
-    if re.fullmatch(r'(?:DH[1-9]|PE2[012]|KA[1-9][0-9]?|PA[1-9][0-9]?|NG[1-9][0-9]?|EH[1-9][0-9]?|PO18|PO19|PO20|GU28|NE[1-9][0-9]?|S[1-9][0-9]?|SO5[03]|CV1[01]) [0-9][A-Z]{2}',pc):
+    if re.fullmatch(r'(?:FY8|DH[1-9]|PE2[012]|KA[1-9][0-9]?|PA[1-9][0-9]?|NG[1-9][0-9]?|EH[1-9][0-9]?|PO18|PO19|PO20|GU28|NE[1-9][0-9]?|S[1-9][0-9]?|SO5[03]|CV1[01]) [0-9][A-Z]{2}',pc):
      postcodes[ref.decode()]=pc
  return postcodes
 
@@ -178,7 +178,7 @@ def supplement(pbf,rows,fill=None):
   # Keep a postcode-less residential address node only when
   # it can be linked to a single building and one official property point.
   partial=None
-  if args.code in ('S12000021','E06000018','E08000037') and 'addr:postcode' not in n.tags:
+  if args.code in ('E07000119','S12000021','E06000018','E08000037') and 'addr:postcode' not in n.tags:
    partial={k:v for k,v in n.tags} if not any(k in n.tags for k in excluded) else None
   nodes.append((n.location.lon,n.location.lat,label(n.tags),partial))
  lookup=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in nodes]))
@@ -307,6 +307,10 @@ if expanded:
     for pc,extra in additional.items():
         group=result.setdefault(pc,[])
         group.extend(extra)
+        # Preserve the order of already offered numbered homes in Fylde.
+        if args.code=='E07000119':
+            group.sort(key=lambda row:(row[2] not in original,row[1],int(row[0])))
+            continue
         group.sort(key=lambda row:(row[1],int(re.match(r'\d+',row[0])[0]),row[0][-1].isalpha(),row[0]))
     # Three open labels disagreed with Find My Nearest for the same
     # property references on 18 December. Keep the map points unlabelled.
@@ -343,6 +347,10 @@ if args.enfield_homes or args.code=='E07000119':
     # including references with shared coordinates, count inside each house.
     region,prefixes=('NW',('FY8 ',)) if args.code=='E07000119' else ('LN',('EN1 ','EN2 '))
     expected={ref:pc for pc,group in result.items() if pc.startswith(prefixes) for _,_,ref in group}
+    if args.code=='E07000119':
+        # New labels must be unique even across different postcode units.
+        names=collections.Counter((n,street.casefold()) for group in result.values() for n,street,ref in group)
+        result={pc:[r for r in group if r[2] in original or names[r[0],r[1].casefold()]==1] for pc,group in result.items()}
     checked=set()
     with zipfile.ZipFile(args.onsud) as directory:
         for line in directory.open(f'Data/ONSUD_E128_SEP_2026_{region}.csv'):

@@ -58,6 +58,7 @@ import Link from 'next/link';
 import WheelieBin from '@/components/WheelieBin';
 import BinLorry from '@/components/BinLorry';
 import TipLink from '@/components/TipLink';
+import {fyldeFoodReminders} from '@/lib/bins/fylde-calendar';
 import {fyldePublishedDates,fyldeWeekdays} from '@/lib/bins/fylde-holidays';
 import { useEffect, useRef, useState } from 'react';
 import type { BinAddress, BinSchedule, BinCollection } from '@/lib/bins/types';
@@ -200,7 +201,7 @@ type Stage =
   | { name: 'addresses'; westDay?:string; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress; refresh:boolean; noShared?:boolean; bolsover?:BolsoverSelection }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; bolsover?:BolsoverSelection; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; blackpoolGarden?:string; greenReminder?:'bin'|'caddy'; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; paused?:string; refreshed?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; bolsover?:BolsoverSelection; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; blackpoolGarden?:string; greenReminder?:'bin'|'caddy'; fyldeFood?:boolean; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; paused?:string; refreshed?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -624,7 +625,7 @@ export default function BinsPage() {
                 : stage.addresses[0]?.uprn.startsWith('pr26-') && !privateFile
                 ? 'Preston · Choose your current weekday and what was due on the date shown. Estimates only for homes with a weekly food caddy and a grey bin alternating with both recycling bins. Excludes pink bags and shared bins. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile
-                ? 'Fylde · We can’t check your address. Only choose a bin rotation below if you know what was due on the date shown.'
+                ? 'Fylde · These estimates use your previous collection. Choose a rotation only if you know which bin was due on the date shown.'
                 : stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile
                 ? nedHint && !showBothAreas
                   ? <>{nedHint.town} · Your postcode suggests the {nedHint.area} area.
@@ -908,7 +909,9 @@ export default function BinsPage() {
           const bridgend=data.gss_code==='W06000013' && !privateFile;
           const bridgeWeek=bridgend && !data.stale && data.uprn.startsWith('pm-')
             ? bridgendNextWeek(data.collections,londonDateKey(now)):[];
-          const extra=stage.bridgendReminder?bridgeWeek:stage.blackpoolBins?cycle:uplands && !matchedBags?uplandsBags(data.collections,stage.uplandsWeek):stage.greenReminder?green:stage.merthyrCaddy?caddyDates:[];
+          const fyldeCaddies=data.gss_code==='E07000119' && data.provider==='binable' && !privateFile && !data.stale
+            ? fyldeFoodReminders(data.collections,londonDateKey(now)):[];
+          const extra=stage.fyldeFood?fyldeCaddies:stage.bridgendReminder?bridgeWeek:stage.blackpoolBins?cycle:uplands && !matchedBags?uplandsBags(data.collections,stage.uplandsWeek):stage.greenReminder?green:stage.merthyrCaddy?caddyDates:[];
           const somerset=data.gss_code==='E06000066' && !data.stale && !privateFile;
           const answered=stage.somersetDays??{};
           const questions=somerset?data.collections.flatMap(c=>{
@@ -1010,7 +1013,7 @@ export default function BinsPage() {
                 'Glass may be missing.'}
                 {today<='2027-01-04' && <> No collections on 25 December or 1 January. For affected Friday rounds, put wheelie bins and glass boxes out on {today<='2026-12-28'?'27 December or 3 January':'3 January'} for Sunday or Monday collection. Friday food moves to {today<='2026-12-28'?'28 December or 4 January':'4 January'}. City-centre red and blue boxes and recycling gull-proof sacks move to Saturday. </>}
                 {data.collections.some(c=>c.bin_type==='food') && 'Weekly organic visits during the garden pause are shown as food.'} {data.collections.some(c=>c.notes==='Organic waste (type unconfirmed)') && 'Other organic visits are unconfirmed.'} {today<='2027-01-12' && <> Brown garden bins are <a href="https://www.edinburgh.gov.uk/festivedates">paused from 14 December to 12 January</a>.</>}</>:
-              data.gss_code==='E07000119'?'Partial dates via Binable for Fylde. Check food separately. Recycling is shown only where paper and mixed dates agree. Garden dates apply to subscribers only. Sack and shared services may differ.':
+              data.gss_code==='E07000119'?'Partial dates via Binable for Fylde. Food dates are unconfirmed. Recycling is shown only where paper and mixed dates agree. Garden dates apply to subscribers only. Sack and shared services may differ.':
               data.gss_code==='E06000060'?'Next dates via Binable for your selected address. '+
                 (data.collections[0]?.bucksArea==='south'?'South Buckinghamshire colours are standard guidance. Only rubbish, recycling and organic dates are shown. ':'North Buckinghamshire colours are standard guidance. ')+
                 'Organic collections during the garden pause are shown as food. Check garden waste separately.':
@@ -1335,6 +1338,12 @@ export default function BinsPage() {
                   {stage.merthyrCaddy && <p role="status">Estimated caddy reminders follow the recycling dates shown. They’re only shown here and won’t be saved.</p>}
                 </section>
               )}
+              {fyldeCaddies.length>0 && <section className="k-card k-message" aria-label="Fylde food caddy">
+                <p>Fylde is <a href="https://new.fylde.gov.uk/resident/bins-recycling-and-rubbish/food-waste-collections/">introducing food collections in stages</a>. The address calendar doesn’t confirm your food dates.</p>
+                <label><input type="checkbox" checked={!!stage.fyldeFood}
+                  onChange={e=>setStage({...stage,fyldeFood:e.target.checked})} /> I already put my food caddy out weekly with my rubbish or recycling</label>
+                {stage.fyldeFood && <p role="status">Estimated food reminders follow the listed rubbish and recycling dates. They won’t be saved.</p>}
+              </section>}
               {trafford && data.collections[0]?.traffordRound && today<='2027-03-31' && (
                 <section className="k-card k-message" aria-label="Trafford collection round">
                   <strong>Council calendar · {data.collections[0].traffordRound}</strong>

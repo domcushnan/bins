@@ -60,7 +60,10 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   if(bucks && south!==amershamPostcode(expected.zip))return [];
   if(bucks && !binableArea('E06000060',expected.zip))return [];
   const fylde=expected.city==='Lytham St Annes';
-  if(fylde && (!binableArea('E07000119',expected.zip) || !result.data.provider.name.startsWith('Bartec Collective (')))return [];
+  if(fylde){
+    const areas=/^Bartec Collective \(([^()]+)\)$/.exec(result.data.provider.name)?.[1].split(',').map(name=>name.trim());
+    if(!binableArea('E07000119',expected.zip) || !areas?.includes('Fylde'))return [];
+  }
   const source=fylde?'Bartec Collective':bucks?'Buckinghamshire Council':enfield?'Enfield Council':chichester?'Chichester District Council':eastleigh?'Eastleigh Borough Council':edinburgh?'The City of Edinburgh Council':expected.city==='Brighton'?'Brighton & Hove City Council':expected.city==='Sheffield'?'Sheffield':expected.city==='Norwich'?'Norwich':
     expected.city==='Nuneaton'?'Nuneaton':'ReCollect';
   if((enfield||bucks) && result.data.provider.name!==source)return [];

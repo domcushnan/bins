@@ -1,4 +1,5 @@
 import {it,expect} from 'vitest';
+import {fyldeFoodReminders} from '../fylde-calendar';
 import {binableEvents,payload,requestSchema} from '../binable';
 import {collectionLabel} from '../collection-label';
 import {standardContainers} from '../containers';
@@ -14,16 +15,16 @@ const collections={
   paper:{dates:['2026-12-24','2027-01-08']},reusableMaterials:{dates:['2026-12-24','2027-01-08','2027-03-12']},
   hedgeTreeTrimming:{dates:['2027-01-08']},bio:{dates:['2027-03-12']},
 };
-const reply={address,collections,provider:{name:'Bartec Collective (Example)'}};
+const reply={address,collections,provider:{name:'Bartec Collective (Example, Fylde)'}};
 it('requires consent and the correct postcode, provider and numbered home',()=>{
   for(const bad of [{consent:false},{code:'E06000018'},{postcode:'FY4 5FW'},{postcode:'FY18 2HA'}])
     expect(requestSchema.safeParse({...input,...bad}).success).toBe(false);
-  for(const bad of [{provider:{name:'ReCollect'}},{address:{...address,zip:'FY82BN'}},{address:{...address,houseNumber:'11'}}])
+  for(const bad of [{provider:{name:'ReCollect'}},{provider:{name:'Bartec Collective (Other Fylde)'}},{address:{...address,zip:'FY82BN'}},{address:{...address,houseNumber:'11'}}])
     expect(binableEvents({...reply,...bad},address,now)).toEqual([]);
 });
 it('can submit all open FY8 labels without property identifiers',()=>{
   const rows:Record<string,string[]>=JSON.parse(homes.buildings);
-  expect(Object.keys(rows)).toHaveLength(87);
+  expect(Object.keys(rows)).toHaveLength(89);
   let n=0;
   for(const [pc,labels] of Object.entries(rows)){
     expect(homeSuggestions(code,pc)).toEqual(labels);
@@ -35,7 +36,7 @@ it('can submit all open FY8 labels without property identifiers',()=>{
       n++;
     }
   }
-  expect(n).toBe(692);
+  expect(n).toBe(794);
 });
 it('keeps reported festive dates once and omits the unpaired stream and ambiguous organics',()=>{
   const events=binableEvents(reply,address,now);
@@ -55,4 +56,16 @@ it('rejects malformed or unknown active streams and never gives garden dates alo
   expect(binableEvents({...reply,collections:invalid},address,now)).toEqual([]);
   const events=binableEvents({...reply,collections:{...collections,hedgeTreeTrimming:{dates:['2026-12-24','2027-01-02']}}},address,now);
   expect(events.some(c=>c.bin_type==='garden')).toBe(false);
+});
+
+it('adds opt-in food reminders only on distinct, still upcoming main bin days and keeps source rows intact',()=>{
+  const events=binableEvents(reply,address,now);
+  const rows=[...events,events[1],{...events[3],date:'2027-01-22'}];
+  const food=fyldeFoodReminders(rows,'2027-01-02');
+  expect(food.map(c=>c.date)).toEqual(['2027-01-02','2027-01-08','2027-01-15']);
+  expect(food.every(c=>c.dateSource==='estimate' && collectionLabel(code,c)==='Light grey food caddy (estimated)')).toBe(true);
+  expect(standardContainers(code,food[0])).toEqual([{kind:'caddy',colour:'light grey',contents:'Food waste'}]);
+  expect(rows.some(c=>c.bin_type==='food')).toBe(false);
+  expect(fyldeFoodReminders([...rows,{...food[0],dateSource:'calendar'}],'2027-01-02')).toEqual([]);
+  expect(fyldeFoodReminders([events[3]],'2027-01-02')).toEqual([]);
 });
