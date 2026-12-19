@@ -10,6 +10,7 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface FriendlyError {
   missingDates?: boolean;
+  providerUnavailable?: boolean;
   title: string;
   detail: string;
 }
@@ -77,6 +78,7 @@ const MESSAGES: Record<BinsErrorCode, FriendlyError> = {
     detail: 'Check your postcode and selection. If your home is missing, don’t choose a neighbour.',
   },
   map_unavailable: {
+    providerUnavailable: true,
     title: 'We couldn’t check this calendar.',
     detail: 'UK Bin Day is temporarily unavailable or the calendar is out of date. Please try again later.',
   },

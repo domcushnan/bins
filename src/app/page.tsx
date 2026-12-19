@@ -5,6 +5,7 @@ import CollectionIcon from '@/components/CollectionIcon';
 
 import {westPicker} from '@/lib/bins/west-oxfordshire-picker';
 import WestOxfordshirePicker from '@/components/WestOxfordshirePicker';
+import GatesheadChanges from '@/components/GatesheadChanges';
 import StocktonChanges from '@/components/StocktonChanges';
 import BostonChanges from '@/components/BostonChanges';
 import FulhamTimetable from '@/components/FulhamTimetable';
@@ -1341,6 +1342,8 @@ export default function BinsPage() {
             <p>{stage.error.detail}</p>
             {stage.error.missingDates && previous?.name==='addresses' && previous.gssCode==='E06000004' && !privateFile &&
               <StocktonChanges today={londonDateKey(now)} />}
+            {(stage.error.missingDates || stage.error.providerUnavailable) && previous?.name==='addresses' && previous.gssCode==='E08000037' && !privateFile &&
+              <GatesheadChanges today={londonDateKey(now)} />}
             {stage.error.missingDates && previous?.name==='addresses' && previous.gssCode==='E07000136' &&
               <BostonChanges today={londonDateKey(now)} />}
             {previous?.name==='addresses' && previous.gssCode==='E09000033' && previous.addresses[0]?.uprn.startsWith('pm-') &&
