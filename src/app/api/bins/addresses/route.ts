@@ -29,7 +29,7 @@ const UK_POSTCODE_RE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 // POST /api/bins/addresses
 // Body: { postcode: string }
 export async function POST(req: NextRequest) {
-  let body: { postcode?: unknown; detail?: unknown; propertyMap?: unknown };
+  let body: { postcode?: unknown; detail?: unknown; propertyMap?: unknown; preferSuggestions?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -79,6 +79,23 @@ export async function POST(req: NextRequest) {
       next_step:addresses.length?'choose':'council',stored:true});
   }
   const local = localLookup();
+  // Supply optional open address labels alongside the existing fallback steps.
+  // No household reference, schedule request or change to the legacy address cache.
+  const suggestions=!local && body.propertyMap===true && (gss_code==='S12000036'||gss_code==='E08000039'||
+    gss_code==='E07000219'||gss_code==='E07000225'||gss_code==='E07000086'||gss_code==='E06000043'||gss_code==='E08000021'||gss_code==='E06000018')
+    ? (await import('@/lib/bins/home-suggestions')).homeSuggestions(gss_code,postcode)
+    : undefined;
+  // Only the interactive picker asks for this first step. These bundled
+  // labels need no council, cache or provider query. Explicit alternatives
+  // repeat the lookup without this preference to load the normal options.
+  if (body.preferSuggestions===true && !detail && suggestions?.length) {
+    // Reviewed Nuneaton streets need the published calendars to resolve
+    // the round locally before offering any third-party lookup.
+    const addresses=gss_code==='E07000219'
+      ? (await import('@/lib/bins/adapters/nuneaton')).nuneatonOptions(postcode).map(o=>o.choice)
+      : [];
+    return NextResponse.json({supported:true,gss_code,council_name,addresses,suggestions,next_step:'choose'});
+  }
   // 2. Check bin_councils table
   const { data: council, error: councilError } = local ? { data: {name: council_name, active: true}, error: null } : await binsDb
     .from('bin_councils')
@@ -106,12 +123,6 @@ export async function POST(req: NextRequest) {
     const addresses=await mapPoints(lookup.match);
     if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
   }
-  // Supply optional open address labels alongside the existing fallback steps.
-  // No household reference, schedule request or change to the legacy address cache.
-  const suggestions=!local && body.propertyMap===true && (gss_code==='S12000036'||gss_code==='E08000039'||
-    gss_code==='E07000219'||gss_code==='E07000225'||gss_code==='E07000086'||gss_code==='E06000043'||gss_code==='E08000021'||gss_code==='E06000018')
-    ? (await import('@/lib/bins/home-suggestions')).homeSuggestions(gss_code,postcode)
-    : undefined;
   if(suggestions?.length && (gss_code==='E07000086'||gss_code==='E07000225') && council?.active===false &&
     council.adapter_type==='planned' && council.scrape_status==='error')
     return NextResponse.json({supported:true,gss_code,council_name,addresses:[],suggestions,next_step:'choose'});

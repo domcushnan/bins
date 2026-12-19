@@ -243,7 +243,7 @@ export default function BinsPage() {
 
     setStage({ name: 'loading' });
 
-    const result = await findAddresses(cleaned, fetch, detail, setCode,propertyMap);
+    const result = await findAddresses(cleaned, fetch, detail, setCode,propertyMap,propertyMap && !detail && !skipBinable);
     if (result.kind === 'error') setStage({ name: 'error', error: result.error });
     else if (result.kind === 'unsupported') setStage({ name: 'unsupported', councilName: result.councilName });
     else if (result.kind === 'no-addresses') setStage({ name: 'no-addresses', suggestions:result.suggestions, councilName: result.councilName, postcode: cleaned });
@@ -396,7 +396,7 @@ export default function BinsPage() {
             fallback={()=>{
               if(edinburghHome){setEdinburghHome(false);return;}
               setSkipBinable(true);
-              if(code==='S12000036')void search(undefined,false);
+              if(code==='S12000036' || (stage.name==='no-addresses' && stage.suggestions?.length))void search(undefined,false);
             }} onResult={(data,fromDevice)=>setStage({name:'schedule',data,fromDevice})}/>
           : useSaved ? <>
           <SavedCalendar key={code+postcode} code={code} postcode={postcode} />

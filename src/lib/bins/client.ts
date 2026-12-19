@@ -98,13 +98,13 @@ export function friendlyError(code: unknown): FriendlyError {
   return typeof code === 'string' && code in MESSAGES ? MESSAGES[code as BinsErrorCode] : FALLBACK;
 }
 
-export async function findAddresses(postcode: string, fetchImpl: FetchLike = fetch, detail?: string, onCouncil?: (code: string) => void, propertyMap?:boolean): Promise<AddressLookup> {
+export async function findAddresses(postcode: string, fetchImpl: FetchLike = fetch, detail?: string, onCouncil?: (code: string) => void, propertyMap?:boolean, preferSuggestions?:boolean): Promise<AddressLookup> {
   let res: Response;
   try {
     res = await fetchImpl('/api/bins/addresses', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ postcode, detail, propertyMap }),
+      body: JSON.stringify({ postcode, detail, propertyMap, preferSuggestions }),
     });
   } catch {
     return { kind: 'error', error: { title: 'We couldn’t connect.', detail: 'Check your connection and try again.' } };
