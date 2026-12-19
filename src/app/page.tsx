@@ -55,6 +55,7 @@ import Link from 'next/link';
 import WheelieBin from '@/components/WheelieBin';
 import BinLorry from '@/components/BinLorry';
 import TipLink from '@/components/TipLink';
+import {fyldePublishedDates,fyldeWeekdays} from '@/lib/bins/fylde-holidays';
 import { useEffect, useRef, useState } from 'react';
 import type { BinAddress, BinSchedule, BinCollection } from '@/lib/bins/types';
 import { fetchSchedule, findAddresses, type FriendlyError } from '@/lib/bins/client';
@@ -203,6 +204,7 @@ type Stage =
 
 export default function BinsPage() {
   const [streetQuery,setStreetQuery]=useState('');
+  const [fyldeDay,setFyldeDay]=useState('');
   const [fyldeSacks,setFyldeSacks]=useState(false);
   const [showBothAreas,setShowBothAreas]=useState(false);
   const [includeFood,setIncludeFood]=useState(false);
@@ -217,6 +219,7 @@ export default function BinsPage() {
   const [useSaved, setUseSaved] = useState(false);
   const [postcode, setPostcode] = useState('');
   const now = useNow();
+  const fyldeDates=fyldePublishedDates(fyldeDay,londonDateKey(now));
   const [account, setAccount] = useAccount();
   const autoLoaded = useRef(false);
 
@@ -238,6 +241,7 @@ export default function BinsPage() {
   async function search(detail?: string,propertyMap=true,searchPostcode=postcode) {
     setWeekdayOnly(false);
     setStreetQuery('');
+    setFyldeDay('');
     setFyldeSacks(false);
     setIncludeFood(false);
     setShowBothAreas(false);
@@ -545,7 +549,7 @@ export default function BinsPage() {
               {stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile ? 'Garden waste subscribers only' :
                stage.addresses[0]?.uprn.startsWith('reg26-') && !privateFile ? 'When was recycling due?' :
                stage.addresses[0]?.uprn.startsWith('pr26-') && !privateFile ? 'Which collection matches your home?' :
-               stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile ? 'What was due last time?' :
+               stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile ? 'When is your usual collection?' :
                stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? (nedFilter?'What’s your usual bin day?':'Which calendar and usual bin day?') :
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.addresses[0]?.uprn.startsWith('gy26-') ? 'Which dates normally match your bins?' :
@@ -588,7 +592,7 @@ export default function BinsPage() {
                 : stage.addresses[0]?.uprn.startsWith('pr26-') && !privateFile
                 ? 'Preston · Choose your current weekday and what was due on the date shown. Estimates only for homes with a weekly food caddy and a grey bin alternating with both recycling bins. Excludes pink bags and shared bins. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile
-                ? 'Fylde · Choose your usual weekday and what was due on the date shown. These are estimates. We can’t check your address. If unsure, don’t guess.'
+                ? 'Fylde · We can’t check your address. Only choose a bin rotation below if you know what was due on the date shown.'
                 : stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile
                 ? nedHint && !showBothAreas
                   ? <>{nedHint.town} · Your postcode suggests the {nedHint.area} area.
@@ -683,7 +687,25 @@ export default function BinsPage() {
               <label><input type="checkbox" checked={weekdayOnly} onChange={e=>setWeekdayOnly(e.target.checked)} /> Use only the council’s weekday estimates instead</label>
             </div>}
             {stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile &&
-              <div className="k-hint">
+              <div className="k-hint k-west">
+                <label>Usual weekday
+                  <select value={fyldeDay} onChange={e=>setFyldeDay(e.target.value)}>
+                    <option value="">All weekdays</option>
+                    {fyldeWeekdays.map(day=><option key={day}>{day}</option>)}
+                  </select>
+                </label>
+                <div aria-live="polite">
+                  {londonDateKey(now)<='2027-01-02' && (!fyldeDay
+                    ? <p>Select a weekday to see published festive dates without choosing a bin.</p>
+                    : fyldeDates.length ? <section aria-label="Fylde festive dates">
+                      <p><a href="https://new.fylde.gov.uk/fylde-residents-reminded-of-christmas-and-new-year-bin-collection-changes/">Fylde Council’s festive dates</a> for the {fyldeDay} round</p>
+                      <ul>{fyldeDates.map(({normal,date})=><li key={normal}>
+                        <strong>{formatCollectionDate(date)}</strong>{normal===date?' (unchanged)':' instead of '+formatCollectionDate(normal)}
+                      </li>)}</ul>
+                      <p>Garden waste is paused until 4 January. Your household’s bin types are unconfirmed.</p>
+                    </section> : <p>No remaining published festive dates for this weekday.</p>)}
+                </div>
+                <p>For estimated bin types and later dates, choose what was due last time.</p>
                 <label><input type="checkbox" checked={fyldeSacks} onChange={e=>setFyldeSacks(e.target.checked)} /> I use weekly green refuse sacks instead of a grey bin</label>
               </div>}
             {(stage.gssCode==='E07000090' || stage.addresses[0]?.uprn.startsWith('fy26-')) && !privateFile && (
@@ -745,7 +767,7 @@ export default function BinsPage() {
                 (!southHamsHome || a.uprn.startsWith('sh26-home-')) && (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
                 (!stage.addresses[0]?.uprn.startsWith('nm27-home-') || a.uprn.startsWith('nm27-home-')) &&
                 (!a.uprn.startsWith('kc27-area-') || !stage.addresses[0]?.uprn.startsWith('kc27-home-')) &&
-                (!a.uprn.startsWith('fy26-') || (a.uprn.includes('-sacks-')===fyldeSacks && a.uprn.endsWith('-food')===includeFood)) &&
+                (!a.uprn.startsWith('fy26-') || ((!fyldeDay || a.display.startsWith(fyldeDay+' · ')) && a.uprn.includes('-sacks-')===fyldeSacks && a.uprn.endsWith('-food')===includeFood)) &&
                 (stage.gssCode!=='E07000090' || a.uprn.endsWith('-food')===includeFood)).map((addr, i) => (
                 <button
                   key={addr.uprn}

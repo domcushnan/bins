@@ -1,3 +1,4 @@
+import {fyldeCollectionDay,fyldeWeekdays as weekdays} from '../fylde-holidays';
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
 import type {BinAdapter} from './base';
@@ -6,11 +7,6 @@ import type {BinAdapter} from './base';
 // https://new.fylde.gov.uk/resident/bins-recycling-and-rubbish/domestic-waste-and-recycling-policy/
 // https://new.fylde.gov.uk/resident/bins-recycling-and-rubbish/food-waste-collections/
 // The phase is supplied by the resident. Never infer it from a postcode.
-const replacement:Record<string,string>={
-  '2026-12-21':'2026-12-19','2026-12-22':'2026-12-21','2026-12-23':'2026-12-22',
-  '2026-12-24':'2026-12-23','2026-12-25':'2026-12-24','2027-01-01':'2027-01-02',
-};
-const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 const dayMs=86400000;
 const origin=Date.parse('2026-12-07');
 export const fyldeEnd='2027-03-25'; // Stop before the Easter changes.
@@ -24,7 +20,7 @@ export function fyldeChoices(postcode:string,now=new Date()){
     for(let week=current-2;week<=current+7;week++){
       const normal=new Date(origin+(week*7+day)*dayMs).toISOString().slice(0,10);
       if(normal>fyldeEnd)break;
-      rounds.push({date:replacement[normal]??normal,parity:Math.abs(week%2)});
+      rounds.push({date:fyldeCollectionDay(normal),parity:Math.abs(week%2)});
     }
     const last=rounds.filter(r=>r.date<today).at(-1);
     const next=rounds.filter(r=>r.date>=today).slice(0,6);

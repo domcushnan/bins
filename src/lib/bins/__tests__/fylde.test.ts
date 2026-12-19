@@ -1,3 +1,4 @@
+import {fyldePublishedDates,fyldeWeekdays} from '../fylde-holidays';
 import {afterEach,expect,it,vi} from 'vitest';
 import {fyldeChoices,fylde} from '../adapters/fylde';
 import {residentAdapter} from '../adapters/alternating-rounds';
@@ -45,4 +46,19 @@ it('limits the offline option to the original account-only plan and expires befo
   vi.setSystemTime(new Date('2027-03-26T00:00Z'));
   expect(residentAdapter(code,plan,pc)).toBeNull();
   expect(fyldeChoices(pc)).toEqual([]);
+});
+
+it('shows only the ten printed dates without asking for a bin rotation',()=>{
+  const printed=fyldeWeekdays.map(day=>fyldePublishedDates(day,'2026-12-19'));
+  expect(printed.map(rows=>rows.map(r=>r.date))).toEqual([
+    ['2026-12-19','2026-12-28'],['2026-12-21','2026-12-29'],['2026-12-22','2026-12-30'],
+    ['2026-12-23','2026-12-31'],['2026-12-24','2027-01-02']]);
+  expect(printed.flat().filter(r=>r.date===r.normal)).toHaveLength(4);
+  expect(fyldePublishedDates('','2026-12-19')).toEqual([]);
+});
+
+it('expires by the moved date, preserving the late New Year collection',()=>{
+  expect(fyldePublishedDates('Monday','2026-12-20')).toEqual([{normal:'2026-12-28',date:'2026-12-28'}]);
+  expect(fyldePublishedDates('Friday','2027-01-02')).toEqual([{normal:'2027-01-01',date:'2027-01-02'}]);
+  for(const day of fyldeWeekdays)expect(fyldePublishedDates(day,'2027-01-03')).toEqual([]);
 });
