@@ -14,9 +14,12 @@ const rounds=[
 
 export function southHollandRound(events:BinCollection[]){
   const direct=events.filter(e=>e.dateSource==='council' && e.bin_type!=='garden');
-  if(direct.length!==2)return;
+  // A refreshed PE11 result also listed the intervening January refuse
+  // date. Accept only that precise extra service on the matching weekday.
+  if(direct.length!==2 && direct.length!==3)return;
   return rounds.find(r=>direct.some(e=>e.date===r.black && e.bin_type==='general') &&
-    direct.some(e=>e.date===r.blue && e.bin_type==='recycling'));
+    direct.some(e=>e.date===r.blue && e.bin_type==='recycling') &&
+    (direct.length===2 || direct.some(e=>e.date===r.nextBlack && e.bin_type==='general')));
 }
 
 export function southHollandVisits(events:BinCollection[]){

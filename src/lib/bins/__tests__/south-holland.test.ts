@@ -48,7 +48,7 @@ it('preserves the documented paper and food move after Christmas Eve only with b
       ['2027-01-02','recycling'],['2027-01-02','food'],['2027-01-15','recycling'],['2027-01-15','food'],
     ]);
     expect(lookup(day,input.dates.slice(1)).some(c=>c.dateSource==='holiday')).toBe(false);
-    expect(lookup(day,[...input.dates,event('2027-01-08','Refuse')]).some(c=>c.dateSource==='holiday')).toBe(false);
+    expect(lookup(day,[...input.dates,event('2027-01-07','Refuse')]).some(c=>c.dateSource==='holiday')).toBe(false);
   }
   expect(lookup('2027-01-03').map(c=>c.date)).toEqual(['2027-01-15','2027-01-15']);
 });
@@ -64,4 +64,18 @@ it('distinguishes lid colours from bin colours and leaves unclassified recycling
   expect(equipment[4]).toBeUndefined();
   expect(equipment[5]).toMatchObject({kind:'bin',colour:null,lid:'blue'});
   expect(standardContainers(code,{...rows[5],colour:'unknown'})).toEqual([]);
+});
+
+it('uses the extra PE11 refuse listing once and retires the equivalent projection',()=>{
+  const input={uprn:'12345678',council:code,dates:[event('2026-12-19','Refuse'),event('2027-01-04','Refuse'),
+    event('2027-01-11','Recycling'),event('2027-01-14','Garden')]};
+  const today=mapEvents(input,input.uprn,new Date('2026-12-19'),code);
+  expect(today.filter(c=>c.colour==='black').map(c=>c.date)).toEqual(['2026-12-19','2027-01-04']);
+  expect(southHollandGaps(today,'2026-12-19').map(v=>v.date)).toEqual(['2026-12-28']);
+  const later=mapEvents(input,input.uprn,new Date('2026-12-20'),code);
+  expect(later[0]).toMatchObject({date:'2027-01-04',colour:'black',dateSource:'council'});
+  expect(later.find(c=>c.bin_type==='recycling')?.colour).toBe('blue');
+  const friday=check(undefined,undefined,[event('2027-01-08','Refuse')]);
+  expect(friday.filter(c=>c.date==='2027-01-02')).toHaveLength(2);
+  expect(southHollandGaps(friday,'2026-12-19')).toEqual([]);
 });
