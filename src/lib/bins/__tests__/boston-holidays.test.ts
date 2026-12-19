@@ -1,7 +1,9 @@
 import {expect,it} from 'vitest';
 import {mapEvents} from '../uk-bin-day';
 import {scheduleDates} from '../collection-time';
-import {readCopy} from '../device-calendar';
+import {collectionLabel} from '../collection-label';
+import {withStandardContainers} from '../containers';
+import {compareVisits,readCopy} from '../device-calendar';
 import {buildCalendar} from '../accounts/ics';
 import {paperWindow} from '../boston-holidays';
 
@@ -36,6 +38,27 @@ it('preserves Boston paper windows on device and rejects obsolete single dates',
   const home={gss_code:code,council:'Boston',postcode:'PE21 7NJ',address:'1 Fictional Lane, PE21 7NJ',
     uprn:'pm-12345678',cached_at:now.toISOString(),expires_at:'2026-12-23T13:00:00Z',
     ...scheduleDates(code,visits('2026-12-23'))};
-  expect(readCopy(JSON.stringify(home),now)?.collectionWindows).toEqual([paperWindow]);
+  const legacy={...home,collectionWindows:[{...paperWindow,services:['Purple bin · Paper and card']}]};
+  const restored=readCopy(JSON.stringify(legacy),now)!;
+  expect(restored.collectionWindows).toEqual([paperWindow]);
+  expect(compareVisits(restored,home,now)).toEqual({added:0,missing:0});
+  const removed={...home,collectionWindows:undefined};
+  expect(compareVisits(restored,removed,now)).toEqual({added:0,missing:1});
+  expect(compareVisits(removed,restored,now)).toEqual({added:1,missing:0});
+  expect(compareVisits(removed,restored,new Date('2027-01-03T12:00Z'))).toEqual({added:0,missing:0});
   expect(readCopy(JSON.stringify({...home,collections:[{...home.collections[0],date:'2026-12-25'}]}),now)).toBeNull();
+});
+
+it('keeps Boston containers on their own service with no extra visits for alternatives',()=>{
+  const events=visits('2026-12-19',[dates[0],dates[2],row('2026-12-31',purple),dates[3],row('2027-01-14','Brown Garden Waste Bin')]);
+  const {collections}=withStandardContainers({gss_code:code,collections:events});
+  expect(collections).toHaveLength(5);
+  const match=(colour:string)=>collections.find(c=>c.colour===colour)!;
+  expect(match('green')).toMatchObject({dateSource:'holiday',standardContainers:[{colour:'green',alternative:{kind:'sack',colour:'black'}}]});
+  expect(match('unknown').standardContainers).toMatchObject([{kind:'caddy',colour:null,lid:'orange'}]);
+  expect(match('purple').standardContainers).toMatchObject([{lid:'purple',colour:null,alternative:{colour:'purple'}}]);
+  expect(match('blue').standardContainers).toMatchObject([{kind:'bin',colour:'blue'}]);
+  expect(match('brown').standardContainers).toMatchObject([{kind:'bin',colour:'brown'}]);
+  expect(collectionLabel(code,match('purple'))).toBe(paperWindow.services[0]);
+  expect(collectionLabel(code,match('unknown'))).toContain('Orange-lidded');
 });

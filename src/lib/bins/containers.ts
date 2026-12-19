@@ -59,6 +59,17 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.boston.gov.uk/article/30308/Report-a-missed-collection
+  if(code==='E07000136' && (c.dateSource==='council'||c.dateSource==='holiday')){
+    if(c.bin_type==='general' && c.colour==='green')
+      return [{kind:'bin',colour:'green',alternative:{kind:'sack',colour:'black'},contents:'General waste'}];
+    if(c.bin_type==='food' && c.notes==='Outdoor food waste caddy')
+      return [{kind:'caddy',colour:null,lid:'orange',contents:'Food waste'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Mixed dry recycling'}];
+    if(c.bin_type==='recycling' && c.colour==='purple')
+      return [{kind:'bin',colour:null,lid:'purple',alternative:{kind:'bin',colour:'purple'},contents:'Paper and card'}];
+    if(c.bin_type==='garden' && c.colour==='brown')return [{kind:'bin',colour:'brown',contents:'Garden waste'}];
+  }
   if(code==='E07000044'){
     if(c.bin_type==='recycling' && (c.notes==='Recycling boxes and sack' || c.notes==='Recycling · holiday timetable'))return southHamsRecycling;
     if(c.bin_type==='food' && c.notes?.startsWith('Food caddy'))return [{kind:'caddy',colour:null,contents:'Food waste'}];

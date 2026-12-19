@@ -14,8 +14,9 @@ export function bostonEvent(row:BinCollection):BinCollection{
   return row;
 }
 
+export const bostonPaperLabel='Purple bin or purple lid · Paper and card';
 export const paperWindow:CollectionWindow={
-  first:paperChange.first,second:paperChange.last,services:['Purple bin · Paper and card'],
+  first:paperChange.first,second:paperChange.last,services:[bostonPaperLabel],
 };
 
 // A second possible replacement in the same response isn't confirmation.

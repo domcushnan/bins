@@ -19,7 +19,9 @@ const copy=z.object({
   address:z.string().min(1).max(140),cached_at:z.iso.datetime(),expires_at:z.iso.datetime(),
   collectionWindows:z.array(z.object({
     first:z.literal(paperWindow.first),second:z.literal(paperWindow.second),
-    services:z.tuple([z.literal(paperWindow.services[0])]),
+    // Upgrade previously saved Boston copies without changing the dates.
+    services:z.tuple([z.union([z.literal('Purple bin · Paper and card'),z.literal(paperWindow.services[0])])])
+      .transform(()=>[paperWindow.services[0]]),
   })).length(1).optional(),
   newYearConflict:z.array(z.enum(['general','recycling'])).min(1).max(2).optional(),
   collections:z.array(z.object({
@@ -85,8 +87,13 @@ export function sameHome(a:Selection,b:Selection){
 export function compareVisits(a:BinSchedule,b:BinSchedule,now=new Date()){
   if(!sameHome(a,b))return null;
   const today=londonDateKey(now);
-  const keys=(s:BinSchedule)=>new Set(s.collections.filter(c=>c.date>=today)
-    .map(c=>[c.date,c.bin_type,c.colour,c.notes??null,...(c.collectionTimes??[]).slice().sort()].join('/')));
+  const keys=(s:BinSchedule)=>new Set([
+    ...s.collections.filter(c=>c.date>=today)
+      .map(c=>[c.date,c.bin_type,c.colour,c.notes??null,...(c.collectionTimes??[]).slice().sort()].join('/')),
+    // A range is one visit per service, never a visit on every possible day.
+    ...(s.collectionWindows??[]).filter(w=>w.second>=today)
+      .flatMap(w=>w.services.map(label=>JSON.stringify([w.first,w.second,label]))),
+  ]);
   const old=keys(a), current=keys(b);
   return {added:[...current].filter(k=>!old.has(k)).length,
     missing:[...old].filter(k=>!current.has(k)).length};

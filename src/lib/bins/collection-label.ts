@@ -1,4 +1,5 @@
 import {isAddressMap,numberedArea} from '@/lib/bins/map-codes';
+import {bostonPaperLabel} from './boston-holidays';
 import {residentInfo} from './resident-rounds';
 import { somersetLabel } from './somerset-notice';
 import type { BinCollection } from './types';
@@ -164,6 +165,12 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if (code === 'E07000009' && c.notes) return c.notes;
   if (code==='E09000030' && (c.dateSource==='council'||c.dateSource==='holiday'))return c.notes || BIN_LABEL[c.bin_type];
   if (code==='E09000030') return c.bin_type==='recycling' ? 'Clear recycling sacks' : 'Black rubbish sacks';
+  if(code==='E07000136' && (c.dateSource==='council'||c.dateSource==='holiday')){
+    if(c.bin_type==='recycling' && c.colour==='purple')return bostonPaperLabel;
+    if(c.bin_type==='general' && c.colour==='green')return 'Green bin or black sacks · Refuse';
+    if(c.bin_type==='food' && c.notes==='Outdoor food waste caddy')return 'Orange-lidded food caddy';
+    if(c.bin_type==='recycling' && c.colour==='blue')return 'Blue bin · Mixed dry recycling';
+  }
   if ((numberedArea(code)||isAddressMap(code)) && c.notes) return c.notes;
   if (code==='E07000173' && c.dateSource==='council' && c.notes) return c.notes;
   if (code==='E07000172' && c.dateSource==='council' && c.notes) return c.notes;

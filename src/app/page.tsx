@@ -1122,7 +1122,7 @@ export default function BinsPage() {
                 <section className="k-card k-message" aria-label="Holiday collection dates">
                   <h2>Holiday collections</h2>
                   {data.gss_code==='E07000136'
-                    ? <p>The council gives a range for the purple bin normally due on 28 December. No exact day is confirmed.</p>
+                    ? <p>The council gives a range for paper and card normally due on 28 December. No exact day is confirmed.</p>
                     : <p>Put bins out on the first day and leave them out until collected.</p>}
                   {windows.map(w => (
                     <p key={w.first}>
@@ -1291,6 +1291,14 @@ export default function BinsPage() {
                   <summary>Which West Oxfordshire containers should I use?</summary>
                   <p>Put paper, card, tins and plastics in the blue-lidded bin. Use the black box for glass bottles and jars. Put food in the outdoor caddy.</p>
                   <a href="https://westoxon.gov.uk/bins-and-recycling/what-to-put-in-your-bin/recycling-blue-lidded-bin-and-black-box/">Council recycling guide</a>
+                </details>
+              )}
+              {data.gss_code==='E07000136' && data.uprn.startsWith('pm-') && (
+                <details className="k-card k-somerset">
+                  <summary>Which Boston containers should I use?</summary>
+                  <p>Put paper and card in the purple bin or the bin with a purple lid. Use the blue bin for mixed dry recycling and the green bin or black sacks for rubbish.</p>
+                  <p>Food goes in the outdoor caddy or shared bin with an orange lid. Brown garden bins need a subscription.</p>
+                  <a href="https://www.boston.gov.uk/article/30308/Report-a-missed-collection">Council container list</a>
                 </details>
               )}
               {data.uprn.startsWith('sh26-') && data.collections.some(c=>c.bin_type==='recycling') && (
