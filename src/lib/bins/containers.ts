@@ -431,7 +431,7 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
       return [{kind:'bin',colour:null,lid:'grey',contents:'General waste'}];
     if(c.bin_type==='food')return [{kind:'caddy',colour:null,contents:'Food waste'}];
   }
-  if(code==='E09000010' && c.bin_type==='general' && c.notes==='Black or grey lid · Rubbish')
+  if(code==='E09000010' && c.bin_type==='general' && (c.notes==='Black or grey lid · Rubbish'||c.notes==='Black or grey lid · Rubbish · Binable'))
     return [{kind:'bin',colour:null,lid:'black',alternative:{kind:'bin',colour:null,lid:'grey'},contents:'General waste'}];
   if(code==='E09000010' && c.bin_type==='recycling' && c.colour==='blue')
     return [{kind:'bin',colour:null,lid:'blue',contents:'Recycling'}];

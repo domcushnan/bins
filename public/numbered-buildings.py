@@ -55,6 +55,7 @@ import shapely, osmium, re
 from shapely.geometry import Polygon
 
 p=argparse.ArgumentParser()
+p.add_argument('--enfield-homes',action='store_true',help='EN1 and EN2 opt-in address labels, requires --onsud')
 p.add_argument('archive',type=Path)
 p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
@@ -64,6 +65,8 @@ p.add_argument('--onsud',type=Path,help='September 2026 ONS UPRN Directory ZIP (
 p.add_argument('--address-nodes','--east-nodes',nargs=2,type=Path,metavar=('BASE','SUPPLEMENT'),
     help='Build additional postcode-matched labels from the two existing numbered layers')
 args=p.parse_args()
+if args.enfield_homes and (args.code!='E09000010' or not args.onsud):
+    p.error('--enfield-homes requires --code E09000010 and --onsud')
 if args.address_nodes and (args.code not in ('S12000011','S12000006','S12000010','S12000028','S12000047') or not args.onsud):
     p.error('--address-nodes needs a supported district and --onsud')
 regions={'E08000037':'NE','E07000136':'EM','S12000021':'SC','E06000018':'EM','E08000021':'NE','E06000043':'SE','S12000036':'SC',
@@ -97,6 +100,8 @@ with zipfile.ZipFile(args.archive) as archive:
                 if not key.isdigit():raise ValueError('Invalid property reference')
                 points[round(float(lat)*1000000),round(float(lon)*1000000)].add(int(key))
 rows=[(y,x,str(next(iter(ids)))) for (y,x),ids in sorted(points.items()) if len(ids)==1]
+if args.enfield_homes:
+    rows=[(y,x,str(key)) for (y,x),ids in sorted(points.items()) for key in sorted(ids)]
 def join(pbf,rows):
  points=shapely.points([(int(x)/1e6,int(y)/1e6) for y,x,_ in rows])
  tree=shapely.STRtree(points)
@@ -329,6 +334,22 @@ if args.code=='E07000079':
     result={pc:[n+' '+st for n,st,_ in group] for pc,group in result.items()
             if pc in ('GL8 8PQ', 'GL7 6JB')}
     args.output.write_text(json.dumps(result,indent=2)+'\n')
+    raise SystemExit
+if args.enfield_homes:
+    # Keep only exact postcode and authority matches. All property points,
+    # including references with shared coordinates, count inside each house.
+    expected={ref:pc for pc,group in result.items() if pc.startswith(('EN1 ','EN2 ')) for _,_,ref in group}
+    checked=set()
+    with zipfile.ZipFile(args.onsud) as directory:
+        for line in directory.open('Data/ONSUD_E128_SEP_2026_LN.csv'):
+            key,_,_,unit,_,_,district,_=line.split(b',',7)
+            if district==b'E09000010' and expected.get(key.decode())==unit.decode():
+                checked.add(key.decode())
+    labels={pc:[n+' '+street for n,street,ref in group if ref in checked and not n.startswith('0')]
+            for pc,group in result.items()}
+    labels={pc:group for pc,group in labels.items() if group}
+    if not labels:raise ValueError('Missing Enfield matches')
+    args.output.write_text(json.dumps({'buildings':json.dumps(labels,separators=(',',':'))})+'\n')
     raise SystemExit
 if args.code=='E09000010':
     result={pc:[n+' '+st for n,st,_ in group] for pc,group in result.items()

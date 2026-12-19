@@ -1,6 +1,7 @@
-export const codes=['E07000225','E07000086','S12000036','E06000043','E06000018','E08000021','E08000039','E07000219','E07000148'] as const;
+export const codes=['E09000010','E07000225','E07000086','S12000036','E06000043','E06000018','E08000021','E08000039','E07000219','E07000148'] as const;
 export type BinableArea=typeof codes[number];
 export const cities:Record<BinableArea,string>={
+  E09000010:'Enfield',
   E07000225:'Chichester',
   E07000086:'Eastleigh',
   S12000036:'Edinburgh',
@@ -31,6 +32,8 @@ export function binableArea(code:string,postcode:string):code is BinableArea{
   if(code==='E06000043')return /^BN[12]\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
   if(code==='E07000086')return /^SO5[03]\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
   const compact=postcode.toUpperCase().replace(/\s/g,'');
+  if(code==='E09000010')return /^EN[12]\d[A-Z]{2}$/.test(compact);
+  if(compact.startsWith('EN'))return false;
   if(code==='E07000225'){
     // Witterings and Petworth are not covered by a district-wide check.
     return /^PO19\d[A-Z]{2}$/.test(compact) ||

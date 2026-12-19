@@ -211,6 +211,7 @@ export default function BinsPage() {
   const [includeFood,setIncludeFood]=useState(false);
   const [privateFile, setPrivateFile] = useState<Snapshot | null>(null);
   const [code, setCode] = useState('');
+  const [enfieldLookup,setEnfieldLookup]=useState(false);
   const [previous, setPrevious] = useState<Stage | null>(null);
   const [stage, setStage] = useState<Stage>({ name: 'input' });
   const [weekdayOnly,setWeekdayOnly]=useState(false);
@@ -320,6 +321,7 @@ export default function BinsPage() {
   }
 
   function reset() {
+    setEnfieldLookup(false);
     setSkipStreet(false);
     setSkipBinable(false);
     setEdinburghHome(false);
@@ -416,6 +418,7 @@ export default function BinsPage() {
             fallback={()=>setStage({name:'schedule',data:stage.data,fromDevice:true})}
             onResult={(data,fromDevice,paused)=>setStage({name:'schedule',data,fromDevice,paused,refreshed:!paused})}/>
           : !privateFile && !skipBinable && (brightonArea(code,postcode)||binableArea(code,postcode)) &&
+          (code!=='E09000010'||stage.name!=='addresses'||enfieldLookup) &&
           (code!=='S12000036'||edinburghHome||(stage.name==='no-addresses' && !!stage.suggestions?.length)) &&
           ((code==='E07000148' && stage.name==='error' && !previous) ||
             (['detail','addresses','unsupported','no-addresses'].includes(stage.name) &&
@@ -423,6 +426,7 @@ export default function BinsPage() {
           <BinableLookup suggestions={stage.name==='detail'||stage.name==='addresses'||stage.name==='no-addresses'?stage.suggestions:undefined}
             key={code+postcode} code={code} postcode={postcode} reset={reset}
             fallback={()=>{
+              if(enfieldLookup){setEnfieldLookup(false);return;}
               if(edinburghHome){setEdinburghHome(false);return;}
               setSkipBinable(true);
               if(code==='S12000036' || stage.name==='no-addresses')void search(undefined,false);
@@ -553,6 +557,9 @@ export default function BinsPage() {
           <NorthMap key={stage.gssCode+stage.postcode} providerArea={stage.addresses[0]?.uprn.startsWith('pm-')?stage.councilName:undefined} fallbackLabel={stage.gssCode==='E08000034'?'choose your day and bin instead':undefined} fallback={['W06000024','E09000013','W06000004','E08000023','E08000034'].includes(stage.gssCode)?()=>search(undefined,false):['W06000023','W06000013'].includes(stage.gssCode) && weeklyRounds(stage.gssCode,0,now).length ? ()=>setStage({name:'unsupported',councilName:stage.councilName}):undefined} choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('bucks-') &&
           <BucksPicker today={londonDateKey(now)} key={stage.postcode} choices={stage.addresses} select={(a,home)=>handleAddressSelect(a,stage.gssCode,undefined,home)} reset={reset}/>}
+        {!privateFile && stage.name==='addresses' && stage.gssCode==='E09000010' &&
+          binableArea(stage.gssCode,postcode) && stage.addresses[0]?.uprn.startsWith('en26-') &&
+          <p><button type="button" className="k-link" onClick={()=>setEnfieldLookup(true)}>Check my address with Binable</button></p>}
         {stage.name === 'addresses' && !stage.addresses[0]?.uprn.startsWith('bucks-') && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004' && stage.gssCode !== 'N09000005' && stage.gssCode !== 'E06000017') || privateFile) && (
           <div>
             <h2 className="k-section-title">
@@ -983,6 +990,8 @@ export default function BinsPage() {
                 'Glass may be missing.'}
                 {today<='2027-01-04' && <> No collections on 25 December or 1 January. For affected Friday rounds, put wheelie bins and glass boxes out on {today<='2026-12-28'?'27 December or 3 January':'3 January'} for Sunday or Monday collection. Friday food moves to {today<='2026-12-28'?'28 December or 4 January':'4 January'}. City-centre red and blue boxes and recycling gull-proof sacks move to Saturday. </>}
                 {data.collections.some(c=>c.bin_type==='food') && 'Weekly organic visits during the garden pause are shown as food.'} {data.collections.some(c=>c.notes==='Organic waste (type unconfirmed)') && 'Other organic visits are unconfirmed.'} {today<='2027-01-12' && <> Brown garden bins are <a href="https://www.edinburgh.gov.uk/festivedates">paused from 14 December to 12 January</a>.</>}</>:
+              data.gss_code==='E09000010'?'Partial dates via Binable. Only reported rubbish and recycling visits are shown. Food and garden waste are excluded.'+
+                (today<='2027-01-09'?' Use the festive timetable for 25 December to 9 January.':''):
               data.gss_code==='E07000225'?'Next dates via Binable. Check the orange-lidded food bin separately as its day may differ. Garden waste is for subscribers only. The council has not independently confirmed this address match.':
               data.gss_code==='E07000086'?'Next dates via Binable. Food is collected weekly. Only reported dates are shown. Garden waste requires a subscription and pauses for two weeks over Christmas and New Year. Shared bins may differ.':
               data.gss_code==='E06000043'?'Dates via Binable. Garden collections may be missing.'+
@@ -1167,7 +1176,7 @@ export default function BinsPage() {
           const brighton=data.gss_code==='E06000043' && !privateFile;
           const brightonShared=brighton && data.collections.some(c=>c.notes==='Shared food waste');
           const brightonCaddy=brighton && !brightonShared && first?.collections.some(c=>c.bin_type==='food'||c.bin_type==='other');
-          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : brighton ? (brightonShared ? 1440 : brightonCaddy ? 300 : 360) : southAyr ? 345 : sandwell || data.gss_code==='E07000137' || data.uprn.startsWith('en26-') || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' || data.gss_code==='E07000140' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
+          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : brighton ? (brightonShared ? 1440 : brightonCaddy ? 300 : 360) : southAyr ? 345 : sandwell || data.gss_code==='E07000137' || data.gss_code==='E09000010' || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' || data.gss_code==='E07000140' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +(weekdayCalendar(data.gss_code) && data.provider==='uk-bin-day'
             ? (c.dateSource==='calendar'?' · Matched date':'')
             : data.gss_code==='E09000017' && data.provider==='uk-bin-day'
@@ -1399,7 +1408,7 @@ export default function BinsPage() {
                     ? <p className="k-next-note">Today’s 6:30am deadline has passed. The crew may already have visited.</p>
                     : (halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? <p className="k-next-note">Put containers out by 6:30am on collection day.</p>
                     : fulham ? <p className="k-next-note">Put waste out after 9pm the night before and before 6am on collection day.</p>
-                    : sandwell || data.uprn.startsWith('en26-') ? <p className="k-next-note">Put bins out by 5:30am on collection day.</p>
+                    : sandwell || data.gss_code==='E09000010' ? <p className="k-next-note">Put bins out by 5:30am on collection day.</p>
                     : data.gss_code==='E07000225' && firstStatus==='today-after-cutoff'
                     ? <p className="k-next-note">Today’s 6am deadline has passed. The crew may already have visited.</p>
                     : (newry || edinburgh || earlyKerbside) ? <p className="k-next-note">Put bins at the kerbside by 6am on collection day.</p>

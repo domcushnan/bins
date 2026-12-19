@@ -7,7 +7,7 @@ import {cities,codes,binableArea,brightonArea,petworthPostcode} from './binable-
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
 const addressFields = z.object({
   code:z.enum(codes),
-  postcode:z.string().trim().toUpperCase().regex(/^(NG|NE|S|NR|CV|BN|EH|SO|PO|GU)\d{1,2} ?\d[A-Z]{2}$/),
+  postcode:z.string().trim().toUpperCase().regex(/^(EN|NG|NE|S|NR|CV|BN|EH|SO|PO|GU)\d{1,2} ?\d[A-Z]{2}$/),
   street:field.max(90).regex(/\p{L}/u),houseNumber:field.max(15).regex(/^\d+[a-zA-Z]?$/),
 });
 export const requestSchema=addressFields.extend({consent:z.literal(true)}).strict().refine(v=>binableArea(v.code,v.postcode));
@@ -51,8 +51,10 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const edinburgh=expected.city==='Edinburgh';
   const eastleigh=expected.city==='Eastleigh';
   const chichester=expected.city==='Chichester'||(expected.city==='Petworth' && petworthPostcode(expected.zip));
-  const source=chichester?'Chichester District Council':eastleigh?'Eastleigh Borough Council':edinburgh?'The City of Edinburgh Council':expected.city==='Brighton'?'Brighton & Hove City Council':expected.city==='Sheffield'?'Sheffield':expected.city==='Norwich'?'Norwich':
+  const enfield=expected.city==='Enfield';
+  const source=enfield?'Enfield Council':chichester?'Chichester District Council':eastleigh?'Eastleigh Borough Council':edinburgh?'The City of Edinburgh Council':expected.city==='Brighton'?'Brighton & Hove City Council':expected.city==='Sheffield'?'Sheffield':expected.city==='Norwich'?'Norwich':
     expected.city==='Nuneaton'?'Nuneaton':'ReCollect';
+  if(enfield && result.data.provider.name!==source)return [];
   if(!result.data.provider.name.startsWith(source+' ') && result.data.provider.name!==source)return [];
   for(const k of Object.keys(expected) as (keyof typeof expected)[]){
     if(address[k].trim().toLowerCase()!==expected[k].toLowerCase())return [];
@@ -71,8 +73,12 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const mixed=brighton ? new Set(collections.reusableMaterials?.dates) : null;
   for(const [key,group] of Object.entries(collections)){
     if(!group.dates.length)continue;
+    // Enfield's bio entry does not identify food vs paid garden waste.
+    // Do not infer a subscription or show a caddy from an ambiguous label.
+    if(enfield && (key==='bio'||key==='hedgeTreeTrimming'))continue;
     if(chichester && key==='paper')continue;
-    const notes=chichester?chichesterNotes[key]:eastleigh?eastleighNotes[key]:(edinburgh || brighton) && key==='bio'?'Organic waste (type unconfirmed)':
+    const notes=enfield?(key==='residualWaste'?'Black or grey lid · Rubbish':'Blue lid · Recycling')+' · Binable':
+      chichester?chichesterNotes[key]:eastleigh?eastleighNotes[key]:(edinburgh || brighton) && key==='bio'?'Organic waste (type unconfirmed)':
       brighton && key==='paper'?'Paper recycling':undefined;
     const bin_type=(edinburgh || brighton) && key==='bio'?'other':brighton && key==='paper'?'recycling':key==='residualWaste'?'general':key==='reusableMaterials'?'recycling':
       key==='hedgeTreeTrimming' && (chichester||eastleigh||source==='Nuneaton'||source==='Sheffield'||expected.city===cities.E08000021)?'garden':
@@ -80,13 +86,17 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
       key==='paper' && source==='Sheffield'?'recycling':null;
     // Do not silently discard another active stream we haven't mapped.
     if(!bin_type)return [];
-    const colour=chichester?(bin_type==='general'?'black':bin_type==='recycling'?'burgundy':bin_type==='garden'?'green':'grey'):
+    const colour=enfield?(bin_type==='recycling'?'blue':'unknown'):
+      chichester?(bin_type==='general'?'black':bin_type==='recycling'?'burgundy':bin_type==='garden'?'green':'grey'):
       eastleigh?(bin_type==='general'?'black':bin_type==='recycling'?'green':bin_type==='food'?'brown':bin_type==='garden'?'green':'unknown'):
       nottingham?(bin_type==='general'?'green':'brown'):
       source==='Sheffield'?(bin_type==='garden'?'green':key==='paper'?'blue':bin_type==='general'?'black':'brown'):
       source==='Nuneaton'?(bin_type==='garden'?'green':bin_type==='general'?'black':'brown'):'unknown';
     for(const date of new Set(group.dates)){
       if(collectionDateKey(date)!==date||daysBetween(today,date)>1096)return [];
+      // Holiday dates may be nominal. Do not shift a single date without
+      // a confirmed normal weekday or present it as a household check.
+      if(enfield && date>='2026-12-25' && date<='2027-01-09')continue;
       if(key==='paper' && mixed?.has(date))continue;
       // https://www.chichester.gov.uk/article/25610/Countdown-to-Christmas
       if(chichester && bin_type==='garden' && date>'2026-12-18' && date<'2027-01-04')continue;

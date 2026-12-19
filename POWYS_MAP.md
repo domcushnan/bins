@@ -585,3 +585,20 @@ footprint and an exact district and postcode match in September ONSUD.
 The adjacent-number check now tests the building type of each neighbour.
 The download contains labels only. Dates require a separate, consented
 lookup. New Year conflicts remain excluded.
+
+### Enfield optional household lookup, 19 December 2026
+
+For EN1 and EN2, the optional Binable form offers 1,765 numbered choices
+in 191 postcode units. These are open address labels only. Some homes
+have no provider calendar. Residents can enter a missing address or use
+the existing timetable without sharing their address with Binable.
+
+Rebuild with the Greater London OSM extract, December OS Open UPRN,
+LAD26 boundary in EPSG 27700 and September 2026 ONSUD.
+
+    python public/numbered-buildings.py uprn.zip boundary.json enfield-suggestions.json greater-london.osm.pbf --code E09000010 --onsud ud.zip --enfield-homes
+
+Use a numbered residential footprint with a single interior property
+reference and matching authority and postcode in ONSUD. Count shared
+coordinates before deciding whether the footprint is unique. The checked
+MY BIN.DAY calendar labels are built separately without --enfield-homes.

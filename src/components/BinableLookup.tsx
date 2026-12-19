@@ -111,6 +111,7 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
           {manual?'Choose from the address list':'Enter my address manually'}
         </button>}
         {direct?<p className="k-hint">Check this address with Brighton &amp; Hove City Council. Only exact matches are shown. Dates may be reused for up to an hour.</p>:<>
+        {code==='E09000010' && <p className="k-hint">Coverage is limited. Only rubbish and recycling dates outside the 25 December 2026 to 9 January 2027 holiday changes are shown.</p>}
         {code==='E07000225' && <p className="k-hint">An address on the list may have no calendar. We only show dates if the provider returns a matching address for Chichester District.</p>}
         <p className="k-hint">For numbered homes. Flats and shared bins may have a different schedule. <a href="https://binable.app/en/privacy" target="_blank" rel="noreferrer">Binable privacy</a></p>
         <label><input key={String(manual)} type="checkbox" name="consent" required/> Share this address with Binable and its collection provider to get dates.</label></>}
@@ -122,7 +123,7 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
       onClick={()=>{setAlternative(!alternative);setError('');}}>
       {direct?'Use Binable instead':'Check with the council instead'}
     </button></p>}
-    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{saved?'Back to saved dates':code==='S12000036'?'Use the street timetable instead':code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
+    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{saved?'Back to saved dates':code==='E09000010'?'Other Enfield options':code==='S12000036'?'Use the street timetable instead':code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
     <button type="button" className="k-link" disabled={pending} onClick={reset}>← Try another postcode</button>
   </section>;
 }

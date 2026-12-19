@@ -75,6 +75,8 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
   const prefix = warning ? warning + ' — ' : '';
   const source = [
     council,
+    code==='E09000010' && collections.some(c=>c.notes?.endsWith(' · Binable'))
+      ? 'Partial Enfield dates via Binable. Food, garden and festive dates excluded.' :
     code==='E09000010' && collections.some(c=>c.dateSource==='calendar' || c.usualDate)
       ? 'Partial MY BIN.DAY postcode and house number check. Holiday moves follow the Enfield timetable. Later food visits and garden waste are excluded.' :
     code==='W06000011' && collections.some(c=>c.dateSource==='calendar')
