@@ -159,7 +159,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
       : code==='N09000005'
       ? ({general:'Black waste bin',recycling:'Blue recycling bin',food:'Brown food caddy',garden:'Brown bin · Food and garden waste'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
       : code==='E06000017'
-      ? ({general:'Black waste bin',recycling:'Grey recycling bin',food:'Food caddy'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
+      ? ({general:'Black waste bin',recycling:'Grey recycling bin',food:'Food caddy',garden:'Green garden bin (subscribers)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
       : code==='E09000011'
       ? ({food:'Green top (food and garden)',general:'Black top (general waste)',recycling:'Blue top (recycling)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
       : BIN_LABEL[c.bin_type];

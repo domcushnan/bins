@@ -32,6 +32,7 @@ import { dateNotice, merthyrChanges } from '@/lib/bins/date-source';
 import NorthMap from '@/components/NorthMap';
 import WelshRounds from '@/components/WelshRounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
+import RutlandPicker from '@/components/RutlandPicker';
 import DerryPicker from '@/components/DerryPicker';
 import CausewayPicker from '@/components/CausewayPicker';
 import {binableArea} from '@/lib/bins/binable-areas';
@@ -510,6 +511,8 @@ export default function BinsPage() {
 
         {stage.name === 'detail' && <div className="k-card k-message"><CouncilLink code={code} /></div>}
         {/* Stage: address list */}
+        {stage.name==='addresses' && stage.gssCode==='E06000017' && !privateFile &&
+          <RutlandPicker key={stage.postcode} choices={stage.addresses} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name==='addresses' && stage.gssCode==='N09000005' && !privateFile &&
           <DerryPicker key={stage.postcode} choices={stage.addresses} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name === 'addresses' && stage.gssCode === 'N09000004' && !privateFile &&
@@ -518,7 +521,7 @@ export default function BinsPage() {
           <NorthMap key={stage.gssCode+stage.postcode} providerArea={stage.addresses[0]?.uprn.startsWith('pm-')?stage.councilName:undefined} fallbackLabel={stage.gssCode==='E08000034'?'choose your day and bin instead':undefined} fallback={['W06000024','E09000013','W06000004','E08000023','E08000034'].includes(stage.gssCode)?()=>search(undefined,false):['W06000023','W06000013'].includes(stage.gssCode) && weeklyRounds(stage.gssCode,0,now).length ? ()=>setStage({name:'unsupported',councilName:stage.councilName}):undefined} choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('bucks-') &&
           <BucksPicker key={stage.postcode} choices={stage.addresses} select={a=>handleAddressSelect(a,stage.gssCode)} reset={reset}/>}
-        {stage.name === 'addresses' && !stage.addresses[0]?.uprn.startsWith('bucks-') && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004' && stage.gssCode !== 'N09000005') || privateFile) && (
+        {stage.name === 'addresses' && !stage.addresses[0]?.uprn.startsWith('bucks-') && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004' && stage.gssCode !== 'N09000005' && stage.gssCode !== 'E06000017') || privateFile) && (
           <div>
             <h2 className="k-section-title">
               {stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile ? 'Garden waste subscribers only' :
@@ -545,7 +548,6 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('nm27-home-') ? 'Which address?' :
                stage.addresses[0]?.uprn.startsWith('pm-') ? 'Which address?' :
                (['E07000122','E07000125','E07000219'].includes(stage.gssCode) || stage.addresses[0]?.uprn.startsWith('nm27-')) && !privateFile ? 'Which collection calendar?' :
-               stage.gssCode==='E06000017' && !privateFile ? 'Which round and weekday do you use?' :
                ['E08000034','E06000046','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                islandHomes ? 'Which address or street?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
@@ -593,8 +595,6 @@ export default function BinsPage() {
                 ? 'Forest of Dean · Only this address has a checked collection here. Other homes can use the calendar below.'
                 : wightHome
                 ? 'Isle of Wight · Select only your exact address. Other homes may follow a different round.'
-                : stage.gssCode==='E06000017' && !privateFile
-                ? 'Rutland · Choose your usual weekday, even if a holiday changes it. Select Farms and lodges only if the council put you on that separate round. Your address has not been checked.'
                 : ['E06000046','E07000090'].includes(stage.gssCode) && !privateFile
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
                 : stage.gssCode==='E07000122' && !stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile

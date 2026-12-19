@@ -103,7 +103,7 @@ it.each([
 
 it('uses the two Rutland calendars with opposite colours and identical food dates',()=>{
   const rows=roundOptions(rutland,'LE15 8LD',new Date('2026-12-19'));
-  expect(rows).toHaveLength(10);
+  expect(rows).toHaveLength(30);
   const moves=[
     ['2026-12-19','2026-12-29','2027-01-05'],
     ['2026-12-21','2026-12-30','2027-01-06'],
@@ -129,7 +129,7 @@ it('uses the two Rutland calendars with opposite colours and identical food date
 });
 it('ends Rutland on the final printed dates, including the short week at BST change',()=>{
   const last=roundOptions(rutland,'LE15 6QT',new Date('2027-03-30T23:10Z'));
-  expect(last.map(r=>r.address)).toEqual(['Main round · Wednesday','Farms and lodges · Wednesday']);
+  expect(last.filter(r=>r.choice.uprn.endsWith("-food")).map(r=>r.address)).toEqual(['Main round · Wednesday','Farms and lodges · Wednesday']);
   expect(roundOptions(rutland,'LE15 6QT',new Date('2027-03-31T23:10Z'))).toEqual([]);
 });
 
@@ -146,4 +146,34 @@ it.each([
   ['PO9 3LX',50.849915,0,null],
 ] as const)('only suggests a Havant calendar well away from the boundary at %s', (pc,y,x,expected)=>{
   expect(havantArea(pc.toLowerCase().replace(' ',''),y,x)).toBe(expected);
+});
+
+it('suggests only the Exton main Monday and uses official revised dates',()=>{
+  const now=new Date('2026-12-19T05:00Z');
+  const options=roundOptions(rutland,'le15 8ap',now);
+  const suggested=options.filter(o=>'suggestedWeekday' in o.choice);
+  expect(suggested.map(o=>o.choice.display)).toEqual(['Main round · Monday']);
+  expect(suggested[0].collections[0].date).toBe('2026-12-19');
+  expect(roundOptions(rutland,'LE15 8LD',now).some(o=>'suggestedWeekday' in o.choice)).toBe(false);
+  expect(options.filter(o=>o.choice.uprn.endsWith('-food'))).toHaveLength(10);
+});
+
+it('pairs optional green bins only with the selected colour after the winter gap',()=>{
+  const options=roundOptions(rutland,'LE15 8AP',new Date('2026-12-19'));
+  for(const base of options.slice(0,10)){
+    expect(base.collections.some(c=>c.bin_type==='garden')).toBe(false);
+    for(const colour of ['black','grey']){
+      const row=options.find(o=>o.choice.uprn===base.choice.uprn+'/green-'+colour)!;
+      expect(row.collections.filter(c=>c.bin_type!=='garden')).toEqual(base.collections);
+      const green=row.collections.filter(c=>c.bin_type==='garden');
+      expect(green.map(c=>c.date)).toEqual(base.collections.filter(c=>c.colour===colour && c.date>='2027-02-15').map(c=>c.date));
+      expect(green.every(c=>c.dateSource==='estimate' && c.colour==='green')).toBe(true);
+    }
+  }
+});
+
+it('retains saved green selections when only the other colour remains in March',()=>{
+  const last=roundOptions(rutland,'LE15 8AP',new Date('2027-03-31'));
+  expect(last).toHaveLength(6);
+  expect(last.flatMap(o=>o.collections).filter(c=>c.bin_type==='garden')).toHaveLength(2);
 });

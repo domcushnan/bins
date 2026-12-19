@@ -13,7 +13,7 @@ export interface BinCouncil {
 }
 
 export interface BinAddress {
-  suggestedWeekday?: 'Thursday'
+  suggestedWeekday?: 'Thursday' | 'Monday'
   suggestedCalendar?: 'North' | 'South'
   postcodeConflict?: boolean
   point?: {postcodeMatch?:boolean;lat:number;lng:number;centreLat:number;centreLng:number}

@@ -41,6 +41,12 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.rutland.gov.uk/bins-waste-recycling/find-your-bin-collection-day
+  if(code==='E06000017'){
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'Recycling'}];
+    if(c.bin_type==='garden' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Garden waste'}];
+  }
   // https://recycling.derrystrabane.com/services/bin-collections/
   if(code==='N09000005'){
     if(c.bin_type==='food' && c.colour==='brown')return [{kind:'caddy',colour:'brown',contents:'Food waste'}];

@@ -25,6 +25,10 @@ const weeks=[
   'B 0329 0330 0331',
 ].map(row=>row.split(' '));
 
+// scripts/rutland-exton.py and public/rutland-method.txt.
+// Village evidence suggests a round, never a property assignment.
+const exton=new Set('LE158AJ LE158AL LE158AP LE158AS LE158AT LE158BB LE158BQ LE158BZ LE158GA'.split(' '));
+
 export function rutlandOptions(postcode:string,today:string){
   if(today<'2026-12-14'||today>'2027-03-31')return [];
   const result=[];
@@ -48,8 +52,23 @@ export function rutlandOptions(postcode:string,today:string){
       // Preserve saved selections. Main round was parity 0 (black on 7 December).
       const uprn=['E06000017',pc,i,round,'food'].join('-');
       const display=name+' · '+weekday;
-      result.push({choice:{postcode,uprn,display},address:display,collections});
+      const suggestion=exton.has(pc) && round===0 && i===0 ? {suggestedWeekday:'Monday' as const} : {};
+      result.push({choice:{postcode,uprn,display,...suggestion},address:display,collections});
     }
   }
-  return result;
+  // Green lines on BOTH printed calendars exclude 1–12 February.
+  // Earlier winter service is uncertain (Exton newsletter vs January PDF).
+  // Only show the resident's own confirmed pairing after the winter gap.
+  const extras=result.flatMap(row=>['grey','black'].flatMap(colour=>{
+    const collections:BinCollection[]=[];
+    for(const c of row.collections){
+      collections.push(c);
+      if(c.date>='2027-02-15' && c.colour===colour){
+        collections.push({date:c.date,bin_type:'garden',colour:'green',frequency:'fortnightly',dateSource:'estimate'});
+      }
+    }
+    const display=row.address+' · Green with '+colour;
+    return [{choice:{postcode,uprn:row.choice.uprn+'/green-'+colour,display},address:display,collections}];
+  }));
+  return [...result,...extras];
 }
