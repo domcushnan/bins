@@ -86,7 +86,7 @@ export function propertyToCollections(p: TraffordProperty, now: Date = new Date(
       out.push({ bin_type: 'other', date, colour: 'unknown', frequency: 'weekly', notes });
     }
   }
-  return out;
+  return markFriday(out,fridayRound(p));
 }
 
 async function search(postcode: string): Promise<TraffordProperty[]> {
@@ -110,7 +110,21 @@ async function search(postcode: string): Promise<TraffordProperty[]> {
   return parseCollectionData(html);
 }
 
-// Preserve just the unambiguous weekday from the public selection response.
+// Only the two observed Friday filenames for this calendar edition.
+// The council lookup supplies these names. Never download the PDF here.
+function fridayRound(p:TraffordProperty){
+  if(singleDay(p)!=='friday'||p.Collections?.length!==1)return null;
+  const link=p.Collections[0].CalendarLink;
+  if(typeof link!=='string')return null;
+  const round=/(?:^|\/)OTP Bin Calendar 2026-27 (FRI-[AB])\.pdf$/.exec(link.replaceAll('%20',' '))?.[1];
+  return round==='FRI-A'||round==='FRI-B'?round:null;
+}
+
+function markFriday(rows:BinCollection[],round:BinAddress['traffordRound']){
+  if(round!=='FRI-A' && round!=='FRI-B')return rows;
+  return rows.map(r=>r.date<='2027-03-31'?{...r,traffordRound:round}:r);
+}
+
 // Do not cache arbitrary calendar links or resident-supplied round claims.
 function singleDay(p:TraffordProperty){
   const days=new Set((p.Collections??[]).map(c=>c.CollectionDay?.trim().toLowerCase()));
@@ -125,7 +139,8 @@ export function cachedTraffordDates(rows:BinAddress[]|null,selected:BinAddress,n
   const day=row.traffordWeekday;
   if(!day || !WEEKDAYS.slice(1,6).includes(day) || row.display!==selected.display ||
     normalisePostcode(row.postcode)!==normalisePostcode(selected.postcode))return null;
-  return propertyToCollections({Id:row.uprn,Address:row.display,Collections:[{CollectionDay:day}]},now);
+  const dates=propertyToCollections({Id:row.uprn,Address:row.display,Collections:[{CollectionDay:day}]},now);
+  return day==='friday'?markFriday(dates,row.traffordRound):dates;
 }
 
 export async function lookupAddresses(postcode: string): Promise<BinAddress[]> {
@@ -133,7 +148,7 @@ export async function lookupAddresses(postcode: string): Promise<BinAddress[]> {
   const props = await search(pc);
   return props
     .filter(p => p.Id && p.Address)
-    .map(p => ({ uprn: String(p.Id), display: p.Address.trim(), postcode: pc, traffordWeekday: singleDay(p) }));
+    .map(p => ({ uprn: String(p.Id), display: p.Address.trim(), postcode: pc, traffordWeekday: singleDay(p), ...(singleDay(p)==='friday'?{traffordRound:fridayRound(p)}:{}) }));
 }
 
 export async function getCollections(address: BinAddress): Promise<BinCollection[]> {

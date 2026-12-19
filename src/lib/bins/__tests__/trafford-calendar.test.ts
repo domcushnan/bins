@@ -160,3 +160,34 @@ it('does not apply the Christmas green bin replacement to a street caddy',()=>{
   expect(traffordFood(rows,'2026-12-19','bin')[0]).toMatchObject({
     date:'2026-12-28',dateSource:'holiday',standardContainers:[{kind:'bin',colour:'green'}]});
 });
+
+it('keeps only unambiguous Friday codes from the council calendar edition',async()=>{
+  const {propertyToCollections,cachedTraffordDates}=await import('../adapters/trafford');
+  const link='https://example.org/OTP%20Bin%20Calendar%202026-27%20FRI-A.pdf';
+  const items=(links:string[],day='Friday')=>propertyToCollections({Id:uprn,Address:'Test',
+    Collections:links.map(CalendarLink=>({CalendarLink,CollectionDay:day}))},now);
+  expect(items([link]).every(c=>c.traffordRound==='FRI-A')).toBe(true);
+  expect(items([link],'Monday')[0].traffordRound).toBeUndefined();
+  for(const links of [[link,link],[link.replace('2026','2025')],[link+'?query'],['FRI-A.pdf']])
+    expect(items(links)[0].traffordRound).toBeUndefined();
+  const record={uprn,display:'Test',postcode:'M41 7BH',traffordWeekday:'friday',traffordRound:'FRI-A' as const};
+  expect(cachedTraffordDates([record],{...record,traffordRound:'FRI-B'},now)?.[0].traffordRound).toBe('FRI-A');
+});
+
+it.each(['FRI-A','FRI-B'] as const)('checks %s before attaching the supplied Friday sequence',async round=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const a=round==='FRI-A';
+  const dates=a?[row('2026-12-29','Grey'),row('2027-01-03','Blue'),row('2027-01-08','Grey')]:
+    [row('2026-12-30','Blue'),row('2027-01-03','Grey'),row('2027-01-08','Black')];
+  const ref=a?'12345781':'12345782';
+  vi.stubGlobal('fetch',vi.fn().mockImplementation(async()=>Response.json({council:code,uprn:ref,dates})));
+  const lookup=(traffordRound:'FRI-A'|'FRI-B')=>withTraffordCalendar({...schedule,uprn:ref,
+    collections:[{...weekday('2027-01-08'),traffordRound}]},schedule.postcode);
+  const ok=await lookup(round);
+  expect(ok.provider).toBe('uk-bin-day');
+  expect(ok.collections.map(c=>c.traffordRound)).toEqual([round,round,round]);
+  const bad=await lookup(a?'FRI-B':'FRI-A');
+  expect(bad.provider).toBeUndefined();
+  expect(bad.traffordRoundConflict).toBe(true);
+  expect(bad.collections.map(c=>c.bin_type)).toEqual(['other']);
+});

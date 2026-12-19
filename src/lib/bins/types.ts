@@ -15,6 +15,7 @@ export interface BinCouncil {
 export interface BinAddress {
   derbyshireHint?: {town:string;area:'North'|'South'}
   suggestedDistrict?: true
+  traffordRound?: 'FRI-A'|'FRI-B'|null
   traffordWeekday?: string | null
   suggestedWeekday?: 'Thursday' | 'Monday'
   suggestedCalendar?: 'North' | 'South'
@@ -27,6 +28,7 @@ export interface BinAddress {
 
 export type BucksArea='north'|'south'|'unknown';
 export interface BinCollection {
+  traffordRound?: 'FRI-A'|'FRI-B'
   bucksArea?: BucksArea
   citySetting?: 'estate'|'street'|'store'
   standardContainers?: import('./containers').Container[]
@@ -57,6 +59,7 @@ export interface BinSchedule {
   rotherCopy?: true
   // Hillingdon's optional planning view never contributes to the next collection.
   laterTimetable?: BinCollection[]
+  traffordRoundConflict?: true
   traffordBlueConflict?: true
   newYearConflict?: import('./nottingham-dates').NewYearService[]
   provider?: 'uk-bin-day' | 'binable'

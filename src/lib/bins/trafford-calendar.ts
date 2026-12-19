@@ -9,6 +9,18 @@ const moves: Record<string,Record<string,string>>={
 
 // A shifted Friday may already be present in the provider response.
 // Neither infer a replacement for black bins nor add missing green rounds.
+// Two independently selected homes per Friday round showed these opposite
+// sequences. Never manufacture dates from the letter. Only flag an exact
+// opposite pattern, allowing other services and future editions to differ.
+function oppositeRound(weekdays:BinCollection[],visits:BinCollection[]){
+  const round=weekdays[0]?.traffordRound;
+  if(!round || !weekdays.every(c=>c.traffordRound===round))return false;
+  const pattern=visits.filter(c=>c.date>='2026-12-29' && c.date<='2027-01-08')
+    .map(c=>c.date+'/'+c.colour).join(',');
+  return (round==='FRI-A' && pattern==='2026-12-30/blue,2027-01-03/grey,2027-01-08/black') ||
+    (round==='FRI-B' && pattern==='2026-12-29/grey,2027-01-03/blue,2027-01-08/grey');
+}
+
 export function traffordDates(weekdays:BinCollection[],visits:BinCollection[],now:Date){
   const weekday=(day:string)=>new Date(day+'T00:00:00Z').getUTCDay();
   const days=new Set(weekdays.map(row=>weekday(row.date)));
@@ -53,6 +65,13 @@ export async function withTraffordCalendar(schedule:BinSchedule,requestedPostcod
     if(!found)return schedule;
     const collections=traffordDates(schedule.collections,found.collections,new Date());
     if(!collections.length)return schedule;
+    if(oppositeRound(schedule.collections,collections))return {...schedule,traffordRoundConflict:true};
+    const round=schedule.collections[0].traffordRound;
+    if(round && schedule.collections.every(c=>c.traffordRound===round)){
+      for(const c of collections){
+        if(c.date<='2027-03-31')c.traffordRound=round;
+      }
+    }
     const disputed=found.collections.some(c=>c.date==='2026-12-28' && c.colour==='blue') &&
       !collections.some(c=>c.date==='2026-12-28' && c.colour==='blue');
     return {...schedule,...found,collections,provider:'uk-bin-day',

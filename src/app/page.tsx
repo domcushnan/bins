@@ -1229,6 +1229,14 @@ export default function BinsPage() {
                   {stage.merthyrCaddy && <p role="status">Estimated caddy reminders follow the recycling dates shown. They’re only shown here and won’t be saved.</p>}
                 </section>
               )}
+              {trafford && data.collections[0]?.traffordRound && today<='2027-03-31' && (
+                <section className="k-card k-message" aria-label="Trafford collection round">
+                  <strong>Council calendar · {data.collections[0].traffordRound}</strong>
+                  <p>{data.traffordRoundConflict
+                    ? 'The supplied bin colours match a different Friday round. Only estimated weekdays are shown. Check your printed calendar.'
+                    : 'Trafford lists this Friday round for your address. Check the code against your printed calendar.'}</p>
+                </section>
+              )}
               {trafford && (green.length>0 || today<'2027-01-04') && (
                 <section className="k-card k-message" aria-label="Trafford green bin">
                   {green.length>0 && <label>
