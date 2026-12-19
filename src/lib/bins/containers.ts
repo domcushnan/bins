@@ -60,6 +60,11 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://icm.sunderland.gov.uk/article/41311/Bin-caddies-changes-to-recycling?ccp=true
+  if(code==='E08000024' && c.dateSource==='council'){
+    if(c.bin_type==='general' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Household waste'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Dry recycling including paper'}];
+  }
   // https://www.ipswich.gov.uk/waste-and-recycling/recycling/better-recycling
   if(code==='E07000202' && c.dateSource==='calendar'){
     if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];

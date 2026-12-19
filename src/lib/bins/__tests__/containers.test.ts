@@ -158,3 +158,10 @@ it('keeps East Renfrewshire presentation warnings and distinguishes the two recy
   expect(collectionLabel(council,visits[0])).toBe('Put out from 7am · Green bin (cans, plastics and glass)');
   expect(standardContainers(council,{...visits[0],bin_type:'general'})).toEqual([]);
 });
+
+it('shows Sunderland paper in the blue bin without the retired paper caddy',()=>{
+  const recycling={...event,dateSource:'council' as const,colour:'blue'};
+  expect(standardContainers('E08000024',recycling)).toEqual([{kind:'bin',colour:'blue',contents:'Dry recycling including paper'}]);
+  expect(standardContainers('E08000024',{...recycling,bin_type:'general',colour:'green'})).toEqual([{kind:'bin',colour:'green',contents:'Household waste'}]);
+  expect(standardContainers('E08000024',{...recycling,colour:'unknown'})).toEqual([]);
+});

@@ -5,6 +5,8 @@ import {cacheTtlMs,londonDateKey,scheduleDates} from './collection-time';
 import seed from './directory-seed.json';
 import {WRITES_ON_LOOKUP} from './health/write-on-lookup';
 import {isMapArea} from './map-codes';
+import {allowsMap} from './map-areas';
+import {jointService} from './shared-service';
 
 // Restricted to reviewed direct pickers. The public directory snapshot
 // contains no addresses or configuration. A successful live read updates
@@ -16,26 +18,50 @@ const eligible=new Map<string,string>(seed.active.map(code=>[code,'custom']));
 for(const [code,type] of Object.entries(seed.otherTypes))eligible.set(code,type);
 const checks=new Map<string,number>();
 const week=7*86400000;
-function direct(code:string){
-  return eligible.has(code) && !Object.hasOwn(WRITES_ON_LOOKUP,code) && !isMapArea(code);
+// These public read-only pickers were already served by the shared path.
+// A missing directory row is expected only for the explicit unregistered set.
+const unregistered=new Set(seed.shared.unregistered);
+const managed=new Set(seed.shared.custom);
+function source(code:string){
+  if(Object.hasOwn(WRITES_ON_LOOKUP,code))return;
+  if(code==='E08000024')return 'dashboard';
+  if(isMapArea(code))return;
+  if(unregistered.has(code) && jointService(code,null))return 'shared';
+  if(managed.has(code))return code==='E06000045'?'shared':'direct';
+  if(eligible.has(code))return 'direct';
+}
+function currentSource(code:string,now:number){
+  const kind=source(code);
+  if(!kind)return;
+  const checked=checks.get(code)??Date.parse(eligible.has(code)?seed.checkedAt:seed.shared.checkedAt);
+  if(now>=checked && now-checked<week)return kind;
 }
 export function directoryDeadline(code:string,now=Date.now()){
-  if(!direct(code))return;
-  const checked=checks.get(code)??Date.parse(seed.checkedAt);
-  if(now>=checked && now-checked<week)return AbortSignal.timeout(3000);
+  if(currentSource(code,now))return AbortSignal.timeout(3000);
 }
 
 type DirectoryRead={status:number;error:unknown;data:unknown};
 export function rememberDirectory(code:string,response:DirectoryRead,now=Date.now()){
-  if(!direct(code)||!response.status)return;
+  const kind=source(code);
+  if(!kind||!response.status)return;
   const row=response.data as Record<string,unknown>|null;
-  const current=response.status===200 && !response.error && row?.gss_code===code &&
-    row.active===true && row.adapter_type===eligible.get(code) && row.scrape_status==='live';
+  const current=response.status===200 && !response.error && (
+    kind==='dashboard'?allowsMap(code,row):
+    unregistered.has(code)?row===null:
+    row?.gss_code===code && row.active===true &&
+      row.adapter_type===(eligible.get(code)??'custom') && row.scrape_status==='live'
+  );
   checks.set(code,current?now:-Infinity);
 }
 
 export function timedOut(signal:AbortSignal|undefined,response:DirectoryRead){
   return !!signal?.aborted && response.status===0 && !!response.error && !response.data;
+}
+
+// Recheck eligibility after the await. Another request can have observed
+// an administrative change while this one was waiting on the directory.
+export function timeoutSource(code:string,signal:AbortSignal|undefined,response:DirectoryRead,now=Date.now()){
+  return timedOut(signal,response)?currentSource(code,now):undefined;
 }
 
 // Per-process only. Coalesce simultaneous lookups and never retain failures.

@@ -1,5 +1,5 @@
 import {expect,it,vi} from 'vitest';
-import {rememberDirectory,directoryDeadline,matchedSchedule,offeredRows,timedOut} from '../directory-timeout';
+import {rememberDirectory,directoryDeadline,matchedSchedule,offeredRows,timedOut,timeoutSource} from '../directory-timeout';
 import type {BinAdapter} from '../adapters/base';
 
 const code='S12000034';
@@ -81,4 +81,36 @@ it('coalesces matching single-session selections, but rechecks changed labels an
   expect(adapter.lookupOffered).toHaveBeenCalledTimes(3);
   expect(adapter.lookupAddresses).not.toHaveBeenCalled();
   expect(adapter.getCollections).not.toHaveBeenCalled();
+});
+
+it('limits shared fallback to reviewed sources and honours changes during a timeout',()=>{
+  const now=Date.parse('2026-12-19T06:00Z');
+  const lookup=(id:string,time=now)=>timeoutSource(id,AbortSignal.abort(),{status:0,error:{},data:null},time);
+  expect(lookup('E07000108')).toBe('shared');
+  expect(lookup('E06000045')).toBe('shared');
+  expect(lookup('E07000037')).toBe('direct');
+  for(const id of ['E07000176','E07000093','E07000064'])expect(lookup(id)).toBeUndefined();
+  expect(lookup('E07000108',now+7*86400000)).toBeUndefined();
+  rememberDirectory('E07000108',{status:200,error:null,data:{active:false}},now);
+  expect(lookup('E07000108')).toBeUndefined();
+  rememberDirectory('E07000108',{status:200,error:null,data:null},now);
+  expect(lookup('E07000108')).toBe('shared');
+});
+
+it('recognises the retired Sunderland record across health refreshes and respects refusals',()=>{
+  const now=Date.parse('2026-12-19T06:00Z');
+  const id='E08000024';
+  const lookup=()=>timeoutSource(id,AbortSignal.abort(),{status:0,error:{},data:null},now);
+  const data={gss_code:id,active:false,adapter_type:'custom',scrape_status:'live',
+    last_success:'2026-12-19T03:33:04.902Z',last_scraped:'2026-12-19T03:33:04.902Z',
+    notes:'Blocked (Dec 2026): the bin-day lookup moved to www.sunderland.gov.uk/bindays, which sits behind a Cloudflare bot challenge for automated clients. Not bypassed by design. Previous: ASP.NET WebForms scrape with ViewState. | 18 Dec 2026: switched off because the probe postcode and a random postcode both return no addresses from Vercel (cloud-blocked or council-side), which showed users a misleading "No addresses found".'};
+  expect(lookup()).toBe('dashboard');
+  for(const change of [{notes:'disabled'},{adapter_type:'planned'},{gss_code:'other'}]){
+    rememberDirectory(id,{status:200,error:null,data:{...data,...change}},now);
+    expect(lookup()).toBeUndefined();
+    rememberDirectory(id,{status:200,error:null,data},now);
+    expect(lookup()).toBe('dashboard');
+  }
+  rememberDirectory(id,{status:403,error:{},data:null},now);
+  expect(lookup()).toBeUndefined();
 });

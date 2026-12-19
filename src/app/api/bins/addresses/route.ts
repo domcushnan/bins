@@ -1,5 +1,5 @@
 import {binableArea} from '@/lib/bins/binable-areas';
-import {rememberDirectory,directoryDeadline,timedOut,offeredRows} from '@/lib/bins/directory-timeout';
+import {rememberDirectory,directoryDeadline,timeoutSource,offeredRows} from '@/lib/bins/directory-timeout';
 import {independentPicker} from '@/lib/bins/map-codes';
 import {ducklingtonDay} from '@/lib/bins/west-oxfordshire-picker';
 import {havantArea} from '@/lib/bins/havant';
@@ -135,7 +135,8 @@ export async function POST(req: NextRequest) {
   const result=directory ? await (deadline?directory.abortSignal(deadline):directory).maybeSingle()
     : {data:{name:council_name,active:true},error:null,status:200};
   if(!local)rememberDirectory(gss_code,result);
-  if(timedOut(deadline,result)){
+  const fallback=timeoutSource(gss_code,deadline,result);
+  if(fallback==='direct'){
     const adapter=getAdapter(gss_code);
     if(!adapter||adapter.externalOnly)return fail('No adapter','no_adapter',404);
     try{
@@ -145,12 +146,13 @@ export async function POST(req: NextRequest) {
     }catch{return fail('Address lookup failed','address_lookup_failed',502);}
   }
   const {data:council,error:councilError}=result;
-  if (councilError) {
+  if (councilError && !fallback) {
     console.error('[bins/addresses] DB error:', councilError.message);
     return fail('Database error', 'database_error', 500);
   }
 
-  if (!local && gss_code==='E08000024' && allowsMap(gss_code,council)) {
+  const mapAllowed=fallback==='dashboard'||allowsMap(gss_code,council);
+  if (!local && gss_code==='E08000024' && mapAllowed) {
     try {
       const {sunderlandAdapter} = await import('@/lib/bins/adapters/sunderland');
       const addresses = await sunderlandAdapter.lookupAddresses(lookup.match.postcode);
@@ -160,7 +162,7 @@ export async function POST(req: NextRequest) {
       // Preserve the separately labelled open map if the city dashboard is unavailable.
     }
   }
-  if(!local && !independentPicker(gss_code) && (gss_code!=='E09000033'||!body.detail) && allowsMap(gss_code,council) && isMapArea(gss_code) && body.propertyMap===true){
+  if(!local && !independentPicker(gss_code) && (gss_code!=='E09000033'||!body.detail) && mapAllowed && isMapArea(gss_code) && body.propertyMap===true){
     const {mapPoints}=await import('@/lib/bins/powys-map');
     const addresses=await mapPoints(lookup.match);
     if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
@@ -184,7 +186,7 @@ export async function POST(req: NextRequest) {
       // Preserve the explicitly labelled weekday estimates if the picker fails.
     }
   }
-  if (offline || jointService(gss_code, council)) {
+  if (offline || fallback==='shared' || jointService(gss_code, council)) {
     const adapter = norwichMap(gss_code,council)
       ? (await import('@/lib/bins/adapters/norwich-map')).norwichMapAdapter
       : offline || getAdapter(gss_code);

@@ -1,4 +1,4 @@
-import {rememberDirectory,directoryDeadline,timedOut,matchedSchedule} from '@/lib/bins/directory-timeout';
+import {rememberDirectory,directoryDeadline,timedOut,timeoutSource,matchedSchedule} from '@/lib/bins/directory-timeout';
 import {independentPicker} from '@/lib/bins/map-codes';
 import {withStandardContainers,powysPolicy} from '@/lib/bins/containers';
 import {MapHandoff} from '@/lib/bins/map-handoff';
@@ -266,7 +266,8 @@ export async function POST(req: NextRequest) {
 
   // 2. Council must be active
   const { data: council, error: councilError } = councilRes;
-  if(timedOut(deadline,councilRes)){
+  const fallback=timeoutSource(gss_code,deadline,councilRes);
+  if(fallback==='direct'){
     const location=await lookupPostcode(postcode);
     if(location.status==='unavailable')return fail('Postcode lookup unavailable','postcode_lookup_unavailable',502);
     if(location.status!=='found'||location.match.gss_code!==gss_code)return fail('Invalid postcode','invalid_postcode',400);
@@ -280,12 +281,13 @@ export async function POST(req: NextRequest) {
       return scheduleResponse(schedule,{headers:{'Cache-Control':'private, no-store'}});
     }catch{return fail('Lookup failed','adapter_failed',502);}
   }
-  if (councilError) {
+  if (councilError && !fallback) {
     console.error('[bins/schedule] Council lookup error:', councilError.message);
     return fail('Database error', 'database_error', 500);
   }
 
-  if (sunderland && allowsMap(gss_code,council)) {
+  const mapAllowed=fallback==='dashboard'||allowsMap(gss_code,council);
+  if (sunderland && mapAllowed) {
     const place = await lookupPostcode(postcode);
     if (place.status!=='found' || place.match.gss_code!==gss_code) return fail('Invalid postcode','invalid_postcode',400);
     try {
@@ -300,11 +302,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if(allowsMap(gss_code,council) && isMapArea(gss_code) && uprn.startsWith('pm-')){
+  if(mapAllowed && isMapArea(gss_code) && uprn.startsWith('pm-')){
     return mapSchedule(gss_code,postcode,uprn,address,body.zone);
   }
   const offline = !localLookup() && residentAdapter(gss_code,council,postcode);
-  if (offline || jointService(gss_code, council)) {
+  if (offline || fallback==='shared' || jointService(gss_code, council)) {
     const adapter = norwichMap(gss_code,council)
       ? (await import('@/lib/bins/adapters/norwich-map')).norwichMapAdapter
       : offline || getAdapter(gss_code);
