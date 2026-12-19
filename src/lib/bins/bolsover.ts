@@ -42,15 +42,23 @@ export function bolsoverVisits(rows:BinCollection[],today:string,zone?:unknown):
   if(zone==='shared'){
     if(today>bolsoverSharedEnd)return [];
     const relevant=active.filter(r=>r.date>='2026-12-21' && r.date<='2027-01-15');
-    const matches=weeks.filter(([usual,early,next,moved,jan,following])=>
-      moved>=today &&
-      relevant.some(r=>r.bin_type==='general' && (r.date===next||r.date===moved)) &&
-      relevant.some(r=>r.bin_type==='recycling' && r.date===jan) &&
-      relevant.every(r=>{
+    const has=(date:string,type:BinCollection['bin_type'])=>relevant.some(r=>r.date===date && r.bin_type===type);
+    const matches=weeks.filter(([usual,early,next,moved,jan,following])=>{
+      if(moved<today || !(has(next,'general')||has(moved,'general')) || !has(jan,'recycling'))return false;
+      // The S44 feed can list BOTH colours on three consecutive ordinary
+      // weekdays. This supports only the weekday, never which bin goes out.
+      // Accept that pattern only with the fourth week's independent anchor,
+      // no mixed weekdays and both colours on each remaining paired date.
+      const paired=[usual,next,jan].filter(date=>date>=today);
+      if(has(following,'recycling') && !has(following,'general') &&
+        paired.every(date=>has(date,'general') && has(date,'recycling')) &&
+        relevant.every(r=>paired.includes(r.date)||r.date===following))return true;
+      return relevant.every(r=>{
         if(r.bin_type==='general')return [next,moved,jan,following].includes(r.date);
         if(r.bin_type==='recycling')return [usual,early,next,moved,jan].includes(r.date);
         return r.bin_type==='food' && [usual,early,next,moved,jan,following].includes(r.date);
-      }));
+      });
+    });
     if(matches.length!==1)return [];
     return sharedVisits(matches[0],today);
   }

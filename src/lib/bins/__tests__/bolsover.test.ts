@@ -68,3 +68,15 @@ it('rejects conflicting, expired or incomplete shared timetables',()=>{
   }
   expect(parse([['2027-01-15','Black']],'2027-01-09','shared')).toEqual([]);
 });
+
+it('uses only the weekday from a paired-colour feed with four matching Fridays',()=>{
+  const paired=['2026-12-25','2027-01-01','2027-01-08','2027-01-15'].flatMap((d,i)=>
+    (i===3?['Burgundy','Green']:['Black','Burgundy','Green']).map(c=>[d,c]));
+  const shared=(input=paired,day='2026-12-19')=>parse(input,day,'shared').map(v=>[v.date,v.bin_type]);
+  expect(shared()).toEqual([['2026-12-24','food'],['2026-12-31','food'],['2026-12-31','general']]);
+  expect(shared(paired,'2026-12-26')).toEqual(shared().slice(1));
+  expect(shared(paired.slice(0,-2))).toEqual([]);
+  expect(shared([...paired,['2027-01-14','Burgundy']])).toEqual([]);
+  expect(shared(paired.filter(([d,c])=>d!=='2027-01-01'||c!=='Burgundy'))).toEqual([]);
+  expect(parse(paired,'2026-12-19','B')).toEqual([]);
+});
