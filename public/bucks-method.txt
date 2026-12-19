@@ -45,6 +45,6 @@ South Buckinghamshire • selected Amersham, High Wycombe and Marlow postcodes
 Download /bucks-south.json under ODbL https://opendatacommons.org/licenses/odbl/1-0/
 © OpenStreetMap contributors https://www.openstreetmap.org/copyright
 Same inputs, licences, attribution and building checks as the North file.
-Only HP6, HP7, HP11, HP12 and SL7 units in the South area are included. These are numbered
+Only HP6, HP7, HP11, HP12, HP14 and SL7 units in the South area are included. These are numbered
 building labels only. No council identifiers or collection dates are included.
 python bucks-north.py --south uprn.zip boundary.json bucks-south.json buckinghamshire.osm.pbf ud.zip src/lib/bins/bucks-areas.json

@@ -19,7 +19,7 @@ it('only offers the open South labels and posts a numbered address with the corr
   for(const [pc,labels] of Object.entries(homes)){
     const zip=pc.replace(' ','');
     expect(south.has(zip)).toBe(true);
-    expect(pc).toMatch(/^(HP[67]|HP11|HP12|SL7) /);
+    expect(pc).toMatch(/^(HP[67]|HP11|HP12|HP14|SL7) /);
     expect(new Set(labels).size).toBe(labels.length);
     for(const label of labels){
       const [houseNumber,...parts]=label.split(' ');
@@ -29,7 +29,7 @@ it('only offers the open South labels and posts a numbered address with the corr
       n++;
     }
   }
-  expect(n).toBe(3076);
+  expect(n).toBe(3627);
   expect(requestSchema.safeParse({...input,consent:false}).success).toBe(false);
   const mismatch={...address,city:'High Wycombe'};
   expect(binableEvents({...reply,address:mismatch},mismatch,now)).toEqual([]);
@@ -81,4 +81,15 @@ it.each([
     vi.unstubAllGlobals();
     vi.useRealTimers();
   }
+});
+
+it('requires an offered South unit and matching postal town for HP14 dates',()=>{
+  const data={...input,postcode:'HP14 3SN'};
+  const selected=payload(requestSchema.parse(data));
+  expect(selected.city).toBe('High Wycombe');
+  expect(binableEvents({...reply,address:selected},selected,now)).toHaveLength(3);
+  const wrong={...selected,city:'Amersham'};
+  expect(binableEvents({...reply,address:wrong},wrong,now)).toEqual([]);
+  expect(requestSchema.safeParse({...data,postcode:'HP14 4BA'}).success).toBe(false);
+  expect(requestSchema.safeParse({...data,code:'E06000018'}).success).toBe(false);
 });
