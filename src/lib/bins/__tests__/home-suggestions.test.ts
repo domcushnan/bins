@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {it,expect} from 'vitest';
 import {homeSuggestions} from '../home-suggestions';
 import {requestSchema} from '../binable';
@@ -55,7 +56,7 @@ it.each([
 
 it.each([
   ['E08000021','NE3 3UB',60],['E08000021','NE5 2NZ',66],
-  ['E08000039','S10 4DA',53],['E08000039','S2 1UU',48],
+  ['E08000039','S10 4DA',52],['E08000039','S2 1UU',48],
   ['E07000086','SO50 8AH',44],['E07000086','SO50 8EN',42],
   ['E07000219','CV11 6ZE',49],
 ] as const)('offers unique numbered choices for %s %s with consent',(code,postcode,count)=>{
@@ -68,4 +69,11 @@ it.each([
     expect(requestSchema.safeParse(request).success).toBe(false);
     expect(requestSchema.safeParse({...request,consent:true}).success).toBe(true);
   }
+});
+
+it('omits the Sheffield label with two matches in the council picker',()=>{
+  const pc='S10 4DA';
+  const homes=homeSuggestions('E08000039',pc)!;
+  expect(homes.map(label=>createHash('sha256').update(pc+'/'+label).digest('hex').slice(0,24)))
+    .not.toContain('3ede3e09325747fd0fde48ef');
 });

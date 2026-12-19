@@ -295,6 +295,14 @@ if args.code in extended:
     result={pc:[r for r in group if r[2] in original or counts[r[0],r[1].casefold()]==1]
             for pc,group in result.items()}
     result={pc:group for pc,group in result.items() if group}
+# The Sheffield picker offered two options for the same number,
+# street and postcode on 19 December. No unique household selection.
+if args.code=='E08000039' and 'S10 4DA' in result:
+    import hashlib
+    pc='S10 4DA'
+    result[pc]=[(n,st,ref) for n,st,ref in result[pc]
+        if hashlib.sha256((pc+'/'+n+' '+st).encode()).hexdigest()[:24]!='3ede3e09325747fd0fde48ef']
+    if not result[pc]:del result[pc]
 if args.code in ('E07000225','E07000086','E09000020','E06000051','E06000008','E08000039','S12000036','E07000219','E06000043','E06000018','E08000021'):
     result={k:[n+' '+s for n,s,_ in v] for k,v in result.items()}
 args.output.write_text(json.dumps({'buildings':json.dumps(result,separators=(',',':'))})+'\n')

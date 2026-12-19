@@ -386,7 +386,8 @@ export default function BinsPage() {
             </button>)}
           </div>
           <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
-            Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
+            Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.
+            Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.</p>
           <button className="k-link" onClick={reset}>← Try another postcode</button>
         </div> : stage.name==='refresh-copy' && binableArea(code,postcode) ?
           <BinableLookup code={code} postcode={postcode} reset={reset} saved={stage.data}
