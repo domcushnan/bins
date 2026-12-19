@@ -714,7 +714,7 @@ export default function BinsPage() {
                 : 'No matches. Try another spelling or clear the filter.'}</p>
             </>}
             {!privateFile && stage.addresses[0]?.uprn.startsWith('kc27-home-') && <>
-              <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Building method</a> · <a download href="/rbkc-squares.py">Square method</a></p>
+              <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Building method</a> · <a download href="/rbkc-squares.py">Street method</a></p>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>a.uprn.startsWith('kc27-area-'))})}>Choose my printed area instead</button>
             </>}
             {!privateFile && stage.addresses[0]?.uprn.startsWith('mea-home-') &&

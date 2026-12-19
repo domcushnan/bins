@@ -11,7 +11,7 @@ Contains GeoPlace data © Local Government Information House Limited copyright a
 """
 import osmium,shapely,json,collections,zipfile,sys,re
 pbf,oszip,udzip,onszip=sys.argv[1:]
-squares={"Earl's Court Square":"Earl’s Court Square","Earls Court Square":"Earl’s Court Square","Ovington Square":"Ovington Square"}
+squares={"Cheniston Gardens":"Cheniston Gardens","Earl's Court Square":"Earl’s Court Square","Earls Court Square":"Earl’s Court Square","Ovington Square":"Ovington Square"}
 buildings=[]
 for o in osmium.FileProcessor(pbf).with_locations().with_filter(osmium.filter.KeyFilter('building')):
     if not o.is_way() or not o.is_closed():continue
@@ -44,7 +44,7 @@ with zipfile.ZipFile(udzip) as z:
 valid=set()
 with zipfile.ZipFile(onszip) as z:
     for name in z.namelist():
-        if not name.startswith('Data/multi_csv/') or not name.endswith('_SW.csv'):continue
+        if not name.startswith('Data/multi_csv/') or not name.endswith(('_SW.csv','_W.csv')):continue
         for line in z.open(name):
             if b'E09000020' not in line:continue
             row=line.replace(b'"',b'').split(b',')

@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {rbkcHousehold,rbkcWeekdays} from '../rbkc-household';
+import {householdVisits,rbkcHousehold,rbkcWeekdays} from '../rbkc-household';
 
 it('shows closures separately with no substitute on Boxing Day or either Monday',()=>{
   const rows=rbkcHousehold(['Tuesday','Friday'],'2026-12-19');
@@ -46,4 +46,36 @@ it('confines square timetables to matching buildings and keeps garden membership
     }
   }
   for(const pc of ['SW3 1LN','W8 7SH','W8 7LN','__proto__'])expect(squareChoices(pc)).toEqual([]);
+});
+
+it.each([['W8 6TD',1],['W8 6TG',13],['W8 6TH',4],['W8 6TP',1]] as const)(
+  'uses only the residents’ rubbish guide for Cheniston Gardens in %s',async(pc,count)=>{
+    const {squareChoices}=await import('../rbkc-household');
+    const {gardenOptions}=await import('../adapters/rbkc-garden');
+    const homes=squareChoices(pc);
+    expect(homes).toHaveLength(count);
+    expect(new Set(homes.map(h=>h.label)).size).toEqual(count);
+    for(const home of homes){
+      expect(home.days).toEqual(['Tuesday','Friday']);
+      expect(home.url).toBe('https://www.chenistongardens.org.uk/noticeboard/');
+      expect(home.street).toBe('Cheniston Gardens');
+    }
+    expect(gardenOptions(pc,new Date('2026-12-19T12:00Z')).every(o=>o.address.uprn.startsWith('kc27-area-'))).toBe(true);
+  });
+
+it('shows rubbish alone until both recycling days are known, merges overlaps and leaves closures empty',()=>{
+  const days=['Tuesday','Friday'];
+  const show=(mixed:string[])=>householdVisits(days,mixed,'2026-12-19');
+  expect(show(['Monday'])).toEqual(show([]));
+  expect(show([]).every(r=>!r.recycling)).toBe(true);
+  expect(show(days)).toHaveLength(6);
+  expect(show(days).filter(r=>r.closed).every(r=>!r.recycling && !r.rubbish)).toBe(true);
+  const overlap=show(['Monday','Tuesday']);
+  expect(overlap).toHaveLength(9);
+  expect(overlap.slice(0,3)).toMatchObject([
+    {date:'2026-12-21',rubbish:false,recycling:true},
+    {date:'2026-12-22',rubbish:true,recycling:true},
+    {date:'2026-12-25',rubbish:false,recycling:false},
+  ]);
+  expect(show(['Wednesday','Thursday'])).toHaveLength(12);
 });

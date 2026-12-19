@@ -23,6 +23,7 @@ export function rbkcHousehold(days:string[],today:string){
 // Residents' guides give rubbish weekdays only. Neither a garden area nor
 // a postcode identifies a household's recycling or food arrangements.
 const guides={
+  'Cheniston Gardens':{days:['Tuesday','Friday'],url:'https://www.chenistongardens.org.uk/noticeboard/' },
   'Earl’s Court Square':{days:['Monday','Thursday'],url:'https://ecsra.co.uk/local-links/useful-numbers/'},
   'Ovington Square':{days:['Tuesday','Friday'],url:'https://www.ovingtongarden.com/useful-information'},
 };
@@ -30,4 +31,15 @@ export function squareChoices(postcode:string){
   if(!Object.hasOwn(buildings,postcode))return [];
   return buildings[postcode as keyof typeof buildings].flatMap(([number,street])=>
     Object.hasOwn(guides,street)?[{label:number+' '+street,street,...guides[street as keyof typeof guides]}]:[]);
+}
+
+export function householdVisits(rubbish:string[],recycling:string[],today:string){
+  const main=rbkcHousehold(rubbish,today);
+  const mixed=rbkcHousehold(recycling,today);
+  const dates=new Map([...main,...mixed].map(row=>[row.date,row]));
+  return [...dates.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(row=>({
+    ...row,
+    rubbish:!row.closed && main.some(r=>r.date===row.date),
+    recycling:!row.closed && mixed.some(r=>r.date===row.date),
+  }));
 }
