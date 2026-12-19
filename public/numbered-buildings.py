@@ -19,7 +19,7 @@
 # https://download.geofabrik.de/europe/united-kingdom/england/devon.html (E07000045, E07000044, E07000040, E07000041, E07000047)
 # https://download.geofabrik.de/europe/united-kingdom/england/lincolnshire.html (E07000139, E07000140)
 # https://download.geofabrik.de/europe/united-kingdom/england/lancashire.html (E06000009)
-# https://download.geofabrik.de/europe/united-kingdom/scotland.html (S12000036, S12000011, S12000028, S12000006, S12000010)
+# https://download.geofabrik.de/europe/united-kingdom/scotland.html (S12000021, S12000036, S12000011, S12000028, S12000006, S12000010)
 # https://download.geofabrik.de/europe/united-kingdom/england/east-yorkshire-with-hull.html (E06000010)
 # https://download.geofabrik.de/europe/united-kingdom/england/west-yorkshire.html (E08000034)
 # https://download.geofabrik.de/europe/united-kingdom/england/somerset.html (E06000024)
@@ -59,10 +59,10 @@ p.add_argument('archive',type=Path)
 p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('pbf',type=Path)
-p.add_argument('--code',choices=['E09000010','E07000079','E07000181','E07000080','E06000046','E07000045','E07000044','E07000225','E07000086','E09000020','E06000051','E06000008','E07000202','E07000033','E09000030','E07000122','E08000039','S12000036','E07000219','E07000193','E06000004','E06000043','E07000221','E06000037','W06000024','E07000171','W06000004','E09000013','E08000023', 'E07000134', 'E08000025', 'E08000028', 'E07000040', 'E07000041', 'E07000047', 'E07000139', 'E07000140', 'E06000009', 'S12000011', 'S12000028', 'S12000006', 'S12000010', 'E06000010', 'E08000034', 'E06000024', 'E07000064', 'E07000065', 'E06000059', 'E06000025','W06000023','W06000013','S12000047','E06000057','E07000143','E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
+p.add_argument('--code',choices=['S12000021','E09000010','E07000079','E07000181','E07000080','E06000046','E07000045','E07000044','E07000225','E07000086','E09000020','E06000051','E06000008','E07000202','E07000033','E09000030','E07000122','E08000039','S12000036','E07000219','E07000193','E06000004','E06000043','E07000221','E06000037','W06000024','E07000171','W06000004','E09000013','E08000023', 'E07000134', 'E08000025', 'E08000028', 'E07000040', 'E07000041', 'E07000047', 'E07000139', 'E07000140', 'E06000009', 'S12000011', 'S12000028', 'S12000006', 'S12000010', 'E06000010', 'E08000034', 'E06000024', 'E07000064', 'E07000065', 'E06000059', 'E06000025','W06000023','W06000013','S12000047','E06000057','E07000143','E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
 p.add_argument('--onsud',type=Path,help='September 2026 ONS UPRN Directory ZIP (required for home suggestions)')
 args=p.parse_args()
-regions={'E06000018':'EM','E08000021':'NE','E06000043':'SE','S12000036':'SC',
+regions={'S12000021':'SC','E06000018':'EM','E08000021':'NE','E06000043':'SE','S12000036':'SC',
          'E07000219':'WM','E08000039':'YH','E07000086':'SE','E07000225':'SE'}
 if args.code in regions and not args.onsud:
     p.error('This district needs --onsud for postcode checks')
@@ -74,7 +74,7 @@ border=shapely.geometry.shape(feature['geometry'])
 shapely.prepare(border)
 west,south,east,north=border.bounds
 points=collections.defaultdict(set)
-extended={'S12000036','E07000219','E07000086','E08000039','E08000021'}
+extended={'S12000021','S12000036','E07000219','E07000086','E08000039','E08000021'}
 expanded=args.code in extended or args.code in {'E07000225','E07000122','W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140','E06000018','E07000136','E07000171','E07000139'}
 raw=[]
 with zipfile.ZipFile(args.archive) as archive:
@@ -132,7 +132,7 @@ def missing_postcodes(archive,code):
     ref,_,_,pc,_,_,area,_=row.split(b',',7)
     if area!=code.encode():continue
     pc=pc.decode().strip()
-    if re.fullmatch(r'(?:NG[1-9][0-9]?|EH[1-9][0-9]?|PO19|PO20|GU28|NE[1-9][0-9]?|S[1-9][0-9]?|SO5[03]|CV1[01]) [0-9][A-Z]{2}',pc):
+    if re.fullmatch(r'(?:KA[1-9][0-9]?|PA[1-9][0-9]?|NG[1-9][0-9]?|EH[1-9][0-9]?|PO19|PO20|GU28|NE[1-9][0-9]?|S[1-9][0-9]?|SO5[03]|CV1[01]) [0-9][A-Z]{2}',pc):
      postcodes[ref.decode()]=pc
  return postcodes
 
@@ -151,7 +151,7 @@ def supplement(pbf,rows,fill=None):
   # Nottingham: keep a postcode-less residential address node only when
   # it can be linked to a single building and one official property point.
   partial=None
-  if args.code=='E06000018' and 'addr:postcode' not in n.tags:
+  if args.code in ('S12000021','E06000018') and 'addr:postcode' not in n.tags:
    partial={k:v for k,v in n.tags} if not any(k in n.tags for k in excluded) else None
   nodes.append((n.location.lon,n.location.lat,label(n.tags),partial))
  lookup=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in nodes]))
@@ -316,6 +316,17 @@ if args.code in extended or args.code=='E06000018':
     result={pc:group for pc,group in result.items() if group}
 # The Sheffield picker offered two options for the same number,
 # street and postcode on 19 December. No unique household selection.
+if args.code=='S12000021':
+    # Only a unique OS point inside the district may supply a postcode.
+    # A calendar at the same coordinates is required independently at lookup.
+    labels={r[2]:r[0]+' '+r[1] for group in result.values() for r in group}
+    index=collections.defaultdict(list)
+    for y,x,key in rows:
+        if key in fill:
+            index[fill[key]].append([y,x,labels.get(key,'')])
+    print('units',len(index),'points',sum(map(len,index.values())),'labels',len(labels))
+    args.output.write_text(json.dumps(index,separators=(',',':'))+'\n')
+    raise SystemExit
 if args.code=='E08000039' and 'S10 4DA' in result:
     import hashlib
     pc='S10 4DA'

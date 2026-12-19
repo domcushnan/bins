@@ -9,7 +9,9 @@ Contains public sector information licensed under the [Open Government Licence v
 
 The council's 18 December 2026 release contained 71,839 rows and 71,501 unique UPRNs. 71,473 matched OS locations. After grouping shared coordinates and excluding five conflicting locations, 59,674 points referenced 92 distinct combinations of calendar and dates. A combination is not necessarily a vehicle round. The deployed index contains coordinates and schedule indexes, no UPRNs or address strings.
 
-Postcodes.io supplies the centre. The map offers up to 250 nearby locations within 1.2 km, including adjacent postcodes. Check the building. Rural properties far from the postcode centre can be missing. No closest-point substitution. The map loads OpenStreetMap tiles from the browser. Use only for interactive viewing. Respect the [tile policy](https://operations.osmfoundation.org/policies/tiles/).
+A separate open postcode index links 53,398 unique OS points in 3,630 postcode units to published locations. Of these, 7,805 have numbered building suggestions. It uses [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL, [Scotland extract](https://download.geofabrik.de/europe/united-kingdom/scotland.html), September 2026 ONSUD and November 2026 ONSPD. Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026. Source Office for National Statistics licensed under the Open Government Licence v3.
+
+Postcodes.io supplies the centre. The map retains the nearest 250 points within 1.2 km and adds exact postcode matches even outside that radius. Nearby postcodes are hidden initially where the directory identifies exact points. A suggested label highlights a point. The resident confirms the building before a calendar request. Some flats and shared locations lack unique labels. No closest-point substitution. The map loads OpenStreetMap tiles from the browser. Use only for interactive viewing. Respect the [tile policy](https://operations.osmfoundation.org/policies/tiles/).
 
 ## Refresh
 
@@ -39,3 +41,15 @@ launchctl kickstart "gui/$(id -u)/com.domcushnan.bins.north-ayrshire"
 ```
 
 To unload, run `launchctl bootout "gui/$(id -u)/com.domcushnan.bins.north-ayrshire"` and move its plist out of ~/Library/LaunchAgents to prevent it loading at the next login.
+
+
+## Rebuilding the optional postcode index
+
+Use a working directory outside git and the reviewed council snapshot. The boundary is the ONS May 2026 full resolution district in EPSG 27700. Both methods are published with the app. Rebuild and compare whenever the open sources change.
+
+```sh
+python3 public/numbered-buildings.py "$WORK/uprn.zip" "$WORK/boundary.json" "$WORK/points.json" "$WORK/scotland.osm.pbf" --code S12000021 --onsud "$WORK/ud.zip"
+python3 public/north-postcodes.py "$WORK/points.json" "$WORK/ons.zip" src/lib/bins/north-ayrshire-data.json "$WORK/north-ayrshire-postcodes.json"
+```
+
+Check the [holiday announcement](https://www.north-ayrshire.gov.uk/news/festive-period-bin-collection-information-all-areas-2) before replacing the dates. Arran household shifts differ from commercial and mainland rounds. In the December snapshot the paired blue date supplies the normal weekday. Recheck that anchor if a newer snapshot drops the pre-Christmas date.

@@ -1070,7 +1070,8 @@ export default function BinsPage() {
             ? 'Friday changes missing from the calendar below. General waste and food due 25 December move to 23 December, recycling and food to 24 December. For 1 January, use 30 December for general waste and food or 31 December for recycling and food. Check which bin is due.'
             : (residentCode(data.gss_code) && !round) || southTyne && !data.uprn.startsWith('E08000023-') ? null : northMap
             ? 'North Ayrshire Council open data from '+formatCollectionDate(data.cached_at.slice(0,10))+'. Next published dates for your selected location only.'+
-              (data.northArea==='arran'?' Arran uses a single blue bin for mixed recycling.':
+              (data.northArea==='arran'?' Arran uses a single blue bin for mixed recycling.'+
+                 (data.collections.some(c=>c.dateSource==='holiday')?' The council’s festive timetable moves your usual collection one day later.':''):
                 today<='2027-01-10'?' Brown bins pause from 25 December 2026 through 10 January 2027.':'')
             : stage.weekdayOnly
             ? 'Your address has not been checked. Holiday dates use the published timetable for your usual weekday. Other dates are estimated. '+

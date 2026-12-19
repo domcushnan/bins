@@ -5,7 +5,7 @@ import 'leaflet/dist/leaflet.css';
 
 import {offeredPoint} from '@/lib/bins/offered-point';
 
-type Props = {fallbackLabel?:string;providerArea?:string;fallback?:()=>void;manual?:()=>void;choices:BinAddress[];select:(a:BinAddress)=>void};
+type Props = {highlight?:string;fallbackLabel?:string;providerArea?:string;fallback?:()=>void;manual?:()=>void;choices:BinAddress[];select:(a:BinAddress)=>void};
 
 function ProviderNotice() {
   return <p className="k-hint">When you choose Show bin days, we check for saved council dates first. If none are available, we send the selected property reference and postcode to <a href="https://ukbinday.co.uk/about" target="_blank" rel="noreferrer">UK Bin Day</a> for the schedule.</p>;
@@ -18,6 +18,7 @@ export default function NorthMap(props:Props) {
   const homes=props.choices.filter(a=>a.uprn.startsWith('pm-') && a.display.endsWith(', '+a.postcode))
     .sort((a,b)=>a.display.localeCompare(b.display,'en-GB',{numeric:true}));
   const match = offeredPoint(props.choices,value);
+  if (!props.providerArea && props.choices[0]?.uprn.startsWith('na-'))return <NorthHomes {...props}/>;
   if (!props.providerArea) return <PointMap {...props}/>;
   if(homes.length && !mapOnly)return <section>
     <h2 className="k-section-title">Which address?<small>Open map labels may be missing or wrong. Choose only an exact match. You can also choose your home on the map.</small></h2>
@@ -50,9 +51,29 @@ export default function NorthMap(props:Props) {
   </section>;
 }
 
-function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Props){
+function NorthHomes(props:Props){
+  const [pin,setPin]=useState<string>();
+  const homes=props.choices.filter(a=>a.point?.postcodeMatch && a.display.endsWith(', '+a.postcode))
+    .sort((a,b)=>a.display.localeCompare(b.display,'en-GB',{numeric:true}));
+  if(!homes.length)return <PointMap {...props}/>;
+  if(pin!==undefined)return <>
+    <button className="k-link" type="button" onClick={()=>setPin(undefined)}>Choose a listed address</button>
+    <PointMap {...props} highlight={pin}/>
+  </>;
+  return <section>
+    <h2 className="k-section-title">Which address?<small>North Ayrshire · These open map labels can be incomplete or incorrect. Confirm the building on the map before viewing its council dates.</small></h2>
+    <button className="k-link" type="button" onClick={()=>setPin('')}>Choose on the map instead</button>
+    <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Building method</a> · <a download href="/north-postcodes.py">Postcode checks</a>. Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
+    <div className="k-card k-addresses">{homes.map(a=>
+      <button type="button" key={a.uprn} className="k-address" onClick={()=>setPin(a.uprn)}>{a.display}</button>
+    )}</div>
+  </section>;
+}
+
+function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel,highlight}:Props){
   const overview=useRef<(()=>void)|null>(null);
   const host=useRef<HTMLDivElement>(null);
+  const initial=useRef(highlight);
   const [expanded,setExpanded]=useState(false);
   const matched=choices.filter(c=>c.point?.postcodeMatch).length;
   const narrow=!expanded && matched>0 && matched<choices.length;
@@ -100,6 +121,7 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Pr
         marker.on('click',choose);
         const pin=marker.getElement();
         pin?.setAttribute('aria-pressed','false');
+        if(initial.current===choices[i].uprn)choose();
         // Leaflet's div markers receive focus but don't activate like buttons.
         // Keep the schedule request behind the separate confirmation button.
         pin?.addEventListener('keydown',event=>{
@@ -128,6 +150,7 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Pr
     {fallback && <p className="k-hint">Shared locations and some flats are omitted. If you can’t identify your home, <button type="button" className="k-link" onClick={fallback}>{fallbackLabel??'use weekday estimates instead'}</button>.</p>}
     {manual && <p className="k-hint">Some points are businesses or other sites without household collections. Shared points are omitted. <button type="button" className="k-link" onClick={manual}>Use my property number instead</button></p>}
     {matched>0 && matched<choices.length && <button className="k-link" type="button" onClick={()=>{
+      initial.current=undefined;
       setChosen(undefined);
       setFailed(false);
       setExpanded(!expanded);
@@ -135,8 +158,10 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Pr
     <div ref={host} aria-label="Nearby property locations" style={{height:355,borderRadius:16,isolation:'isolate'}} />
     <button type="button" className="k-link" onClick={()=>overview.current?.()}>{fitPostcode?'Fit postcode points on map':'Show all nearby points'}</button>
     {failed && <p role="alert">Some map details could not load. Only continue if you can identify your building.</p>}
+    {chosen!==undefined && choices[chosen].uprn.startsWith('na-') && choices[chosen].display.endsWith(', '+choices[chosen].postcode) &&
+      <p className="k-hint" role="status">Check the orange point for {choices[chosen].display}. If the point is wrong, select your building instead.</p>}
     {providerArea && <ProviderNotice />}
     {chosen!==undefined && <button ref={confirmPoint} type="button" className="k-btn" style={{marginTop:14}} onClick={()=>select(choices[chosen])}>Show bin days for the orange point</button>}
-    <p className="k-hint">{narrow?matched:choices.length} locations shown. {matched>0 && <>Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026. </>}Contains OS data © Crown copyright and database right 2026. {manual||providerArea?'Source: Office for National Statistics licensed under the Open Government Licence v.3.0.':'North Ayrshire Council.'} <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
+    <p className="k-hint">{narrow?matched:choices.length} locations shown. {matched>0 && <>Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026. </>}Contains OS data © Crown copyright and database right 2026. {manual||providerArea?'Source: Office for National Statistics licensed under the Open Government Licence v.3.0.':'North Ayrshire Council. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.'} <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
   </section>;
 }

@@ -66,6 +66,16 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
     if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
     if(c.bin_type==='recycling' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Mixed recycling'}];
   }
+  // https://www.north-ayrshire.gov.uk/news/festive-period-bin-collection-information-all-areas-2
+  if(code==='S12000021' && (c.dateSource==='council'||c.dateSource==='holiday')){
+    if(c.colour==='grey' && c.bin_type==='general')return [{kind:'bin',colour:'grey',contents:'General waste'}];
+    if(c.colour==='blue' && c.bin_type==='recycling'){
+      if(c.notes==='Blue · Mixed recycling')return [{kind:'bin',colour:'blue',contents:'Paper, card, glass bottles and jars, cans, plastics and cartons'}];
+      if(c.notes==='Blue · Paper and cardboard')return [{kind:'bin',colour:'blue',contents:'Paper and cardboard'}];
+    }
+    if(c.colour==='purple' && c.bin_type==='recycling')return [{kind:'bin',colour:'purple',contents:'Glass bottles and jars, cans, plastics and cartons'}];
+    if(c.colour==='brown' && c.bin_type==='garden')return [{kind:'bin',colour:'brown',contents:'Food and garden waste'}];
+  }
   // https://www.adur-worthing.gov.uk/bin-day/ supplies lid details per service.
   if((code==='E07000223'||code==='E07000229') && c.dateSource==='council')return c.standardContainers??[];
   // https://www.edinburgh.gov.uk/recycling-3/individual-kerbside-collections

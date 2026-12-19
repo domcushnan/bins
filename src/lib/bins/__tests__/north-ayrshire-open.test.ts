@@ -21,3 +21,33 @@ it('offers distinct, nearby points only for the correct authority and current sn
   expect(northOptions({...match,latitude:52},now)).toEqual([]);
   expect(northOptions(match,new Date(now.getTime()+7*86400000))).toEqual([]);
 });
+
+import {standardContainers} from '../containers';
+it.each([
+  ['21','28','29','04','05'],['22','29','30','05','06'],['23','30','31','06','07'],
+])('applies the Arran shift once for the round anchored on December %s',(day,from,to,jan,next)=>{
+  const blue='2026-12-'+day;
+  for(const [nominal,actual] of [['2026-12-'+from,'2026-12-'+to],['2027-01-'+jan,'2027-01-'+next]]){
+    const visits=northDates(['Arran',nominal,blue,null,null],blue);
+    expect(visits[1]).toMatchObject({date:actual,colour:'grey',dateSource:'holiday'});
+    expect(northDates(['Arran',actual,blue,null,null],blue)[1].date).toBe(actual);
+    expect(northDates(['1A',nominal,blue,null,null],blue)[1].date).toBe(nominal);
+    expect(standardContainers('S12000021',visits[0])[0].contents).toContain('glass');
+    expect(standardContainers('S12000021',visits[1])[0].colour).toBe('grey');
+  }
+});
+
+it('retains exact rural postcode locations and distinguishes the island from the mainland',()=>{
+  const match={latitude:55.644971,longitude:-5.381847,gss_code:'S12000021',postcode:'KA27 8HP',council_name:'North Ayrshire'};
+  const island=northOptions(match,new Date(asOf));
+  expect(island.filter(o=>o.address.point.postcodeMatch)).toHaveLength(71);
+  expect(island.some(o=>o.distance>4300 && o.address.point.distant && o.address.point.postcodeMatch)).toBe(true);
+  expect(island.every(o=>o.distance<=1200 || o.address.point.postcodeMatch)).toBe(true);
+  const mainland=northOptions({...match,latitude:55.650349,longitude:-4.789683,postcode:'KA21 6GA'},new Date(asOf));
+  const labelled=mainland.filter(o=>o.address.display.endsWith(', KA21 6GA'));
+  expect(labelled).toHaveLength(67);
+  expect(labelled.every(o=>o.address.point.postcodeMatch && !o.arran)).toBe(true);
+  expect(new Set(mainland.map(o=>o.address.uprn)).size).toBe(mainland.length);
+  const blue=labelled[0].collections.find(c=>c.colour==='blue')!;
+  expect(standardContainers('S12000021',blue)[0].contents).toBe('Paper and cardboard');
+});
