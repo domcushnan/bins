@@ -539,7 +539,7 @@ export default function BinsPage() {
                (southHamsHome || teignHome || wightHome || westHome || enfieldHome || cotswoldHome || deanHome) ? 'Is this your address?' :
                stage.addresses[0]?.uprn.startsWith('sh26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('en26-') ? 'Which order matches your bins?' :
-               stage.addresses[0]?.uprn.startsWith('wal26-') ? 'Which Friday is your normal bin day?' :
+               stage.addresses[0]?.uprn.startsWith('wal26-') ? 'When were both bins due before Christmas?' :
                stage.addresses[0]?.uprn.startsWith('nl26-town-') ? 'Do you use the Northleach round?' :
                stage.addresses[0]?.uprn.startsWith('cd26-') ? 'Which dates normally match your bins?' :
                stage.addresses[0]?.uprn.startsWith('fd26-') ? 'Which day are your bins normally collected?' :
@@ -624,7 +624,7 @@ export default function BinsPage() {
                 : stage.addresses[0]?.uprn.startsWith('en26-')
                 ? 'Enfield · Match the normal dates and bins in order before holiday changes. Only for homes with weekly food on the same day. Your address has not been checked. Choose food only below if you’re unsure about the order. Excludes shared bins.'
                 : stage.addresses[0]?.uprn.startsWith('wal26-')
-                ? 'Walsall · Friday rounds only. Choose the usual date for your grey and green bins before holiday changes. Your address has not been checked. If you use another day or are unsure, don’t choose either round.'
+                ? 'Walsall · Choose the date your grey and green bins were due between 7 and 18 December 2026. Friday changes follow the council timetable. Other weekdays are estimated. Your address has not been checked. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('cd26-')
                 ? 'Cotswold · Choose your usual weekday and the dates before holiday changes. Only for weekly food collections. Choose rubbish and recycling only if both are due together on the dates shown. Otherwise choose food only. Your address has not been checked.'
                 : stage.addresses[0]?.uprn.startsWith('fd26-')
@@ -1048,6 +1048,8 @@ export default function BinsPage() {
             ? 'For kerbside collections, use orange sacks for recycling and black sacks for rubbish. Communal bins may differ.'
             : data.gss_code==='E07000208' && today<='2027-01-03'
             ? 'Holiday dates follow the Epsom and Ewell timetable. Garden waste collections pause from 21 December to 3 January.'
+            : data.uprn.startsWith('wal26-') && data.collections[0]?.dateSource==='estimate'
+            ? <>Estimated every two weeks from your December date. Walsall says only Friday rounds move. Your address has not been checked. No extra bags on this round.</>
             : data.uprn.startsWith('sh26-home-')
             ? <>South Hams District Council · <a href="https://waste.southhams.gov.uk/">Find your Recycling and Waste collection day</a>. Checked 18 December 2026. The council listed one recycling date and one black bin date. Later visits use the holiday timetable and fortnightly black bin pattern. Food dates are weekly reminders. Garden collections are paused.</>
             : data.gss_code===CITY_CODE && data.uprn.startsWith('city-block-')
@@ -1214,7 +1216,7 @@ export default function BinsPage() {
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {data.uprn.startsWith('reg26-') || data.uprn.startsWith('pr26-') ? 'Next estimated regular date' : data.uprn.startsWith('sh26-home-') ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh || data.gss_code==='E07000136' ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {(data.uprn.startsWith('wal26-') && first.collections[0]?.dateSource==='estimate') || data.uprn.startsWith('reg26-') || data.uprn.startsWith('pr26-') ? 'Next estimated regular date' : data.uprn.startsWith('sh26-home-') ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh || data.gss_code==='E07000136' ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>

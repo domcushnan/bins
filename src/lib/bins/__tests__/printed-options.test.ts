@@ -10,7 +10,7 @@ it.each([
   ['WS4 1QZ',walsallHolidays],['EN1 3UL',enfieldHolidays],
   ['OX18 1BG',westOxfordshireRounds],['GL17 0DY',deanHolidays],
 ] as const)('requires a current selection for %s',async(pc,adapter)=>{
-  vi.useFakeTimers().setSystemTime(new Date('2026-12-18T12:00Z'));
+  vi.useFakeTimers().setSystemTime(new Date('2026-12-19T12:00Z'));
   const [choice]=await adapter.lookupAddresses(pc);
   const result=await adapter.lookupSelection!(pc,choice.uprn);
   expect(result?.collections.length).toBeGreaterThan(0);
@@ -21,7 +21,7 @@ it.each([
   expect(await adapter.getCollections(choice)).toEqual([]);
 });
 it('still asks for confirmation when only one Walsall round remains',async()=>{
-  vi.useFakeTimers().setSystemTime(new Date('2027-01-10T12:00Z'));
+  vi.useFakeTimers().setSystemTime(new Date('2027-01-15T12:00Z'));
   const rows=await walsallHolidays.lookupAddresses('WS4 1QZ');
   expect(rows).toHaveLength(1);
   expect(nextStep('E08000030',rows).kind).toBe('choose');

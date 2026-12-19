@@ -25,7 +25,7 @@ beforeEach(()=>{
 });
 afterEach(()=>{vi.useRealTimers();vi.clearAllMocks();});
 
-it.each([['E08000030',2],['E07000145',8],['E06000017',30],['E09000010',15]] as const)(
+it.each([['E08000030',10],['E07000145',8],['E06000017',30],['E09000010',15]] as const)(
   'keeps all %s choices available without directory reads',async(code,count)=>{
     state.code=code;
     const {addresses:options}=await (await addresses(request())).json();
@@ -34,7 +34,7 @@ it.each([['E08000030',2],['E07000145',8],['E06000017',30],['E09000010',15]] as c
       const response=await schedule(request({uprn:option.uprn}));
       const result=await response.json();
       expect(response.status).toBe(200);
-      expect(result.address).toBe(option.display);
+      expect(result.address).toBe(code==='E08000030'?'Previous round · '+option.display.split(' · ')[0]:option.display);
       expect(result.collections.length).toBeGreaterThan(0);
       if(code==='E09000010')expect(result.collections.some((c:{bin_type:string})=>c.bin_type==='food')).toBe(true);
       expect(result.collections.filter((c:{bin_type:string})=>c.bin_type!=='food' || code==='E09000010')
@@ -50,7 +50,7 @@ it('requires confirmation and only permits extra bags on the specified Walsall v
     ['2027-01-08','Grey rubbish bin · Up to 2 extra rubbish bags'],
     ['2027-01-02','Grey rubbish bin · 1 extra rubbish bag allowed'],
   ]);
-  vi.setSystemTime(new Date('2027-01-10T10:00Z'));
+  vi.setSystemTime(new Date('2027-01-15T10:00Z'));
   const choices=(await (await addresses(request())).json()).addresses;
   expect(choices).toHaveLength(1);
   expect(nextStep(state.code,choices).kind).toBe('choose');

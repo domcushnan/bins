@@ -167,7 +167,7 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
     if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Paper and card'}];
   }
   // https://go.walsall.gov.uk/bins/christmas-waste-collections
-  if(code==='E08000030' && (c.dateSource==='calendar'||c.dateSource==='holiday')){
+  if(code==='E08000030' && (c.dateSource==='calendar'||c.dateSource==='holiday'||c.dateSource==='estimate')){
     if(c.bin_type==='general' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'General waste'}];
     if(c.bin_type==='recycling' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Recycling'}];
   }
