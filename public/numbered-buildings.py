@@ -60,10 +60,12 @@ p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('pbf',type=Path)
 p.add_argument('--code',choices=['E09000010','E07000079','E07000181','E07000080','E06000046','E07000045','E07000044','E07000225','E07000086','E09000020','E06000051','E06000008','E07000202','E07000033','E09000030','E07000122','E08000039','S12000036','E07000219','E07000193','E06000004','E06000043','E07000221','E06000037','W06000024','E07000171','W06000004','E09000013','E08000023', 'E07000134', 'E08000025', 'E08000028', 'E07000040', 'E07000041', 'E07000047', 'E07000139', 'E07000140', 'E06000009', 'S12000011', 'S12000028', 'S12000006', 'S12000010', 'E06000010', 'E08000034', 'E06000024', 'E07000064', 'E07000065', 'E06000059', 'E06000025','W06000023','W06000013','S12000047','E06000057','E07000143','E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
-p.add_argument('--onsud',type=Path,help='September 2026 ONS UPRN Directory ZIP (required for Nottingham)')
+p.add_argument('--onsud',type=Path,help='September 2026 ONS UPRN Directory ZIP (required for home suggestions)')
 args=p.parse_args()
-if args.code=='E06000018' and not args.onsud:
-    p.error('Nottingham needs --onsud for postcode checks')
+regions={'E06000018':'EM','E08000021':'NE','E06000043':'SE','S12000036':'SC',
+         'E07000219':'WM','E08000039':'YH','E07000086':'SE','E07000225':'SE'}
+if args.code in regions and not args.onsud:
+    p.error('This district needs --onsud for postcode checks')
 source=json.loads(args.boundary.read_text())
 assert source['crs']['properties']['name']=='EPSG:27700' and len(source['features'])==1
 feature=source['features'][0]
@@ -242,28 +244,31 @@ if args.code=='E07000219':
     result={k:v for k,v in result.items() if k.startswith(('CV10 ','CV11 ')) or k in ('CV12 0JP','CV12 0JR','CV12 0JW','CV12 0NG')}
 if args.code=='E07000086':
     result={k:v for k,v in result.items() if k.startswith(('SO50 ','SO53 '))}
-if args.code=='E06000018':
+if args.code=='E07000225':
+    # The two mapped PO19 6FX references disagree with September 2026 ONSUD.
+    # Do not transfer those numbers to a different postcode.
+    extra={'PO18 0PR','PO18 0GE','PO20 8FG','PO20 0RB','GU28 0EH'}
+    result={k:v for k,v in result.items() if (k.startswith('PO19 ') and k!='PO19 6FX') or k in extra}
+def checked_labels(result,code,archive,region):
     # September ONSUD, OGL v3. Contains Royal Mail data © Royal Mail copyright
     # and Database right 2026. Contains GeoPlace data © Local Government
     # Information House Limited copyright and database right 2026.
     # Suppress conflicting mappings, never move them to a different postcode.
     candidates={ref for group in result.values() for _,_,ref in group}
     verified=set()
-    with zipfile.ZipFile(args.onsud) as directory:
-        with directory.open('Data/ONSUD_E128_SEP_2026_EM.csv') as rows:
+    with zipfile.ZipFile(archive) as directory:
+        with directory.open(f'Data/ONSUD_E128_SEP_2026_{region}.csv') as rows:
             for row in rows:
                 ref,_,_,pc,_,_,authority,_=row.split(b',',7)
-                if authority==args.code.encode() and ref.decode() in candidates:
+                if authority==code.encode() and ref.decode() in candidates:
                     verified.add((ref.decode(),pc.decode()))
     if not verified:
-        raise ValueError('No Nottingham matches in ONSUD')
+        raise ValueError('No district matches in ONSUD')
     result={pc:[r for r in group if (r[2],pc) in verified] for pc,group in result.items()}
-    result={pc:group for pc,group in result.items() if group}
-if args.code=='E07000225':
-    # The two mapped PO19 6FX references disagree with September 2026 ONSUD.
-    # Do not transfer those numbers to a different postcode.
-    extra={'PO18 0PR','PO18 0GE','PO20 8FG','PO20 0RB','GU28 0EH'}
-    result={k:v for k,v in result.items() if (k.startswith('PO19 ') and k!='PO19 6FX') or k in extra}
+    return {pc:group for pc,group in result.items() if group}
+
+if args.code in regions:
+    result=checked_labels(result,args.code,args.onsud,regions[args.code])
 if args.code in ('E07000225','E07000086','E09000020','E06000051','E06000008','E08000039','S12000036','E07000219','E06000043','E06000018','E08000021'):
     result={k:[n+' '+s for n,s,_ in v] for k,v in result.items()}
 args.output.write_text(json.dumps({'buildings':json.dumps(result,separators=(',',':'))})+'\n')

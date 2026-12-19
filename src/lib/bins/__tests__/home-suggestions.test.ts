@@ -30,3 +30,12 @@ it('suppresses Nottingham postcode conflicts while keeping verified neighbours',
   expect(homeSuggestions('E06000018','NG2 4JW')).toBeUndefined();
   expect(homeSuggestions('E06000018','NG2 2EA')).toHaveLength(35);
 });
+
+it('keeps only the corroborated part of mixed postcode lists',()=>{
+  for(const [code,pc,count] of [
+    ['E08000021','NE4 8LW',8],['S12000036','EH12 9EU',12],
+    ['E07000219','CV10 9EQ',37],['E08000039','S8 9HB',39],['E07000086','SO53 5AY',18],
+  ] as const) expect(homeSuggestions(code,pc)).toHaveLength(count);
+  expect(homeSuggestions('E08000039','S2 4UN')).toBeUndefined();
+  expect(homeSuggestions('E07000219','CV10 8DX')).toBeUndefined();
+});

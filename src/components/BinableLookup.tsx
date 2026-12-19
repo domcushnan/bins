@@ -63,7 +63,8 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
           </label>
           <p className="k-hint">Only some numbered homes are listed. If yours is missing, enter it manually.
             <br/><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
-            Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
+            Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.
+            Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.</p>
         </> : <>
         <label>Street<input name="street" defaultValue={streetName} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={90} autoComplete="off"/></label>
         <label>House number<input name="houseNumber" defaultValue={number} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={15} pattern="[0-9]+[a-zA-Z]?" title="A number with an optional letter, such as 12B" autoComplete="off"/></label>
