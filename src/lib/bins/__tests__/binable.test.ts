@@ -233,7 +233,7 @@ it('routes every open Chichester label to its postal town only with consent',asy
       const [houseNumber,...street]=home.split(' ');
       const fields={code:'E07000225',postcode,houseNumber,street:street.join(' ')};
       const addr=payload(requestSchema.parse({...fields,consent:true}));
-      if(addr.city!==(postcode==='RH14 0LZ'?'Billingshurst':postcode.startsWith('GU28 ')?'Petworth':'Chichester'))throw Error('Unexpected postal town');
+      if(addr.city!==(postcode.startsWith('RH14 ')?'Billingshurst':postcode.startsWith('GU28 ')?'Petworth':'Chichester'))throw Error('Unexpected postal town');
       towns.add(addr.city);
     }
     expect(requestSchema.safeParse({...input,code:'E07000225',postcode,consent:false}).success).toBe(false);
@@ -248,7 +248,8 @@ it('routes checked Chichester postcodes by postal town and requires the district
     ['GU28 0AS','Petworth',8],['GU28 0AZ','Petworth',8],['GU28 0BD','Petworth',11],['PO20 8EJ','Chichester',32],
     ['PO20 8PR','Chichester',26],['PO20 2ER','Chichester',9],['GU28 0FB','Petworth',5],
     ['GU28 9LS','Petworth',3],['GU28 0BX','Petworth',5],['GU28 0FH','Petworth',4],['PO20 8EG','Chichester',25],['PO20 8HH','Chichester',32],
-    ['PO20 8EF','Chichester',41],['PO20 8EU','Chichester',35],['PO20 8BZ','Chichester',25],['RH14 0LZ','Billingshurst',18]] as const){
+    ['PO20 8EF','Chichester',41],['PO20 8EU','Chichester',35],['PO20 8BZ','Chichester',25],['RH14 0LZ','Billingshurst',18],
+    ['RH14 0NA','Billingshurst',16],['RH14 0NE','Billingshurst',8]] as const){
     const addr=payload(requestSchema.parse({...input,code,postcode:postcode.toLowerCase()}));
     expect(addr.city).toBe(city);
     expect(homeSuggestions(code,postcode)).toHaveLength(n);
@@ -261,7 +262,7 @@ it('routes checked Chichester postcodes by postal town and requires the district
   expect(requestSchema.safeParse({...input,code,postcode:'PO19 6FX'}).success).toBe(true);
   for(const postcode of ['PO18 9BM','GU28 9LT','GU27 3SX','RH14 0NP'])
     expect(requestSchema.safeParse({...input,code,postcode}).success).toBe(false);
-  for(const postcode of ['GU28 0EH','RH14 0LZ'])
+  for(const postcode of ['GU28 0EH','RH14 0LZ','RH14 0NA','RH14 0NE'])
     expect(requestSchema.safeParse({...input,postcode}).success).toBe(false);
 });
 
@@ -452,4 +453,21 @@ it('releases a failed shared postcode check so a later retry can return dates',a
     expect(area).toHaveBeenCalledTimes(2);
     expect(fetcher).toHaveBeenCalledTimes(1);
   }finally{area.mockRestore();}
+});
+
+it('checks the postal town against the unit even when Chichester is the provider for both towns',()=>{
+  const fields={...input,postcode:'rh140na',code:'E07000225'};
+  expect(requestSchema.safeParse({...fields,consent:false}).success).toBe(false);
+  const addr=payload(requestSchema.parse(fields));
+  expect(addr.city).toBe('Billingshurst');
+  const source={provider:{name:'Chichester District Council'},address:addr,collections:{
+    paper:{dates:['2026-12-24']},reusableMaterials:{dates:['2026-12-24']},
+    bio:{dates:['2026-12-21']},residualWaste:{dates:['2027-01-02']},
+  }};
+  expect(binableEvents(source,addr,now).map(c=>[c.date,c.bin_type])).toEqual([
+    ['2026-12-21','food'],['2026-12-24','recycling'],['2027-01-02','general'],
+  ]);
+  for(const other of [{...addr,city:'Chichester'},{...addr,zip:'GU280EH'},{...addr,zip:'RH140NP'}]){
+    expect(binableEvents({...source,address:other},other,now)).toEqual([]);
+  }
 });
