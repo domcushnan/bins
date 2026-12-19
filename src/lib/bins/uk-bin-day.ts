@@ -523,7 +523,9 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
   if(!/^\d{5,12}$/.test(id)) return null;
   if(numberedArea(area)?!/^[1-9]\d{0,3}$/.test(houseNumber??''):houseNumber!==undefined)return null;
   if(requiresStreet(area)?!/^[A-Za-z .’'-]{2,75}$/.test(street??''):street!==undefined)return null;
-  const key=area+'/'+(zone??'')+'/'+id+'/'+(street??'')+'/'+(houseNumber??'')+'/'+postcode+'/'+londonDateKey(new Date());
+  const day=londonDateKey(new Date());
+  const keyFor=(calendar:typeof zone)=>area+'/'+(calendar??'')+'/'+id+'/'+(street??'')+'/'+(houseNumber??'')+'/'+postcode+'/'+day;
+  const key=keyFor(zone);
   const now=Date.now();
   const saved=memo.get(key);
   if(saved && saved.expires>now) return saved.task;
@@ -576,11 +578,25 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
       area==='E07000122'?(await import('./adapters/pendle')).matchPendle(postcode,visits,asAt):
       area==='E07000125'?matchRossendale(postcode,visits,asAt):
       area==='E08000034'?matchKirkleesCalendar(postcode,visits,asAt):visits;
+    const expires=Math.min(now+3600000,validUntil);
+    const timestamps={cached_at:new Date(asOf).toISOString(),retrieved_at:new Date(now).toISOString(),
+      expires_at:new Date(expires).toISOString()};
+    // One provider response supports multiple separately validated views. Only
+    // retain derived entries, never the raw address response or a guessed zone.
+    if(area==='E07000033' && zone==='shared' && day===londonDateKey(asAt)){
+      for(const letter of ['A','B'] as const){
+        const other=keyFor(letter);
+        if((memo.get(other)?.expires??0)>now)continue;
+        const rows=mapEvents(data,id,asAt,area,letter);
+        if(!rows.length)continue;
+        if(memo.size>=128)memo.delete(memo.keys().next().value!);
+        memo.set(other,{expires,task:Promise.resolve({collections:rows,...timestamps})});
+      }
+    }
     if(!collections.length)return null;
     // Keep the original retrieval time on memo hits. Receiving a cached
     // calendar does not advance its source timestamp or storage deadline.
-    return {collections,cached_at:new Date(asOf).toISOString(),retrieved_at:new Date(now).toISOString(),
-      expires_at:new Date(Math.min(now+3600000,validUntil)).toISOString()};
+    return {collections,...timestamps};
   })();
   if(memo.size>=128) memo.delete(memo.keys().next().value!);
   memo.set(key,{expires:now+3600000,task});

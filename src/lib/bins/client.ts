@@ -12,6 +12,7 @@ export interface FriendlyError {
   paused?: boolean;
   connectionFailed?: true;
   linkOnly?: true;
+  noSharedDates?:true;
   missingDates?: boolean;
   providerUnavailable?: boolean;
   title: string;
@@ -179,8 +180,8 @@ export async function fetchSchedule(
       return {kind:'error',error:{...error,paused:true,detail:pauseNotice(res)}};
     }
     if(gssCode==='E07000033' && zone==='shared' && body?.code==='map_no_dates'){
-      return {kind:'error',error:{title:'No shared holiday dates available',
-        detail:'We couldn’t match any remaining shared dates for this home. If you have your printed calendar, select this home again and choose A or B.'}};
+      return {kind:'error',error:{noSharedDates:true,title:'No shared holiday dates available',
+        detail:'We couldn’t match any remaining shared dates for this home. If you have your printed calendar, choose A or B.'}};
     }
     if(gssCode==='E09000016' && body?.code==='empty_schedule'){
       return {kind:'error',error:{...error,
