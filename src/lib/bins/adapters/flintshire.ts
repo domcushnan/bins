@@ -9,6 +9,8 @@
  *      → server-rendered table rows (bg-color white/palegreen).
  */
 
+import { load } from 'cheerio';
+import { collectionDateKey } from '../collection-time';
 import type { BinAddress, BinCollection } from '../types';
 import type { BinAdapter } from './base';
 import { jsonApiAdapter } from '../factories/json-api';
@@ -27,6 +29,7 @@ interface FlintshireAddress {
 }
 
 const TYPE_PATTERNS: ReadonlyArray<readonly [RegExp, BinCollection['bin_type']]> = [
+  [/non.?recycl/i, 'general'],
   [/recycl.*food|food.*recycl/i, 'recycling'],
   [/recycl/i, 'recycling'],
   [/food\s*waste|food/i, 'food'],
@@ -56,13 +59,13 @@ function inferBinType(text: string): BinCollection['bin_type'] {
 function inferColour(text: string): string {
   for (const [re, c] of COLOUR_PATTERNS) if (re.test(text)) return c;
   if (/black\s*bin/i.test(text)) return 'black';
-  if (/recycl/i.test(text)) return 'blue';
+  if (/food/i.test(text) && !/recycl/i.test(text)) return 'green';
   return 'unknown';
 }
 
 function parseDate(raw: string): string | null {
   const m = raw.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+  return m ? collectionDateKey(`${m[3]}-${m[2]}-${m[1]}`) : null;
 }
 
 const addressLookup = jsonApiAdapter({
@@ -82,22 +85,14 @@ const addressLookup = jsonApiAdapter({
 });
 
 export function parseCollectionHtml(html: string): BinCollection[] {
-  const ROW_RE = /<div[^>]*style="background-color:(?:white|palegreen);border:1px solid black;"[^>]*>([\s\S]*?)(?=<div[^>]*style="background-color:(?:white|palegreen)|<hr|<\/div>\s*<\/div>\s*<\/div>\s*<\/fieldset>)/g;
-  const COL_RE = /<div class="col-lg-\d[^"]*col-md-\d[^"]*col-sm-\d[^"]*"[^>]*>([\s\S]*?)<\/div>/g;
-
-  const stripTags = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-
+  const $ = load(html);
   const out: BinCollection[] = [];
   const seen = new Set<string>();
-  ROW_RE.lastIndex = 0;
-
-  let rowMatch: RegExpExecArray | null;
-  while ((rowMatch = ROW_RE.exec(html)) !== null) {
-    const cols: string[] = [];
-    COL_RE.lastIndex = 0;
-    let colMatch: RegExpExecArray | null;
-    while ((colMatch = COL_RE.exec(rowMatch[1])) !== null) cols.push(stripTags(colMatch[1]));
-
+  // The final collection has no following row or horizontal rule.
+  for (const row of $('div[style]').toArray()) {
+    if (!/background-color:\s*(white|palegreen)\b/i.test($(row).attr('style') ?? '')) continue;
+    const cols = $(row).children('div[class*="col-lg-"]').toArray()
+      .map(cell => $(cell).text().replace(/\s+/g,' ').trim());
     if (cols.length < 3) continue;
     const dateStr = cols[0];
     const typeStr = cols[2];
@@ -115,7 +110,8 @@ export function parseCollectionHtml(html: string): BinCollection[] {
         bin_type: 'other',
         date: iso,
         colour: 'unknown',
-        frequency: 'weekly',
+        frequency: 'unknown',
+        dateSource: 'council',
         notes: typeStr.replace(/^\*|\*$/g, '').trim() || undefined,
       });
       continue;
@@ -133,6 +129,7 @@ export function parseCollectionHtml(html: string): BinCollection[] {
       date: iso,
       colour: inferColour(typeStr),
       frequency: 'unknown',
+      dateSource: 'council',
       notes: typeStr || undefined,
     });
   }
@@ -140,7 +137,7 @@ export function parseCollectionHtml(html: string): BinCollection[] {
   // One published row can cover two containers on the same day.
   for (const row of out.slice()) {
     if (row.bin_type === 'recycling' && /food/i.test(row.notes ?? '') && !seen.has(row.date + ':food')) {
-      out.push({ ...row, bin_type: 'food', colour: 'unknown' });
+      out.push({ ...row, bin_type: 'food', colour: 'green' });
       seen.add(row.date + ':food');
     }
   }
