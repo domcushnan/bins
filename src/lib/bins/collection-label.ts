@@ -216,7 +216,14 @@ export function collectionLabel(code: string, c: BinCollection): string {
     if (c.bin_type==='general' && c.notes==='Grey bin') return 'Grey bin · General waste';
     if (c.bin_type==='recycling' && c.notes==='Green bin') return 'Green bin · Recycling';
   }
-  if (code==='S12000036' && c.dateSource==='calendar')return c.notes || BIN_LABEL[c.bin_type];
+  if (code==='S12000036' && c.dateSource==='calendar'){
+    const item=c.standardContainers?.[0];
+    if(item?.colour==='grey' && c.bin_type==='food')return 'Food waste · Grey outdoor food bin';
+    if(item?.colour==='grey' && c.bin_type==='general')return 'General waste · Grey wheelie bin';
+    if(item?.colour==='green' && c.bin_type==='recycling')return 'Mixed recycling · Green bin';
+    if(item?.colour==='blue' && c.bin_type==='glass')return 'Glass · Blue box';
+    return c.notes || BIN_LABEL[c.bin_type];
+  }
   if (code==='S12000036') return (c.notes || BIN_LABEL[c.bin_type])+
     (c.dateSource==='holiday'?' · Holiday timetable':' (estimated)');
   if (code==='E07000122') {

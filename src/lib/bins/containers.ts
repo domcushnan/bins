@@ -60,6 +60,13 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.edinburgh.gov.uk/recycling-3/individual-kerbside-collections
+  if(code==='S12000036' && c.dateSource==='calendar' && c.colour==='unknown'){
+    if(c.bin_type==='general' && !c.notes)return [{kind:'bin',colour:'grey',contents:'General waste'}];
+    if(c.bin_type==='recycling' && !c.notes)return [{kind:'bin',colour:'green',contents:'Mixed recycling'}];
+    if(c.bin_type==='food' && c.notes==='Food caddy')return [{kind:'bin',colour:'grey',contents:'Food waste'}];
+    if(c.bin_type==='glass' && c.notes==='Glass box')return [{kind:'box',colour:'blue',contents:'Glass bottles and jars'}];
+  }
   // https://www.sheffield.gov.uk/bins-waste-recycling/about-your-bins/houses
   // https://www.sheffield.gov.uk/bins-waste-recycling/other-services/garden-waste-and-green-bins
   if(code==='E08000039' && c.dateSource==='calendar'){

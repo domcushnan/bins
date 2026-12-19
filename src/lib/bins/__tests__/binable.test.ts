@@ -1,3 +1,5 @@
+import {standardContainers,withStandardContainers} from '../containers';
+import {collectionLabel} from '../collection-label';
 import {it,expect,vi,afterEach} from 'vitest';
 import {binableEvents,payload,requestSchema} from '../binable';
 import {POST} from '@/app/api/bins/binable/route';
@@ -177,6 +179,16 @@ it('matches Edinburgh glass only for a listed street and both dates, and scopes 
       collections:{bio:{dates:bio},residualWaste:{dates:[refuse]},reusableMaterials:{dates:['2026-12-23']}}},address,now);
   }
   const rows=read('BONALY WESTER');
+  const code='S12000036';
+  const enriched=withStandardContainers({gss_code:code,collections:rows}).collections;
+  expect(enriched.map(c=>collectionLabel(code,c))).toEqual([
+    'Food waste · Grey outdoor food bin','Mixed recycling · Green bin','Glass · Blue box',
+    'Food waste · Grey outdoor food bin','General waste · Grey wheelie bin',
+    'Food waste · Grey outdoor food bin','Organic waste (type unconfirmed)',
+  ]);
+  expect(enriched.at(-1)?.standardContainers).toBeUndefined();
+  expect(standardContainers(code,{...rows[0],dateSource:'estimate'})).toEqual([]);
+  expect(standardContainers(code,{...rows[0],notes:'Communal'})).toEqual([]);
   expect(rows.filter(c=>c.bin_type==='glass').map(c=>c.date)).toEqual(['2026-12-23']);
   expect(rows.filter(c=>c.bin_type==='food').map(c=>c.date)).toEqual(['2026-12-23','2026-12-30','2027-01-06']);
   expect(rows.at(-1)?.bin_type).toBe('other');

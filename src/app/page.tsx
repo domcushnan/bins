@@ -921,7 +921,7 @@ export default function BinsPage() {
             : data.gss_code==='E07000148' && data.uprn.startsWith('nor-')
             ? 'Norwich household calendar. Food waste is collected on both weeks. The dates include bank holiday changes. Garden subscriptions are separate.'
             : data.provider==='binable'
-            ? (data.gss_code==='S12000036'?<>Dates via Binable. {data.collections.some(c=>c.bin_type==='glass')?
+            ? (data.gss_code==='S12000036'?<>Dates via Binable. Colours follow Edinburgh’s <a href="https://www.edinburgh.gov.uk/recycling-3/individual-kerbside-collections">individual kerbside guide</a>. Shared bins may differ. {data.collections.some(c=>c.bin_type==='glass')?
                 <>Glass on 23 December matches the <a href="https://www.edinburgh.gov.uk/downloads/file/30262/wednesday-2-kerbside-calendar">council’s Wed_2 calendar</a> and the recycling date for this address.</>:
                 'Glass may be missing.'} {data.collections.some(c=>c.bin_type==='food') && 'Weekly organic visits during the garden pause are shown as food.'} {data.collections.some(c=>c.bin_type==='other') && 'Other organic visits are unconfirmed.'} {today<='2027-01-12' && <> Brown garden bins are <a href="https://www.edinburgh.gov.uk/festivedates">paused from 14 December to 12 January</a>.</>}</>:
               data.gss_code==='E07000225'?'Next dates via Binable. Check the orange-lidded food bin separately as its day may differ. Garden waste is for subscribers only. The council has not independently confirmed this address match.':
