@@ -10,6 +10,7 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface FriendlyError {
   paused?: boolean;
+  linkOnly?: true;
   missingDates?: boolean;
   providerUnavailable?: boolean;
   title: string;
@@ -69,6 +70,7 @@ const MESSAGES: Record<BinsErrorCode, FriendlyError> = {
     detail: 'This area uses scheduled updates. Try again after the next refresh.',
   },
   map_handoff: {
+    linkOnly: true,
     title: 'No dates supplied for this home.',
     detail: 'UK Bin Day returned a link without a collection schedule. We can’t confirm your dates from that response.',
     missingDates: true,

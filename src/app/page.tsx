@@ -40,7 +40,7 @@ import RutlandPicker from '@/components/RutlandPicker';
 import DerryPicker from '@/components/DerryPicker';
 import CausewayPicker from '@/components/CausewayPicker';
 import {binableArea,brightonArea} from '@/lib/bins/binable-areas';
-import {recentDeviceSelection,savedDuringPause} from '@/lib/bins/device-calendar';
+import {recentDeviceSelection,savedAfterLookupFailure} from '@/lib/bins/device-calendar';
 import DeviceCalendar from '@/components/DeviceCalendar';
 import BinableLookup from '@/components/BinableLookup';
 import SavedCalendar from '@/components/SavedCalendar';
@@ -293,7 +293,7 @@ export default function BinsPage() {
     const result = await fetchSchedule(gssCode, address, fetch,
       stage.name==='addresses' && (weekdayCalendar(gssCode)||gssCode==='E08000009'||gssCode==='E09000017') && !weekdayOnly,zone);
     if (result.kind === 'error'){
-      const copy=result.error.paused && address.uprn.startsWith('pm-') && savedDuringPause({
+      const copy=(result.error.paused || result.error.linkOnly) && address.uprn.startsWith('pm-') && savedAfterLookupFailure({
         provider:'uk-bin-day',gss_code:gssCode,uprn:address.uprn,address:address.display,
         postcode:address.postcode,bolsoverCalendar:zone,
       });

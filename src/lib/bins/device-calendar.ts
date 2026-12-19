@@ -132,9 +132,9 @@ function matchingCopy(raw:string|null,selection:Selection,now:Date){
   return saved;
 }
 
-// A paused live lookup may show an explicitly saved, still-valid copy.
+// A paused or link-only lookup may show an explicitly saved, still-valid copy.
 // Re-read at failure time so an expired or forgotten home cannot return.
-export function savedDuringPause(selection:Selection,now=new Date()){
+export function savedAfterLookupFailure(selection:Selection,now=new Date()){
   try{return matchingCopy(localStorage.getItem(DEVICE_KEY),selection,now);}
   catch{return null;}
 }

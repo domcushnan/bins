@@ -1,7 +1,7 @@
 'use client';
 import {cities,binableArea,type BinableArea} from '@/lib/bins/binable-areas';
 import {pauseNotice} from '@/lib/bins/client';
-import {recentDeviceSelection,savedDuringPause} from '@/lib/bins/device-calendar';
+import {recentDeviceSelection,savedAfterLookupFailure} from '@/lib/bins/device-calendar';
 import {useEffect,useState} from 'react';
 import type {BinSchedule} from '@/lib/bins/types';
 
@@ -72,7 +72,7 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
           body:JSON.stringify({code,postcode:pc,street,houseNumber,consent:direct?undefined:form.has('consent')})});
         if(!res.ok){
           if(res.status===429){
-            const copy=savedDuringPause(selection);
+            const copy=savedAfterLookupFailure(selection);
             if(copy)onResult(copy,true,pauseNotice(res));
             else setError(pauseNotice(res));
             return;

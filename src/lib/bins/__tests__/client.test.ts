@@ -82,6 +82,13 @@ it('helps residents choose a specific Havering address only after an empty looku
   expect(await run('E09000017','empty_schedule')).toMatchObject({kind:'error',error:friendlyError('empty_schedule')});
 });
 
+it('distinguishes a link-only response from missing or rejected property data',()=>{
+  expect(friendlyError('map_handoff').linkOnly).toBe(true);
+  for(const code of ['map_no_dates','invalid_request','empty_schedule','map_unavailable','unknown']){
+    expect(friendlyError(code).linkOnly).toBeUndefined();
+  }
+});
+
 it('only offers missing-date alternatives when a calendar was not provided',()=>{
   expect(friendlyError('map_handoff').missingDates).toBe(true);
   expect(friendlyError('map_no_dates').missingDates).toBe(true);

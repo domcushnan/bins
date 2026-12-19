@@ -1,5 +1,5 @@
 import {it,expect,vi} from 'vitest';
-import {savedDuringPause,recentSelection,readCopy,compareVisits,lifetime} from '../device-calendar';
+import {savedAfterLookupFailure,recentSelection,readCopy,compareVisits,lifetime} from '../device-calendar';
 import type {BinSchedule} from '../types';
 const now=new Date('2027-06-20T23:15:00Z');
 const home:BinSchedule={
@@ -191,18 +191,35 @@ it('during a pause reads only a matching unforgotten copy within its original li
   vi.stubGlobal('localStorage',{getItem:()=>raw});
   try{
     expect(recentSelection(raw,home,now)).toBeNull();
-    expect(savedDuringPause(home,now)?.collections).toHaveLength(2);
-    expect(savedDuringPause({...home,address:'14 Fictional Road, NG7 1NW'},now)).toBeNull();
-    expect(savedDuringPause({...home,postcode:'NG7 1NA'},now)).toBeNull();
-    expect(savedDuringPause({...home,provider:undefined},now)).toBeNull();
-    expect(savedDuringPause(home,new Date(now.getTime()+86400000))).toBeNull();
+    expect(savedAfterLookupFailure(home,now)?.collections).toHaveLength(2);
+    expect(savedAfterLookupFailure({...home,address:'14 Fictional Road, NG7 1NW'},now)).toBeNull();
+    expect(savedAfterLookupFailure({...home,postcode:'NG7 1NA'},now)).toBeNull();
+    expect(savedAfterLookupFailure({...home,provider:undefined},now)).toBeNull();
+    expect(savedAfterLookupFailure(home,new Date(now.getTime()+86400000))).toBeNull();
     raw=null;
-    expect(savedDuringPause(home,now)).toBeNull();
+    expect(savedAfterLookupFailure(home,now)).toBeNull();
     const point:BinSchedule={...home,gss_code:'E07000033',provider:undefined,uprn:'pm-12345678',
       address:'12 Sample Road, NG19 8SZ',postcode:'NG19 8SZ',bolsoverCalendar:'A'};
     raw=JSON.stringify(point);
-    expect(savedDuringPause(point,now)?.bolsoverCalendar).toBe('A');
-    expect(savedDuringPause({...point,bolsoverCalendar:'B'},now)).toBeNull();
-    expect(savedDuringPause({...point,bolsoverCalendar:undefined},now)).toBeNull();
+    expect(savedAfterLookupFailure(point,now)?.bolsoverCalendar).toBe('A');
+    expect(savedAfterLookupFailure({...point,bolsoverCalendar:'B'},now)).toBeNull();
+    expect(savedAfterLookupFailure({...point,bolsoverCalendar:undefined},now)).toBeNull();
+  }finally{vi.unstubAllGlobals();}
+});
+
+it('keeps the original check time and exact map selection after a link-only reply',()=>{
+  const selection:BinSchedule={...home,gss_code:'E07000136',provider:'uk-bin-day',
+    uprn:'pm-12345678',address:'12 Example Road, PE22 0LB',postcode:'PE22 0LB'};
+  const raw=JSON.stringify({...selection,provider:undefined});
+  vi.stubGlobal('localStorage',{getItem:()=>raw});
+  try{
+    const saved=savedAfterLookupFailure(selection,now);
+    expect(saved?.cached_at).toBe(home.cached_at);
+    expect(saved?.collections.map(c=>c.date)).toEqual(['2027-06-21','2027-06-28']);
+    for(const change of [{uprn:'pm-12345679'},{gss_code:'E07000033'},{postcode:'PE21 7NJ'},
+      {address:'13 Example Road, PE22 0LB'}]){
+      expect(savedAfterLookupFailure({...selection,...change},now)).toBeNull();
+    }
+    expect(savedAfterLookupFailure(selection,new Date(Date.parse(home.cached_at)+lifetime))).toBeNull();
   }finally{vi.unstubAllGlobals();}
 });
