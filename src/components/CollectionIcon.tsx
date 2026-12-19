@@ -40,6 +40,16 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
       </g>)}
     </svg>
   );
+  if(first?.kind==='sack' && containers.length===4 && containers[3].kind==='caddy')return (
+    <svg {...props} data-container="bags-and-caddy">
+      {containers.map((item,i)=><g key={item.contents} transform={`translate(${i%2*20} ${Math.floor(i/2)*24})`} fill={swatches[item.colour]}>
+        {item.kind==='caddy' ? <>
+          <path d="M3 9a7 7 0 0 1 14 0" fill="none" stroke="currentColor" strokeWidth="1.5"/>
+          <path d="M2 9h16l-2 13H4zM1 7h18v3H1z"/>
+        </> : <path d="M2 6h16v16H2zM6 6V4a4 3 0 0 1 8 0v2" stroke="#475569" strokeWidth="1.5"/>}
+      </g>)}
+    </svg>
+  );
   if(first?.kind==='sack')return (
     <svg {...props} data-container="sack" fill={colour}>
       <path d="M15 12 10 3l9 2 10-2-5 9c3 5 14 14 14 26q0 10-18 10T2 38q0-13 13-26"/>

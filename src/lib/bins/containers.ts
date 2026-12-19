@@ -25,6 +25,13 @@ export const cotswoldRecycling:Container[]=[
   {kind:'sack',colour:'white',contents:'Plastic bottles, pots, tubs, tins and cans'},
   {kind:'sack',colour:'blue',contents:'Cardboard'},
 ];
+export const bridgendGuide='https://www.bridgend.gov.uk/residents/recycling-and-waste/recycling-collections/';
+export const bridgendRecycling:Container[]=[
+  {kind:'sack',colour:'orange',contents:'Cardboard'},
+  {kind:'sack',colour:'blue',contents:'Plastic, cans, aerosols and foil'},
+  {kind:'sack',colour:'white',contents:'Paper'},
+  {kind:'caddy',colour:'black',contents:'Glass bottles and jars'},
+];
 export const powysPolicy='https://en.powys.gov.uk/article/10358/Kerbside-Collection-Policy';
 export const powysBoxes:Container[]=[
   {kind:'box',colour:'red',contents:'Plastics, cans and cartons'},
@@ -116,6 +123,7 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
     if(c.bin_type==='recycling')return [{kind:'bin',colour:'brown',lid:'grey',contents:'Recycling'}];
   }
   // https://www.bridgend.gov.uk/residents/recycling-and-waste/recycling-collections
+  if(code==='W06000013' && c.bin_type==='recycling')return bridgendRecycling;
   if(c.bin_type==='food' && (code==='W06000013'||(code==='E07000033' && c.colour==='brown')))
     return [{kind:'caddy',colour:'brown',contents:'Food waste'}];
   return [];

@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {refuseChoices,roundCollections} from '../welsh-rounds';
+import {bridgendNextWeek,refuseChoices,roundCollections} from '../welsh-rounds';
 const den='W06000004', br='W06000013';
 const now=new Date('2026-12-18T08:00Z');
 it('uses the published changes for each weekday, without assuming a refuse phase',()=>{
@@ -38,4 +38,21 @@ it('does not invent a Powys New Year collection or shift the three-week cycle',(
     .toEqual(['2026-12-27','2027-01-15']);
   expect(roundCollections(code,4,'',now).some(c=>c.bin_type==='general')).toBe(false);
   expect(roundCollections(code,0,'',now)[0].date).toBe('2026-12-21');
+});
+
+it.each([
+  ['2026-12-21','2026-12-28'],['2026-12-22','2026-12-29'],['2026-12-23','2026-12-30'],
+  ['2026-12-24','2026-12-31'],['2026-12-27','2027-01-03'],
+])('keeps the Bridgend weekly reminder on the published round after %s',(date,next)=>{
+  const row={bin_type:'recycling' as const,colour:'unknown',frequency:'unknown' as const,date,dateSource:'council' as const};
+  const food={...row,bin_type:'food' as const,dateSource:'calendar' as const,colour:'brown',notes:'Food caddy (kerbside reminder)'};
+  const rows=[row,food,{...row,bin_type:'general' as const,date:next}];
+  expect(bridgendNextWeek(rows,date).map(c=>[c.bin_type,c.date,c.dateSource])).toEqual([
+    ['recycling',next,'calendar'],['food',next,'calendar'],
+  ]);
+  expect(bridgendNextWeek([row,{...food,dateSource:'council'}],date).map(c=>c.bin_type)).toEqual(['recycling']);
+  expect(bridgendNextWeek([...rows,{...row,date:next}],date)).toEqual([]);
+  expect(bridgendNextWeek(rows,next)).toEqual([]);
+  expect(bridgendNextWeek([{...row,dateSource:'estimate'}],date)).toEqual([]);
+  expect(bridgendNextWeek([{...row,date:next}],date)).toEqual([]);
 });

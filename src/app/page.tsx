@@ -1,6 +1,6 @@
 'use client';
 
-import {swatches as COLOUR_SWATCH, powysBoxes, powysPolicy, deanRecycling, cotswoldRecycling, cotswoldGuide} from '@/lib/bins/containers';
+import {swatches as COLOUR_SWATCH, bridgendGuide, bridgendRecycling, powysBoxes, powysPolicy, deanRecycling, cotswoldRecycling, cotswoldGuide} from '@/lib/bins/containers';
 import type {BucksArea} from '@/lib/bins/types';
 import BucksContainers from '@/components/BucksContainers';
 import CollectionIcon from '@/components/CollectionIcon';
@@ -31,7 +31,7 @@ import { BIN_LABEL, collectionLabel } from '@/lib/bins/collection-label';
 import { dateNotice, merthyrChanges } from '@/lib/bins/date-source';
 import NorthMap from '@/components/NorthMap';
 import WelshRounds from '@/components/WelshRounds';
-import { weeklyRounds } from '@/lib/bins/welsh-rounds';
+import { bridgendNextWeek, weeklyRounds } from '@/lib/bins/welsh-rounds';
 import RutlandPicker from '@/components/RutlandPicker';
 import DerryPicker from '@/components/DerryPicker';
 import CausewayPicker from '@/components/CausewayPicker';
@@ -192,7 +192,7 @@ type Stage =
   | { name: 'addresses'; westDay?:string; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress; refresh:boolean }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; bucksArea?:BucksArea; somersetDays?:Record<string,string>; blackpoolBins?:boolean; greenReminder?:boolean; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; greenReminder?:boolean; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -809,7 +809,10 @@ export default function BinsPage() {
           const cycle=data.gss_code==='E06000009' && data.uprn.startsWith('pm-') && !privateFile && !data.stale
             ? blackpoolCycle(data.collections,londonDateKey(now)):[];
           const matchedBags=uplands && data.collections.some(c=>c.bin_type==='recycling');
-          const extra=stage.blackpoolBins?cycle:uplands && !matchedBags?uplandsBags(data.collections,stage.uplandsWeek):stage.greenReminder?green:stage.merthyrCaddy?caddyDates:[];
+          const bridgend=data.gss_code==='W06000013' && !privateFile;
+          const bridgeWeek=bridgend && !data.stale && data.uprn.startsWith('pm-')
+            ? bridgendNextWeek(data.collections,londonDateKey(now)):[];
+          const extra=stage.bridgendReminder?bridgeWeek:stage.blackpoolBins?cycle:uplands && !matchedBags?uplandsBags(data.collections,stage.uplandsWeek):stage.greenReminder?green:stage.merthyrCaddy?caddyDates:[];
           const somerset=data.gss_code==='E06000066' && !data.stale && !privateFile;
           const answered=stage.somersetDays??{};
           const questions=somerset?data.collections.flatMap(c=>{
@@ -1136,6 +1139,11 @@ export default function BinsPage() {
                 <p>These follow the four-week cycle. Include your food caddy. Check your printed calendar before putting bins out.</p>
                 {hollandGaps.map(g=><p key={g.date}>{formatCollectionDate(g.date)} · {g.label} (estimated)</p>)}
               </section>}
+              {bridgeWeek.length>0 && <section className="k-card k-message" aria-label="Bridgend holiday reminders">
+                <label><input type="checkbox" checked={!!stage.bridgendReminder}
+                  onChange={e=>setStage({...stage,bridgendReminder:e.target.checked})} /> I have weekly kerbside recycling. Show next week’s reminder.</label>
+                <p>The <a href="https://www.bridgend.gov.uk/residents/recycling-and-waste/bank-holiday-collections/">holiday timetable</a> gives {formatCollectionDate(bridgeWeek[0].date)} for this round. This extra reminder is not a household lookup and won’t be saved.</p>
+              </section>}
               {cycle.length>0 && <section className="k-card k-message" aria-label="Blackpool regular collections">
                 <label><input type="checkbox" checked={!!stage.blackpoolBins}
                   onChange={e=>setStage({...stage,blackpoolBins:e.target.checked})} /> I use grey, brown and blue bins. Show later estimates.</label>
@@ -1297,6 +1305,16 @@ export default function BinsPage() {
                     <strong>{item.colour[0].toUpperCase()+item.colour.slice(1)} {item.kind==='sack'?'bag':'box'}</strong> · {item.contents}
                   </li>)}</ul>
                   <p>Shared bins may differ. <a href={cotswoldGuide}>Cotswold recycling guide</a></p>
+                </details>
+              )}
+              {bridgend && data.collections.some(c=>c.bin_type==='recycling') && (
+                <details className="k-card k-somerset">
+                  <summary>Which Bridgend recycling bags and caddies should I put out?</summary>
+                  <ul>{bridgendRecycling.map(item=><li key={item.contents}>
+                    <strong>{item.colour[0].toUpperCase()+item.colour.slice(1)} {item.kind==='sack'?'bag':'caddy'}</strong> · {item.contents}
+                  </li>)}</ul>
+                  <p>Put food waste in the larger brown caddy. Use your own bags up to 60 litres for general waste.</p>
+                  <p>Shared bins may differ. <a href={bridgendGuide}>Recycling guide</a> · <a href="https://www.bridgend.gov.uk/residents/recycling-and-waste/refuse-collections/">Refuse bags</a></p>
                 </details>
               )}
               {powys && data.collections.some(c=>c.bin_type==='recycling') && (

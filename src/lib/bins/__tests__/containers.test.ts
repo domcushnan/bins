@@ -64,3 +64,12 @@ it('adds equipment on schedule responses without mutating cache rows or guessing
   expect(withStandardContainers({...schedule,gss_code:'unknown'})).toEqual({...schedule,gss_code:'unknown'});
   expect(withStandardContainers({...schedule,gss_code:powys}).collections[0].standardContainers).toHaveLength(3);
 });
+
+it('separates Bridgend recycling sacks and glass caddy from food and household refuse',()=>{
+  const code='W06000013';
+  expect(standardContainers(code,event).map(c=>[c.kind,c.colour])).toEqual([
+    ['sack','orange'],['sack','blue'],['sack','white'],['caddy','black'],
+  ]);
+  expect(standardContainers(code,{...event,bin_type:'food'})[0].colour).toBe('brown');
+  expect(standardContainers(code,{...event,bin_type:'general'})).toEqual([]);
+});

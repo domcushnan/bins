@@ -62,3 +62,26 @@ export function roundCollections(code:string,day:number,refuse:string,now:Date):
   }
   return visits;
 }
+
+// Optional weekly kerbside reminders only. Use the second published date
+// in the same weekday column. Never infer an extra refuse collection.
+export function bridgendNextWeek(events:BinCollection[],today:string):BinCollection[]{
+  const recycling=events.filter(c=>c.bin_type==='recycling');
+  if(recycling.length!==1)return [];
+  const first=recycling[0];
+  if(first.date<today || (first.dateSource!=='council' && first.dateSource!=='holiday'))return [];
+  const i=['2026-12-21','2026-12-22','2026-12-23',bridgend[3],bridgend[4]].indexOf(first.date);
+  if(i<0)return [];
+  const date=bridgend[i+5];
+  const reminders:BinCollection[]=[{
+    bin_type:'recycling',colour:'unknown',frequency:'weekly',dateSource:'calendar',date,
+    notes:'Recycling · Holiday reminder',
+  }];
+  // An explicit food service can run separately. Never supplement it.
+  const food=events.filter(c=>c.bin_type==='food');
+  if(food.length===1 && food[0].date===first.date && food[0].dateSource==='calendar'
+    && food[0].notes==='Food caddy (kerbside reminder)'){
+    reminders.push({...food[0],date,notes:'Brown food caddy · Holiday reminder'});
+  }
+  return reminders;
+}
