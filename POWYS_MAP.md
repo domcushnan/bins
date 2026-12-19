@@ -558,3 +558,9 @@ python public/numbered-buildings.py uprn.zip gateshead.json src/lib/bins/gateshe
 ```
 
 NE9 7BL returned six dates for one selected address via UK Bin Day. No round is shared automatically with other homes. A provider handoff does not establish an individual's collection date.
+
+### Nottingham numbered homes, 19 December 2026
+
+The picker now contains 49,653 numbered choices in 2,888 postcode units. Eleven more labels passed checks across NG2 4DL, NG6 0AW, NG6 8JG and NG6 9JB. Each unit had a new sample returning dated collections. The new NG7 3FF candidate did not match the provider and was omitted.
+
+For a generic building without a postcode, the [builder](public/numbered-buildings.py) requires a number and street, one OS Open UPRN point inside the footprint, a matching Nottingham postcode in September ONSUD and at least two nearby residential buildings with addresses on that street and postcode. This extension is limited to the four sampled postcode units. The match cannot establish household eligibility. The public list contains no property references or dates. Dates are looked up for the selected home after consent.

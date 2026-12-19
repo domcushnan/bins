@@ -150,7 +150,7 @@ def label(t,missing=''):
  return pc[:-3]+' '+pc[-3:],num.upper(),st
 def supplement(pbf,rows,fill=None):
  fill_types={'house','detached','semidetached_house','terrace','bungalow'}
- if args.code=='E06000018':fill_types.add('residential')
+ if args.code=='E06000018':fill_types.update(('residential','yes'))
  tree=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in rows]))
  nodes=[]
  for n in osmium.FileProcessor(pbf,osmium.osm.NODE).with_filter(osmium.filter.KeyFilter('addr:housenumber','addr:housename','addr:unit','amenity','office','shop','tourism')):
@@ -175,19 +175,31 @@ def supplement(pbf,rows,fill=None):
   near=lookup.query(poly,predicate='intersects')
   if len(near)>1:continue
   tagged=label(t)
+  supplied=False
   if args.code in ('E06000018','E08000037') and fill and kind in fill_types and 'addr:postcode' not in t:
    tagged=label(t,fill.get(key,''))
+   supplied=bool(tagged)
   if len(near):
    candidate=nodes[near[0]][2]
    partial=nodes[near[0]][3]
    if partial and not candidate and fill and kind in fill_types:
     candidate=label(partial,fill.get(key,''))
+    supplied=True
    if not candidate or (tagged and tagged!=candidate):continue
    if not tagged and any(k in t for k in ('addr:housenumber','addr:postcode','addr:street')):continue
    tagged=candidate
   if not tagged and fill and not len(near) and 'addr:postcode' not in t and kind in fill_types:
    tagged=label(t,fill.get(key,''))
+   supplied=bool(tagged)
   if not tagged:continue
+  # A generic building carries no independent evidence of residential use.
+  # If its postcode comes from the directory, insist on two other nearby
+  # explicitly residential buildings on this same street and postcode.
+  if kind=='yes' and supplied:
+   # Keep this extension to postcode units with a dated provider sample.
+   # No calendar or property reference is included in the public file.
+   if tagged[0] not in ('NG2 4DL', 'NG6 0AW', 'NG6 8JG', 'NG6 9JB'):continue
+   kind='unclassified'
   yield code,*tagged,key,kind,len(near),x,y
 def additions(regular,entries):
  refs={r[2] for group in regular.values() for r in group}
@@ -207,6 +219,7 @@ def additions(regular,entries):
   if key in refs or (pc,num) in occupied:continue
   # Avoid relying on a lone address tag or on proximity to a postcode centroid.
   peers=[r for r in streets[pc,st] if r[4]!=key and math.hypot((x-r[7])*70000,(y-r[8])*111200)<130]
+  if kind=='unclassified' and sum(r[5] in ('house','detached','semidetached_house','terrace','bungalow','residential') for r in peers)<2:continue
   if len(peers)<2:
    # Nottingham: accept two nearby same-street
    # residential labels across postcode boundaries only when an explicit
