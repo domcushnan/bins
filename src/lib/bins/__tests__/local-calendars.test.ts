@@ -145,7 +145,7 @@ it.each([
 
 it.each([
   ['E07000038',10],['E07000123',10],['E07000119',40],['E07000090',20],
-  ['E06000060',15],['E09000020',2],['N09000005',20],
+  ['E06000060',15],['E09000020',2],['N09000005',60],
 ] as const)('rebuilds every available %s option without using the directory',async(code,count)=>{
   state.code=code;
   const result=await (await addresses(request())).json();

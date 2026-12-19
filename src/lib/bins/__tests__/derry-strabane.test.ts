@@ -7,7 +7,7 @@ import { estimateRisk } from '../date-source';
 const pc='BT48 7NN';
 const options=derryOptions(pc,new Date('2026-12-18T06:00Z'));
 it('applies both Friday changes and returns to nominal weeks',()=>{
-  expect(new Set(options.map(o=>o.choice.uprn)).size).toBe(20);
+  expect(new Set(options.map(o=>o.choice.uprn)).size).toBe(60);
   const rows=options[4].collections;
   expect(rows.slice(0,5).map(c=>[c.date,c.colour,c.dateSource])).toEqual([
     ['2026-12-18','black','calendar'],['2026-12-19','blue','holiday'],
@@ -43,4 +43,22 @@ it.each([
   expect(selected.collections.filter(c=>c.colour!=='brown')).toEqual(options[4].collections);
   expect(derryOptions(pc,new Date('2026-12-20')).find(o=>o.choice.uprn===selected.choice.uprn)!
     .collections.every(c=>c.date>'2026-12-19')).toBe(true);
+});
+
+it.each([
+  ['Monday/blue/Friday','2026-12-19','holiday','2027-01-08'],
+  ['Monday/black/Friday','2027-01-02','holiday','2027-01-15'],
+  ['Friday/blue/Monday','2026-12-21','estimate','2027-01-04'],
+  ['Friday/black/Tuesday','2026-12-29','estimate','2027-01-12'],
+])('moves only the correct weekday for %s',(id,first,source,next)=>{
+  const rows=derryOptions(pc,new Date('2026-12-19T12:00Z'));
+  const chosen=rows.find(o=>o.choice.uprn.endsWith('-'+id))!;
+  const brown=chosen.collections.filter(e=>e.colour==='brown');
+  expect(brown.slice(0,2).map(e=>[e.date,e.dateSource])).toEqual([[first,source],[next,'estimate']]);
+  expect(chosen.collections.filter(e=>e.colour!=='brown')).toEqual(
+    rows.find(o=>o.choice.display===id.split('/')[0])!.collections);
+  const dates=chosen.collections.map(e=>e.date);
+  expect(dates).toEqual([...dates].sort());
+  expect(new Set(dates).size).toBe(dates.length);
+  expect(rows.some(o=>o.choice.uprn.includes('/caddy/'))).toBe(false);
 });

@@ -31,7 +31,8 @@ function events(day: number, today: string) {
 }
 
 // https://recycling.derrystrabane.com/services/bin-collections/
-// Only add a service the resident confirms shares their usual weekday.
+// Some brown wheelie bins run on a different weekday. Use the resident’s
+// chosen colour week even when Friday shifts across a week boundary.
 // A mixed brown bin replaces the weekly caddy. Preserve the nominal
 // colour week when a Friday collection moves to a different Saturday.
 const services={
@@ -44,21 +45,35 @@ const services={
 export function derryOptions(postcode:string,now=new Date()) {
   const today=londonDateKey(now);
   const pc=postcode.replace(/\s/g,'').toUpperCase();
-  return Object.entries(services).flatMap(([suffix,label])=>days.map((day,i)=>{
-    const collections:BinCollection[]=[];
-    for(const event of events(i,today)){
-      collections.push(event);
-      const caddy=suffix==='/caddy';
-      if(!caddy && suffix!=='/'+event.colour)continue;
-      collections.push({
-        date:event.date,colour:'brown',bin_type:caddy?'food':'garden',
-        frequency:caddy?'weekly':'fortnightly',
-        dateSource:event.dateSource==='holiday'?'holiday':'estimate',
-      });
+  const rounds=days.map((_,i)=>events(i,today));
+  const choices=[];
+  for(const [suffix,label] of Object.entries(services)){
+    const wheelie=suffix==='/blue'||suffix==='/black';
+    for(const [i,day] of days.entries()){
+      if(!rounds[i].length)continue;
+      for(const [j,brownDay] of days.entries()){
+        const separate=i!==j;
+        if(separate && !wheelie)continue;
+        const collections=[...rounds[i]];
+        if(suffix){
+          const caddy=suffix==='/caddy';
+          for(const event of rounds[j]){
+            if(!caddy && suffix!=='/'+event.colour)continue;
+            collections.push({
+              date:event.date,colour:'brown',bin_type:caddy?'food':'garden',
+              frequency:caddy?'weekly':'fortnightly',
+              dateSource:event.dateSource==='holiday'?'holiday':'estimate',
+            });
+          }
+          collections.sort((a,b)=>a.date.localeCompare(b.date));
+        }
+        const display=separate?day+' black and blue · '+brownDay+' '+label:suffix?day+' · '+label:day;
+        const uprn='ds26-'+pc+'-'+day+suffix+(separate?'/'+brownDay:'');
+        choices.push({choice:{postcode,display,uprn},collections});
+      }
     }
-    const display=suffix?day+' · '+label:day;
-    return {choice:{postcode,display,uprn:'ds26-'+pc+'-'+day+suffix},collections};
-  })).filter(o=>o.collections.length);
+  }
+  return choices;
 }
 
 export const derryStrabaneAdapter:BinAdapter={
