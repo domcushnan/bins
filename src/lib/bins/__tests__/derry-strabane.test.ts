@@ -62,3 +62,20 @@ it.each([
   expect(new Set(dates).size).toBe(dates.length);
   expect(rows.some(o=>o.choice.uprn.includes('/caddy/'))).toBe(false);
 });
+
+it('shows the right original dates for separate brown and main holiday collections',()=>{
+  const rows=derryOptions(pc,new Date('2026-12-19T12:00Z'));
+  const pick=rows.find(r=>r.choice.uprn.endsWith('-Friday/black'))!;
+  expect(pick.choice.weekdayPreview.map(c=>c.usualDate)).toEqual(['2026-12-25','2027-01-01']);
+  expect(collectionLabel(GSS_CODE,pick.choice.weekdayPreview[1])).toContain('moved from 1 Jan');
+  for(const r of rows)for(const preview of r.choice.weekdayPreview){
+    expect(r.collections.find(c=>c.colour===preview.colour)).toEqual(preview);
+  }
+});
+it('keeps the last separate brown visit even after the main weekday runs out',()=>{
+  const rows=derryOptions(pc,new Date('2027-02-12T10:00Z'));
+  expect(rows.some(r=>r.choice.display==='Monday')).toBe(false);
+  const last=rows.find(r=>r.choice.uprn.endsWith('-Monday/black/Friday'))!;
+  expect(last.collections).toMatchObject([{date:'2027-02-12',colour:'brown',dateSource:'estimate'}]);
+  expect(last.choice.weekdayPreview).toEqual(last.collections);
+});

@@ -12,7 +12,7 @@ const lastVisit=visits.flat().sort().at(-1)??'';
 // Individual lookups can run out earlier and filter their dates separately.
 export const checkedThrough:Record<string,string>={
     E07000219:'2027-09-30',
-    N09000004:'2027-12-31',
+    N09000004:'2027-12-31', N09000005:'2027-02-12', E09000001:'2027-12-31',
     E09000013:'2026-12-27', // Last checked property date before postcode estimates
     W06000024:'2027-01-13', // Last sample with both waste and recycling still upcoming
     E06000017:'2027-03-31',

@@ -98,11 +98,18 @@ export async function POST(req: NextRequest) {
   // The published calendar and all choices ship together. No property
   // record is involved and a synthetic weekday must not enter the cache.
   if(gss_code==='N09000004'){
-    const {causewayCoastGlensAdapter}=await import('@/lib/bins/adapters/causeway-coast-glens');
+    const {causewayCoastGlensAdapter,causewayDates}=await import('@/lib/bins/adapters/causeway-coast-glens');
     const district=body.propertyMap===true ? lookup.match.causewayDistrict : undefined;
     const choices=await causewayCoastGlensAdapter.lookupAddresses(postcode);
-    const addresses=choices.map(a=>district && a.uprn.startsWith('week1/'+district+'/')?{...a,suggestedDistrict:true}:a);
-    return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
+    const now=new Date();
+    const addresses=choices.flatMap(a=>{
+      const first=causewayDates(a.uprn,now)[0];
+      if(!first)return [];
+      const suggestedDistrict=district && a.uprn.startsWith('week1/'+district+'/');
+      return [{...a,...(suggestedDistrict?{suggestedDistrict:true}:{}),weekdayPreview:[first]}];
+    });
+    return NextResponse.json({supported:!!addresses.length,gss_code,council_name,addresses,
+      next_step:addresses.length?'choose':'council'});
   }
   if (gss_code==='S12000021') {
     const {northOptions}=await import('@/lib/bins/north-ayrshire-open');

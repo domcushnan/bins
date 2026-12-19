@@ -111,3 +111,11 @@ it('retires Nuneaton street checks as the final collection weeks pass',()=>{
   expect(result('2027-09-30')).toBe('calendar');
   expect(result('2027-10-01')).toBe('pending');
 });
+
+it.each([
+  ['N09000005','2027-02-12','2027-02-13'],
+  ['E09000001','2027-12-31','2028-01-01'],
+])('retires %s estimates at the end of the timetable',(code,last,after)=>{
+  expect(coverageResult(code,'estimates',last)).toBe('estimates');
+  expect(coverageResult(code,'estimates',after)).toBe('unresolved');
+});

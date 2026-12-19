@@ -18,6 +18,7 @@ function events(day: number, today: string) {
   const rows: BinCollection[] = [];
   const add = (date:string, blue:boolean, dateSource:BinCollection['dateSource']) => {
     if (date >= today) rows.push({date, bin_type:blue?'recycling':'general',
+      ...(dateSource==='holiday'?{usualDate:blue?'2026-12-25':'2027-01-01'}:{}),
       colour:blue?'blue':'black',frequency:'fortnightly',dateSource});
   };
   printed.forEach((week,i)=>add(week[day],i===1,day===4 && i>0?'holiday':'calendar'));
@@ -50,7 +51,6 @@ export function derryOptions(postcode:string,now=new Date()) {
   for(const [suffix,label] of Object.entries(services)){
     const wheelie=suffix==='/blue'||suffix==='/black';
     for(const [i,day] of days.entries()){
-      if(!rounds[i].length)continue;
       for(const [j,brownDay] of days.entries()){
         const separate=i!==j;
         if(separate && !wheelie)continue;
@@ -61,15 +61,20 @@ export function derryOptions(postcode:string,now=new Date()) {
             if(!caddy && suffix!=='/'+event.colour)continue;
             collections.push({
               date:event.date,colour:'brown',bin_type:caddy?'food':'garden',
+              ...(event.usualDate?{usualDate:event.usualDate}:{}),
               frequency:caddy?'weekly':'fortnightly',
               dateSource:event.dateSource==='holiday'?'holiday':'estimate',
             });
           }
           collections.sort((a,b)=>a.date.localeCompare(b.date));
         }
+        // A later, separate brown visit can outlast the main weekday.
+        if(!collections.length)continue;
+        const weekdayPreview=[collections.find(c=>c.colour!=='brown'),collections.find(c=>c.colour==='brown')]
+          .filter((c):c is BinCollection=>!!c);
         const display=separate?day+' black and blue · '+brownDay+' '+label:suffix?day+' · '+label:day;
         const uprn='ds26-'+pc+'-'+day+suffix+(separate?'/'+brownDay:'');
-        choices.push({choice:{postcode,display,uprn},collections});
+        choices.push({choice:{postcode,display,uprn,weekdayPreview},collections});
       }
     }
   }

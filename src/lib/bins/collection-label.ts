@@ -290,7 +290,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
       ? ({food:'Green top (food and garden)',general:'Black top (general waste)',recycling:'Blue top (recycling)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
       : BIN_LABEL[c.bin_type];
     if (!c.dateSource || c.dateSource==='estimate') return label+' (estimated)';
-    if(code==='E07000090' && c.dateSource==='holiday' && c.usualDate){
+    if((code==='E07000090'||code==='N09000005') && c.dateSource==='holiday' && c.usualDate){
       const original=new Date(c.usualDate).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
       return label+' · Holiday timetable (moved from '+original+')';
     }

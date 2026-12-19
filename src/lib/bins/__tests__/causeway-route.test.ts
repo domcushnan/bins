@@ -41,3 +41,14 @@ it('refuses an unknown selection, an expired calendar or an unrelated postcode',
   state.code='N09000001';
   expect((await schedule(request())).status).toBe(400);
 });
+
+it('previews the actual replacement and stops offering weekdays with no visits',async()=>{
+  const current=await (await addresses(request())).json();
+  expect(current.addresses.find((a:{uprn:string})=>a.uprn==='week1/Moyle/Friday').weekdayPreview)
+    .toMatchObject([{date:'2026-12-27',usualDate:'2026-12-25',colour:'black'}]);
+  vi.setSystemTime(new Date('2027-12-31T12:00Z'));
+  const last=await (await addresses(request())).json();
+  expect(last.addresses).toHaveLength(4);
+  vi.setSystemTime(new Date('2028-01-01T12:00Z'));
+  expect(await (await addresses(request())).json()).toMatchObject({supported:false,addresses:[],next_step:'council'});
+});

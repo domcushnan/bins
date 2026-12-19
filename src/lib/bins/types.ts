@@ -17,6 +17,7 @@ export type TraffordRound=`${'MON'|'TUE'|'WED'|'THUR'|'FRI'}-${'A'|'B'}`;
 export interface BinAddress {
   derbyshireHint?: {town:string;area:'North'|'South'}
   suggestedDistrict?: true
+  weekdayPreview?: Pick<BinCollection,'date'|'colour'|'bin_type'|'dateSource'|'usualDate'>[]
   traffordRound?: TraffordRound|null
   traffordRoundVersion?: 2
   bucksHomes?:string[][]
