@@ -10,6 +10,7 @@ interface PostcodesIoResult {
   postcode: string
   admin_district: string
   codes: {
+    parish?: string
     admin_district: string
   }
 }
@@ -20,6 +21,7 @@ interface PostcodesIoResponse {
 }
 
 export interface PostcodeMatch {
+  parishCode?: string
   gss_code: string
   council_name: string
   latitude?: number
@@ -92,6 +94,7 @@ export async function lookupPostcode(
   return {
     status: 'found',
     match: { gss_code, council_name, postcode: body.result.postcode,
+      ...(gss_code==='E07000181' && typeof body.result.codes.parish==='string'?{parishCode:body.result.codes.parish}:{}),
       ...(isMapArea(gss_code)||['S12000021','S12000048','E07000090'].includes(gss_code)?{latitude:body.result.latitude,longitude:body.result.longitude}:{}) },
   };
 }

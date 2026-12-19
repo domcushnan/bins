@@ -28,3 +28,26 @@ it('resumes Friday garden on the 8th while recycling shifts to Saturday',()=>{
   expect(options('2027-04-01')).toEqual([]);
   expect(residentAdapter('E07000181',{gss_code:'E07000181',active:true})).toBeNull();
 });
+
+import {ducklingtonDay,westPicker} from '../west-oxfordshire-picker';
+it('requires the Ducklington parish and district, never a shared outward code alone',()=>{
+  expect(ducklingtonDay('E07000181','ox297ux','E04008282')).toBe('Thursday');
+  expect(ducklingtonDay('E07000181','OX29 7AZ','Witney')).toBeUndefined();
+  expect(ducklingtonDay('E07000181','OX29 7UX')).toBeUndefined();
+  expect(ducklingtonDay('E07000181','OX28 4TT','E04008282')).toBeUndefined();
+  expect(ducklingtonDay('E07000180','OX29 7UX','E04008282')).toBeUndefined();
+});
+it('only displays caddy dates common to two current printed calendars in the selected postcode',()=>{
+  const now=new Date('2026-12-19T10:00Z'),pc='OX29 7UX';
+  const choices=westOxfordshireOptions(pc,now).map(o=>({...o.choice,suggestedWeekday:'Thursday' as const}));
+  const initial=westPicker(pc,choices,undefined,now);
+  expect(initial.ids?.size).toBe(2);
+  expect(initial.food.slice(0,4)).toEqual(['2026-12-24','2027-01-02','2027-01-08','2027-01-14']);
+  expect(westPicker(pc,choices,'Friday',now).food.slice(0,3)).toEqual(['2026-12-28','2027-01-04','2027-01-09']);
+  expect(westPicker(pc,choices,'',now).ids).toBeNull();
+  expect(westPicker(pc,choices,'',now).food).toEqual([]);
+  expect(westPicker(pc,choices.slice(0,7),undefined,now).food).toEqual([]);
+  expect(westPicker('OX29 7AB',choices,'Thursday',now).food).toEqual([]);
+  expect(westPicker(pc,choices,'Friday',new Date('2027-03-29T08:00Z')).ids).toBeNull();
+  expect(westPicker(pc,choices,'Thursday',new Date('2027-04-02T08:00Z')).days).toEqual([]);
+});

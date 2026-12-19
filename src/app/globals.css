@@ -1112,3 +1112,19 @@ body {
 .k-somerset table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 1rem 0; font-size: .94rem; }
 .k-somerset th, .k-somerset td { overflow-wrap: anywhere; text-align: left; vertical-align: top; padding: .5rem .25rem; border-bottom: 1px solid currentColor; }
 .k-somerset td:last-child { font-weight: 600; }
+
+.k-west { margin-bottom: 1rem; }
+.k-west label, .k-west summary { font-weight: 700; }
+.k-west summary, .k-west select { cursor: pointer; }
+.k-west select {
+  display: block;
+  width: 100%;
+  margin-top: .5rem;
+  padding: .65rem;
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+  font: inherit;
+  background: inherit;
+  color: inherit;
+}
+.k-west ul { padding-left: 1.3rem; line-height: 1.6; }

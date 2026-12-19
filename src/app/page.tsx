@@ -1,5 +1,7 @@
 'use client';
 
+import {westPicker} from '@/lib/bins/west-oxfordshire-picker';
+import WestOxfordshirePicker from '@/components/WestOxfordshirePicker';
 import BostonChanges from '@/components/BostonChanges';
 import FulhamTimetable from '@/components/FulhamTimetable';
 import {southHollandGaps} from '@/lib/bins/south-holland';
@@ -213,7 +215,7 @@ type Stage =
   | { name: 'loading' }
   | { name: 'unsupported'; councilName: string }
   | { name: 'no-addresses'; suggestions?:string[]; councilName: string; postcode: string }
-  | { name: 'addresses'; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
+  | { name: 'addresses'; westDay?:string; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress }
   | { name: 'schedule-loading'; address: string }
   | { name: 'schedule'; data: BinSchedule; somersetDays?:Record<string,string>; blackpoolBins?:boolean; greenReminder?:boolean; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
@@ -347,6 +349,8 @@ export default function BinsPage() {
   const islandStreets=stage.name==='addresses' && stage.gssCode==='E06000053' && !privateFile
     ? stage.addresses.filter(a=>streetKey(a.display).includes(streetKey(streetQuery))) : null;
   const islandHomes=islandStreets && stage.name==='addresses' && stage.addresses.some(a=>/^\d+ /.test(a.display));
+  const west=stage.name==='addresses' && !privateFile && stage.gssCode==='E07000181' &&
+    stage.addresses[0]?.uprn.startsWith('wo26-') ? westPicker(stage.postcode,stage.addresses,stage.westDay,now):null;
   const suggestedArea=stage.name==='addresses' && stage.gssCode==='E07000090' && !privateFile && !showBothAreas
     ? stage.addresses[0]?.suggestedCalendar ?? havantArea(stage.postcode):null;
   const havant=suggestedArea && stage.name==='addresses' &&
@@ -710,8 +714,10 @@ export default function BinsPage() {
               <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/newry-open.json">Open address data</a></p>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('nm27-home-'))})}>Use my printed calendar instead</button>
             </>}
+            {west && <WestOxfordshirePicker picker={west} change={westDay=>setStage({...stage,westDay})}/>}
             <div className="k-card k-addresses">
               {(islandStreets??stage.addresses).filter(a=>privateFile || (!cityBlock || a.uprn.startsWith('city-block-')) &&
+                (!west?.ids || west.ids.has(a.uprn)) &&
                 (!havant || havantChoice(a.uprn,havant)) &&
                 (!stage.addresses[0]?.uprn.startsWith('nl26-') || !a.uprn.startsWith('cd26-')) &&
                 (!wightHome || a.uprn.startsWith('iow26-home-')) &&
