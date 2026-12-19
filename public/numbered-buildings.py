@@ -66,7 +66,7 @@ p.add_argument('--address-nodes','--east-nodes',nargs=2,type=Path,metavar=('BASE
 args=p.parse_args()
 if args.address_nodes and (args.code not in ('S12000011','S12000006','S12000010','S12000028','S12000047') or not args.onsud):
     p.error('--address-nodes needs a supported district and --onsud')
-regions={'E07000136':'EM','S12000021':'SC','E06000018':'EM','E08000021':'NE','E06000043':'SE','S12000036':'SC',
+regions={'E08000037':'NE','E07000136':'EM','S12000021':'SC','E06000018':'EM','E08000021':'NE','E06000043':'SE','S12000036':'SC',
          'E07000219':'WM','E08000039':'YH','E07000086':'SE','E07000225':'SE'}
 if args.code in regions and not args.onsud:
     p.error('This district needs --onsud for postcode checks')
@@ -78,7 +78,7 @@ border=shapely.geometry.shape(feature['geometry'])
 shapely.prepare(border)
 west,south,east,north=border.bounds
 points=collections.defaultdict(set)
-extended={'E07000136','S12000021','S12000036','E07000219','E07000086','E08000039','E08000021'}
+extended={'E08000037','E07000136','S12000021','S12000036','E07000219','E07000086','E08000039','E08000021'}
 expanded=bool(args.address_nodes) or args.code in extended or args.code in {'E07000225','E07000122','W06000023','W06000013','W06000004','W06000024','W06000018','E06000009','E07000064','E07000140','E06000018','E07000136','E07000171','E07000139'}
 raw=[]
 with zipfile.ZipFile(args.archive) as archive:
@@ -136,7 +136,7 @@ def missing_postcodes(archive,code):
     ref,_,_,pc,_,_,area,_=row.split(b',',7)
     if area!=code.encode():continue
     pc=pc.decode().strip()
-    if re.fullmatch(r'(?:PE2[012]|KA[1-9][0-9]?|PA[1-9][0-9]?|NG[1-9][0-9]?|EH[1-9][0-9]?|PO19|PO20|GU28|NE[1-9][0-9]?|S[1-9][0-9]?|SO5[03]|CV1[01]) [0-9][A-Z]{2}',pc):
+    if re.fullmatch(r'(?:DH[1-9]|PE2[012]|KA[1-9][0-9]?|PA[1-9][0-9]?|NG[1-9][0-9]?|EH[1-9][0-9]?|PO19|PO20|GU28|NE[1-9][0-9]?|S[1-9][0-9]?|SO5[03]|CV1[01]) [0-9][A-Z]{2}',pc):
      postcodes[ref.decode()]=pc
  return postcodes
 
@@ -157,7 +157,7 @@ def supplement(pbf,rows,fill=None):
   # Keep a postcode-less residential address node only when
   # it can be linked to a single building and one official property point.
   partial=None
-  if args.code in ('S12000021','E06000018') and 'addr:postcode' not in n.tags:
+  if args.code in ('S12000021','E06000018','E08000037') and 'addr:postcode' not in n.tags:
    partial={k:v for k,v in n.tags} if not any(k in n.tags for k in excluded) else None
   nodes.append((n.location.lon,n.location.lat,label(n.tags),partial))
  lookup=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in nodes]))
@@ -175,7 +175,7 @@ def supplement(pbf,rows,fill=None):
   near=lookup.query(poly,predicate='intersects')
   if len(near)>1:continue
   tagged=label(t)
-  if args.code=='E06000018' and fill and kind in fill_types and 'addr:postcode' not in t:
+  if args.code in ('E06000018','E08000037') and fill and kind in fill_types and 'addr:postcode' not in t:
    tagged=label(t,fill.get(key,''))
   if len(near):
    candidate=nodes[near[0]][2]
@@ -363,7 +363,11 @@ def checked_labels(result,code,archive,region):
                     verified.add((ref.decode(),pc.decode()))
     if not verified:
         raise ValueError('No district matches in ONSUD')
-    result={pc:[r for r in group if (r[2],pc) in verified] for pc,group in result.items()}
+    # Gateshead's original layer includes two postcode corrections and one
+    # flagged conflict handled by numberedHomes. Keep these entries available
+    # for that review step. Every new label must match the directory exactly.
+    retained=original if code=='E08000037' else set()
+    result={pc:[r for r in group if r[2] in retained or (r[2],pc) in verified] for pc,group in result.items()}
     return {pc:group for pc,group in result.items() if group}
 
 if args.code in regions:

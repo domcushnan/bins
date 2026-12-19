@@ -905,3 +905,23 @@ it.each([
   const near=await mapPoints({...place,postcode:'ZZ1 1ZZ'});
   expect(near.every(o=>o.display==='Selected property near ZZ1 1ZZ')).toBe(true);
 });
+
+
+it.each([
+  ['NE9 7BL',29,54.922417,-1.571608],
+  ['NE8 1RP',14,54.954021,-1.606109],
+  ['NE16 4HD',11,54.945635,-1.669072],
+  ['NE21 4JS',13,54.965937,-1.723807],
+] as const)('keeps Gateshead numbers and corrected addresses unique in %s',async(postcode,count,latitude,longitude)=>{
+  const options=await mapPoints({postcode,gss_code:'E08000037',council_name:'Gateshead',latitude,longitude});
+  expect(options).toHaveLength(count);
+  expect(new Set(options.map(o=>o.uprn)).size).toBe(count);
+  expect(new Set(options.map(o=>o.display)).size).toBe(count);
+  expect(options.every(o=>!o.postcodeConflict && o.display.endsWith(', '+postcode))).toBe(true);
+});
+
+it('retains the warning on the disputed Gateshead postcode',async()=>{
+  const options=await mapPoints({postcode:'NE8 4QB',gss_code:'E08000037',council_name:'Gateshead',latitude:54.95,longitude:-1.6});
+  expect(options).toHaveLength(1);
+  expect(options[0].postcodeConflict).toBe(true);
+});

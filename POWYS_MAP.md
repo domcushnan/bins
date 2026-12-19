@@ -546,3 +546,15 @@ Rebuild with the Lincolnshire extract, December OS Open UPRN and the LAD26 Bosto
 ```sh
 python public/numbered-buildings.py uprn.zip boston.json src/lib/bins/boston-buildings.json lincolnshire.osm.pbf --code E07000136 --onsud ud.zip
 ```
+
+### Gateshead postcode expansion, 19 December 2026
+
+The Gateshead source file now contains 4,163 numbered candidates across 308 postcode units before the existing two postcode corrections and one conflict warning. This replaces the earlier raw total of 3,898. The 265 additional candidates span 37 active small-user postcodes in the November ONSPD. Each new label requires a matching district and postcode in September ONSUD. The Tyne and Wear OpenStreetMap extract provides the explicit number and street. The postcode can come from the directory if absent on a qualifying single-home footprint. No new labels overlap the review list.
+
+Rebuild using December OS Open UPRN, the Gateshead LAD26 boundary in British National Grid and the 18 December extract.
+
+```sh
+python public/numbered-buildings.py uprn.zip gateshead.json src/lib/bins/gateshead-buildings.json tyne-and-wear.osm.pbf --code E08000037 --onsud ud.zip
+```
+
+NE9 7BL returned six dates for one selected address via UK Bin Day. No round is shared automatically with other homes. A provider handoff does not establish an individual's collection date.
