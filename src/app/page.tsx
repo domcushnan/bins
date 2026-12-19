@@ -4,7 +4,7 @@ import FulhamTimetable from '@/components/FulhamTimetable';
 import {southHollandGaps} from '@/lib/bins/south-holland';
 import {blackpoolCycle} from '@/lib/bins/blackpool-cycle';
 import {havantArea,havantChoice} from '@/lib/bins/havant';
-import {somersetChanges} from '@/lib/bins/somerset-notice';
+import {somersetChanges,somersetOptions,somersetDisplay} from '@/lib/bins/somerset-notice';
 import BucksPicker from '@/components/BucksPicker';
 import {nuneatonStreet} from '@/lib/bins/nuneaton-streets';
 import {uplandsBags,type UplandsWeek} from '@/lib/bins/uplands-bags';
@@ -214,7 +214,7 @@ type Stage =
   | { name: 'addresses'; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; blackpoolBins?:boolean; greenReminder?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; somersetDays?:Record<string,string>; blackpoolBins?:boolean; greenReminder?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -785,7 +785,14 @@ export default function BinsPage() {
             ? blackpoolCycle(data.collections,londonDateKey(now)):[];
           const matchedBags=uplands && data.collections.some(c=>c.bin_type==='recycling');
           const extra=stage.blackpoolBins?cycle:uplands && !matchedBags?uplandsBags(data.collections,stage.uplandsWeek):stage.greenReminder?green:[];
-          const days = upcomingCollectionDays([...data.collections,...extra], now);
+          const somerset=data.gss_code==='E06000066' && !data.stale && !privateFile;
+          const answered=stage.somersetDays??{};
+          const questions=somerset?data.collections.flatMap(c=>{
+            const q=somersetOptions(c);
+            return q && q.listed>=londonDateKey(now)?[{...q,service:BIN_LABEL[c.bin_type]}]:[];
+          }):[];
+          const visits=somerset?somersetDisplay(data.collections,answered):data.collections;
+          const days = upcomingCollectionDays([...visits,...extra], now);
           const later=data.gss_code==='E09000017' && data.provider==='uk-bin-day'
             ? upcomingCollectionDays(data.laterTimetable??[],now) : [];
           const first = days[0];
@@ -1202,6 +1209,25 @@ export default function BinsPage() {
               )}
               {fulham && providerPoint && !privateFile && !data.stale && first &&
                 <FulhamTimetable key={data.uprn+data.cached_at+today} home={data}/>}
+              {questions.length>0 && (
+                <section className="k-card k-message k-somerset" aria-label="Somerset holiday check">
+                  <h2>Has your collection moved?</h2>
+                  <p>Choose your usual weekday to check a date against Somerset’s holiday timetable. If unsure, leave the listed date in place.</p>
+                  {questions.map(q=><div key={q.key} style={{marginBlock:12}}>
+                    <label>{q.service} · Listed for {formatCollectionDate(q.listed)}<br/>
+                      <select value={answered[q.key]??''} aria-label={q.service+' usual weekday for '+formatCollectionDate(q.listed)}
+                        onChange={e=>setStage({...stage,somersetDays:{...answered,[q.key]:e.target.value}})}>
+                        <option value="">Keep listed date</option>
+                        {[q.previous,q.listed].map(d=><option key={d} value={d}>Usually {formatCollectionDate(d).split(' ')[0]}</option>)}
+                      </select>
+                    </label>
+                    <div role="status">{answered[q.key] &&
+                      <strong>Put out by 6am on {formatCollectionDate(answered[q.key]===q.previous?q.listed:q.revised)}</strong>}
+                    </div>
+                  </div>)}
+                  <p>These choices update this view only.</p>
+                </section>
+              )}
               {data.gss_code==='E06000066' && today<='2027-01-09' && (
                 <details className="k-card k-message k-somerset">
                   <summary>Check Somerset holiday changes</summary>

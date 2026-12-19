@@ -23,3 +23,29 @@ export function somersetEvent(c: BinCollection): BinCollection | null {
   const date = c.date==='2026-12-25' || c.date==='2027-01-01' ? replacements[c.date] : null;
   return date ? {...c,date,dateSource:'holiday'} : c;
 }
+
+// A date such as 6 January could be a revised Tuesday or an ordinary
+// Wednesday. Resolve only the specific service the resident recognises.
+export function somersetOptions(c:BinCollection){
+  if (!['general','food','recycling'].includes(c.bin_type) || c.dateSource!=='council' ||
+      c.notes?.endsWith('(rescheduled)') || !Object.hasOwn(replacements,c.date)) return null;
+  const previous=Object.keys(replacements).find(day=>replacements[day]===c.date);
+  if(!previous)return null;
+  return {key:c.bin_type+'/'+c.date, previous, listed:c.date, revised:replacements[c.date]};
+}
+
+export function somersetDisplay(rows:BinCollection[], answers:Record<string,string>){
+  const seen=new Set<string>();
+  return rows.map(c=>{
+    const choice=somersetOptions(c);
+    if (!choice) return c;
+    const usual=answers[choice.key];
+    if (usual!==choice.previous && usual!==choice.listed) return c;
+    return {...c,date:replacements[usual],dateSource:'holiday' as const};
+  }).filter(c=>{
+    const key=c.date+'/'+c.bin_type;
+    if(seen.has(key))return false;
+    seen.add(key);
+    return true;
+  });
+}
