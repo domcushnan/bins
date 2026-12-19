@@ -68,7 +68,7 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
     const notes=chichester?chichesterNotes[key]:eastleigh?eastleighNotes[key]:(edinburgh || brighton) && key==='bio'?'Organic waste (type unconfirmed)':
       brighton && key==='paper'?'Paper recycling':undefined;
     const bin_type=(edinburgh || brighton) && key==='bio'?'other':brighton && key==='paper'?'recycling':key==='residualWaste'?'general':key==='reusableMaterials'?'recycling':
-      key==='hedgeTreeTrimming' && (chichester||eastleigh||source==='Nuneaton'||expected.city===cities.E08000021)?'garden':
+      key==='hedgeTreeTrimming' && (chichester||eastleigh||source==='Nuneaton'||source==='Sheffield'||expected.city===cities.E08000021)?'garden':
       key==='bio' && (chichester||eastleigh||source==='Norwich')?'food':
       key==='paper' && source==='Sheffield'?'recycling':null;
     // Do not silently discard another active stream we haven't mapped.
@@ -76,7 +76,7 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
     const colour=chichester?(bin_type==='general'?'black':bin_type==='recycling'?'burgundy':bin_type==='garden'?'green':'grey'):
       eastleigh?(bin_type==='general'?'black':bin_type==='recycling'?'green':bin_type==='food'?'brown':bin_type==='garden'?'green':'unknown'):
       nottingham?(bin_type==='general'?'green':'brown'):
-      source==='Sheffield'?(key==='paper'?'blue':bin_type==='general'?'black':'brown'):
+      source==='Sheffield'?(bin_type==='garden'?'green':key==='paper'?'blue':bin_type==='general'?'black':'brown'):
       source==='Nuneaton'?(bin_type==='garden'?'green':bin_type==='general'?'black':'brown'):'unknown';
     for(const date of new Set(group.dates)){
       if(collectionDateKey(date)!==date||daysBetween(today,date)>1096)return [];

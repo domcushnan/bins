@@ -150,6 +150,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if(code==='E07000131')return ({general:'Black lid (non-recyclable)',recycling:'Blue lid (recycling)',garden:'Green bin (subscribers)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type];
   if(code==='E07000035' && c.bin_type==='recycling' && c.notes?.includes(' + ')) return c.notes;
   if(code==='E07000035' && c.bin_type==='garden') return 'Garden waste (subscribers)';
+  if(code==='E08000039' && c.bin_type==='garden' && c.colour==='green')return 'Green bin · Garden waste (subscribers only)';
   if(code==='E08000039' && c.colour==='blue')return 'Blue bin (paper and card)';
   if(code==='E08000039' && c.colour==='brown')return 'Brown bin (mixed recycling)';
   if(code==='E08000039' && c.colour==='black')return 'Black bin (general waste)';

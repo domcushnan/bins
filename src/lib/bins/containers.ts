@@ -60,6 +60,14 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.sheffield.gov.uk/bins-waste-recycling/about-your-bins/houses
+  // https://www.sheffield.gov.uk/bins-waste-recycling/other-services/garden-waste-and-green-bins
+  if(code==='E08000039' && c.dateSource==='calendar'){
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Paper and card'}];
+    if(c.bin_type==='recycling' && c.colour==='brown')return [{kind:'bin',colour:'brown',contents:'Mixed recycling'}];
+    if(c.bin_type==='garden' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Garden waste (subscribers only)'}];
+  }
   // https://www.rother.gov.uk/rubbish-and-recycling/what-can-i-put-in-my-bins/
   // https://www.rother.gov.uk/rubbish-and-recycling/household-food-waste-collections/food-waste-how-to-get-the-best-out-of-the-new-service/
   if(code==='E07000064' && c.dateSource==='council' && c.colour==='unknown' && !c.notes){

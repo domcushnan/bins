@@ -221,3 +221,23 @@ it('routes checked Chichester postcodes by postal town and requires the district
     expect(requestSchema.safeParse({...input,code,postcode}).success).toBe(false);
   expect(requestSchema.safeParse({...input,postcode:'GU28 0EH'}).success).toBe(false);
 });
+
+it('retains all Sheffield streams when the calendar includes a green bin',async()=>{
+  const {collectionLabel}=await import('../collection-label');
+  const {standardContainers}=await import('../containers');
+  const home={...address,city:'Sheffield',zip:'S104DA'};
+  const data={address:home,provider:{name:'Sheffield'},collections:{
+    paper:{dates:['2026-12-21']},residualWaste:{dates:['2026-12-28']},
+    reusableMaterials:{dates:['2027-01-04']},hedgeTreeTrimming:{dates:['2027-02-22']},
+  }};
+  const rows=binableEvents(data,home,now);
+  expect(rows.map(c=>[c.date,c.bin_type,c.colour])).toEqual([
+    ['2026-12-21','recycling','blue'],['2026-12-28','general','black'],
+    ['2027-01-04','recycling','brown'],['2027-02-22','garden','green'],
+  ]);
+  for(const c of rows){
+    expect(standardContainers('E08000039',c)).toMatchObject([{kind:'bin',colour:c.colour}]);
+  }
+  expect(collectionLabel('E08000039',rows[3])).toContain('subscribers only');
+  expect(binableEvents({...data,collections:{...data.collections,unmapped:{dates:['2027-01-12']}}},home,now)).toEqual([]);
+});
