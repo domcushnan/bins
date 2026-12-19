@@ -127,3 +127,13 @@ it('separates container alternatives from simultaneous services',()=>{
     expect(bin.alternative).toBeUndefined();
   }
 });
+
+it('shows the Chichester outdoor food bin and keeps it separate from the garden service',()=>{
+  const code='E07000225';
+  const food={...event,bin_type:'food' as const,colour:'grey',notes:'Food waste'};
+  expect(standardContainers(code,food)).toEqual([{kind:'bin',colour:'grey',lid:'orange',contents:'Food waste'}]);
+  expect(collectionLabel(code,food)).toContain('orange lid');
+  expect(standardContainers(code,{...food,dateSource:'estimate'})).toEqual([]);
+  expect(standardContainers(code,{...event,colour:'burgundy'})[0].contents).toBe('Mixed recycling');
+  expect(standardContainers(code,{...event,bin_type:'garden',colour:'green'})[0].contents).toContain('subscribers only');
+});

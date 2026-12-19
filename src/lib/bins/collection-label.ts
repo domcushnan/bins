@@ -67,6 +67,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
       : c.bin_type==='general' ? (north?'Green rubbish bin':'Black rubbish bin') : BIN_LABEL[c.bin_type];
     return label+(c.dateSource==='holiday'?' · Holiday timetable':' (estimated)');
   }
+  if(code==='E07000225' && c.bin_type==='food' && c.dateSource==='calendar')return 'Food waste · Grey bin with orange lid';
   if((code==='E07000145'||code==='E07000044'||code==='E09000010'||code==='E08000030'||code==='E07000225'||code==='E07000045'||code==='E07000086'||code==='E06000043') && c.notes)return c.notes;
   // https://www.canterbury.gov.uk/bins-and-waste/buy-new-bin-or-box/what-goes-your-bins-or-boxes
   // The combined recycling date does not identify a single container.

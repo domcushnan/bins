@@ -51,6 +51,14 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.chichester.gov.uk/buyorreplaceabin
+  // https://www.chichester.gov.uk/how-to-use-the-food-waste-collection-service
+  if(code==='E07000225' && c.dateSource==='calendar'){
+    if(c.bin_type==='food' && c.colour==='grey')return [{kind:'bin',colour:'grey',lid:'orange',contents:'Food waste'}];
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='burgundy')return [{kind:'bin',colour:'burgundy',contents:'Mixed recycling'}];
+    if(c.bin_type==='garden' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Garden waste (subscribers only)'}];
+  }
   // Only for the standard rounds explicitly selected by the resident.
   if(c.dateSource==='estimate'){
     // https://www.e-lindsey.gov.uk/article/27164/Standard-Bins

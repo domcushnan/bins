@@ -12,7 +12,7 @@ export function binableArea(code:string,postcode:string):code is BinableArea{
   if(code==='S12000036')return /^EH\d{1,2}\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
   if(code==='E06000043')return /^BN[12]\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
   if(code==='E07000086')return /^SO5[03]\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
-  if(code==='E07000225')return /^PO19\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
+  if(code==='E07000225')return /^PO(?:19\d[A-Z]{2}|180(?:PR|GE))$/.test(postcode.toUpperCase().replace(/\s/g,''));
   // Bedworth also falls in the district but has a different postal town.
   return Object.hasOwn(cities,code) && (code!=='E07000219'||/^CV1[01]\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,'')));
 }
