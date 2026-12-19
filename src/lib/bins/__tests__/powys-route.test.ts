@@ -139,6 +139,10 @@ it.each(Object.keys(seed.shared.maps))('only reuses the checked map for an actua
     expect(state.provider).toHaveBeenCalledWith('12345678',place.postcode,code,
       numberedArea(code)?'2':undefined,requiresStreet(code)?'Sample Road':undefined,undefined);
     expect(query.abortSignal).toHaveBeenCalled();
+    const unavailable={status:503,data:null,error:{code:'PGRST002',message:'Schema cache unavailable'}};
+    query.maybeSingle.mockResolvedValueOnce(unavailable).mockResolvedValueOnce(unavailable);
+    expect((await (await addresses(request())).json()).addresses).toEqual([place]);
+    expect((await select()).status).toBe(200);
     query.abortSignal.mockClear();
     offered.mockResolvedValueOnce([]);
     const log=vi.spyOn(console,'error').mockImplementation(()=>{});
@@ -150,7 +154,7 @@ it.each(Object.keys(seed.shared.maps))('only reuses the checked map for an actua
       query.abortSignal.mockClear();
       expect((await select()).status).toBe(500);
       expect(query.abortSignal).not.toHaveBeenCalled();
-      expect(state.provider).toHaveBeenCalledTimes(1);
+      expect(state.provider).toHaveBeenCalledTimes(2);
     }finally{log.mockRestore();}
   }finally{vi.useRealTimers();abort.mockRestore();offered.mockRestore();}
 });

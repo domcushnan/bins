@@ -43,9 +43,19 @@ export function directoryDeadline(code:string,now=Date.now(),mapRequest=false){
 }
 
 type DirectoryRead={status:number;error:unknown;data:unknown};
+// PostgREST can report an unavailable directory before the client deadline.
+// Never infer availability from a generic 5xx, auth failure or rate limit.
+// https://docs.postgrest.org/en/stable/references/errors.html
+function unavailable(response:DirectoryRead){
+  if(response.data!==null || !response.error || typeof response.error!=='object')return false;
+  const {code,message}=response.error as {code?:string;message?:string};
+  if(response.status===503 && code==='PGRST002')return true;
+  return response.status===500 && code==='57014' && message==='canceling statement due to statement timeout';
+}
+
 export function rememberDirectory(code:string,response:DirectoryRead,now=Date.now()){
   const kind=source(code);
-  if(!kind||!response.status)return;
+  if(!kind||!response.status||unavailable(response))return;
   const row=response.data as Record<string,unknown>|null;
   const current=response.status===200 && !response.error && (
     kind==='dashboard'?allowsMap(code,row):
@@ -64,7 +74,7 @@ export function timedOut(signal:AbortSignal|undefined,response:DirectoryRead){
 // Recheck eligibility after the await. Another request can have observed
 // an administrative change while this one was waiting on the directory.
 export function timeoutSource(code:string,signal:AbortSignal|undefined,response:DirectoryRead,now=Date.now()){
-  return timedOut(signal,response)?currentSource(code,now):undefined;
+  if(signal && (timedOut(signal,response)||unavailable(response)))return currentSource(code,now);
 }
 
 // Per-process only. Coalesce simultaneous lookups and never retain failures.

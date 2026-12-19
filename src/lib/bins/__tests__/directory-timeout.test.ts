@@ -129,3 +129,24 @@ it('withdraws the Caerphilly timeout path on recovery, disable, wrong adapter or
     expect(eligible()).toBeDefined();
   }
 });
+
+it('preserves but never renews eligibility on a directory schema outage or statement timeout',()=>{
+  const now=Date.parse('2026-12-19T06:30Z');
+  const id='E08000025';
+  const signal=new AbortController().signal;
+  const outage={status:503,data:null,error:{code:'PGRST002'}};
+  const timeout={status:500,data:null,error:{code:'57014',message:'canceling statement due to statement timeout'}};
+  for(const failure of [timeout,outage]){
+    rememberDirectory(id,failure,now);
+    expect(timeoutSource(id,signal,failure,now)).toBe('map');
+    expect(timeoutSource(id,undefined,failure,now)).toBeUndefined();
+    expect(timeoutSource(id,signal,failure,Date.parse('2026-12-26T06:00Z'))).toBeUndefined();
+    for(const status of [401,403,404,429])expect(timeoutSource(id,signal,{...failure,status},now)).toBeUndefined();
+  }
+  expect(timeoutSource(id,signal,{...outage,error:{code:'PGRST301'}},now)).toBeUndefined();
+  expect(timeoutSource(id,signal,{...timeout,error:{code:'57014',message:'cancelled by admin'}},now)).toBeUndefined();
+  expect(timeoutSource(id,signal,{...outage,data:{active:false}},now)).toBeUndefined();
+  rememberDirectory(id,{status:200,data:{active:false},error:null},now);
+  rememberDirectory(id,outage,now);
+  expect(timeoutSource(id,signal,outage,now)).toBeUndefined();
+});
