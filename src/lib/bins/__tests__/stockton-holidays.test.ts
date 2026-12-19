@@ -75,3 +75,15 @@ it('offers one conditional weekly reminder only after a single matched Stockton 
     expect(stocktonNextWeek(events,'2026-12-29')).toBeNull();
   }
 });
+
+it('preserves a separately reported green bin on the next weekly Stockton date',()=>{
+  const events=mapEvents({council:code,uprn,dates:[
+    {date:'2026-12-22',type:{label:'Recycling'}},{date:'2026-12-29',type:{label:'Waste'}},
+  ]},uprn,now,code);
+  expect(stocktonNextWeek(events,'2026-12-19')).toEqual({date:'2026-12-29',usual:'2026-12-29'});
+  expect(events.map(c=>[c.date,c.bin_type])).toEqual([
+    ['2026-12-22','recycling'],['2026-12-22','food'],['2026-12-29','general'],
+  ]);
+  for(const change of [{date:'2026-12-30'},{bin_type:'food' as const},{dateSource:'estimate' as const}])
+    expect(stocktonNextWeek([...events.slice(0,2),{...events[2],...change}],'2026-12-19')).toBeNull();
+});

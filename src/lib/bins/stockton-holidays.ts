@@ -32,7 +32,12 @@ export function stocktonNextWeek(visits:BinCollection[],today:string){
   const first=recycling[0];
   if(first.date<today || (first.dateSource!=='council' && first.dateSource!=='holiday'))return null;
   const week=stocktonWeeks.find(w=>stocktonDate(w.usual[0])===first.date);
-  if(!week || visits.some(c=>c.date!==first.date))return null;
+  if(!week)return null;
   const usual=week.usual[1];
-  return {date:stocktonDate(usual),usual};
+  const date=stocktonDate(usual);
+  // A separately listed green bin on the second date doesn't cover
+  // recycling or food. Keep the provider's general waste visit intact.
+  if(visits.some(c=>c.date!==first.date && !(c.date===date && c.bin_type==='general'
+    && (c.dateSource==='holiday' || c.dateSource==='council'))))return null;
+  return {date,usual};
 }

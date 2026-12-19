@@ -1209,7 +1209,7 @@ export default function BinsPage() {
               {stocktonWeek && <section className="k-card k-message" aria-label="Stockton weekly reminder">
                 <h3>Next week on the standard weekly round</h3>
                 <p>If you have weekly recycling and food waste, put out recycling and the grey food caddy on <strong><time dateTime={stocktonWeek.date}>{formatCollectionDate(stocktonWeek.date)}</time></strong>{stocktonWeek.date!==stocktonWeek.usual && <> instead of {formatCollectionDate(stocktonWeek.usual)}</>}.</p>
-                <p>This reminder follows <a href="https://www.stockton.gov.uk/festive-hours">Stockton’s holiday timetable</a>. The household lookup didn’t list this visit. It won’t be saved.</p>
+                <p>This reminder follows <a href="https://www.stockton.gov.uk/festive-hours">Stockton’s holiday timetable</a>. The household lookup didn’t list recycling or food for this date. This reminder won’t be saved.</p>
               </section>}
               {cycle.length>0 && <section className="k-card k-message" aria-label="Blackpool regular collections">
                 <label><input type="checkbox" checked={!!stage.blackpoolBins}
