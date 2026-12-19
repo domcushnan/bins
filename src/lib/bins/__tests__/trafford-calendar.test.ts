@@ -193,7 +193,8 @@ it.each(['FRI-A','FRI-B'] as const)('checks %s before attaching the supplied Fri
 });
 
 it.each([
-  ['Monday','MON-A'],['Monday','MON-B'],['Wednesday','WED-A'],['Thursday','THUR-B'],
+  ['Monday','MON-A'],['Monday','MON-B'],['Tuesday','TUE-A'],['Tuesday','TUE-B'],
+  ['Wednesday','WED-A'],['Wednesday','WED-B'],['Thursday','THUR-A'],['Thursday','THUR-B'],
 ] as const)('retains a matching %s %s label only through the calendar edition',async(day,round)=>{
   const {propertyToCollections,cachedTraffordDates}=await import('../adapters/trafford');
   const record={uprn,display:'Test',postcode:'M33 2TG',traffordWeekday:day.toLowerCase(),traffordRound:round};

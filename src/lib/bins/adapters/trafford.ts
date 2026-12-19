@@ -113,7 +113,8 @@ async function search(postcode: string): Promise<TraffordProperty[]> {
 // Observed calendar names only. A round is per property and edition.
 // Never fetch a PDF or derive a service from its letter.
 const observed:Record<TraffordRound,string>={
-  'MON-A':'monday','MON-B':'monday','WED-A':'wednesday',
+  'MON-A':'monday','MON-B':'monday','TUE-A':'tuesday','TUE-B':'tuesday',
+  'WED-A':'wednesday','WED-B':'wednesday','THUR-A':'thursday',
   'THUR-B':'thursday','FRI-A':'friday','FRI-B':'friday',
 };
 function validRound(day:string|null,value:unknown):TraffordRound|null{
@@ -156,7 +157,7 @@ export async function lookupAddresses(postcode: string): Promise<BinAddress[]> {
   const props = await search(pc);
   return props
     .filter(p => p.Id && p.Address)
-    .map(p => ({ uprn: String(p.Id), display: p.Address.trim(), postcode: pc, traffordWeekday: singleDay(p), traffordRound:councilRound(p) }));
+    .map(p => ({ uprn: String(p.Id), display: p.Address.trim(), postcode: pc, traffordWeekday: singleDay(p), traffordRound:councilRound(p), traffordRoundVersion:2 as const }));
 }
 
 export async function getCollections(address: BinAddress): Promise<BinCollection[]> {

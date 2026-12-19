@@ -12,12 +12,13 @@ export interface BinCouncil {
   notes: string | null
 }
 
-export type TraffordRound='MON-A'|'MON-B'|'WED-A'|'THUR-B'|'FRI-A'|'FRI-B';
+export type TraffordRound=`${'MON'|'TUE'|'WED'|'THUR'|'FRI'}-${'A'|'B'}`;
 
 export interface BinAddress {
   derbyshireHint?: {town:string;area:'North'|'South'}
   suggestedDistrict?: true
   traffordRound?: TraffordRound|null
+  traffordRoundVersion?: 2
   bucksHomes?:string[][]
   bucksVisits?: {normal:string;date:string}[]
   traffordWeekday?: string | null
