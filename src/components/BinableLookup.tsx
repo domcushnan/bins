@@ -47,7 +47,7 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
     <button type="button" className="k-link" onClick={reset}>← Try another postcode</button>
   </section>;
   return <section className="k-card">
-    <h2 className="k-section-title">Find your collection dates<small>{city} · {pc}</small></h2>
+    <h2 className="k-section-title">Find your collection dates<small>{code==='E07000225'?'Chichester District':city} · {pc}</small></h2>
     <form onSubmit={async e=>{
       e.preventDefault();
       if(pending)return;
@@ -110,6 +110,7 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
           {manual?'Choose from the address list':'Enter my address manually'}
         </button>}
         {direct?<p className="k-hint">Check this address with Brighton &amp; Hove City Council. Only exact matches are shown. Dates may be reused for up to an hour.</p>:<>
+        {code==='E07000225' && <p className="k-hint">An address on the list may have no calendar. We only show dates if the provider returns a matching address for Chichester District.</p>}
         <p className="k-hint">For numbered homes. Flats and shared bins may have a different schedule. <a href="https://binable.app/en/privacy" target="_blank" rel="noreferrer">Binable privacy</a></p>
         <label><input key={String(manual)} type="checkbox" name="consent" required/> Share this address with Binable and its collection provider to get dates.</label></>}
         <button className="k-btn" style={{marginTop:16}}>{pending?'Checking calendar…':'Show bin days'}</button>

@@ -276,6 +276,17 @@ if args.code=='E07000225':
     # The two mapped PO19 6FX references disagree with September 2026 ONSUD.
     # Do not transfer those numbers to a different postcode.
     extra={'PO18 0PR','PO18 0GE','PO20 8FG','PO20 0RB','PO20 8EJ','PO20 8PR','PO20 2ER','GU28 0FB','GU28 0EH','GU28 0AZ','GU28 0AS','GU28 0BD'}
+    # Active small-user units within the Petworth and East Wittering built-up
+    # areas, Chichester district (November 2026 ONSPD, grid quality 1).
+    # Address suggestions only. Omit earlier failed provider samples.
+    extra.update({
+    'GU28 0AW','GU28 0BX','GU28 0EG','GU28 0EQ','GU28 0FH','GU28 0SG','GU28 9LR',
+    'PO20 8BQ','PO20 8BY','PO20 8DP','PO20 8DR','PO20 8EE','PO20 8EG',
+    'PO20 8EH','PO20 8EL','PO20 8EN','PO20 8EP','PO20 8EQ','PO20 8ER','PO20 8ES',
+    'PO20 8ET','PO20 8EW','PO20 8EX','PO20 8EY','PO20 8EZ','PO20 8FJ','PO20 8HA',
+    'PO20 8HB','PO20 8HD','PO20 8HE','PO20 8HG','PO20 8HJ','PO20 8HN','PO20 8HQ',
+    'PO20 8HW','PO20 8NE','PO20 8NF','PO20 8NR','PO20 8PE','PO20 8PS','PO20 8SR'
+    })
     result={k:v for k,v in result.items() if (k.startswith('PO19 ') and k!='PO19 6FX') or k in extra}
 def checked_labels(result,code,archive,region):
     # September ONSUD, OGL v3. Contains Royal Mail data © Royal Mail copyright
