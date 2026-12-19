@@ -73,3 +73,22 @@ it('separates Bridgend recycling sacks and glass caddy from food and household r
   expect(standardContainers(code,{...event,bin_type:'food'})[0].colour).toBe('brown');
   expect(standardContainers(code,{...event,bin_type:'general'})).toEqual([]);
 });
+
+it('keeps lid colours off the body and preserves the Blackpool sack alternative',()=>{
+  const code='E06000009';
+  const blue={...event,dateSource:'council' as const,colour:'blue'};
+  expect(collectionLabel(code,blue)).toContain('Blue lid');
+  for(const area of [code,'E09000010'])
+    expect(standardContainers(area,blue)[0]).toMatchObject({kind:'bin',lid:'blue',colour:null});
+  expect(standardContainers(code,{...blue,colour:'brown',dateSource:'estimate'})[0].contents).toBe('Paper and card');
+  expect(standardContainers(code,{...blue,bin_type:'general',colour:'unknown',notes:'Grey bin or red sack'})).toEqual([]);
+  expect(standardContainers(code,{...blue,bin_type:'food',colour:'unknown'})[0]).toMatchObject({kind:'caddy',colour:null});
+});
+
+it('distinguishes Southend lid descriptions from bags on the same date',()=>{
+  const code='E06000033';
+  const row={...event,dateSource:'council' as const,colour:'pink',notes:'Pink Lid Recycling Bin (Holiday)'};
+  expect(standardContainers(code,row)[0]).toMatchObject({kind:'bin',colour:null,lid:'pink'});
+  expect(standardContainers(code,{...row,notes:'Pink sack'})).toEqual([]);
+  expect(standardContainers(code,{...row,colour:'blue'})).toEqual([]);
+});

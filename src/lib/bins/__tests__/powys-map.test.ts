@@ -761,7 +761,7 @@ it('keeps both Blackpool presentation options when the calendar cannot identify 
   const dates=[row('2026-12-23','Grey bin or Red sack'),row('2026-12-23','Food Caddy')];
   const visits=mapEvents({...input,council,dates},input.uprn,now,council);
   expect(visits.map(v=>[v.bin_type,v.colour,collectionLabel(council,v)])).toEqual([
-    ['general','unknown','General waste (grey bin or red sack)'],['food','unknown','Food waste'],
+    ['general','unknown','General waste (grey bin or red sack)'],['food','unknown','Food caddy'],
   ]);
 });
 

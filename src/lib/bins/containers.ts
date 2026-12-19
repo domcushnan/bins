@@ -8,32 +8,33 @@ export const swatches = {
 type Colour = keyof typeof swatches;
 export type Container = {
   kind:'bin'|'box'|'caddy'|'sack';
-  colour:Colour;
+  // null means the body colour is unspecified, even when the lid is known.
+  colour:Colour|null;
   lid?:Colour;
   contents:string;
 };
 // https://fdean.gov.uk/media/42yin2pg/waste-and-recycling-policy-2026.pdf
-export const deanRecycling:Container[]=[
+export const deanRecycling:(Container & {colour:Colour})[]=[
   {kind:'box',colour:'green',contents:'Plastic bottles, pots, tubs, trays, tins and cans'},
   {kind:'box',colour:'green',contents:'Glass bottles and jars, with textiles in a separate bag'},
   {kind:'sack',colour:'blue',contents:'Paper and cardboard'},
 ];
 export const cotswoldGuide='https://www.cotswold.gov.uk/bins-and-recycling/what-to-put-in-your-bin/recycling-black-box-white-and-blue-bag/';
-export const cotswoldRecycling:Container[]=[
+export const cotswoldRecycling:(Container & {colour:Colour})[]=[
   {kind:'box',colour:'black',contents:'Glass bottles and jars'},
   {kind:'box',colour:'black',contents:'Paper'},
   {kind:'sack',colour:'white',contents:'Plastic bottles, pots, tubs, tins and cans'},
   {kind:'sack',colour:'blue',contents:'Cardboard'},
 ];
 export const bridgendGuide='https://www.bridgend.gov.uk/residents/recycling-and-waste/recycling-collections/';
-export const bridgendRecycling:Container[]=[
+export const bridgendRecycling:(Container & {colour:Colour})[]=[
   {kind:'sack',colour:'orange',contents:'Cardboard'},
   {kind:'sack',colour:'blue',contents:'Plastic, cans, aerosols and foil'},
   {kind:'sack',colour:'white',contents:'Paper'},
   {kind:'caddy',colour:'black',contents:'Glass bottles and jars'},
 ];
 export const powysPolicy='https://en.powys.gov.uk/article/10358/Kerbside-Collection-Policy';
-export const powysBoxes:Container[]=[
+export const powysBoxes:(Container & {colour:Colour})[]=[
   {kind:'box',colour:'red',contents:'Plastics, cans and cartons'},
   {kind:'box',colour:'blue',contents:'Paper and card'},
   {kind:'box',colour:'aqua',contents:'Glass bottles and jars'},
@@ -48,6 +49,23 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.blackpool.gov.uk/residents/waste-and-recycling/bin-collections/waste-changes
+  if(code==='E06000009' && (c.dateSource==='council'||c.dateSource==='estimate')){
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:null,lid:'blue',contents:'Glass, cans and plastics'}];
+    if(c.bin_type==='recycling' && c.colour==='brown')return [{kind:'bin',colour:null,lid:'brown',contents:'Paper and card'}];
+    if(c.bin_type==='general' && c.colour==='grey' && c.notes!=='Grey bin or red sack')
+      return [{kind:'bin',colour:null,lid:'grey',contents:'General waste'}];
+    if(c.bin_type==='food')return [{kind:'caddy',colour:null,contents:'Food waste'}];
+  }
+  if(code==='E09000010' && c.bin_type==='recycling' && c.colour==='blue')
+    return [{kind:'bin',colour:null,lid:'blue',contents:'Recycling'}];
+  // Southend supplies a containerDescription, sometimes with a change reason.
+  if(code==='E06000033' && c.dateSource==='council'){
+    const name=c.notes?.split(' (')[0].toLowerCase();
+    if(c.bin_type==='recycling' && (c.colour==='blue'||c.colour==='pink') && name===c.colour+' lid recycling bin')
+      return [{kind:'bin',colour:null,lid:c.colour,contents:'Recycling'}];
+    if(c.bin_type==='food' && name==='food caddy')return [{kind:'caddy',colour:null,contents:'Food waste'}];
+  }
   // https://docs.planning.org.uk/20250827/100/T18V3ZQLLZ400/67zdotcjovjjo65a.pdf
   if(code==='E08000009' && (c.dateSource==='calendar'||c.dateSource==='holiday')){
     if(c.bin_type==='general' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'General waste'}];

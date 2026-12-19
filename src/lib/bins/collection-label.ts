@@ -92,10 +92,12 @@ export function collectionLabel(code: string, c: BinCollection): string {
       c.colour==='brown'?'Brown lid (paper and card)':'Blue lid (glass, cans and plastics)';
     return label+' (estimated)';
   }
+  if(code==='E06000009' && c.bin_type==='food')return 'Food caddy';
+  if(code==='E06000009' && c.bin_type==='general' && c.colour==='grey' && c.notes!=='Grey bin or red sack')return 'Grey lid (general waste)';
   if(code==='E06000009' && c.bin_type==='general' && c.notes==='Grey bin or red sack')return 'General waste (grey bin or red sack)';
   if(code==='E06000009' && c.bin_type==='recycling'){
     if(c.colour==='brown')return 'Brown lid (paper and card)';
-    if(c.colour==='blue')return 'Blue bin (glass, cans and plastics)';
+    if(c.colour==='blue')return 'Blue lid (glass, cans and plastics)';
   }
   if(code==='E07000040' && c.bin_type==='recycling')return 'Recycling box and sack';
   if((code==='E07000040'||code==='E07000041') && c.bin_type==='garden')return 'Garden waste (subscribers only)';
