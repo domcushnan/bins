@@ -165,3 +165,14 @@ it('shows Sunderland paper in the blue bin without the retired paper caddy',()=>
   expect(standardContainers('E08000024',{...recycling,bin_type:'general',colour:'green'})).toEqual([{kind:'bin',colour:'green',contents:'Household waste'}]);
   expect(standardContainers('E08000024',{...recycling,colour:'unknown'})).toEqual([]);
 });
+
+it.each(['E07000200','E07000203'])('separates two recycling services in %s without guessing body colour',code=>{
+  const paper={...event,notes:'Paper And Card Collection'};
+  const mixed={...event,notes:'Recycling Collection'};
+  expect(standardContainers(code,paper)[0]).toMatchObject({colour:null,lid:'green'});
+  expect(standardContainers(code,mixed)[0]).toMatchObject({colour:null,lid:'blue',alternative:{colour:'blue'}});
+  expect(collectionLabel(code,paper)).toContain('Green lid');
+  expect(collectionLabel(code,mixed)).toContain('Blue bin or blue lid');
+  expect(standardContainers(code,event)).toEqual([]);
+  expect(standardContainers(code,{...event,notes:'Food Waste Collection',bin_type:'food'})[0]).toMatchObject({kind:'bin',colour:'grey'});
+});

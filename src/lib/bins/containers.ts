@@ -60,6 +60,15 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://babergh.gov.uk/w/moving-address and https://www.midsuffolk.gov.uk/w/moving-address
+  // Both recycling services have the same bin_type. Match the council's exact service.
+  if(code==='E07000200'||code==='E07000203'){
+    if(c.bin_type==='general' && c.notes==='Refuse Collection (General Rubbish)')return [{kind:'bin',colour:'black',contents:'General rubbish'}];
+    if(c.bin_type==='recycling' && c.notes==='Paper And Card Collection')return [{kind:'bin',colour:null,lid:'green',contents:'Paper and card'}];
+    if(c.bin_type==='recycling' && c.notes==='Recycling Collection')return [{kind:'bin',colour:null,lid:'blue',contents:'Mixed recycling',alternative:{kind:'bin',colour:'blue'}}];
+    if(c.bin_type==='food' && c.notes==='Food Waste Collection')return [{kind:'bin',colour:'grey',contents:'Food waste'}];
+    if(c.bin_type==='garden' && ['Garden Waste Collection','Garden Waste Collection (Brown Bin)','Brown Bin Collection'].includes(c.notes??''))return [{kind:'bin',colour:'brown',contents:'Garden waste'}];
+  }
   // https://icm.sunderland.gov.uk/article/41311/Bin-caddies-changes-to-recycling?ccp=true
   if(code==='E08000024' && c.dateSource==='council'){
     if(c.bin_type==='general' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Household waste'}];

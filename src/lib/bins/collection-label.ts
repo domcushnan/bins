@@ -15,6 +15,13 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if(code==='E07000200'||code==='E07000203'){
+    if(c.notes==='Paper And Card Collection')return 'Paper and card · Green lid';
+    if(c.notes==='Recycling Collection')return 'Mixed recycling · Blue bin or blue lid';
+    if(c.notes==='Refuse Collection (General Rubbish)')return 'General rubbish · Black bin';
+    if(c.notes==='Food Waste Collection')return 'Food waste · Grey bin';
+    if(c.bin_type==='garden' && c.standardContainers?.[0]?.colour==='brown')return 'Garden waste · Brown bin (subscribers)';
+  }
   if(code==='W06000002' && c.dateSource==='council'){
     if(c.bin_type==='food')return 'Brown food waste bin';
     if(c.bin_type==='recycling')return 'Blue recycling box or cartgylchu';
@@ -296,7 +303,6 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if (code === 'E07000108' && c.notes?.startsWith('Paper/Card')) return 'Paper and card';
   if (['E07000079','E07000080','E07000181'].includes(code) && c.notes) return c.notes;
   if (code === 'S12000033' && c.notes === 'Food and Garden Bin') return 'Food and garden waste';
-  if (['E07000200','E07000203'].includes(code) && c.notes === 'Paper And Card Collection') return 'Paper and card';
   if (code === 'S12000017' && c.bin_type==='recycling' && c.notes) return c.notes;
   if (code === 'S12000038') {
     if (c.colour === 'blue') return 'Paper and cardboard';
