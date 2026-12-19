@@ -368,7 +368,7 @@ commit the worker profile or raw picker. The hosted council form stays off.
 ### City of London blocks, 19 December 2026
 
 The [building script](public/city-blocks.py) reads the Greater London
-Geofabrik extract. It combines 21 explicit postcode tags with 29 further
+Geofabrik extract. The original list combines 21 explicit postcode tags with 29 further
 suggestions from November 2026 ONSPD small-user postcode centres within
 reviewed Barbican apartment outlines. Only EC2Y 8 points with grid quality
 1 inside a single reviewed footprint qualify for this second step.
@@ -376,10 +376,22 @@ A postcode can span buildings. Confirm the standard service before use,
 as the [estate guidance](https://www.cityoflondon.gov.uk/services/barbican-estate/barbican-estate-resident-information-pack/barbican-estate-cleaning-and-refuse-collection)
 warns of local variations. Contains OS data and National Statistics data
 © Crown copyright and database right 2026 (OGL v3.0).
-See the [50 postcode associations](public/city-blocks.json).
+See the [54 postcode associations](public/city-blocks.json).
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
-All 50 were checked against E09000001 via Postcodes.io.
+The original 50 were checked against E09000001 via Postcodes.io.
+
+Four additional small-user postcode centres in the same district passed
+the November ONSPD grid quality 1 check. E1 8AB, E1 8AE and E1 8AQ are
+tagged on the same Mansell Street apartment outline. The
+[City guidance](https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services/mansell-street-estate-recycling)
+identifies Guinness Court on this estate. [Petticoat Square](https://uc.checkmypostcode.uk/e17ad)
+at E1 7AD falls within the mapped Middlesex Street Estate. This is an
+estate suggestion. No flat or building within the square is inferred.
+Both services collect doorstep recycling and food on Tuesdays and Fridays.
+The set-out times differ, 12.30pm for Mansell Street and 9am for
+[Middlesex Street](https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services/middlesex-street-estate-recycling).
+The user must confirm the address and service.
 
 The 16 reviewed Barbican blocks use the Barbican timetable, Petticoat Tower follows
 Middlesex Street, and nine named Golden Lane blocks use that estate’s

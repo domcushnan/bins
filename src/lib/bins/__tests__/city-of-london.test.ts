@@ -60,6 +60,10 @@ it.each([
   ['ec2y8dd','Cromwell Tower','barbican'],
   ['EC1Y 0SN','Crescent House','golden'],
   ['E1 7EF','Petticoat Tower','middlesex'],
+  ['E1 7AD','Petticoat Square','middlesex'],
+  ['E1 8AB','Guinness Court','mansell'],
+  ['e18ae','Guinness Court','mansell'],
+  ['E1 8AQ','Guinness Court','mansell'],
 ])('offers the right block and preserves all six alternatives at %s',async(postcode,block,key)=>{
   const [home,...alternatives]=await adapter.lookupAddresses(postcode);
   expect(home.display.startsWith(block+', ')).toBe(true);
@@ -73,7 +77,7 @@ it.each([
   expect(cityService(postcode,home.uprn+'x')).toBeUndefined();
 });
 
-it.each(['EC2Y 8DA','EC2Y 8AD','EC2Y 5EJ','EC1Y 8AA'])('does not suggest an unreviewed building for %s',async postcode=>{
+it.each(['EC2Y 8DA','EC2Y 8AD','EC2Y 5EJ','EC1Y 8AA','E1 7AW','E1 8RB'])('does not suggest an unreviewed building for %s',async postcode=>{
   const options=await adapter.lookupAddresses(postcode);
   expect(options).toHaveLength(6);
   expect(options.some(o=>o.uprn.startsWith('city-block-'))).toBe(false);

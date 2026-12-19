@@ -4,7 +4,7 @@ Run python city-blocks.py greater-london.osm.pbf ons.zip > city-blocks.json
 © OpenStreetMap contributors, https://www.openstreetmap.org/copyright (ODbL).
 Use the November 2026 ONS Postcode Directory (OGL v3.0).
 Contains OS data and National Statistics data © Crown copyright and database right 2026.
-Only named apartment buildings on reviewed City estates. Never infer a
+Only reviewed residential buildings and estate locations. Never infer a
 postcode from a nearby building or assume every flat has cupboard service.
 """
 import csv
@@ -96,4 +96,39 @@ with zipfile.ZipFile(sys.argv[2]) as archive:
                 suggestion = [hits[0], 'barbican']
                 if directory.setdefault(pc, suggestion) != suggestion:
                     raise ValueError(f'Conflicting map data for {pc}')
+# Two reviewed East London locations. The Mansell Street Estate guide
+# identifies Guinness Court. The other polygon is an estate, not one block.
+# https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services/mansell-street-estate-recycling
+# https://uc.checkmypostcode.uk/e17ad
+guinness = {'E1 8AB', 'E1 8AE', 'E1 8AQ'}
+east = {pc: (150382505, 'Guinness Court', 'mansell') for pc in guinness}
+east['E1 7AD'] = (27510063, 'Petticoat Square', 'middlesex')
+outlines = {}
+for way in osmium.FileProcessor(sys.argv[1]).with_locations().with_filter(osmium.filter.IdFilter([150382505, 27510063])):
+    if not way.is_way() or not way.is_closed():
+        continue
+    t = way.tags
+    if way.id == 150382505:
+        if (t.get('building') != 'apartments' or t.get('addr:street') != 'Mansell Street'
+                or set(t.get('addr:postcode', '').split(';')) != guinness):
+            raise ValueError('Review Guinness Court tags')
+    elif t.get('landuse') != 'residential' or t.get('name') != 'Middlesex Street Estate':
+        raise ValueError('Review estate boundary')
+    outlines[way.id] = [(n.lon, n.lat) for n in way.nodes]
+
+with zipfile.ZipFile(sys.argv[2]) as archive:
+    with archive.open('Data/multi_csv/ONSPD_NOV_2026_UK_E.csv') as raw:
+        for row in csv.DictReader(io.TextIOWrapper(raw, encoding='utf-8-sig')):
+            pc = row['pcds']
+            if pc not in east or row['doterm'] or row['lad26cd'] != 'E09000001':
+                continue
+            way_id, name, estate = east[pc]
+            if (row['usrtypind'] != '0' or row['gridind'] != '1'
+                    or not inside(float(row['long']), float(row['lat']), outlines[way_id])):
+                raise ValueError(f'Review location for {pc}')
+            if directory.setdefault(pc, [name, estate]) != [name, estate]:
+                raise ValueError(f'Conflicting estate for {pc}')
+if not east.keys() <= directory.keys():
+    raise ValueError('Review missing estate postcodes')
+
 print(json.dumps(directory, sort_keys=True, indent=2))

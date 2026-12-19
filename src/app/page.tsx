@@ -565,7 +565,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('tdc26-') ? 'Which Teignbridge calendar?' :
                stage.addresses[0]?.uprn.startsWith('bwd-') ? 'Which collection calendar?' :
                stage.addresses[0]?.uprn.startsWith('ip27-day-') ? 'What’s your usual bin day?' :
-               cityBlock ? 'Is this your building?' :
+               cityBlock ? 'Is this your address?' :
                stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
                stage.addresses[0]?.uprn.startsWith('nm27-home-') ? 'Which address?' :
                stage.addresses[0]?.uprn.startsWith('pm-') ? 'Which address?' :
@@ -602,7 +602,7 @@ export default function BinsPage() {
                 : cityBlock && stage.addresses[0]?.uprn.endsWith('-barbican')
                 ? 'Is this your building? Choose it for estimated dates only if you use the standard weekday refuse cupboard service. Some blocks have different arrangements.'
                 : cityBlock
-                ? 'Choose your building for estimated collection dates from the estate timetable. You don’t need your flat number.'
+                ? 'Choose this address only if you use the estate’s doorstep recycling and food collections. Dates are estimated. You don’t need your flat number.'
                 : stage.gssCode===CITY_CODE && !privateFile
                 ? 'The City of London publishes timetables by service. Choose your estate, or tell us whether your private block has a bin store.'
                 : stage.gssCode==='E09000033' && !privateFile && !stage.addresses[0]?.uprn.startsWith('pm-')
@@ -1118,7 +1118,7 @@ export default function BinsPage() {
             : data.uprn.startsWith('sh26-home-')
             ? <>South Hams District Council · <a href="https://waste.southhams.gov.uk/">Find your Recycling and Waste collection day</a>. {data.southHamsCheck && <>Checked {new Date(data.southHamsCheck.verified).toLocaleDateString('en-GB',{dateStyle:'long',timeZone:'Europe/London'})}. {data.southHamsCheck.hasRefuse===false?'The council listed recycling only. Black bin date unknown. Later recycling dates follow the holiday timetable.':'The council listed one recycling date and one black bin date. Later visits use the holiday timetable and fortnightly black bin pattern.'}</>} Food dates are weekly reminders. Garden collections are paused.</>
             : data.gss_code===CITY_CODE && data.uprn.startsWith('city-block-')
-            ? <>Estimated dates for your building from the <a href="https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services">City estate timetable</a>. No collections on Sundays or bank holidays. Check local notices for changes.</>
+            ? <>Estimated dates for your address from the <a href="https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services">City estate timetable</a>. No collections on Sundays or bank holidays. Check local notices for changes.</>
             : dateNotice(data.gss_code);
           const brentwood=data.gss_code==='E07000068';
           const towerGap=providerPoint && data.gss_code==='E09000030' && today<='2027-01-04';
