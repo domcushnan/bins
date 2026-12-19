@@ -51,7 +51,8 @@ export function roundCollections(code:string,day:number,refuse:string,now:Date):
   const visits:BinCollection[]=[];
   for(const row of rows.filter(r=>!r.split && r.date>=londonDateKey(now)).slice(0,6)){
     const add=(bin_type:BinCollection['bin_type'],frequency:BinCollection['frequency'])=>{
-      visits.push({date:row.date,bin_type,frequency,colour:bin_type==='food'?'brown':'unknown',
+      visits.push({date:row.date,bin_type,frequency,colour:bin_type!=='food'?'unknown':
+        code==='W06000023'?'green':code==='W06000013'?'brown':'unknown',
         dateSource:row.confirmed && !(period===3 && bin_type==='general')?'holiday':'estimate'});
     };
     add('recycling','weekly');

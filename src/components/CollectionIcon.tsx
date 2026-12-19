@@ -1,0 +1,38 @@
+import type {BinCollection} from '@/lib/bins/types';
+import {standardContainers,swatch,swatches} from '@/lib/bins/containers';
+import WheelieBin from './WheelieBin';
+
+export default function CollectionIcon({code,event,size}:{code:string;event:BinCollection;size:number}){
+  const containers=standardContainers(code,event);
+  const first=containers[0];
+  const colour=first?swatches[first.colour]:swatch(event.colour);
+  const props={className:'k-bin',width:size,height:size*1.25,viewBox:'0 0 40 50','aria-hidden':true,style:{flexShrink:0}};
+  if(first?.kind==='box')return (
+    <svg {...props} data-container="boxes">
+      {containers.map((box,i)=><g key={box.colour} transform={`translate(0 ${3+i*15})`} fill={swatches[box.colour]}>
+        <path d="M3 2h34l-3 11H6z"/><rect x="1" width="38" height="3" rx="1"/>
+        <rect x="14" y="4" width="12" height="3" rx="1.5" fill="#0004"/>
+      </g>)}
+    </svg>
+  );
+  if(first?.kind==='sack')return (
+    <svg {...props} data-container="sack" fill={colour}>
+      <path d="M15 12 10 3l9 2 10-2-5 9c3 5 14 14 14 26q0 10-18 10T2 38q0-13 13-26"/>
+      <path d="M14 12h12" stroke="#fff" strokeWidth="2"/>
+    </svg>
+  );
+  if(first?.kind==='caddy')return (
+    <svg {...props} data-container="caddy" fill={colour}>
+      <path d="M5 18v-4a15 11 0 0 1 30 0v4" fill="none" stroke="currentColor" strokeWidth="3"/>
+      <path d="M3 17h34l-4 29H7z"/><rect x="1" y="13" width="38" height="6" rx="2"/>
+      <path d="M4 19h32" stroke="#0004" strokeWidth="2"/>
+    </svg>
+  );
+  if(!colour)return (
+    <svg {...props} data-container="unspecified" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+      <rect x="3" y="8" width="34" height="35" rx="5"/>
+      <path d="M4 18h32M12 4v8M28 4v8M12 30l5 5 11-11"/>
+    </svg>
+  );
+  return <WheelieBin colour={colour} lidColour={first?.lid && swatches[first.lid]} size={size}/>;
+}

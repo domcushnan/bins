@@ -355,7 +355,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     if(date<today && !(area==='E07000136' && (date==='2026-12-25'||date==='2026-12-28')) && !(area==='E08000009' && (date==='2026-12-25'||date==='2027-01-01')))continue;
     const label=type.label.trim();
     const add=(bin_type:BinCollection['bin_type'])=>events.push({
-      date,bin_type,frequency:'unknown',colour:'unknown',dateSource,
+      date,bin_type,frequency:'unknown',colour:area==='W06000013' && bin_type==='food'?'brown':'unknown',dateSource,
     });
     if(area==='S12000006'){
       const service=({
@@ -464,8 +464,12 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
         events.push({date,colour,bin_type,frequency:'unknown',dateSource:'council',notes:bin_type==='food'?'Food waste caddy':label+' bin'});
       }else add(bin_type);
     }
-    else if(/^General Rubbish \/ Wheelie bin$/i.test(label)) add('general');
-    else if(/^Recycling and Food Waste$/i.test(label)){add('recycling');add('food');}
+    else if(/^General Rubbish \/ Wheelie bin$/i.test(label))
+      events.push({date,bin_type:'general',frequency:'unknown',colour:'black',dateSource});
+    else if(/^Recycling and Food Waste$/i.test(label)){
+      add('recycling');
+      events.push({date,bin_type:'food',frequency:'unknown',colour:'green',dateSource});
+    }
     else if(/^Garden Waste$/i.test(label)) add('garden');
     else if(/^Purple Bags?$/i.test(label)) events.push({date,bin_type:'other',frequency:'unknown',
       colour:'purple',dateSource:'council',notes:'Purple bags'});

@@ -1,0 +1,44 @@
+import {expect,it} from 'vitest';
+import {standardContainers,swatch} from '../containers';
+import {collectionLabel} from '../collection-label';
+import {mapEvents} from '../uk-bin-day';
+import {roundCollections} from '../welsh-rounds';
+import type {BinCollection} from '../types';
+
+const powys='W06000023';
+const now=new Date('2026-12-19T08:00Z');
+const event:BinCollection={bin_type:'recycling',date:'2026-12-21',dateSource:'calendar',frequency:'unknown',colour:'unknown'};
+
+it('keeps three Powys boxes on one recycling date and the caddy separate',()=>{
+  const dates=['General Rubbish / Wheelie bin','Recycling and Food Waste'].map(label=>({date:event.date,type:{label}}));
+  const rows=mapEvents({uprn:'12345678',council:powys,dates},'12345678',now);
+  expect(rows.map(c=>[c.bin_type,c.colour])).toEqual([['general','black'],['recycling','unknown'],['food','green']]);
+  expect(rows.map(c=>standardContainers(powys,c).map(v=>v.colour))).toEqual([['black'],['red','blue','aqua'],['green']]);
+  expect(rows.map(c=>collectionLabel(powys,c))).toEqual(['Black bin · General waste','Recycling boxes','Green food caddy']);
+});
+it('keeps sacks distinct and leaves the estimated refuse container open',()=>{
+  expect(standardContainers(powys,{...event,bin_type:'other',colour:'purple'})[0].kind).toBe('sack');
+  const dates=roundCollections(powys,0,'2026-12-14',now);
+  expect(dates.find(c=>c.bin_type==='food')?.colour).toBe('green');
+  expect(standardContainers(powys,dates.find(c=>c.bin_type==='general')!)).toEqual([]);
+});
+it('separates the recycling lid from the bin and scopes it to Nottingham',()=>{
+  const row={...event,colour:'brown'};
+  expect(standardContainers('E06000018',row)[0]).toMatchObject({kind:'bin',colour:'brown',lid:'grey'});
+  expect(standardContainers('E07000033',row)).toEqual([]);
+  expect(standardContainers('E07000033',{...row,bin_type:'food'})[0].kind).toBe('caddy');
+});
+it('never picks a default colour by waste stream',()=>{
+  for(const value of ['','unknown','unlisted','constructor','__proto__'])expect(swatch(value)).toBeUndefined();
+  expect(swatch(' Burgundy ')).toBe('#851e42');
+});
+
+it('preserves Bridgend reminders and allows both Denbighshire caddies',()=>{
+  const br='W06000013',den='W06000004';
+  const food=(code:string)=>roundCollections(code,0,'',now).find(c=>c.bin_type==='food')!;
+  expect(food(br).colour).toBe('brown');
+  expect(standardContainers(br,food(br))[0].kind).toBe('caddy');
+  expect(collectionLabel(br,{...food(br),dateSource:'calendar',notes:'Food caddy (kerbside reminder)'})).toContain('reminder');
+  expect(food(den).colour).toBe('unknown');
+  expect(collectionLabel(den,food(den))).toContain('Orange body or lid');
+});

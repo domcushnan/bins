@@ -1,0 +1,47 @@
+import type {BinCollection} from './types';
+
+export const swatches = {
+  black:'#1a1a1a', blue:'#1d4ed8', green:'#16a34a', brown:'#92400e', red:'#dc2626',
+  purple:'#7c3aed', grey:'#6b7280', gray:'#6b7280', yellow:'#ca8a04', orange:'#ea580c',
+  white:'#e5e7eb', silver:'#9ca3af', aqua:'#19b8c2', burgundy:'#851e42',
+};
+type Colour = keyof typeof swatches;
+export type Container = {
+  kind:'bin'|'box'|'caddy'|'sack';
+  colour:Colour;
+  lid?:Colour;
+  contents:string;
+};
+export const powysPolicy='https://en.powys.gov.uk/article/10358/Kerbside-Collection-Policy';
+export const powysBoxes:Container[]=[
+  {kind:'box',colour:'red',contents:'Plastics, cans and cartons'},
+  {kind:'box',colour:'blue',contents:'Paper and card'},
+  {kind:'box',colour:'aqua',contents:'Glass bottles and jars'},
+];
+
+export function swatch(value:string){
+  if(!value)return undefined;
+  const key=value.trim().toLowerCase();
+  return Object.hasOwn(swatches,key)?swatches[key as Colour]:undefined;
+}
+
+// Council guidance describes the standard kerbside service. It cannot
+// establish a household's round or the equipment at a communal bin store.
+export function standardContainers(code:string,c:BinCollection):Container[]{
+  if(code==='W06000023'){
+    if(c.bin_type==='recycling')return powysBoxes;
+    if(c.bin_type==='food')return [{kind:'caddy',colour:'green',contents:'Food waste'}];
+    if(c.bin_type==='other' && c.colour==='purple')return [{kind:'sack',colour:'purple',contents:'General waste'}];
+    if(c.bin_type==='general' && c.dateSource==='council' && c.colour==='black')
+      return [{kind:'bin',colour:'black',contents:'General waste'}];
+  }
+  // https://www.nottinghamcity.gov.uk/media/t5hcpi3q/s46-final-240919.pdf
+  if(code==='E06000018' && c.dateSource==='calendar'){
+    if(c.bin_type==='general')return [{kind:'bin',colour:'green',contents:'General waste'}];
+    if(c.bin_type==='recycling')return [{kind:'bin',colour:'brown',lid:'grey',contents:'Recycling'}];
+  }
+  // https://www.bridgend.gov.uk/residents/recycling-and-waste/recycling-collections
+  if(c.bin_type==='food' && (code==='W06000013'||(code==='E07000033' && c.colour==='brown')))
+    return [{kind:'caddy',colour:'brown',contents:'Food waste'}];
+  return [];
+}

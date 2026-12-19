@@ -1,5 +1,8 @@
 'use client';
 
+import {swatches as COLOUR_SWATCH, powysBoxes, powysPolicy} from '@/lib/bins/containers';
+import CollectionIcon from '@/components/CollectionIcon';
+
 import {westPicker} from '@/lib/bins/west-oxfordshire-picker';
 import WestOxfordshirePicker from '@/components/WestOxfordshirePicker';
 import BostonChanges from '@/components/BostonChanges';
@@ -56,41 +59,6 @@ import {
 import { AccountPill, SaveAddress, useAccount } from '@/components/AccountBits';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const COLOUR_SWATCH: Record<string, string> = {
-  black:  '#1a1a1a',
-  blue:   '#1d4ed8',
-  green:  '#16a34a',
-  brown:  '#92400e',
-  red:    '#dc2626',
-  purple: '#7c3aed',
-  grey:   '#6b7280',
-  gray:   '#6b7280',
-  yellow: '#ca8a04',
-  orange: '#ea580c',
-  white:  '#e5e7eb',
-  silver: '#9ca3af',
-};
-
-// Generic fallback colours by bin type, used when the council doesn't specify.
-// Most councils use these standard colours, but adapters should override with
-// their actual colours where known.
-const BIN_TYPE_COLOUR_FALLBACK: Record<string, string> = {
-  general:   '#1a1a1a', // black/grey wheelie bin
-  recycling: '#1d4ed8', // blue bin (most common)
-  garden:    '#92400e', // brown bin
-  food:      '#16a34a', // green caddy
-  glass:     '#6b7280', // grey/black box
-  clinical:  '#ca8a04', // yellow
-  other:     '#6b7280',
-};
-
-function swatchColor(colour: string, binType?: string): string {
-  if (colour && colour !== 'unknown') {
-    return COLOUR_SWATCH[colour.toLowerCase()] ?? '#9ca3af';
-  }
-  return binType ? (BIN_TYPE_COLOUR_FALLBACK[binType] ?? '#9ca3af') : '#9ca3af';
-}
 
 // Stable pick so the line doesn't change every time the clock re-renders.
 function pick(lines: string[], seed: string): string {
@@ -1176,7 +1144,7 @@ export default function BinsPage() {
                     <div className="k-next-bins">
                       {first.collections.map((c, idx) => (
                         <div className="k-next-bin" key={idx} style={{ animationDelay: `${200 + idx * 120}ms` }}>
-                          <WheelieBin colour={swatchColor(c.colour, c.bin_type)} size={first.collections.length > 2 ? 40 : 52} />
+                          <CollectionIcon code={data.gss_code} event={c} size={first.collections.length > 2 ? 40 : 52} />
                           <span>{labelFor(c)}</span>
                         </div>
                       ))}
@@ -1230,6 +1198,17 @@ export default function BinsPage() {
                 </section>
               )}
 
+              {powys && data.collections.some(c=>c.bin_type==='recycling') && (
+                <details className="k-card k-somerset">
+                  <summary>Which Powys recycling boxes should I put out?</summary>
+                  <p>For standard kerbside collections, sort recycling into these boxes.</p>
+                  <ul>{powysBoxes.map(box=><li key={box.colour}>
+                    <strong>{box.colour[0].toUpperCase()+box.colour.slice(1)} box</strong> · {box.contents}
+                  </li>)}</ul>
+                  <p>Use the net on the red box and the lid on the blue box. Food goes in the separate green caddy.</p>
+                  <p>Shared bins may differ. <a href={powysPolicy}>Powys collection policy</a></p>
+                </details>
+              )}
               {isToday && !rest.length && !windows.length && !stage.weekdayOnly && (
                 <p className="k-hint">No dates after today are listed. Check again for later collections.</p>
               )}
@@ -1291,7 +1270,7 @@ export default function BinsPage() {
                             <div className="k-chips">
                               {bins.map((c, idx) => (
                                 <span className="k-chip" key={idx}>
-                                  <WheelieBin colour={swatchColor(c.colour, c.bin_type)} size={14} />
+                                  <CollectionIcon code={data.gss_code} event={c} size={14} />
                                   {labelFor(c)}
                                   {westminster && c.collectionTimes?.length ? <em>{c.collectionTimes.join(', ')}</em> : null}
                                   {!westminster && c.frequency !== 'unknown' && !(data.gss_code==='E07000120' && c.frequency==='monthly') && <em>{c.frequency==='four-weekly' || (['S12000041','S12000006'].includes(data.gss_code) && c.frequency==='monthly') ? 'every four weeks' : c.frequency}</em>}

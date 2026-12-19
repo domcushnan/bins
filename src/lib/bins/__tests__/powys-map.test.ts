@@ -601,7 +601,7 @@ it('keeps Bridgend kerbside guidance with recycling through a holiday move and d
   expect(collectionLabel(council,food()[0])).toBe('Food caddy (kerbside reminder)');
   dates.push(row('2026-12-28','Food Waste'));
   expect(food()).toEqual([expect.objectContaining({date:'2026-12-28',dateSource:'council'})]);
-  expect(collectionLabel(council,food()[0])).toBe('Food waste');
+  expect(collectionLabel(council,food()[0])).toBe('Brown food caddy');
 });
 
 it('keeps East Renfrewshire put-out days separate from a confirmed visit and pauses brown bins',()=>{

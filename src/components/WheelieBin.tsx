@@ -8,8 +8,8 @@ function shade(hex: string, amount: number): string {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
-export default function WheelieBin({ colour, size = 48, label }: { colour: string; size?: number; label?: string }) {
-  const lid = shade(colour, 0.25);
+export default function WheelieBin({ colour, lidColour, size = 48, label }: { colour: string; lidColour?: string; size?: number; label?: string }) {
+  const lid = lidColour ?? shade(colour, 0.25);
   const light = colour.toLowerCase() === '#e5e7eb';
   return (
     <svg

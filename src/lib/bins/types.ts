@@ -23,6 +23,7 @@ export interface BinAddress {
 }
 
 export interface BinCollection {
+  standardContainers?: import('./containers').Container[]
   bin_type: 'general' | 'recycling' | 'garden' | 'food' | 'glass' | 'clinical' | 'other'
   date: string           // ISO date YYYY-MM-DD
   colour: string         // e.g. "black", "blue", "green"
@@ -41,6 +42,7 @@ export interface CollectionWindow {
 }
 
 export interface BinSchedule {
+  containerPolicy?: string
   bolsoverCalendar?: 'A' | 'B'
   rotherCopy?: true
   // Hillingdon's optional planning view never contributes to the next collection.
