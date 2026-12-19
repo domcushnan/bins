@@ -6,7 +6,7 @@ import {rotherChecked,rotherExpiry} from '../rother-checked';
 import {readCopy} from '../device-calendar';
 
 const place={gss_code:'E07000064',postcode:'TN33 0BD',council_name:'Rother',latitude:50.916017,longitude:0.49578};
-const now=new Date('2026-12-19T08:00:00Z');
+const now=new Date('2026-12-19T11:00:00Z');
 
 it('uses the checked Rother dates for one offered home only, including the separate food day',async()=>{
   const offers=await mapPoints(place);
@@ -29,6 +29,9 @@ it('uses the checked Rother dates for one offered home only, including the separ
 });
 
 it.each([
+  ['TN31 7BH',50.953521,0.723190,38,'2026-12-21'],
+  ['TN36 4LP',50.918411,0.726119,27,'2026-12-21'],
+  ['TN5 7FE',51.053803,0.444960,25,'2026-12-24'],
   ['TN40 2GR',50.854308,0.488192,50,'2026-12-22'],
   ['TN40 2RA',50.853415,0.496315,3,'2026-12-22'],
   ['TN40 1SX',50.842826,0.49139,74,'2026-12-22'],
@@ -53,4 +56,15 @@ it('keeps the public coverage cutoff tied to the last complete Rother example',(
 it('expires a date at London midnight including both clock changes',()=>{
   expect(rotherExpiry('2027-03-28')).toBe('2027-03-28T23:00:00.000Z');
   expect(rotherExpiry('2027-10-31')).toBe('2027-11-01T00:00:00.000Z');
+});
+
+it('retains both Thursday services until midnight, then only the January visit',async()=>{
+  const offers=await mapPoints({...place,postcode:'TN5 7FE',latitude:51.053803,longitude:0.444960});
+  const upcoming=(day:string)=>offers.flatMap(o=>rotherChecked(o,new Date(day))?.collections??[])
+    .map(c=>[c.date,c.bin_type]);
+  expect(upcoming('2026-12-24T23:59Z')).toEqual([
+    ['2026-12-24','food'],['2026-12-24','recycling'],['2027-01-04','general'],
+  ]);
+  expect(upcoming('2026-12-25T00:00Z')).toEqual([['2027-01-04','general']]);
+  expect(upcoming('2027-01-05T00:00Z')).toEqual([]);
 });

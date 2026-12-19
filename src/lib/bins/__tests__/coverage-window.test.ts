@@ -45,14 +45,16 @@ it('keeps the St Mary’s weekly estimates after the festive dates expire',()=>{
 
 it('reports partial Rother coverage once no checked home retains all three next visits',()=>{
   expect(coverageResult('E07000064','verified','2026-12-23')).toBe('verified');
-  expect(coverageResult('E07000064','verified','2026-12-24')).toBe('partial');
+  expect(coverageResult('E07000064','verified','2026-12-24')).toBe('verified');
+  expect(coverageResult('E07000064','verified','2026-12-25')).toBe('partial');
 });
 
 it('keeps South Hams calendars after the checked recycling dates pass',()=>{
   const result=(d:string)=>coverageResult('E07000044','verified',d);
   expect(result('2026-12-22')).toBe('verified');
   expect(result('2026-12-23')).toBe('verified');
-  expect(result('2026-12-24')).toBe('partial');
+  expect(result('2026-12-24')).toBe('verified');
+  expect(result('2026-12-25')).toBe('partial');
   expect(result('2026-12-31')).toBe('partial');
   expect(result('2027-01-01')).toBe('calendar');
   expect(result('2027-01-16')).toBe('calendar');

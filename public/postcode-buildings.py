@@ -206,6 +206,11 @@ def join(area):
 def publish(groups,filename):
  result={}
  blocked=[
+   # TN31 7BH council label disagreements, 19 December 2026.
+   "39d153e4b74263c3514dff30086e8d53",
+   "e05a1239a99338b7aee4bb6173c729b0",
+   "1811791b7a483d06a1a8cb5da33d7528",
+   "8ce499c2704674f452f100bf3d5f275a",
    "ba524a33d642df1dee43ee0b776e0482",
    "3df1e1102c2feeb7c0735c230a11f421",
    "173ff1a966bbf0f9237d7f28f99d378d",

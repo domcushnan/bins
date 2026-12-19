@@ -1,4 +1,4 @@
-"""Local Chrome comparison for the four existing Rother samples. Never publishes."""
+"""Local Chrome comparison for the seven existing Rother samples. Never publishes."""
 import datetime as dt
 import hashlib
 import json
@@ -8,7 +8,7 @@ import sys
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/lib/bins'
-POSTCODES = ('TN33 0BD', 'TN40 1SX', 'TN40 2RA', 'TN40 2GR')
+POSTCODES = ('TN33 0BD', 'TN40 1SX', 'TN40 2RA', 'TN40 2GR', 'TN31 7BH', 'TN36 4LP', 'TN5 7FE')
 URL = 'https://www.rother.gov.uk/whenismybinday'
 LONDON = ZoneInfo('Europe/London')
 SERVICES = {'refuse': 'general', 'food waste': 'food', 'recycling': 'recycling'}

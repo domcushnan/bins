@@ -33,9 +33,9 @@ class RotherTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 offered_index(options, home, 'AA1 1AA')
 
-    def test_all_four_stored_labels_still_match(self):
+    def test_all_seven_stored_labels_still_match(self):
         from rother_check import sources
         targets = list(sources())
-        self.assertEqual(len(targets), 4)
+        self.assertEqual(len(targets), 7)
         for _, previous, _, label in targets:
             self.assertEqual(previous['label'], label)
