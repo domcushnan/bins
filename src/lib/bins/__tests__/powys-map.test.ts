@@ -766,7 +766,11 @@ it('keeps both Blackpool presentation options when the calendar cannot identify 
 });
 
 it.each([
-  ['PE21 7NJ','E07000136',5,52.957022,-0.032802],
+  ['PE21 7RF','E07000136',22,52.965744,-0.024678],
+  ['PE21 7FU','E07000136',4,52.954970,-0.038106],
+  ['PE21 7FY','E07000136',6,52.955091,-0.037267],
+  ['PE21 7NR','E07000136',13,52.956308,-0.036348],
+  ['PE21 7NJ','E07000136',18,52.957022,-0.032802],
   ['NG34 7PA','E07000139',5,52.994215,-0.41827],
   ['S80 1NA','E07000171',89,53.302119,-1.130842],
 ] as const)('keeps unique East Midlands building labels scoped to %s',async(postcode,gss_code,count,latitude,longitude)=>{

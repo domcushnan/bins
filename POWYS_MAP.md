@@ -536,3 +536,13 @@ Where two corroborating addresses are missing within the same postcode, a number
 No property references or calendar contents are distributed in this list. The selected address goes to Binable only after consent. The provider's dates can conflict, particularly at New Year.
 
 © OpenStreetMap contributors under ODbL. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.
+
+### Boston postcode checks, 19 December 2026
+
+425 numbered matches in 42 postcode units supersede the Boston total above. The September 2026 ONS UPRN Directory checks the authority and postcode of every match and can supply a missing postcode for a single residential footprint. The 46 additions have a house number and street from OpenStreetMap, a unique OS Open UPRN point and at least two nearby labels on the same street and postcode. They span five active small-user postcodes in the November ONSPD. These are candidate homes. Only an individual selection requests dates.
+
+Rebuild with the Lincolnshire extract, December OS Open UPRN and the LAD26 Boston boundary in British National Grid.
+
+```sh
+python public/numbered-buildings.py uprn.zip boston.json src/lib/bins/boston-buildings.json lincolnshire.osm.pbf --code E07000136 --onsud ud.zip
+```
