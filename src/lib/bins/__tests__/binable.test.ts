@@ -119,6 +119,13 @@ it('keeps Edinburgh provider dates separate from street estimates and refuses su
   expect(binableEvents({...raw,provider},expected,now)).toEqual([]);
   for(const date of ['2026-12-25','2027-01-01']){
     expect(binableEvents({...raw,collections:{residualWaste:{dates:[date]}}},expected,now)).toEqual([]);
+    const visits=binableEvents({...raw,collections:{
+      reusableMaterials:{dates:[date]},bio:{dates:['2026-12-24','2026-12-31','2027-01-07','2027-01-14']},
+    }},expected,now);
+    expect(visits.map(c=>c.date)).toEqual(['2026-12-24','2026-12-31','2027-01-07','2027-01-14']);
+    // Device copies retain service fields but strip the optional equipment array.
+    expect(collectionLabel('S12000036',visits[0])).toBe('Food waste · Grey outdoor food bin');
+    expect(collectionLabel('S12000036',visits[3])).toBe('Organic waste (type unconfirmed)');
   }
 });
 

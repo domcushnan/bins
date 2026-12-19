@@ -90,8 +90,10 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
         if(date>=today)events.push({date,bin_type:'food',notes:'Food waste',colour,dateSource:'calendar',frequency:'unknown'});
         continue;
       }
-      // A normal Friday cannot be treated as a firm collection over Christmas.
-      if(edinburgh && (date==='2026-12-25'||date==='2027-01-01'))return [];
+      // https://www.edinburgh.gov.uk/festivedates
+      // Omit cancelled Fridays without losing independent services. A wheelie
+      // bin has a two-day window and city-centre boxes follow another schedule.
+      if(edinburgh && (date==='2026-12-25'||date==='2027-01-01'))continue;
       // Keep yesterday only for determining whether today's service is disputed.
       const paired=nottingham && today==='2027-01-02' && date==='2027-01-01' && group.dates.includes(today);
       if(date>=today || paired)events.push({...(notes?{notes}:{}),date,bin_type,colour,dateSource:'calendar',frequency:'unknown'});

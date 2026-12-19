@@ -1,3 +1,4 @@
+import {standardContainers} from './containers';
 import {isAddressMap,numberedArea} from '@/lib/bins/map-codes';
 import {bostonPaperLabel} from './boston-holidays';
 import {residentInfo} from './resident-rounds';
@@ -217,7 +218,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
     if (c.bin_type==='recycling' && c.notes==='Green bin') return 'Green bin · Recycling';
   }
   if (code==='S12000036' && c.dateSource==='calendar'){
-    const item=c.standardContainers?.[0];
+    const item=standardContainers(code,c)[0];
     if(item?.colour==='grey' && c.bin_type==='food')return 'Food waste · Grey outdoor food bin';
     if(item?.colour==='grey' && c.bin_type==='general')return 'General waste · Grey wheelie bin';
     if(item?.colour==='green' && c.bin_type==='recycling')return 'Mixed recycling · Green bin';
