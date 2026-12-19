@@ -4,6 +4,16 @@ import type {BinCollection} from '../types';
 import type {BinAdapter} from './base';
 import open from '../../../../public/bucks-open.json';
 import days from '../bucks-days.json';
+import areas from '../bucks-areas.json';
+import type {BucksArea} from '../types';
+
+// See scripts/bucks-areas.py. No weekday or rotation is inferred from a district.
+const north=new Set(areas.north.split(' '));
+const south=new Set(areas.south.split(' '));
+export function bucksArea(postcode:string):BucksArea{
+  const pc=postcode.replace(/\s/g,'').toUpperCase();
+  return north.has(pc)?'north':south.has(pc)?'south':'unknown';
+}
 
 // https://www.buckinghamshire.gov.uk/waste/christmas-collections/
 // The revised dates apply to normal service days, not to specific bin colours.
@@ -24,6 +34,7 @@ export const bucksEnd='2027-01-16';
 export function bucksOptions(postcode:string,now=new Date()){
   const today=londonDateKey(now);
   if(today<start || today>bucksEnd)return [];
+  const area=bucksArea(postcode);
   const groups=weekdays.map(day=>({day,display:day}));
   // Three open labels matched the September North round layer by open
   // reference. Week 1 has no verified epoch. Always ask for the rotation.
@@ -54,7 +65,7 @@ export function bucksOptions(postcode:string,now=new Date()){
       const bin=mode==='general'?'General waste':mode==='recycling'?'Recycling':'Food waste only';
       const option=mode==='food'?bin:bin+' on '+anchor+' December 2026';
       const uprn='bucks-'+hash(postcode+'/'+display+'/'+mode);
-      return [{address:{postcode,display:display+' | '+option,uprn},collections}];
+      return [{address:{postcode,display:display+' | '+option,uprn},collections:collections.map(c=>({...c,bucksArea:area}))}];
     });
   });
 }

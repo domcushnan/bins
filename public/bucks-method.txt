@@ -1,0 +1,21 @@
+Buckinghamshire standard household containers
+
+The 2026 council policy uses the pre-2020 Aylesbury Vale boundary for the north.
+Chiltern, South Bucks and Wycombe form the south.
+https://www.buckinghamshire.gov.uk/waste-and-recycling/bin-collections/household-waste-collection-policy-2026/
+https://www.buckinghamshire.gov.uk/waste/bin-collections/waste-collection-policy-2026/your-bins-and-containers/
+
+We suggest an area only when the November 2026 ONS Postcode Directory
+active small-user postcode centre (grid indicator 1) and all its September
+2026 ONS UPRN Directory points are in Buckinghamshire and more than
+100 metres inside the same service area. We use the December 2019
+district boundaries (UK BFC) in British National Grid coordinates.
+https://www.arcgis.com/home/item.html?id=9cb3c710143649499ff6acaca927d205
+
+The suggestion is for container guidance only. Your date selection is separate.
+No property references or household service assignments are in this area table.
+
+Source: Office for National Statistics licensed under the Open Government Licence v.3.0.
+Contains OS data © Crown copyright and database right 2026.
+Contains Royal Mail data © Royal Mail copyright and Database right 2026.
+Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.

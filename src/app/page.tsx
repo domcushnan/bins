@@ -1,6 +1,8 @@
 'use client';
 
 import {swatches as COLOUR_SWATCH, powysBoxes, powysPolicy, deanRecycling, cotswoldRecycling, cotswoldGuide} from '@/lib/bins/containers';
+import type {BucksArea} from '@/lib/bins/types';
+import BucksContainers from '@/components/BucksContainers';
 import CollectionIcon from '@/components/CollectionIcon';
 
 import {westPicker} from '@/lib/bins/west-oxfordshire-picker';
@@ -188,7 +190,7 @@ type Stage =
   | { name: 'addresses'; westDay?:string; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress; refresh:boolean }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; somersetDays?:Record<string,string>; blackpoolBins?:boolean; greenReminder?:boolean; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; bucksArea?:BucksArea; somersetDays?:Record<string,string>; blackpoolBins?:boolean; greenReminder?:boolean; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -814,7 +816,11 @@ export default function BinsPage() {
             const q=somersetOptions(c);
             return q && q.listed>=londonDateKey(now)?[{...q,service:BIN_LABEL[c.bin_type]}]:[];
           }):[];
-          const visits=somerset?somersetDisplay(data.collections,answered):data.collections;
+          const showBucks=data.gss_code==='E06000060' && data.uprn.startsWith('bucks-') && !privateFile;
+          const suggestedBucks=data.collections[0]?.bucksArea??'unknown';
+          const selectedBucks=stage.bucksArea??suggestedBucks;
+          const visits=somerset?somersetDisplay(data.collections,answered)
+            : showBucks?data.collections.map(c=>({...c,bucksArea:selectedBucks})):data.collections;
           const days = upcomingCollectionDays([...visits,...extra], now);
           const later=data.gss_code==='E09000017' && data.provider==='uk-bin-day'
             ? upcomingCollectionDays(data.laterTimetable??[],now) : [];
@@ -1257,6 +1263,8 @@ export default function BinsPage() {
                 </section>
               )}
 
+              {showBucks && <BucksContainers area={selectedBucks} suggested={suggestedBucks}
+                change={bucksArea=>setStage({...stage,bucksArea})}/>}
               {data.gss_code==='E06000004' && providerPoint && (
                 <details className="k-card k-somerset">
                   <summary>Which Stockton containers should I put out?</summary>

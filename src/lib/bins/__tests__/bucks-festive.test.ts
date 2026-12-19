@@ -46,3 +46,14 @@ it('uses only offline offered choices for the same postcode',async()=>{
     expect((await bucksFestive.lookupSelection!(pc,home.uprn))?.collections).toHaveLength(8);
   }finally{vi.useRealTimers();}
 });
+
+it('distinguishes the former district equipment without assigning a rotation',()=>{
+  const north=bucksOptions('HP19 9RU',now)[0].collections;
+  const south=bucksOptions('HP11 2SR',now).find(o=>o.address.display.startsWith('Thursday | General'))!.collections;
+  const times=(rows:typeof north)=>rows.map(c=>[c.date,c.bin_type,c.dateSource]);
+  expect(times(north)).toEqual(times(south));
+  expect(collectionLabel(code,north[0])).toBe('Recycling · Green bin with blue lid (estimated)');
+  expect(collectionLabel(code,south[0])).toBe('Recycling · Blue bin and black paper box (estimated)');
+  expect(collectionLabel(code,north[3])).toBe('Green food caddy · Holiday timetable');
+  expect(collectionLabel(code,south[3])).toBe('Brown food caddy · Holiday timetable');
+});

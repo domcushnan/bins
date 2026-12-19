@@ -16,10 +16,10 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
       <circle cx="30" cy="44" r="4" fill="currentColor"/>
     </svg>
   );
-  if(first?.kind==='bin' && first.lid && containers[1]?.kind==='box')return (
+  if(first?.kind==='bin' && containers[1]?.kind==='box')return (
     <svg {...props} data-container="bin-and-box">
       <path d="M4 7h25l-2 34H7z" fill={colour}/>
-      <path d="M2 3h29v6H2z" fill={swatches[first.lid]}/>
+      <path d="M2 3h29v6H2z" fill={first.lid?swatches[first.lid]:colour}/>
       <circle cx="9" cy="43" r="4" fill={colour}/>
       <path d="M15 32h24l-2 14H17zM14 30h26v3H14z" stroke="#94a3b8" fill={swatches[containers[1].colour]}/>
     </svg>

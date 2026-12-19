@@ -47,7 +47,14 @@ export function collectionLabel(code: string, c: BinCollection): string {
   }
   if(code==='E09000020' && c.bin_type==='garden')return c.notes??'Garden waste (subscribers only)';
   if(code==='E07000117'||code==='E07000137'||code==='E06000006'||code==='E07000123'||code==='E07000038'||code==='E07000119')return (c.notes??BIN_LABEL[c.bin_type])+' (estimated)';
-  if(code==='E06000060')return BIN_LABEL[c.bin_type]+(c.dateSource==='holiday'?' · Holiday timetable':' (estimated)');
+  if(code==='E06000060'){
+    const north=c.bucksArea==='north';
+    const label=!north && c.bucksArea!=='south' ? BIN_LABEL[c.bin_type]
+      : c.bin_type==='food' ? (north?'Green food caddy':'Brown food caddy')
+      : c.bin_type==='recycling' ? (north?'Recycling · Green bin with blue lid':'Recycling · Blue bin and black paper box')
+      : c.bin_type==='general' ? (north?'Green rubbish bin':'Black rubbish bin') : BIN_LABEL[c.bin_type];
+    return label+(c.dateSource==='holiday'?' · Holiday timetable':' (estimated)');
+  }
   if((code==='E07000145'||code==='E07000044'||code==='E09000010'||code==='E08000030'||code==='E07000225'||code==='E07000045'||code==='E07000086'||code==='E06000043') && c.notes)return c.notes;
   // https://www.canterbury.gov.uk/bins-and-waste/buy-new-bin-or-box/what-goes-your-bins-or-boxes
   // The combined recycling date does not identify a single container.
