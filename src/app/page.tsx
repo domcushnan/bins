@@ -882,7 +882,7 @@ export default function BinsPage() {
             ? 'Next collections from Brighton & Hove City Council. Garden waste is for subscribers only.'
             : stage.street ? <>Council calendar {stage.street.name} for <a href={stage.street.url}>your street</a>. Put bins out by 7am. Green bins are for subscribers only. Shared bins may differ.</>
             : matchedBags
-            ? <>Uplands · This home matched green week on 23 December. The <a href="https://swanseabaynews.com/bin-day-christmas-changes-in-swansea-npt-and-carmarthenshire/">holiday timetable</a> moves pink week from 30 to 31 December. Put food out each week. Keep paper separate from metal, glass and foil.</>
+            ? <>Uplands · This home matched green week on 23 December. MY BIN.DAY listed bag colours through 10 February for this postcode and house number. The <a href="https://swanseabaynews.com/bin-day-christmas-changes-in-swansea-npt-and-carmarthenshire/">holiday timetable</a> moves pink week from 30 to 31 December. Food dates from January are weekly estimates. Keep paper separate from metal, glass and foil.</>
             : data.uprn.startsWith('iow26-home-')
             ? <>Isle of Wight · Rubbish and recycling dates matched a MY BIN.DAY postcode and house number check on 18 December. Weekly food waste dates are estimated. Put bins out by 7am.</>
             : data.uprn.startsWith('tdc26-home-')

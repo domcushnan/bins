@@ -1,3 +1,4 @@
+import {lastBagDate,lastBlackDate} from './uplands-bags';
 import rother from './rother-checked.json';
 
 // Last published day across the checked samples in each time-limited area.
@@ -21,7 +22,7 @@ export const checkedThrough:Record<string,string>={
     E09000010:'2027-01-09',
     E07000044:'2027-01-16',
     E07000145:'2027-01-02',
-    E07000045:'2027-03-31', W06000011:'2026-12-31', E07000079:'2027-01-14', E06000046:'2027-03-25',
+    E07000045:'2027-03-31', W06000011:lastBagDate, E07000079:'2027-01-14', E06000046:'2027-03-25',
     E09000020:'2027-03-31', E07000119:'2027-03-25', E07000038:'2027-01-15', E06000060:'2027-01-16', N09000008:'2027-01-15', N09000010:'2027-04-22', E07000202:'2027-01-14', E06000008:'2027-05-31', E06000051:'2027-03-17',
   };
 
@@ -44,7 +45,7 @@ export function coverageResult(code:string,result:string,today:string){
   // After Larne's final blue and brown visits, only partial schedules remain.
   if(code==='N09000008' && result==='verified' && today>'2027-01-06' && withinCoverageWindow(code,today))return 'partial';
   // Only the pink collection remains after the black and green bag visit.
-  if(code==='W06000011' && result==='verified' && today>'2026-12-23' && withinCoverageWindow(code,today))return 'partial';
+  if(code==='W06000011' && result==='verified' && today>lastBlackDate && withinCoverageWindow(code,today))return 'partial';
   // Other printed calendars outlast the checked Teignbridge rounds.
   if(code==='E07000045' && result==='verified' && today>'2027-03-23' && withinCoverageWindow(code,today)){
     return today==='2027-03-24'?'partial':'calendar';

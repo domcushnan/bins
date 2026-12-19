@@ -73,6 +73,8 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
   const prefix = warning ? warning + ' — ' : '';
   const source = [
     council,
+    code==='W06000011' && collections.some(c=>c.dateSource==='calendar')
+      ? 'Bag weeks matched a MY BIN.DAY postcode and house number check. Food dates from January are weekly estimates.' :
     wightMatch ? 'Rubbish and recycling matched a MY BIN.DAY address check. Weekly food dates are estimated.' : dateNotice(code),
     code==='E09000030' && collections[0]?.notes?.match(/^\d\d:\d\d–\d\d:\d\d and \d\d:\d\d–\d\d:\d\d$/)?.[0],
     stale && 'The latest council check failed. Dates may have changed.',

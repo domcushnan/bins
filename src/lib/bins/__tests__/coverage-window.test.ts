@@ -14,7 +14,7 @@ it.each([
   ['E07000080','2027-01-02','2027-01-03'],
   ['E07000181','2027-03-31','2027-04-01'],
   ['E07000045','2027-03-31','2027-04-01'],
-  ['W06000011','2026-12-31','2027-01-01'],
+  ['W06000011','2027-02-10','2027-02-11'],
   ['E07000079','2027-01-14','2027-01-15'],
   ['E06000046','2027-03-25','2027-03-26'],
   ['E09000020','2027-03-31','2027-04-01'],
@@ -78,8 +78,9 @@ it('downgrades Teignbridge after its checked household rounds end',()=>{
 it('shows partial coverage once the checked Swansea black bags have gone',()=>{
   const result=(date:string)=>coverageResult('W06000011','verified',date);
   expect(result('2026-12-23')).toBe('verified');
-  expect(result('2026-12-24')).toBe('partial');
-  expect(result('2027-01-01')).toBe('unresolved');
+  expect(result('2027-02-03')).toBe('verified');
+  expect(result('2027-02-04')).toBe('partial');
+  expect(result('2027-02-11')).toBe('unresolved');
 });
 
 it('keeps the live Mid Sussex property service when the separate festive timetable ends',()=>{

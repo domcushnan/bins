@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {uplandsBags} from '../uplands-bags';
+import {bagVisit,lastBagDate,uplandsCalendar,uplandsBags} from '../uplands-bags';
 import type {BinCollection} from '../types';
 import {streets} from '../../../../public/uplands-open.json';
 import {londonDateKey} from '../collection-time';
@@ -14,23 +14,34 @@ const greenOn23=new Set([
   '155d6b75749d7fbdb453d3ef',
   '1f893cb3156a3ac3d60a4472',
 ]);
-export const uplandsEnd='2026-12-31';
+const festiveEnd='2026-12-31';
+function checked(home:{postcode:string,display:string}){
+  return greenOn23.has(createHash('sha256').update(home.postcode+'/'+home.display).digest('hex').slice(0,24));
+}
 export function uplandsHomes(pc:string,now=new Date()){
   const postcode=pc.toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
-  if(!Object.hasOwn(streets,postcode)||londonDateKey(now)>uplandsEnd)return [];
+  const today=londonDateKey(now);
+  if(!Object.hasOwn(streets,postcode)||today>lastBagDate)return [];
   return streets[postcode as keyof typeof streets].map(display=>({
     postcode,display,uprn:'sw26-'+postcode.replace(' ','')+'-'+display.split(' ')[0],
-  }));
+  })).filter(home=>today<=festiveEnd||checked(home));
 }
 export function uplandsOptions(postcode:string,now=new Date()){
   return uplandsHomes(postcode,now).map(home=>{
-    const key=createHash('sha256').update(home.postcode+'/'+home.display).digest('hex').slice(0,24);
     const today=londonDateKey(now);
-    const food:BinCollection[]=['2026-12-23',uplandsEnd].filter(d=>d>=today).map(date=>({
+    const food:BinCollection[]=['2026-12-23',festiveEnd].filter(d=>d>=today).map(date=>({
       date,bin_type:'food',dateSource:'holiday',frequency:'weekly',colour:'unknown',
     }));
-    const collections=greenOn23.has(key)
-      ? [...food,...uplandsBags(food,'green')].sort((a,b)=>a.date.localeCompare(b.date)):food;
+    const collections=[...food];
+    if(checked(home)){
+      collections.push(...uplandsBags(food,'green'));
+      for(const [date,week] of uplandsCalendar){
+        if(date<today)continue;
+        collections.push(...bagVisit(date,week,'calendar'),
+          {date,bin_type:'food',dateSource:'estimate',frequency:'weekly',colour:'unknown',notes:'Food waste · weekly estimate'});
+      }
+      collections.sort((a,b)=>a.date.localeCompare(b.date));
+    }
     return {choice:home,address:home.display,collections};
   });
 }
