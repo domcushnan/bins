@@ -41,6 +41,7 @@ export interface CollectionWindow {
 }
 
 export interface BinSchedule {
+  bolsoverCalendar?: 'A' | 'B'
   rotherCopy?: true
   // Hillingdon's optional planning view never contributes to the next collection.
   laterTimetable?: BinCollection[]

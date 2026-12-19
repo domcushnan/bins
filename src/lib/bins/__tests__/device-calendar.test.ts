@@ -100,3 +100,22 @@ it('discards South Ayrshire holiday closures and superseded caddy dates on devic
   expect(restore('2026-12-26','holiday')).toBeTruthy();
   expect(restore('2026-12-23')).toBeTruthy();
 });
+
+it('reuses only the same explicit Bolsover choice and never compares A with B',()=>{
+  const at=new Date('2026-12-19T00:30Z');
+  const point:BinSchedule={...home,gss_code:'E07000033',provider:undefined,uprn:'pm-12345678',
+    address:'12 Sample Road, NG19 8SZ',postcode:'NG19 8SZ',
+    cached_at:'2026-12-19T00:00:00Z',expires_at:'2026-12-19T01:00:00Z',
+    collections:[{...home.collections[0],date:'2026-12-24',dateSource:'holiday'}]};
+  const a:BinSchedule={...point,bolsoverCalendar:'A'};
+  const b:BinSchedule={...point,bolsoverCalendar:'B'};
+  const raw=JSON.stringify(b);
+  expect(recentSelection(raw,b,at)?.bolsoverCalendar).toBe('B');
+  expect(recentSelection(raw,a,at)).toBeNull();
+  expect(recentSelection(raw,point,at)).toBeNull();
+  expect(recentSelection(JSON.stringify(point),b,at)).toBeNull();
+  expect(compareVisits(a,b,at)).toBeNull();
+  expect(compareVisits(b,b,at)).toEqual({added:0,missing:0});
+  expect(readCopy(JSON.stringify({...a,bolsoverCalendar:'C'}),at)).toBeNull();
+  expect(readCopy(JSON.stringify({...home,bolsoverCalendar:'A'}),now)).toBeNull();
+});

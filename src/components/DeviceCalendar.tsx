@@ -50,7 +50,7 @@ export default function DeviceCalendar({current,open,refresh}:Props){
   }
   return <section className="k-card" style={{marginBlock:16}}>
     {saved && (!current||same) && <>
-      <h2 className="k-section-title">Saved on this device<small>{saved.address}{saved.uprn && ' · UPRN '+saved.uprn.slice(3)}</small></h2>
+      <h2 className="k-section-title">Saved on this device<small>{saved.address}{saved.bolsoverCalendar && ' · Calendar '+saved.bolsoverCalendar}{saved.uprn && ' · UPRN '+saved.uprn.slice(3)}</small></h2>
       <p className="k-hint">Checked {new Date(saved.cached_at).toLocaleString('en-GB',{timeZone:'Europe/London',dateStyle:'medium',timeStyle:'short'})} UK time. Dates may have changed.</p>
       {open && <button type="button" className="k-btn" onClick={()=>{
         const latest=load();

@@ -216,7 +216,7 @@ type Stage =
   | { name: 'unsupported'; councilName: string }
   | { name: 'no-addresses'; suggestions?:string[]; councilName: string; postcode: string }
   | { name: 'addresses'; westDay?:string; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
-  | { name:'bolsover'; address:BinAddress }
+  | { name:'bolsover'; address:BinAddress; refresh:boolean }
   | { name: 'schedule-loading'; address: string }
   | { name: 'schedule'; data: BinSchedule; somersetDays?:Record<string,string>; blackpoolBins?:boolean; greenReminder?:boolean; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
@@ -302,12 +302,12 @@ export default function BinsPage() {
       return;
     }
     if(gssCode==='E07000033' && !zone && londonDateKey(now)<='2027-01-08'){
-      setStage({name:'bolsover',address});
+      setStage({name:'bolsover',address,refresh});
       return;
     }
-    if(!refresh && !zone && address.uprn.startsWith('pm-')){
+    if(!refresh && address.uprn.startsWith('pm-')){
       const copy=recentDeviceSelection({provider:'uk-bin-day',gss_code:gssCode,uprn:address.uprn,
-        address:address.display,postcode:address.postcode});
+        address:address.display,postcode:address.postcode,bolsoverCalendar:zone});
       if(copy){setStage({name:'schedule',data:copy,fromDevice:true});return;}
     }
     setStage({ name: 'schedule-loading', address: address.display });
@@ -781,8 +781,8 @@ export default function BinsPage() {
           <h2 className="k-section-title">Which Bolsover calendar do you use?
             <small>{stage.address.display} · The Christmas changes differ by area. Check your printed calendar if unsure.</small>
           </h2>
-          <button className="k-address" onClick={()=>handleAddressSelect(stage.address,'E07000033','A')}>Calendar A · North, including Bolsover and Clowne</button>
-          <button className="k-address" onClick={()=>handleAddressSelect(stage.address,'E07000033','B')}>Calendar B · South, including South Normanton and Shirebrook</button>
+          <button className="k-address" onClick={()=>handleAddressSelect(stage.address,'E07000033','A',undefined,stage.refresh)}>Calendar A · North, including Bolsover and Clowne</button>
+          <button className="k-address" onClick={()=>handleAddressSelect(stage.address,'E07000033','B',undefined,stage.refresh)}>Calendar B · South, including South Normanton and Shirebrook</button>
           <button className="k-link" onClick={()=>previous ? setStage(previous) : reset()}>Choose another address</button>
         </div>}
         {stage.name === 'schedule-loading' && <Loading sublabel={stage.address} />}
@@ -961,7 +961,8 @@ export default function BinsPage() {
                 ? 'Several recycling containers can be due together. Later collections may be missing.'
                 : 'Recycling dates are missing. Your recycling may be collected on a different day.')
               : data.gss_code==='E07000033'
-              ? 'Dates via UK Bin Day. Check your printed calendar. This home’s round is unconfirmed. ' +
+              ? (data.bolsoverCalendar?'Calendar '+data.bolsoverCalendar+' selected. ':'') +
+                'Dates via UK Bin Day. Check your printed calendar. This home’s round is unconfirmed. ' +
                 (data.collections.some(c=>c.dateSource==='holiday')?'Holiday dates follow your chosen calendar. Later dates may be missing. ':'') +
                 'Food and garden dates may be missing.'
               : data.gss_code==='E08000028'

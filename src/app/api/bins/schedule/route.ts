@@ -232,12 +232,13 @@ export async function POST(req: NextRequest) {
       }
       const {mapLookup}=await import('@/lib/bins/uk-bin-day');
       const [number,...parts]=choice.display.split(',')[0].split(' ');
+      const bolsoverCalendar=gss_code==='E07000033' && (body.zone==='A'||body.zone==='B')?body.zone:undefined;
       const entry=await mapLookup(uprn.slice(3),choice.postcode,gss_code,
         numberedArea(gss_code)?number:undefined,requiresStreet(gss_code)?parts.join(' '):undefined,
-        gss_code==='E07000033' && (body.zone==='A'||body.zone==='B')?body.zone:undefined);
+        bolsoverCalendar);
       if(!entry?.collections.length) return fail('No calendar for this point','map_no_dates',404);
       return NextResponse.json({gss_code,uprn,council:place.match.council_name,address:choice.display,
-        postcode:choice.postcode,...entry,
+        postcode:choice.postcode,...entry,bolsoverCalendar,
         ...(gss_code==='E07000136'?scheduleDates(gss_code,entry.collections):{})});
     }catch(error){
       if(error instanceof MapHandoff)return fail('No dates supplied','map_handoff',404);

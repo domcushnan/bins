@@ -11,6 +11,7 @@ import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinSchedule} from './types';
 
 const copy=z.object({
+  bolsoverCalendar:z.enum(['A','B']).optional(),
   rotherCopy:z.literal(true).optional(),
   provider:z.literal('binable').optional(),gss_code:z.string(),postcode:z.string().regex(/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/),
   council:z.string().min(1).max(120),uprn:z.string().max(16),
@@ -35,6 +36,7 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
   if(!raw || raw.length>300000)return null;
   try{
     const s=copy.parse(JSON.parse(raw));
+    if(s.bolsoverCalendar && (s.gss_code!=='E07000033'||s.provider))return null;
     if(s.rotherCopy && (s.gss_code!=='E07000064' || s.provider))return null;
     const age=now.getTime()-Date.parse(s.cached_at);
     if(age<0||age>=lifetime)return null;
@@ -72,7 +74,7 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
 }
 
 export function sameHome(a:Selection,b:Selection){
-  return a.uprn===b.uprn && a.gss_code===b.gss_code && a.postcode===b.postcode &&
+  return a.bolsoverCalendar===b.bolsoverCalendar && a.uprn===b.uprn && a.gss_code===b.gss_code && a.postcode===b.postcode &&
     a.address.toLowerCase()===b.address.toLowerCase();
 }
 export function compareVisits(a:BinSchedule,b:BinSchedule,now=new Date()){
@@ -85,13 +87,13 @@ export function compareVisits(a:BinSchedule,b:BinSchedule,now=new Date()){
     missing:[...old].filter(k=>!current.has(k)).length};
 }
 
-type Selection=Pick<BinSchedule,'provider'|'gss_code'|'address'|'postcode'|'uprn'>;
+type Selection=Pick<BinSchedule,'provider'|'gss_code'|'address'|'postcode'|'uprn'|'bolsoverCalendar'>;
 
 // Only a resident's existing opt-in copy is eligible. A named address and a
-// point with the same postcode are distinct. Zone choices aren't saved.
+// point with the same postcode are distinct. Bolsover requires an explicit repeat choice.
 export function recentSelection(raw:string|null,selection:Selection,now=new Date()){
   const saved=readCopy(raw,now);
-  if(!saved || saved.gss_code==='E07000033' || !sameHome(saved,selection))return null;
+  if(!saved || (saved.gss_code==='E07000033' && !selection.bolsoverCalendar) || !sameHome(saved,selection))return null;
   if((saved.provider==='binable')!==(selection.provider==='binable'))return null;
   const checked=new Date(saved.cached_at);
   if(londonDateKey(checked)!==londonDateKey(now) ||
