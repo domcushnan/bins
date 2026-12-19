@@ -36,7 +36,8 @@ it('leaves ambiguous, different and more complete rounds alone',()=>{
     expect(southHollandGaps(visits,'2026-12-18')).toEqual([]);
   }
   expect(coverageResult(code,'verified','2026-12-24')).toBe('verified');
-  expect(coverageResult(code,'verified','2026-12-25')).toBe('partial');
+  expect(coverageResult(code,'verified','2026-12-28')).toBe('verified');
+  expect(coverageResult(code,'verified','2026-12-29')).toBe('partial');
 });
 
 it('preserves the documented paper and food move after Christmas Eve only with both source dates',()=>{
@@ -78,4 +79,31 @@ it('uses the extra PE11 refuse listing once and retires the equivalent projectio
   const friday=check(undefined,undefined,[event('2027-01-08','Refuse')]);
   expect(friday.filter(c=>c.date==='2027-01-02')).toHaveLength(2);
   expect(southHollandGaps(friday,'2026-12-19')).toEqual([]);
+});
+
+it('retains a labelled round estimate after the earlier black date passes, without inferring one from unlabelled dates',()=>{
+  const later=check('2026-12-19','2027-01-11',[event('2027-01-04','Refuse')]).filter(e=>e.date>'2026-12-19');
+  expect(southHollandGaps(later,'2026-12-20').map(v=>v.date)).toEqual(['2026-12-28']);
+  expect(southHollandGaps(later.map(c=>({...c,colour:'unknown'})),'2026-12-20')).toEqual([]);
+});
+
+it('requires the checked Monday home and both January services for the independently confirmed paper day',async()=>{
+  const {southHollandVisits}=await import('../south-holland');
+  const {standardContainers}=await import('../containers');
+  const full=check('2026-12-19','2027-01-11',[event('2027-01-04','Refuse')]);
+  const later=full.filter(c=>c.date>'2026-12-19');
+  for(const visits of [full,later]){
+    const rows=southHollandVisits(visits,true);
+    expect(southHollandVisits(rows,true)).toEqual(rows);
+    const actual=rows.filter(c=>c.date==='2026-12-28');
+    expect(actual.map(c=>[c.bin_type,c.colour,c.dateSource])).toEqual([
+      ['recycling','purple','calendar'],['food','orange','calendar']]);
+    expect(actual.map(c=>standardContainers(code,c)[0]?.lid)).toEqual(['purple','orange']);
+    expect(southHollandGaps(rows,'2026-12-19')).toEqual([]);
+    expect(southHollandVisits(visits,false).some(c=>c.date==='2026-12-28')).toBe(false);
+  }
+  for(const visits of [full.filter(c=>c.date!=='2027-01-04'),later.filter(c=>c.date!=='2027-01-11'),
+    [...later,{...later[0],date:'2027-01-05'}],check('2026-12-21','2027-01-12',[event('2027-01-05','Refuse')])]){
+    expect(southHollandVisits(visits,true).some(c=>c.date==='2026-12-28')).toBe(false);
+  }
 });

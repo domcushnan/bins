@@ -19,7 +19,7 @@ export const checkedThrough:Record<string,string>={
     E07000122:'2027-11-26',
     E07000117:'2027-03-25', E07000137:'2027-03-25', E06000006:'2027-03-25',
     E07000123:'2027-03-25',
-    E07000140:'2026-12-24', // last day with the two confirmed Friday anchors
+    E07000140:'2026-12-28', // last matched PE11 paper and food date
     E07000064:Object.values(rother).map(row=>row.events.map(([day])=>day).sort()[0]).sort().at(-1)!,
     E06000053:'2027-01-04',
     S12000036:'2026-12-23',

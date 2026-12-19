@@ -1149,7 +1149,9 @@ export default function BinsPage() {
               : data.gss_code==='E08000025'
               ? 'Dates via UK Bin Day. Some services may be missing. Check for disruption before putting your bins out.'
               : data.gss_code==='E07000140'
-              ? <>Dates via UK Bin Day. Put the orange food caddy beside your main bin each week. Reminders follow <a href="https://www.sholland.gov.uk/article/30463/Your-collection-schedule">South Holland’s timetable</a>. {data.collections.some(c=>c.colour==='purple')?'The Friday paper and food collection moves to Saturday 2 January.':'Paper and card dates may be missing.'} Garden waste requires a subscription.</>
+              ? <>Dates via UK Bin Day. Put the orange food caddy beside your main bin each week. Reminders follow <a href="https://www.sholland.gov.uk/article/30463/Your-collection-schedule">South Holland’s timetable</a>. {data.collections.some(c=>c.colour==='purple' && c.dateSource==='calendar')
+                  ?'Paper and food on 28 December match a separate MY BIN.DAY check for this home.'
+                  :data.collections.some(c=>c.colour==='purple')?'The Friday paper and food collection moves to Saturday 2 January.':'Paper and card dates may be missing.'} Garden waste requires a subscription.</>
               : data.gss_code==='S12000011' && today<'2027-01-08'
               ? 'UK Bin Day dates are unconfirmed. Brown bins pause from 25 December through 7 January. For the two holiday Fridays, put bins out from 7am on the following Saturday. Pickup may be later.'
               : data.gss_code==='S12000028' && today<='2027-01-03'

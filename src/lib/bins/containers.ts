@@ -94,7 +94,7 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
       return [{kind:'bin',colour:'black',contents:'General waste'}];
     if(c.bin_type==='recycling' && c.dateSource==='council' && c.colour==='blue')
       return [{kind:'bin',colour:null,lid:'blue',contents:'Mixed recycling'}];
-    if(c.bin_type==='recycling' && c.dateSource==='holiday' && c.colour==='purple')
+    if(c.bin_type==='recycling' && (c.dateSource==='holiday'||c.dateSource==='calendar') && c.colour==='purple')
       return [{kind:'bin',colour:null,lid:'purple',contents:'Paper and card'}];
     return [];
   }

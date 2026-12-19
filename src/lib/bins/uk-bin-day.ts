@@ -519,7 +519,11 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     }
   }
   const sorted=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
-  if(area==='E07000140')return southHollandVisits(sorted).filter(c=>c.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
+  if(area==='E07000140'){
+    const checkedMonday=today<='2027-01-04' &&
+      createHash('sha256').update(area+'/'+id).digest('hex')==='a5c4be112f12368c3b20636f7255790deb63a72df5d355b44fc06ae66bda2fe3';
+    return southHollandVisits(sorted,checkedMonday).filter(c=>c.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
+  }
   return area==='E07000033'?bolsoverVisits(sorted,today,zone):sorted;
 }
 

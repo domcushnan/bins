@@ -22,16 +22,33 @@ export function southHollandRound(events:BinCollection[]){
     (direct.length===2 || direct.some(e=>e.date===r.nextBlack && e.bin_type==='general')));
 }
 
-export function southHollandVisits(events:BinCollection[]){
-  const round=southHollandRound(events);
+// A fresh response can drop the Christmas refuse date after collection.
+// Do not reconstruct the round from an unclassified January pair alone.
+function januaryPair(events:BinCollection[],checkedMonday=false){
+  const direct=events.filter(e=>e.dateSource==='council' && e.bin_type!=='garden');
+  if(direct.length!==2)return;
+  return rounds.find((r,i)=>{
+    const verified=checkedMonday && i===0;
+    return direct.some(e=>e.date===r.nextBlack && e.bin_type==='general' && (verified||e.colour==='black')) &&
+      direct.some(e=>e.date===r.blue && e.bin_type==='recycling' && (verified||e.colour==='blue'));
+  });
+}
+
+export function southHollandVisits(events:BinCollection[],checkedMonday=false){
+  const round=southHollandRound(events) ?? (checkedMonday && januaryPair(events,true)===rounds[0]?rounds[0]:undefined);
   if(!round)return events;
   const labelled=events.map(e=>{
     if(e.bin_type==='general')return {...e,colour:'black',notes:'Black bin · General waste'};
-    if(e.bin_type==='recycling')return {...e,colour:'blue',notes:'Blue lid · Mixed recycling'};
+    if(e.bin_type==='recycling' && e.dateSource==='council')return {...e,colour:'blue',notes:'Blue lid · Mixed recycling'};
     return e;
   });
-  if(round.paper==='2027-01-02'){
-    const move={date:round.paper,dateSource:'holiday',frequency:'unknown'} as const;
+  // PE11 sample, 19 December. Both the paper and caddy date from
+  // the four-week timetable matched the separate MY BIN.DAY selection.
+  const monday=checkedMonday && round===rounds[0] &&
+    events.some(e=>e.date===round.nextBlack && e.bin_type==='general' && e.dateSource==='council') &&
+    !events.some(e=>e.date===round.paper);
+  if(monday || (round.paper==='2027-01-02' && !events.some(e=>e.date===round.paper))){
+    const move={date:round.paper,dateSource:monday?'calendar':'holiday',frequency:'unknown'} as const;
     labelled.push({...move,bin_type:'recycling',colour:'purple',notes:'Purple lid · Paper and card'},
       {...move,bin_type:'food',colour:'orange',notes:'Orange-lidded food caddy'});
   }
@@ -40,7 +57,7 @@ export function southHollandVisits(events:BinCollection[]){
 
 // Estimates stay outside saved and exported calendars.
 export function southHollandGaps(events:BinCollection[],today:string){
-  const round=southHollandRound(events);
+  const round=southHollandRound(events)??januaryPair(events);
   if(!round)return [];
   return [
     {date:round.paper,label:'Purple lid · Paper and card'},
