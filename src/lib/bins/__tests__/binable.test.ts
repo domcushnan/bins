@@ -249,7 +249,8 @@ it('routes checked Chichester postcodes by postal town and requires the district
     ['PO20 8PR','Chichester',26],['PO20 2ER','Chichester',9],['GU28 0FB','Petworth',5],
     ['GU28 9LS','Petworth',3],['GU28 0BX','Petworth',5],['GU28 0FH','Petworth',4],['PO20 8EG','Chichester',25],['PO20 8HH','Chichester',32],
     ['PO20 8EF','Chichester',41],['PO20 8EU','Chichester',35],['PO20 8BZ','Chichester',25],['RH14 0LZ','Billingshurst',18],
-    ['RH14 0NA','Billingshurst',16],['RH14 0NE','Billingshurst',8]] as const){
+    ['RH14 0NA','Billingshurst',16],['RH14 0NE','Billingshurst',8],
+    ['RH14 0PP', 'Billingshurst', 8],['RH14 0NP', 'Billingshurst', 20]] as const){
     const addr=payload(requestSchema.parse({...input,code,postcode:postcode.toLowerCase()}));
     expect(addr.city).toBe(city);
     expect(homeSuggestions(code,postcode)).toHaveLength(n);
@@ -260,9 +261,9 @@ it('routes checked Chichester postcodes by postal town and requires the district
   }
   expect(homeSuggestions(code,'PO19 6FX')).toBeUndefined();
   expect(requestSchema.safeParse({...input,code,postcode:'PO19 6FX'}).success).toBe(true);
-  for(const postcode of ['PO18 9BM','GU28 9LT','GU27 3SX','RH14 0NP'])
+  for(const postcode of ['PO18 9BM','GU28 9LT','GU27 3SX','RH14 0ZZ','GU28 0BB'])
     expect(requestSchema.safeParse({...input,code,postcode}).success).toBe(false);
-  for(const postcode of ['GU28 0EH','RH14 0LZ','RH14 0NA','RH14 0NE'])
+  for(const postcode of ['GU28 0EH','RH14 0LZ','RH14 0NA','RH14 0NE','RH14 0PP','RH14 0NP'])
     expect(requestSchema.safeParse({...input,postcode}).success).toBe(false);
 });
 
@@ -467,7 +468,27 @@ it('checks the postal town against the unit even when Chichester is the provider
   expect(binableEvents(source,addr,now).map(c=>[c.date,c.bin_type])).toEqual([
     ['2026-12-21','food'],['2026-12-24','recycling'],['2027-01-02','general'],
   ]);
-  for(const other of [{...addr,city:'Chichester'},{...addr,zip:'GU280EH'},{...addr,zip:'RH140NP'}]){
+  for(const other of [{...addr,city:'Chichester'},{...addr,zip:'GU280EH'},{...addr,zip:'RH140ZZ'}]){
     expect(binableEvents({...source,address:other},other,now)).toEqual([]);
+  }
+});
+
+it('requires consent, exact home and provider for manual Chichester units without mapped houses',async()=>{
+  const {default:units}=await import('../chichester-manual.json');
+  const {homeSuggestions}=await import('../home-suggestions');
+  const code='E07000225';
+  expect(new Set(units).size).toBe(226);
+  for(const zip of units){
+    const postcode=zip.slice(0,-3)+' '+zip.slice(-3);
+    expect(homeSuggestions(code,postcode)).toBeUndefined();
+    const row={...input,code,postcode};
+    expect(requestSchema.safeParse({...row,consent:false}).success).toBe(false);
+    expect(requestSchema.safeParse({...row,code:'E06000018'}).success).toBe(false);
+    const addr=payload(requestSchema.parse(row));
+    expect(addr.city).toBe(({GU28:'Petworth',PO20:'Chichester',RH14:'Billingshurst'} as Record<string,string>)[zip.slice(0,4)]);
+    const response={address:addr,provider:{name:'Chichester District Council'},collections:{bio:{dates:['2026-12-21']}}};
+    expect(binableEvents(response,addr,now)).toHaveLength(1);
+    expect(binableEvents({...response,provider},addr,now)).toEqual([]);
+    expect(binableEvents({...response,address:{...addr,houseNumber:'999'}},addr,now)).toEqual([]);
   }
 });

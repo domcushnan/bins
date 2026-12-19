@@ -1,3 +1,4 @@
+import manualUnits from './chichester-manual.json';
 import northUnits from './bucks-binable.json';
 import southUnits from './bucks-south-units.json';
 const southBucks=new Set(southUnits);
@@ -32,9 +33,17 @@ const eastWittering=new Set([
     'PO208HB','PO208HD','PO208HE','PO208HG','PO208HH','PO208HJ','PO208HN','PO208HQ',
     'PO208HW','PO208NE','PO208NF','PO208NR','PO208PE','PO208PS','PO208SR']);
 // The Billingshurst postal area crosses the district boundary.
-const billingshurst=new Set(['RH140LZ', 'RH140NA', 'RH140NE']);
+const billingshurst=new Set(['RH140LZ', 'RH140NA', 'RH140NE', 'RH140PP', 'RH140NP']);
 const otherChichester=new Set(['PO189BL','PO180PR','PO180GE','PO208FG','PO200RB','PO208EJ','PO208PR','PO202ER']);
+// Open labels are incomplete. The manual set contains only active units
+// in sampled built-up areas with all directory points in the district.
+const manualChichester=new Set(manualUnits);
 export function chichesterTown(compact:string){
+  if(manualChichester.has(compact)){
+    if(compact.startsWith('RH14'))return 'Billingshurst';
+    if(compact.startsWith('GU28'))return 'Petworth';
+    if(compact.startsWith('PO20'))return 'Chichester';
+  }
   if(billingshurst.has(compact))return 'Billingshurst';
   if(petworth.has(compact))return 'Petworth';
   if(/^PO19\d[A-Z]{2}$/.test(compact)||eastWittering.has(compact)||otherChichester.has(compact))return 'Chichester';

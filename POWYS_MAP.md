@@ -634,3 +634,30 @@ Each requires a single property point inside the footprint. The extra
 candidate cannot displace an existing number and street. This added
 18 labels in nine postcode units, seven previously missing, for a total
 of 51,341 choices across 2,978 units. A neighbour never supplies dates.
+
+### Manual Chichester District checks, 19 December 2026
+
+The [postcode builder](public/chichester-units.py) covers 226 additional
+postcode units without open house labels. It selects active small-user
+units with positional quality 1 in three built-up areas sampled with
+Binable. It requires at least five September 2026 directory entries,
+all in Chichester District. The November 2026 ONSPD built-up area and
+postal district must both match. ONSPD and ONSUD attribution above applies.
+
+| Postal town | District | Built-up area | Manual units |
+|---|---|---|---:|
+| Billingshurst | RH14 | E63020467 | 17 |
+| Petworth | GU28 | E63020583 | 70 |
+| Chichester | PO20 | E63021038 | 139 |
+
+Residents can enter a house number and street with consent. The postcode
+list contains no addresses or service assignments. Check the district at
+lookup and require a matching provider, address and service dates. The
+counts describe form availability only. GU28 0BB remains outside the
+list after two unsuccessful checks.
+
+Run after rebuilding the numbered house labels.
+
+```sh
+python3 public/chichester-units.py onspd.zip onsud.zip src/lib/bins/chichester-suggestions.json src/lib/bins/chichester-manual.json
+```
