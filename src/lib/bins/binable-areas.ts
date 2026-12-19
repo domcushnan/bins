@@ -40,6 +40,15 @@ export function chichesterTown(compact:string){
   if(/^PO19\d[A-Z]{2}$/.test(compact)||eastWittering.has(compact)||otherChichester.has(compact))return 'Chichester';
 }
 
+// The Bartec lookup uses the village in these two built-up areas.
+const freckleton=new Set(['PR41AB','PR41HH','PR41PE','PR41PJ','PR41PL','PR41PN','PR41TF','PR41XA','PR41XB']);
+const warton=new Set(['PR41AE','PR41AH','PR41AY','PR41EP','PR41EQ','PR41XD','PR41XE','PR41YA']);
+export function fyldeTown(compact:string){
+  if(/^FY8\d[A-Z]{2}$/.test(compact))return 'Lytham St Annes';
+  if(freckleton.has(compact))return 'Freckleton';
+  if(warton.has(compact))return 'Warton';
+}
+
 // Council form coverage is independent of the optional third-party lookup.
 export function brightonArea(code:string,postcode:string):code is 'E06000043'{
   return code==='E06000043' && /^BN(?:[123]|41)\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
@@ -52,8 +61,8 @@ export function binableArea(code:string,postcode:string):code is BinableArea{
   const compact=postcode.toUpperCase().replace(/\s/g,'');
   if(code==='E09000010')return /^EN[12]\d[A-Z]{2}$/.test(compact);
   if(code==='E06000060')return northBucks.has(compact)||!!southBucksTown(compact);
-  if(code==='E07000119')return /^FY8\d[A-Z]{2}$/.test(compact);
-  if(/^(EN|HP|MK|SL|FY)/.test(compact))return false;
+  if(code==='E07000119')return !!fyldeTown(compact);
+  if(/^(EN|HP|MK|SL|FY|PR)/.test(compact))return false;
   if(code==='E07000225')return !!chichesterTown(compact);
   if(compact.startsWith('RH') || compact.startsWith('GU') || compact.startsWith('PO'))return false;
   // Bedworth also falls in the district but has a different postal town.

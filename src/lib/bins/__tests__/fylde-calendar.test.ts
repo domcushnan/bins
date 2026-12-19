@@ -22,21 +22,23 @@ it('requires consent and the correct postcode, provider and numbered home',()=>{
   for(const bad of [{provider:{name:'ReCollect'}},{provider:{name:'Bartec Collective (Other Fylde)'}},{address:{...address,zip:'FY82BN'}},{address:{...address,houseNumber:'11'}}])
     expect(binableEvents({...reply,...bad},address,now)).toEqual([]);
 });
-it('can submit all open FY8 labels without property identifiers',()=>{
+it('can submit all open Fylde labels without property identifiers',()=>{
   const rows:Record<string,string[]>=JSON.parse(homes.buildings);
-  expect(Object.keys(rows)).toHaveLength(89);
+  expect(Object.keys(rows)).toHaveLength(106);
   let n=0;
   for(const [pc,labels] of Object.entries(rows)){
+    const city=pc.startsWith('FY8 ')?'Lytham St Annes':
+      ['PR4 1AE','PR4 1AH','PR4 1AY','PR4 1EP','PR4 1EQ','PR4 1XD','PR4 1XE','PR4 1YA'].includes(pc)?'Warton':'Freckleton';
     expect(homeSuggestions(code,pc)).toEqual(labels);
     expect(new Set(labels).size).toBe(labels.length);
     for(const label of labels){
       const [houseNumber,...rest]=label.split(' '),street=rest.join(' ');
       const parsed=requestSchema.parse({...input,postcode:pc,street,houseNumber});
-      expect(payload(parsed)).toEqual({houseNumber,street,zip:pc.replace(' ',''),country:'GB',city:'Lytham St Annes'});
+      expect(payload(parsed)).toEqual({houseNumber,street,zip:pc.replace(' ',''),country:'GB',city});
       n++;
     }
   }
-  expect(n).toBe(794);
+  expect(n).toBe(1086);
 });
 it('keeps reported festive dates once and omits the unpaired stream and ambiguous organics',()=>{
   const events=binableEvents(reply,address,now);
@@ -68,4 +70,24 @@ it('adds opt-in food reminders only on distinct, still upcoming main bin days an
   expect(rows.some(c=>c.bin_type==='food')).toBe(false);
   expect(fyldeFoodReminders([...rows,{...food[0],dateSource:'calendar'}],'2027-01-02')).toEqual([]);
   expect(fyldeFoodReminders([events[3]],'2027-01-02')).toEqual([]);
+});
+
+it('validates a Freckleton address and preserves the moved Tuesday visit',()=>{
+  const fields={...input,postcode:'pr41ab'};
+  const home=payload(requestSchema.parse(fields));
+  expect(home.city).toBe('Freckleton');
+  expect(homeSuggestions(code,'PR4 1AB')).toHaveLength(41);
+  const record={...reply,address:home,collections:{
+    residualWaste:{dates:['2026-12-21','2027-01-05']},
+    reusableMaterials:{dates:['2026-12-29']},paper:{dates:['2026-12-29']},
+  }};
+  expect(binableEvents(record,home,now).map(c=>[c.date,c.bin_type])).toEqual([
+    ['2026-12-21','general'],['2026-12-29','recycling'],['2027-01-05','general'],
+  ]);
+  for(const city of ['Preston','Lytham St Annes','Warton']){
+    const wrong={...home,city};
+    expect(binableEvents({...record,address:wrong},wrong,now)).toEqual([]);
+  }
+  for(const bad of [{consent:false},{postcode:'PR4 3SY'},{postcode:'PR4 9ZZ'},{code:'E06000018'}])
+    expect(requestSchema.safeParse({...fields,...bad}).success).toBe(false);
 });

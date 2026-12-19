@@ -121,7 +121,7 @@ export default function BinableLookup({weekdayOptions,suggestions:openHomes,save
         </button>}
         {direct?<p className="k-hint">Check this address with Brighton &amp; Hove City Council. Only exact matches are shown. Dates may be reused for up to an hour.</p>:<>
         {code==='E06000060' && <p className="k-hint">{southBucksTown(pc)?'South':'North'} Buckinghamshire · Only some homes have dates. {weekdayOptions?'If yours is missing, use the weekday options below.':'Only dates returned for your selected address are available.'}</p>}
-        {code==='E07000119' && <p className="k-hint">For standard wheeled bins in FY8. Food dates are missing. {weekdayOptions && 'For weekly sacks or food estimates, use the weekday options below.'}</p>}
+        {code==='E07000119' && <p className="k-hint">For standard wheeled bins in {pc.startsWith('PR4')?'selected PR4 postcodes':'FY8'}. Food dates are missing. {weekdayOptions && 'For weekly sacks or food estimates, use the weekday options below.'}</p>}
         {code==='E09000010' && <p className="k-hint">Coverage is limited. Only rubbish and recycling dates outside the 25 December 2026 to 9 January 2027 holiday changes are shown.</p>}
         {code==='E07000225' && <p className="k-hint">An address on the list may have no calendar. We only show dates if the provider returns a matching address for Chichester District.</p>}
         <p className="k-hint">For numbered homes. Flats and shared bins may have a different schedule. <a href="https://binable.app/en/privacy" target="_blank" rel="noreferrer">Binable privacy</a></p>

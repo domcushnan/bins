@@ -6,7 +6,7 @@
 # Source: Office for National Statistics licensed under the Open Government Licence v.3.0
 # Database and derivation method under https://opendatacommons.org/licenses/odbl/1-0/
 # Inputs used, 18 December 2026:
-# Fylde E07000119 uses the Lancashire extract and --onsud (September 2026), FY8 labels only.
+# Fylde E07000119 uses the Lancashire extract and --onsud (September 2026), FY8 and selected PR4 units.
 # https://download.geofabrik.de/europe/united-kingdom/england/derbyshire.html (E07000033)
 # https://download.geofabrik.de/europe/united-kingdom/england/south-yorkshire.html (E08000039)
 # https://download.geofabrik.de/europe/united-kingdom/england/staffordshire.html (E07000193)
@@ -144,7 +144,7 @@ def missing_postcodes(archive,code):
     ref,_,_,pc,_,_,area,_=row.split(b',',7)
     if area!=code.encode():continue
     pc=pc.decode().strip()
-    if re.fullmatch(r'(?:FY8|DH[1-9]|PE2[012]|KA[1-9][0-9]?|PA[1-9][0-9]?|NG[1-9][0-9]?|EH[1-9][0-9]?|PO18|PO19|PO20|GU28|NE[1-9][0-9]?|S[1-9][0-9]?|SO5[03]|CV1[01]) [0-9][A-Z]{2}',pc):
+    if re.fullmatch(r'(?:FY8|PR4|DH[1-9]|PE2[012]|KA[1-9][0-9]?|PA[1-9][0-9]?|NG[1-9][0-9]?|EH[1-9][0-9]?|PO18|PO19|PO20|GU28|NE[1-9][0-9]?|S[1-9][0-9]?|SO5[03]|CV1[01]) [0-9][A-Z]{2}',pc):
      postcodes[ref.decode()]=pc
  return postcodes
 
@@ -345,8 +345,11 @@ if args.code=='E07000079':
 if args.enfield_homes or args.code=='E07000119':
     # Keep only exact postcode and authority matches. All property points,
     # including references with shared coordinates, count inside each house.
-    region,prefixes=('NW',('FY8 ',)) if args.code=='E07000119' else ('LN',('EN1 ','EN2 '))
-    expected={ref:pc for pc,group in result.items() if pc.startswith(prefixes) for _,_,ref in group}
+    region,prefixes=('NW',('FY8 ','PR4 ')) if args.code=='E07000119' else ('LN',('EN1 ','EN2 '))
+    # PR4 spans multiple councils. Keep only active Fylde units in the
+    # sampled built-up areas (November 2026 ONSPD, grid quality 1).
+    sampled=('PR4 1AB', 'PR4 1AE', 'PR4 1AH', 'PR4 1AY', 'PR4 1EP', 'PR4 1EQ', 'PR4 1HH', 'PR4 1PE', 'PR4 1PJ', 'PR4 1PL', 'PR4 1PN', 'PR4 1TF', 'PR4 1XA', 'PR4 1XB', 'PR4 1XD', 'PR4 1XE', 'PR4 1YA')
+    expected={ref:pc for pc,group in result.items() if pc.startswith(prefixes) and (not pc.startswith('PR4 ') or pc in sampled) for _,_,ref in group}
     if args.code=='E07000119':
         # New labels must be unique even across different postcode units.
         names=collections.Counter((n,street.casefold()) for group in result.values() for n,street,ref in group)

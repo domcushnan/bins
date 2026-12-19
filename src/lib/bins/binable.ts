@@ -4,11 +4,11 @@ import {z} from 'zod';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinCollection} from './types';
 
-import {cities,southBucksTown,codes,binableArea,brightonArea,chichesterTown} from './binable-areas';
+import {cities,southBucksTown,codes,binableArea,brightonArea,chichesterTown,fyldeTown} from './binable-areas';
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
 const addressFields = z.object({
   code:z.enum(codes),
-  postcode:z.string().trim().toUpperCase().regex(/^(FY|HP|MK|SL|EN|NG|NE|S|NR|CV|BN|EH|SO|PO|GU|RH)\d{1,2} ?\d[A-Z]{2}$/),
+  postcode:z.string().trim().toUpperCase().regex(/^(FY|HP|MK|SL|EN|NG|NE|S|NR|CV|BN|EH|SO|PO|GU|RH|PR)\d{1,2} ?\d[A-Z]{2}$/),
   street:field.max(90).regex(/\p{L}/u),houseNumber:field.max(15).regex(/^\d+[a-zA-Z]?$/),
 });
 export const requestSchema=addressFields.extend({consent:z.literal(true)}).strict().refine(v=>binableArea(v.code,v.postcode));
@@ -23,7 +23,7 @@ export const brightonSearch=addressFields.pick({postcode:true}).extend({
 
 export function payload(input:z.infer<typeof requestSchema>){
   const zip=input.postcode.replace(' ','');
-  const city=input.code==='E07000119'?'Lytham St Annes':
+  const city=input.code==='E07000119'?fyldeTown(zip)??cities[input.code]:
     input.code==='E07000225'?chichesterTown(zip)??cities[input.code]:cities[input.code];
   if(input.code==='E06000060')return {city:southBucksTown(zip)??(zip.startsWith('MK18')?'Buckingham':'Aylesbury'),
     country:'GB',zip,street:input.street,houseNumber:input.houseNumber};
@@ -62,7 +62,8 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const bucks=south||expected.city==='Buckingham'||expected.city==='Aylesbury';
   if(south ? town!==expected.city : !!town)return [];
   if(bucks && !binableArea('E06000060',expected.zip))return [];
-  const fylde=expected.city==='Lytham St Annes';
+  const fylde=expected.city===fyldeTown(expected.zip);
+  if(['Lytham St Annes','Freckleton','Warton'].includes(expected.city) && !fylde)return [];
   if(fylde){
     const areas=/^Bartec Collective \(([^()]+)\)$/.exec(result.data.provider.name)?.[1].split(',').map(name=>name.trim());
     if(!binableArea('E07000119',expected.zip) || !areas?.includes('Fylde'))return [];
