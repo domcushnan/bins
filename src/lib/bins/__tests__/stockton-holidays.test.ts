@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {stocktonTimetable,stocktonNextWeek} from '../stockton-holidays';
+import {stocktonTimetable,stocktonNextWeek,stocktonServices} from '../stockton-holidays';
 import {mapEvents} from '../uk-bin-day';
 import {readCopy} from '../device-calendar';
 import {buildCalendar} from '../accounts/ics';
@@ -86,4 +86,19 @@ it('preserves a separately reported green bin on the next weekly Stockton date',
   ]);
   for(const change of [{date:'2026-12-30'},{bin_type:'food' as const},{dateSource:'estimate' as const}])
     expect(stocktonNextWeek([...events.slice(0,2),{...events[2],...change}],'2026-12-19')).toBeNull();
+});
+
+it('keeps Stockton farm red and blue weeks separate across Friday moves',()=>{
+  for(const green of ['2026-12-25','2027-01-01']){
+    const rows=stocktonServices('Friday',green,'2026-12-19','farm');
+    expect(rows.map(r=>r.date)).toEqual(['2026-12-28','2027-01-04']);
+    expect(rows.every(r=>r.general===(r.usual===green) && r.recycling!==r.general)).toBe(true);
+    expect(stocktonServices('Friday',green,'2026-12-29','farm')).toEqual(rows.slice(1));
+  }
+  for(const unknown of ['','2026-12-28','2026-12-22'])
+    expect(stocktonServices('Friday',unknown,'2026-12-19','farm').every(r=>!r.general&&!r.recycling)).toBe(true);
+});
+it('keeps both back alley services weekly without assuming a standard green bin',()=>{
+  expect(stocktonServices('Tuesday','','2026-12-19','alley').map(r=>[r.general,r.recycling])).toEqual([[true,true],[true,true]]);
+  expect(stocktonServices('Tuesday','2026-12-22','2026-12-19','standard').map(r=>[r.general,r.recycling])).toEqual([[true,true],[false,true]]);
 });

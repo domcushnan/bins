@@ -11,7 +11,7 @@ import WestOxfordshirePicker from '@/components/WestOxfordshirePicker';
 import GatesheadChanges from '@/components/GatesheadChanges';
 import RbkcHousehold from '@/components/RbkcHousehold';
 import {stocktonNextWeek} from '@/lib/bins/stockton-holidays';
-import StocktonChanges from '@/components/StocktonChanges';
+import StocktonChanges,{StocktonReminder} from '@/components/StocktonChanges';
 import {bolsoverChoiceEnd,bolsoverSharedEnd} from '@/lib/bins/bolsover';
 import BostonChanges from '@/components/BostonChanges';
 import FulhamTimetable from '@/components/FulhamTimetable';
@@ -1228,11 +1228,8 @@ export default function BinsPage() {
                   onChange={e=>setStage({...stage,bridgendReminder:e.target.checked})} /> I have weekly kerbside recycling. Show next week’s reminder.</label>
                 <p>The <a href="https://www.bridgend.gov.uk/residents/recycling-and-waste/bank-holiday-collections/">holiday timetable</a> gives {formatCollectionDate(bridgeWeek[0].date)} for this round. This extra reminder is not a household lookup and won’t be saved.</p>
               </section>}
-              {stocktonWeek && <section className="k-card k-message" aria-label="Stockton weekly reminder">
-                <h3>Next week on the standard weekly round</h3>
-                <p>If you have weekly recycling and food waste, put out recycling and the grey food caddy on <strong><time dateTime={stocktonWeek.date}>{formatCollectionDate(stocktonWeek.date)}</time></strong>{stocktonWeek.date!==stocktonWeek.usual && <> instead of {formatCollectionDate(stocktonWeek.usual)}</>}.</p>
-                <p>This reminder follows <a href="https://www.stockton.gov.uk/festive-hours">Stockton’s holiday timetable</a>. The household lookup didn’t list recycling or food for this date. This reminder won’t be saved.</p>
-              </section>}
+              {stocktonWeek && <StocktonReminder key={data.uprn+stocktonWeek.date} {...stocktonWeek}
+                firstGeneral={data.collections.some(c=>c.bin_type==='general' && c.date!==stocktonWeek.date)} />}
               {cycle.length>0 && <section className="k-card k-message" aria-label="Blackpool regular collections">
                 <label><input type="checkbox" checked={!!stage.blackpoolBins}
                   onChange={e=>setStage({...stage,blackpoolBins:e.target.checked})} /> I use grey, brown and blue bins. Show later estimates.</label>

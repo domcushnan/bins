@@ -41,3 +41,17 @@ export function stocktonNextWeek(visits:BinCollection[],today:string){
     && (c.dateSource==='holiday' || c.dateSource==='council'))))return null;
   return {date,usual};
 }
+
+// https://www.stockton.gov.uk/article/1390/Bin-collection-days-and-garden-waste
+// https://www.stockton.gov.uk/article/19652/Be-Bin-Ready-for-April-Here-s-everything-you-need-to-know-about-the-coming-changes-to-Waste-and-Recycling-Services
+// A resident selects the service. Neither postcode nor a short feed identifies it.
+export type StocktonService='standard'|'farm'|'alley';
+export function stocktonServices(day:string,green:string,today:string,service:StocktonService){
+  const week=stocktonWeeks.find(w=>w.day===day);
+  const paired=week?.usual.includes(green);
+  return stocktonTimetable(day,green,today).map(row=>({
+    ...row,
+    general:service==='alley'||row.general,
+    recycling:service!=='farm'||(paired && !row.general),
+  }));
+}
