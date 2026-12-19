@@ -59,6 +59,12 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Pr
   const wide=choices.some(c=>c.point?.distant);
   const fitPostcode=narrow || (wide && matched===choices.length);
   const [chosen,setChosen]=useState<number>();
+  const confirmPoint=useRef<HTMLButtonElement>(null);
+  const keyboardChoice=useRef(false);
+  useEffect(()=>{
+    if(keyboardChoice.current)confirmPoint.current?.focus();
+    keyboardChoice.current=false;
+  },[chosen]);
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
     const node=host.current;
@@ -83,11 +89,32 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Pr
       choices.forEach(({point},i)=>{
         if(!point || (narrow && !point.postcodeMatch))return;
         const marker=L.marker([point.lat,point.lng],{icon:icon(false),title:'Property point '+(i+1)}).addTo(view);
-        marker.on('click',()=>{
+        const choose=()=>{
           current?.setIcon(icon(false)).setZIndexOffset(0);
+          current?.getElement()?.setAttribute('aria-pressed','false');
           current=marker.setIcon(icon(true)).setZIndexOffset(1000);
+          current.getElement()?.setAttribute('aria-pressed','true');
           view.setView(marker.getLatLng(),Math.max(view.getZoom(),19));
           setChosen(i);
+        };
+        marker.on('click',choose);
+        const pin=marker.getElement();
+        pin?.setAttribute('aria-pressed','false');
+        // Leaflet's div markers receive focus but don't activate like buttons.
+        // Keep the schedule request behind the separate confirmation button.
+        pin?.addEventListener('keydown',event=>{
+          if(event.key!=='Enter' && event.key!==' ')return;
+          event.preventDefault();
+          event.stopPropagation();
+        });
+        // Move focus only after release so a held Enter cannot also confirm.
+        pin?.addEventListener('keyup',event=>{
+          if(event.key!=='Enter' && event.key!==' ')return;
+          event.preventDefault();
+          event.stopPropagation();
+          if(current===marker){confirmPoint.current?.focus();return;}
+          keyboardChoice.current=true;
+          choose();
         });
       });
     }).catch(()=>setFailed(true));
@@ -109,7 +136,7 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel}:Pr
     <button type="button" className="k-link" onClick={()=>overview.current?.()}>{fitPostcode?'Fit postcode points on map':'Show all nearby points'}</button>
     {failed && <p role="alert">Some map details could not load. Only continue if you can identify your building.</p>}
     {providerArea && <ProviderNotice />}
-    {chosen!==undefined && <button type="button" className="k-btn" style={{marginTop:14}} onClick={()=>select(choices[chosen])}>Show bin days for the orange point</button>}
+    {chosen!==undefined && <button ref={confirmPoint} type="button" className="k-btn" style={{marginTop:14}} onClick={()=>select(choices[chosen])}>Show bin days for the orange point</button>}
     <p className="k-hint">{narrow?matched:choices.length} locations shown. {matched>0 && <>Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026. </>}Contains OS data © Crown copyright and database right 2026. {manual||providerArea?'Source: Office for National Statistics licensed under the Open Government Licence v.3.0.':'North Ayrshire Council.'} <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
   </section>;
 }
