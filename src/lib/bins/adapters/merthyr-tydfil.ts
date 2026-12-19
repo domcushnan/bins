@@ -32,16 +32,15 @@ const DAY_INDEX: Record<string, number> = {
 };
 
 const TYPE_MAP: Array<[RegExp, BinCollection['bin_type']]> = [
+  [/food\s+waste/i, 'food'],
   [/recycl/i, 'recycling'],
   [/garden|green\s+waste/i, 'garden'],
-  [/food\s+waste/i, 'food'],
   [/household|general|residual|refuse|rubbish|black|grey|wheelie/i, 'general'],
 ];
 
 const COLOUR_MAP: Array<[RegExp, string]> = [
-  [/recycl/i, 'blue'],
+  [/food\s+waste|recycl/i, 'unknown'],
   [/garden|green\s+waste/i, 'green'],
-  [/food\s+waste/i, 'brown'],
   [/household|general|refuse|rubbish|wheelie/i, 'black'],
 ];
 

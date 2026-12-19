@@ -829,3 +829,20 @@ it('keeps Mid Sussex reported holiday dates and filters only the paused garden s
     ['2026-12-23','garden'],['2026-12-29','general'],['2027-01-05','food'],['2027-01-08','garden'],
   ]);
 });
+
+import {merthyrFood} from '../merthyr-food';
+it('only offers Merthyr reminders on listed recycling dates, including holiday moves',()=>{
+  const council='W06000024';
+  const dates=[row('2026-12-25','Household Waste'),row('2027-01-01','Recycling')];
+  const events=mapEvents({...input,council,dates},input.uprn,now,council);
+  const copy=structuredClone(events);
+  expect(merthyrFood([...events,...events],'2026-12-19')).toMatchObject([
+    {date:'2027-01-03',bin_type:'food',dateSource:'estimate',notes:'Food caddy (reminder)'},
+  ]);
+  expect(events).toEqual(copy);
+  expect(merthyrFood(events,'2027-01-04')).toEqual([]);
+  dates.push(row('2027-01-08','Food waste'));
+  const withFood=mapEvents({...input,council,dates},input.uprn,now,council);
+  expect(withFood.some(e=>e.bin_type==='food')).toBe(true);
+  expect(merthyrFood(withFood,'2026-12-19')).toEqual([]);
+});

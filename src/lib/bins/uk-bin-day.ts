@@ -138,7 +138,8 @@ const namedServices:Record<import('./weekday-codes').WeekdayCode|NumberedArea|Ad
   },
   W06000024:{
     'household waste':['general','black','Household waste'],
-    'recycling':['recycling','blue','Recycling'],
+    'recycling':['recycling','unknown','Recycling'],
+    'food waste':['food','unknown','Food waste'],
     'garden waste':['garden','green','Garden waste'],
   },
   W06000004:{
