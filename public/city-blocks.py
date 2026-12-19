@@ -63,15 +63,26 @@ barbican = {
     91973940: 'John Trundle Court',
     257777649: 'Bunyan Court',
 }
+# Mixed-use and mews outlines on the City's block list. Restrict them
+# to the reviewed small-user postcodes and require resident confirmation.
+other_blocks = {
+    156193761: ('Wallside', 'residential', 'EC2Y 8BH'),
+    156268363: ('Brandon Mews', 'yes', 'EC2Y 8BE'),
+    177832589: ('Frobisher Crescent', 'yes', 'EC2Y 8HD'),
+}
+reviewed = {name: pc for name, _, pc in other_blocks.values()}
 polygons = {}
 for way in osmium.FileProcessor(sys.argv[1]).with_locations().with_filter(osmium.filter.KeyFilter('building')):
-    if not way.is_way() or way.id not in barbican:
+    if not way.is_way() or (way.id not in barbican and way.id not in other_blocks):
         continue
-    name = barbican[way.id]
-    if not way.is_closed() or (way.tags.get('name') or way.tags.get('addr:housename')) != name or way.tags['building'] != 'apartments':
+    if way.id in other_blocks:
+        name, kind, _ = other_blocks[way.id]
+    else:
+        name, kind = barbican[way.id], 'apartments'
+    if not way.is_closed() or (way.tags.get('name') or way.tags.get('addr:housename')) != name or way.tags['building'] != kind:
         raise ValueError(f'Review building {name}')
     polygons[name] = [(n.lon, n.lat) for n in way.nodes]
-if len(polygons) != len(barbican):
+if len(polygons) != len(barbican) + len(other_blocks):
     raise ValueError('Missing building')
 
 
@@ -92,10 +103,13 @@ with zipfile.ZipFile(sys.argv[2]) as archive:
                 continue
             hits = [name for name, polygon in polygons.items()
                     if inside(float(row['long']), float(row['lat']), polygon)]
-            if len(hits) == 1:
+            if len(hits) == 1 and reviewed.get(hits[0], pc) == pc:
                 suggestion = [hits[0], 'barbican']
                 if directory.setdefault(pc, suggestion) != suggestion:
                     raise ValueError(f'Conflicting map data for {pc}')
+for name, pc in reviewed.items():
+    if directory.get(pc) != [name, 'barbican']:
+        raise ValueError(f'Review building assignment for {pc}')
 # Two reviewed East London locations. The Mansell Street Estate guide
 # identifies Guinness Court. The other polygon is an estate, not one block.
 # https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services/mansell-street-estate-recycling

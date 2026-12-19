@@ -135,6 +135,14 @@
     "Gilbert House",
     "barbican"
   ],
+  "EC2Y 8BE": [
+    "Brandon Mews",
+    "barbican"
+  ],
+  "EC2Y 8BH": [
+    "Wallside",
+    "barbican"
+  ],
   "EC2Y 8BL": [
     "Willoughby House",
     "barbican"
@@ -193,6 +201,10 @@
   ],
   "EC2Y 8DR": [
     "Shakespeare Tower",
+    "barbican"
+  ],
+  "EC2Y 8HD": [
+    "Frobisher Crescent",
     "barbican"
   ],
   "EC2Y 8NA": [

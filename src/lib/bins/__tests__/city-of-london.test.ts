@@ -4,7 +4,7 @@ import {jointService} from '../shared-service';
 import {buildCalendar} from '../accounts/ics';
 
 const now=new Date('2026-12-18T12:00:00Z');
-const pc='EC2Y 8HD';
+const pc='EC2Y 8AD';
 
 it('excludes holidays and Sundays for all six services, with no guessed catch-up runs',async()=>{
   const options=await adapter.lookupAddresses(pc);
@@ -53,6 +53,9 @@ it('recognises only the untouched council plan',()=>{
 
 it.each([
   ['ec2y8nj','Shakespeare Tower','barbican'],
+  ['EC2Y 8BE','Brandon Mews','barbican'],
+  ['EC2Y 8BH','Wallside','barbican'],
+  ['EC2Y 8HD','Frobisher Crescent','barbican'],
   ['EC2Y 8NA','Lauderdale Tower','barbican'],
   ['EC2Y 8NQ','Ben Jonson House','barbican'],
   ['EC2Y 8AX','Andrewes House','barbican'],
@@ -80,7 +83,7 @@ it.each([
   expect(cityService(postcode,home.uprn+'x')).toBeUndefined();
 });
 
-it.each(['EC2Y 8DA','EC2Y 8AD','EC2Y 5EJ','EC1Y 8AA','E1 7AW','E1 8RB'])('does not suggest an unreviewed building for %s',async postcode=>{
+it.each(['EC2Y 8AF','EC2Y 8DA','EC2Y 8AD','EC2Y 5EJ','EC1Y 8AA','E1 7AW','E1 8RB'])('does not suggest an unreviewed building for %s',async postcode=>{
   const options=await adapter.lookupAddresses(postcode);
   expect(options).toHaveLength(6);
   expect(options.some(o=>o.uprn.startsWith('city-block-'))).toBe(false);
