@@ -47,8 +47,7 @@ export function causewayDates(id: string, now = new Date()) {
     if (date < today) continue;
     const blue = (colour === 'blue') !== reverse;
     rows.push({date, bin_type:blue ? 'recycling' : 'general', colour:blue ? 'blue' : 'black', frequency:'fortnightly',
-      dateSource: date === nominal ? 'calendar' : 'holiday'});
-    if (rows.length === 10) break;
+      ...(date===nominal?{dateSource:'calendar' as const}:{dateSource:'holiday' as const,usualDate:nominal})});
   }
   return rows;
 }

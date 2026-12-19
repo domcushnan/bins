@@ -860,6 +860,8 @@ export default function BinsPage() {
             ? upcomingCollectionDays(data.laterTimetable??[],now) : [];
           const first = days[0];
           const rest = days.slice(1);
+          const months = rest.length>=12 ? rest.filter(({dateKey},i)=>
+            !i || rest[i-1].dateKey.slice(0,7)!==dateKey.slice(0,7)) : [];
           const today = londonDateKey(now);
           const disputed=data.gss_code==='E06000018' && today<='2027-01-02' && data.newYearConflict?.length
             ? data.newYearConflict.map(type=>type==='general'?'General waste':'Recycling').join(' and ') : null;
@@ -1473,18 +1475,32 @@ export default function BinsPage() {
               {rest.length > 0 && (
                 <>
                   <h2 className="k-section-title">Coming up</h2>
+                  {months.length>1 && <label>Jump to month
+                    <select className="k-input" style={{width:'100%',marginBlock:8}} defaultValue="" onChange={e=>{
+                      const target=document.getElementById('visit-'+e.currentTarget.value);
+                      if(!target)return;
+                      target.focus({preventScroll:true});
+                      target.scrollIntoView({block:'center'});
+                      e.currentTarget.value='';
+                    }}>
+                      <option value="">Choose a month</option>
+                      {months.map(({dateKey})=><option key={dateKey} value={dateKey}>
+                        {new Date(dateKey).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})}
+                      </option>)}
+                    </select>
+                  </label>}
                   <ul className="k-upcoming">
                     {rest.map(({ dateKey, collections: bins }, i) => {
                       const parts = dateParts(dateKey);
                       return (
-                        <li key={dateKey} className="k-card k-day" style={{ animationDelay: `${(i + 1) * 60}ms` }}>
+                        <li key={dateKey} id={'visit-'+dateKey} tabIndex={-1} className="k-card k-day" style={{ animationDelay: `${Math.min(i + 1, 6) * 60}ms` }}>
                           <div className="k-cal" aria-hidden>
                             <span>{parts.month}</span>
                             <b>{parts.day}</b>
                           </div>
                           <div className="k-day-body">
                             <p className="k-day-name">
-                              {formatCollectionDate(dateKey)}
+                              {formatCollectionDate(dateKey)}{dateKey.slice(0,4)!==today.slice(0,4) && ' '+dateKey.slice(0,4)}
                               <small>{inDays(daysBetween(today, dateKey))}</small>
                             </p>
                             <div className="k-chips">

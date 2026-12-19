@@ -108,7 +108,9 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if((code==='W06000011'||code==='S12000045') && c.notes)return c.notes;
   if (code==='N09000004' && (c.colour==='blue' || c.colour==='black')) {
     const bin = c.colour==='blue' ? 'Blue bin' : 'Black bin';
-    return bin+' · '+BIN_LABEL[c.bin_type]+(c.dateSource==='holiday' ? ' · Holiday timetable' : '');
+    const moved=c.dateSource==='holiday' && c.usualDate
+      ? ' · moved from '+new Date(c.usualDate).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}) : '';
+    return bin+' · '+BIN_LABEL[c.bin_type]+(c.dateSource==='holiday' ? ' · Holiday timetable' : '')+moved;
   }
   // https://www.nottinghamcity.gov.uk/householdwaste
   if(code==='E06000018' && c.dateSource==='calendar'){

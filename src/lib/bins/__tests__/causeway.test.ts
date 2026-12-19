@@ -70,3 +70,25 @@ it('covers 55 printed working weeks with no duplicate days and consistent equipm
     }
   }
 });
+
+it('returns and exports every remaining printed date across all 20 district and weekday choices',async()=>{
+  const now=new Date('2026-12-19T10:00Z');
+  const choices=await causewayCoastGlensAdapter.lookupAddresses('BT53 6BE');
+  let moved=0;
+  for(const choice of choices){
+    const rows=causewayDates(choice.uprn,now);
+    expect(rows).toHaveLength(54);
+    expect(new Set(rows.map(c=>c.date)).size).toBe(54);
+    expect(rows.at(-1)?.date.startsWith('2027-12-')).toBe(true);
+    const ics=buildCalendar({code:'N09000004',council:'Causeway',collections:rows,uidSeed:'test',siteUrl:'https://example.org',now});
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(54);
+    for(const r of rows){
+      if(r.dateSource!=='holiday')continue;
+      moved++;
+      expect(r.usualDate).toBeDefined();
+      expect(ics).not.toContain('DTSTART;VALUE=DATE:'+r.usualDate?.replaceAll('-',''));
+      expect(ics).toContain('DTSTART;VALUE=DATE:'+r.date.replaceAll('-',''));
+    }
+  }
+  expect(moved).toBe(14);
+});
