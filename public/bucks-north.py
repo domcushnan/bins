@@ -94,6 +94,6 @@ def join(pbf,rows):
 out=join(args.pbf,rows)
 assert len({ref for group in out.values() for _,ref in group})==sum(map(len,out.values()))
 if args.amersham or args.south:
- districts=('HP6 ','HP7 ') if args.amersham else ('HP6 ', 'HP7 ', 'HP11 ', 'HP12 ', 'HP14 ', 'SL7 ')
+ districts=('HP6 ','HP7 ') if args.amersham else ('HP6 ', 'HP7 ', 'HP11 ', 'HP12 ', 'HP13 ', 'HP14 ', 'SL7 ')
  out={pc:[label for label,_ in rows] for pc,rows in out.items() if pc.startswith(districts)}
 args.output.write_text(json.dumps(out,separators=(',',':')))
