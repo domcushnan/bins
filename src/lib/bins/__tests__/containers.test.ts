@@ -176,3 +176,12 @@ it.each(['E07000200','E07000203'])('separates two recycling services in %s witho
   expect(standardContainers(code,event)).toEqual([]);
   expect(standardContainers(code,{...event,notes:'Food Waste Collection',bin_type:'food'})[0]).toMatchObject({kind:'bin',colour:'grey'});
 });
+
+it('keeps North Devon box alternatives and paper bags on one recycling date',()=>{
+  const schedule=withStandardContainers({gss_code:'E07000043',collections:[event]});
+  expect(schedule.collections).toHaveLength(1);
+  const items=schedule.collections[0].standardContainers!;
+  expect(items.map(x=>[x.kind,x.colour])).toEqual([['box','blue'],['box','green'],['sack','green'],['sack','brown']]);
+  expect(items[1].alternative).toEqual({kind:'box',colour:'black'});
+  expect(collectionLabel('E07000043',event)).toContain('green or black');
+});

@@ -55,15 +55,23 @@ export function northDevonDates(table: string[][], now = new Date()) {
 
 async function northDevonCalendar(frame: Frame) {
   for (const destination of ['Calendar','Print version']) {
-    const button = await frame.waitForSelector('button::-p-text(Next)', {visible:true});
-    if (!button) throw new Error('Calendar step unavailable');
-    await button.click();
-    await frame.page().waitForNetworkIdle({idleTime:900,timeout:4000}).catch(()=>{});
+    // The Calendar section renders Next disabled while fetching the dates.
+    // Network idle can occur between those requests. Wait for an actionable
+    // button in the current section before advancing to the print table.
+    if(destination==='Print version'){
+      // The calendar fills asynchronously, including between page changes.
+      await frame.page().waitForNetworkIdle({idleTime:1500,timeout:6000}).catch(()=>{});
+    }
+    const next=await frame.waitForFunction(()=>Array.from(document.querySelectorAll('button')).find(
+      b=>b.innerText.trim()==='Next' && b.getBoundingClientRect().width && b.matches(':enabled')
+    )!,{timeout:20_000});
+    await next.click();
     await frame.waitForFunction((name:string) =>
       Array.from(document.querySelectorAll('li.sectionNameWrapper.active')).some(x=>x.textContent?.trim() === name), {}, destination);
   }
-  await frame.waitForFunction(() => document.body.innerText.includes('Collections for three months') &&
-    /(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d/.test(document.body.innerText));
+  await frame.waitForFunction(() => Array.from(document.querySelectorAll('table')).some(t =>
+    t.getBoundingClientRect().width && t.rows[0]?.cells[0]?.innerText.trim() === 'Service' &&
+    /(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d/.test(t.innerText)), {timeout:20_000});
   const table = await frame.evaluate(() => {
     const visible = Array.from(document.querySelectorAll('table')).find(t =>
       t.getBoundingClientRect().width && t.rows[0]?.cells[0]?.innerText.trim() === 'Service');

@@ -60,6 +60,16 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.northdevon.gov.uk/bins-and-recycling/waste-and-recycling-procedures-guide/domestic-recycling-collection-procedures
+  if(code==='E07000043'){
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='unknown')return [
+      {kind:'box',colour:'blue',contents:'Glass bottles and jars'},
+      {kind:'box',colour:'green',alternative:{kind:'box',colour:'black'},contents:'Plastics and cans'},
+      {kind:'sack',colour:'green',contents:'Paper'},
+      {kind:'sack',colour:'brown',contents:'Cardboard and brown paper'},
+    ];
+  }
   // https://babergh.gov.uk/w/moving-address and https://www.midsuffolk.gov.uk/w/moving-address
   // Both recycling services have the same bin_type. Match the council's exact service.
   if(code==='E07000200'||code==='E07000203'){
