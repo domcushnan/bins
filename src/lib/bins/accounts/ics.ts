@@ -62,7 +62,7 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
     byDay.set(c.date, list);
   }
 
-  const labelled=residentCode(code)||['E08000030','N09000005','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000046','E06000017','E07000090','E08000023'].includes(code);
+  const labelled=residentCode(code)||['E09000010','E08000030','N09000005','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000046','E06000017','E07000090','E08000023'].includes(code);
   const wightMatch=code==='E06000046' && collections.some(c=>c.dateSource==='calendar');
   const risk = wightMatch && collections.some(c=>c.dateSource==='estimate') ? 'mixed' : labelled && collections.every(c=>c.dateSource && c.dateSource!=='estimate') ? null : estimateRisk(code);
   const warning = [
@@ -73,6 +73,8 @@ export function buildCalendar({ council, code = '', stale = false, collections, 
   const prefix = warning ? warning + ' — ' : '';
   const source = [
     council,
+    code==='E09000010' && collections.some(c=>c.dateSource==='calendar' || c.usualDate)
+      ? 'Partial MY BIN.DAY postcode and house number check. Holiday moves follow the Enfield timetable. Later food visits and garden waste are excluded.' :
     code==='W06000011' && collections.some(c=>c.dateSource==='calendar')
       ? 'Bag weeks matched a MY BIN.DAY postcode and house number check. Food dates from January are weekly estimates.' :
     wightMatch ? 'Rubbish and recycling matched a MY BIN.DAY address check. Weekly food dates are estimated.' : dateNotice(code),

@@ -15,6 +15,8 @@ const table=[
   ['Thursday','24 Dec / 31 Dec / 7 Jan','2026-12-24','2027-01-02','2027-01-08'],
   ['Friday','25 Dec / 1 Jan / 8 Jan','2026-12-28','2027-01-04','2027-01-09'],
 ];
+const ordinary:Record<string,string>={Monday:'2026-12-21',Tuesday:'2026-12-22',Wednesday:'2026-12-23'};
+
 export function enfieldOptions(postcode:string,now=new Date()){
   const today=londonDateKey(now);
   const choices:Option[]=[];
@@ -32,6 +34,13 @@ export function enfieldOptions(postcode:string,now=new Date()){
         collections.push({...common,bin_type:'food',colour:'brown',notes:'Brown food bin'});
       }
       if(!collections.length)continue;
+      // Before the holiday moves, use the resident's second week for the
+      // previous fortnight. The dates are estimates, never household checks.
+      const earlier=ordinary[day];
+      if(earlier && earlier>=today){
+        const prior=collections.filter(c=>c.date===dates[1]);
+        collections.unshift(...prior.map(c=>({...c,date:earlier,dateSource:'estimate' as const})));
+      }
       const display=day+' · '+usual+' · '+order.join(' / ');
       const uprn='en26-'+postcode.toUpperCase().replace(/\s/g,'')+'-'+day+'-'+first;
       choices.push({choice:{display,postcode,uprn},address:display,collections});
@@ -63,15 +72,28 @@ export function enfieldHomes(postcode:string,now=new Date()){
   const collections:BinCollection[]=[];
   const base={dateSource:'calendar' as const,frequency:'unknown' as const};
   if(check.food>=today)collections.push({...base,date:check.food,bin_type:'food',colour:'brown',notes:'Brown food bin'});
-  if('recycling' in check && check.recycling>=today)
-    collections.push({...base,date:check.recycling,bin_type:'recycling',colour:'blue',notes:'Blue lid · Recycling'});
-  // A 23/30 December Wednesday pair matches the unshifted pattern.
-  // The other sample's 31 December recycling doesn't match its Monday,
-  // so no recycling or inferred rotation is stored for that home.
-  const moved=check.general==='2026-12-30' && 'recycling' in check && check.recycling==='2026-12-23';
-  const date=moved?'2026-12-31':check.general;
-  if(date>=today)collections.push({...base,date,bin_type:'general',colour:'unknown',notes:'Black or grey lid · Rubbish',
-    ...(moved?{dateSource:'holiday' as const,usualDate:check.general}:{})});
+  // Only move an explicitly reported nominal date paired with the
+  // previous week's visit. Do this before filtering out past services.
+  const moves:Record<string,[string,string]>={
+    '2026-12-28':['2026-12-21','2026-12-29'],
+    '2026-12-29':['2026-12-22','2026-12-30'],
+    '2026-12-30':['2026-12-23','2026-12-31'],
+    '2026-12-31':['2026-12-24','2027-01-02'],
+  };
+  const general='general' in check?check.general:null;
+  const recycling='recycling' in check?check.recycling:null;
+  for(const [type,reported,other] of [['general',general,recycling],['recycling',recycling,general]] as const){
+    if(!reported)continue;
+    const move=moves[reported];
+    if(move && (other!==move[0] || check.food!==move[0]))continue;
+    const date=move?move[1]:reported;
+    if(date<today)continue;
+    collections.push({...base,date,bin_type:type,
+      colour:type==='general'?'unknown':'blue',
+      notes:type==='general'?'Black or grey lid · Rubbish':'Blue lid · Recycling',
+      ...(move?{dateSource:'holiday' as const,usualDate:reported}:{})});
+  }
+  collections.sort((a,b)=>a.date.localeCompare(b.date));
   if(!collections.length)return rows;
   const display=matched[0]+', '+pc;
   rows.unshift({choice:{display,postcode,uprn:'en26-home-'+check.key},address:display,collections});

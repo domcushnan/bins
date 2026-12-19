@@ -9,7 +9,7 @@ const projected = new Set([
 export function estimateRisk(code: string): 'estimated' | 'mixed' | null {
   if (residentCode(code)) return 'mixed';
   if (projected.has(code)) return 'estimated';
-  return ['E08000030','N09000005','S12000036','W06000014','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000017','E06000060','E07000090','E08000023'].includes(code) ? 'mixed' : null;
+  return ['E09000010','E08000030','N09000005','S12000036','W06000014','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000017','E06000060','E07000090','E08000023'].includes(code) ? 'mixed' : null;
 }
 
 // https://www.merthyr.gov.uk/resident/bins-and-recycling/check-your-collection-day/
@@ -18,7 +18,7 @@ export const merthyrChanges='If the council sent you a new collection day by let
 export function dateNotice(code: string): string | null {
   if(code==='E07000145')return 'Great Yarmouth holiday dates reported by Bin Collection Days and Bin Day. Your address has not been checked. Black and green bins only, 21 December to 2 January. Put bins out by 6:30am.';
   if(code==='E07000044')return 'South Hams holiday changes from 25 December to 16 January only. Earlier regular dates are omitted. Your address has not been checked. Includes weekly food and recycling. Garden waste is paused.';
-  if(code==='E09000010')return 'Enfield holiday dates from 24 December to 9 January only. Earlier regular rounds are omitted. Your address has not been checked. Includes weekly food on your selected day. Excludes garden and communal bins.';
+  if(code==='E09000010')return 'Enfield · 21–23 December dates are estimated from your usual rotation. Dates from 24 December to 9 January follow the council holiday timetable. Your address has not been checked. Includes weekly food on your selected day. Excludes garden and communal bins.';
   if(code==='E08000030')return 'Walsall publishes both Friday rounds. Other weekdays are fortnightly estimates. Your address has not been checked. Put both bins out by 6:30am.';
   if(code==='E07000080')return 'Forest of Dean Christmas timetable through 2 January only. Your address has not been checked. No garden dates. Friday food dates are unavailable. Both Friday recycling rounds share Saturday 2 January. Put bins out by 7am.';
   if(code==='E07000181')return 'West Oxfordshire calendar chosen by you. Your address has not been checked. Includes Christmas changes through 9 January and regular dates through March 2027. Garden waste is for subscribers only and resumes on Friday 8 January.';

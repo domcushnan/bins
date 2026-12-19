@@ -1,9 +1,10 @@
 import {expect,it} from 'vitest';
+import {buildCalendar} from '../accounts/ics';
 import {coverageResult} from '../coverage-window';
 import {enfieldOptions,enfieldHomes} from '../adapters/enfield-holidays';
 it('applies the published changes only to the selected order of bins',()=>{
   const on=(date:string)=>enfieldOptions('EN1 3UL',new Date(date+'T12:00Z'));
-  const all=on('2026-12-18');
+  const all=on('2026-12-24');
   expect(all).toHaveLength(15);
   const days=['29 05','30 06','31 07','24 02 08','28 04 09'];
   all.slice(0,10).forEach(({collections},i)=>{
@@ -34,4 +35,59 @@ it('applies the council shift once and never substitutes a disputed recycling da
   expect(choices('EN1 3RA','2026-12-31')[0].collections).toHaveLength(1);
   expect(choices('EN1 3RA','2027-01-01').some(o=>o.choice.uprn.includes('-home-'))).toBe(false);
   expect(coverageResult('E09000010','partial','2027-01-01')).toBe('calendar');
+});
+
+it('includes upcoming regular days before the council holiday timetable without changing the selected order',()=>{
+  const now=new Date('2026-12-19T10:00Z');
+  const all=enfieldOptions('EN1 3UL',now);
+  for(const [i,row] of all.entries()){
+    const day=i<10?Math.floor(i/2):i-10;
+    const prior=row.collections.filter(c=>c.dateSource==='estimate');
+    expect(prior).toHaveLength(day>=3?0:i>=10?1:2);
+    if(day>=3)continue;
+    const date='2026-12-'+(21+day);
+    expect(prior.every(c=>c.date===date)).toBe(true);
+    expect(prior.map(c=>c.bin_type)).toEqual(i>=10?['food']:[i%2?'general':'recycling','food']);
+    const lines=buildCalendar({code:'E09000010',collections:row.collections,now,council:'Enfield',
+      siteUrl:'https://example.org',uidSeed:'test'}).replace(/\r\n /g,'').split('\r\n').filter(s=>s.startsWith('SUMMARY:'));
+    expect(lines.filter(line=>line.includes('(estimated)'))).toHaveLength(1);
+    const tomorrow=new Date(date+'T10:00Z');
+    tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
+    const next=enfieldOptions('EN1 3UL',tomorrow)[i];
+    expect(next.choice.uprn).toBe(row.choice.uprn);
+    expect(next.collections).toEqual(row.collections.slice(prior.length));
+  }
+});
+
+it('keeps a conflicting rubbish day out and shifts a matching Tuesday recycling visit exactly once',()=>{
+  const checked=(pc:string,date:string)=>enfieldHomes(pc,new Date(date+'T10:00Z'))
+    .find(o=>o.choice.uprn.startsWith('en26-home-'))?.collections;
+  expect(checked('EN1 1HT','2026-12-19')).toMatchObject([
+    {date:'2026-12-21',bin_type:'food'},{date:'2026-12-21',bin_type:'recycling'},
+  ]);
+  expect(checked('EN1 1HT','2026-12-22')).toBeUndefined();
+  expect(checked('N13 4BN','2026-12-19')).toMatchObject([
+    {date:'2026-12-22',bin_type:'food'},{date:'2026-12-22',bin_type:'general'},
+    {date:'2026-12-30',bin_type:'recycling',usualDate:'2026-12-29',dateSource:'holiday'},
+  ]);
+  expect(checked('N13 4BN','2026-12-30')).toMatchObject([{date:'2026-12-30',usualDate:'2026-12-29'}]);
+  expect(checked('N13 4BN','2026-12-31')).toBeUndefined();
+});
+
+it('retains Enfield household attribution when only the shifted collection is left',()=>{
+  const now=new Date('2026-12-30T10:00Z');
+  const {collections}=enfieldHomes('N13 4BN',now)[0];
+  const feed=buildCalendar({code:'E09000010',council:'Enfield',collections,now,
+    siteUrl:'https://example.org',uidSeed:'test'}).replace(/\r\n /g,'');
+  expect(feed).toContain('MY BIN.DAY');
+  expect(feed).toContain('20261230');
+  expect(feed).not.toContain('Your address has not been checked');
+});
+
+it('does not share selection IDs for two homes with the same observed dates',()=>{
+  const now=new Date('2026-12-19T10:00Z');
+  const a=enfieldHomes('N13 4BN',now)[0],b=enfieldHomes('N14 7EP',now)[0];
+  expect(a.choice.uprn).not.toBe(b.choice.uprn);
+  expect(a.collections).toEqual(b.collections);
+  expect(b.collections[2].usualDate).toBe('2026-12-29');
 });

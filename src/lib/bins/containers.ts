@@ -489,7 +489,7 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
   // https://www.stockton.gov.uk/what-can-I-recycle
   // https://westoxon.gov.uk/media/e15fvbzv/wednesday-2.pdf p2
   // https://www.enfield.gov.uk/services/rubbish-and-recycling/find-my-collection-day
-  if(code==='E09000010' && c.bin_type==='food' && (c.dateSource==='calendar'||c.dateSource==='holiday'))
+  if(code==='E09000010' && c.bin_type==='food' && c.notes==='Brown food bin')
     return [{kind:'caddy',colour:'brown',contents:'Food waste'}];
   if(code==='E07000181' && (c.dateSource==='holiday' || c.dateSource==='calendar')){
     if(c.bin_type==='food')return [{kind:'caddy',colour:'grey',contents:'Food waste'}];

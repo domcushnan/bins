@@ -897,11 +897,13 @@ export default function BinsPage() {
             : data.uprn.startsWith('tdc26-home-')
             ? <>Teignbridge · The next food, paper and refuse dates checked on 18 December matched one council calendar. Dates through March follow that calendar. Garden waste is for subscribers only. Put bins out by 6am.</>
             : data.uprn.startsWith('en26-home-')
-            ? <>Enfield · Partial dates from MY BIN.DAY, checked by postcode and house number on 19 December. {data.collections.some(c=>c.usualDate==='2026-12-30')
-              ? <>The lookup listed rubbish on 30 December. The <a href="https://www.enfield.gov.uk/services/rubbish-and-recycling/christmas-and-new-year-rubbish-and-recycling-collections">council timetable</a> moves that date to 31 December.</>
+            ? <>Enfield · Partial dates from MY BIN.DAY, checked by postcode and house number on 19 December. {data.collections.some(c=>c.usualDate)
+              ? data.collections.filter(c=>c.usualDate).map(c=><span key={c.bin_type}>The lookup listed {c.bin_type==='general'?'rubbish':'recycling'} on {formatCollectionDate(c.usualDate!)}. The <a href="https://www.enfield.gov.uk/services/rubbish-and-recycling/christmas-and-new-year-rubbish-and-recycling-collections">council timetable</a> moves that date to {formatCollectionDate(c.date)}.</span>)
+              : data.collections.some(c=>c.bin_type==='recycling')
+              ? 'Rubbish is omitted because the reported day could not be confirmed.'
               : 'Recycling is omitted because the reported day conflicts with the holiday timetable.'} Later food visits and garden waste are excluded.</>
             : data.uprn.startsWith('en26-') && data.uprn.endsWith('-food')
-            ? 'Enfield · Food only, based on your usual weekday. Your address has not been checked. Only festive dates from 24 December to 9 January are shown.'
+            ? 'Enfield · Food only, based on your usual weekday. Your address has not been checked. Dates for 21–23 December are estimates. The holiday timetable covers 24 December to 9 January.'
             : data.uprn.startsWith('wo26-home-')
             ? <>West Oxfordshire · MY BIN.DAY matched rubbish and food on {data.postcode.replace(/\s/g,'')==='OX73ST'?'22 December and recycling on 30 December':'24 December'} by postcode and house number. Checked 19 December. Other dates follow the matching council calendar, including holiday changes. Garden waste is for subscribers only. Put bins out by 6am.</>
             : data.uprn.startsWith('fd26-home-')
@@ -1284,7 +1286,7 @@ export default function BinsPage() {
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {data.bolsoverCalendar==='shared' ? 'Shared holiday dates · Recycling excluded' : (data.uprn.startsWith('wal26-') && first.collections[0]?.dateSource==='estimate') || data.uprn.startsWith('reg26-') || data.uprn.startsWith('pr26-') ? 'Next estimated regular date' : data.uprn.startsWith('sh26-home-') ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh || data.gss_code==='E07000136' ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {data.bolsoverCalendar==='shared' ? 'Shared holiday dates · Recycling excluded' : ((data.uprn.startsWith('wal26-') || data.uprn.startsWith('en26-')) && first.collections[0]?.dateSource==='estimate') || data.uprn.startsWith('reg26-') || data.uprn.startsWith('pr26-') ? 'Next estimated regular date' : (data.uprn.startsWith('sh26-home-') || data.uprn.startsWith('en26-home-')) ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh || data.gss_code==='E07000136' ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>
