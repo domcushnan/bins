@@ -26,7 +26,7 @@ export type AddressLookup =
   | { kind: 'error'; error: FriendlyError };
 
 export type ScheduleLookup =
-  | { kind: 'schedule'; schedule: BinSchedule }
+  | { kind: 'schedule'; schedule: BinSchedule; printed?:import('./bolsover').PrintedCalendars }
   | { kind: 'error'; error: FriendlyError };
 
 const MESSAGES: Record<BinsErrorCode, FriendlyError> = {
@@ -189,7 +189,12 @@ export async function fetchSchedule(
     }
     return {kind:'error',error};
   }
-  const schedule = await res.json().catch(() => null);
+  const reply = await res.json().catch(() => null);
+  // Keep alternative calendars outside the selected schedule, including
+  // when saving, sharing or exporting the common holiday visits.
+  const {printed,...schedule}=reply??{};
   if (!Array.isArray(schedule?.collections)) return { kind: 'error', error: FALLBACK };
+  if(gssCode==='E07000033' && zone==='shared' && printed)
+    return {kind:'schedule',schedule,printed};
   return { kind: 'schedule', schedule };
 }

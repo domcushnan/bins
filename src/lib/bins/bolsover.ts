@@ -1,4 +1,28 @@
-import type {BinCollection} from './types';
+import type {BinAddress,BinCollection,BinSchedule} from './types';
+import {londonDateKey} from './collection-time';
+
+export type PrintedCalendars=Partial<Record<'A'|'B',BinCollection[]>>;
+export type BolsoverSelection={shared:BinSchedule; printed:PrintedCalendars};
+
+// Only the current response can supply an alternative. Recheck on refresh,
+// after London midnight, or if the user picks a different property.
+export function selectBolsoverCalendar(source:BolsoverSelection,home:BinAddress,
+  zone:NonNullable<BinSchedule['bolsoverCalendar']>,now=new Date()):BinSchedule|null{
+  const {shared,printed}=source;
+  const today=londonDateKey(now);
+  if(shared.gss_code!=='E07000033' || shared.bolsoverCalendar!=='shared' || shared.stale ||
+     shared.uprn!==home.uprn || shared.postcode!==home.postcode || shared.address!==home.display ||
+     !shared.retrieved_at || !(Date.parse(shared.expires_at)>now.getTime()) ||
+     !(Date.parse(shared.retrieved_at)<=now.getTime()) ||
+     londonDateKey(new Date(shared.retrieved_at))!==today || today>bolsoverSharedEnd ||
+     !shared.collections.length || !matchesSharedVisits(shared.collections,today))return null;
+  if(zone==='shared')return shared;
+  const rows=printed[zone];
+  if(!Array.isArray(rows)||!rows.length||rows.some(r=>r.date<today))return null;
+  if(!shared.collections.every(c=>rows.some(r=>r.bin_type===c.bin_type && r.date===c.date && r.colour===c.colour)))return null;
+  return {...shared,collections:rows,bolsoverCalendar:zone};
+}
+
 
 export const bolsoverSharedEnd='2026-12-31';
 export const bolsoverChoiceEnd='2027-01-08';

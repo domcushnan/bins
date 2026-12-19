@@ -520,7 +520,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
 }
 
 let resume=0;
-type Entry={collections:BinCollection[],cached_at:string,retrieved_at:string,expires_at:string};
+type Entry={printed?:import('./bolsover').PrintedCalendars,collections:BinCollection[],cached_at:string,retrieved_at:string,expires_at:string};
 const memo=new Map<string,{expires:number,task:Promise<Entry|null>}>();
 export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string,street?:string,zone?:BinSchedule['bolsoverCalendar']){
   if(!/^\d{5,12}$/.test(id)) return null;
@@ -586,12 +586,14 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
       expires_at:new Date(expires).toISOString()};
     // One provider response supports multiple separately validated views. Only
     // retain derived entries, never the raw address response or a guessed zone.
+    const printed:import('./bolsover').PrintedCalendars={};
     if(area==='E07000033' && zone==='shared' && day===londonDateKey(asAt)){
       for(const letter of ['A','B'] as const){
         const other=keyFor(letter);
-        if((memo.get(other)?.expires??0)>now)continue;
         const rows=mapEvents(data,id,asAt,area,letter);
         if(!rows.length)continue;
+        printed[letter]=rows;
+        if((memo.get(other)?.expires??0)>now)continue;
         if(memo.size>=128)memo.delete(memo.keys().next().value!);
         memo.set(other,{expires,task:Promise.resolve({collections:rows,...timestamps})});
       }
@@ -599,7 +601,7 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
     if(!collections.length)return null;
     // Keep the original retrieval time on memo hits. Receiving a cached
     // calendar does not advance its source timestamp or storage deadline.
-    return {collections,...timestamps};
+    return {collections,...timestamps,...(printed.A||printed.B?{printed}:{})};
   })();
   if(memo.size>=128) memo.delete(memo.keys().next().value!);
   memo.set(key,{expires:now+3600000,task});

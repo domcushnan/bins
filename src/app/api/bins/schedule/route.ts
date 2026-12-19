@@ -65,6 +65,8 @@ async function mapSchedule(gss_code:MapArea,postcode:string,uprn:string,address:
     if(!entry?.collections.length) return fail('No calendar for this point','map_no_dates',404);
     return scheduleResponse({gss_code,uprn,council:place.match.council_name,address:choice.display,
       postcode:choice.postcode,...entry,bolsoverCalendar,
+      ...(entry.printed && {printed:Object.fromEntries(Object.entries(entry.printed).map(
+        ([letter,collections])=>[letter,withStandardContainers({gss_code,collections}).collections]))}),
       ...(gss_code==='W06000023'?{
         containerPolicy:powysPolicy,
       }:{}),

@@ -13,7 +13,7 @@ import RbkcHousehold from '@/components/RbkcHousehold';
 import {enfieldFoodReminder} from '@/lib/bins/enfield-food';
 import {stocktonNextWeek} from '@/lib/bins/stockton-holidays';
 import StocktonChanges,{StocktonReminder} from '@/components/StocktonChanges';
-import {bolsoverChoiceEnd,bolsoverSharedEnd} from '@/lib/bins/bolsover';
+import {bolsoverChoiceEnd,bolsoverSharedEnd,selectBolsoverCalendar,type BolsoverSelection} from '@/lib/bins/bolsover';
 import HavantChanges from '@/components/HavantChanges';
 import BostonChanges from '@/components/BostonChanges';
 import FulhamTimetable from '@/components/FulhamTimetable';
@@ -197,9 +197,9 @@ type Stage =
   | { name: 'unsupported'; councilName: string }
   | { name: 'no-addresses'; suggestions?:string[]; councilName: string; postcode: string }
   | { name: 'addresses'; westDay?:string; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
-  | { name:'bolsover'; address:BinAddress; refresh:boolean; noShared?:boolean }
+  | { name:'bolsover'; address:BinAddress; refresh:boolean; noShared?:boolean; bolsover?:BolsoverSelection }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; greenReminder?:'bin'|'caddy'; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; paused?:string; refreshed?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; bolsover?:BolsoverSelection; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; greenReminder?:'bin'|'caddy'; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; paused?:string; refreshed?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -292,6 +292,13 @@ export default function BinsPage() {
       setStage({name:'bolsover',address,refresh});
       return;
     }
+    if(!refresh && gssCode==='E07000033' && zone && stage.name==='bolsover' && stage.bolsover){
+      const selected=selectBolsoverCalendar(stage.bolsover,address,zone);
+      if(selected){
+        setStage({name:'schedule',data:selected,bolsover:stage.bolsover});
+        return;
+      }
+    }
     if(!refresh && address.uprn.startsWith('pm-')){
       const copy=recentDeviceSelection({provider:'uk-bin-day',gss_code:gssCode,uprn:address.uprn,
         address:address.display,postcode:address.postcode,bolsoverCalendar:zone});
@@ -318,7 +325,8 @@ export default function BinsPage() {
     }else if(home && street && street.choice.uprn===result.schedule.uprn && street.homes.includes(home)){
       setStage({name:'schedule',street:{name:street.name,url:street.url},
         data:{...result.schedule,address:home+', '+address.postcode}});
-    }else setStage({ name: 'schedule', data: result.schedule, refreshed:refresh });
+    }else setStage({ name: 'schedule', data: result.schedule, refreshed:refresh,
+      bolsover:result.printed?{shared:result.schedule,printed:result.printed}:undefined });
   }
 
   function reset() {
@@ -1212,13 +1220,13 @@ export default function BinsPage() {
                 </div>
               </div>
 
-              {data.gss_code==='E07000033' && data.bolsoverCalendar==='shared' && today<=bolsoverSharedEnd && !stage.paused &&
+              {data.gss_code==='E07000033' && (data.bolsoverCalendar==='shared' || stage.bolsover) && today<=bolsoverSharedEnd && !stage.paused &&
                 <div className="k-card k-message">
-                  <p>Both calendars list the dates below. Recycling depends on your printed calendar.</p>
-                  <button className="k-link" onClick={()=>setStage({name:'bolsover',refresh:false,
+                  {data.bolsoverCalendar==='shared' && <p>Both calendars list the dates below. Recycling depends on your printed calendar.</p>}
+                  <button className="k-link" onClick={()=>setStage({name:'bolsover',refresh:false,bolsover:stage.bolsover,
                     address:(previous?.name==='addresses' && previous.gssCode===data.gss_code &&
                       previous.addresses.find(a=>a.uprn===data.uprn && a.postcode===data.postcode)) ||
-                      {uprn:data.uprn,display:data.address,postcode:data.postcode}})}>Choose Calendar A or B for recycling</button>
+                      {uprn:data.uprn,display:data.address,postcode:data.postcode}})}>{data.bolsoverCalendar==='shared'?'Choose Calendar A or B for recycling':'Change Bolsover calendar'}</button>
                 </div>}
               {!printedRound && !data.uprn.startsWith('nl26-') && ['E07000079','E07000080','E07000181'].includes(data.gss_code) && <p className="k-hint">The council lists the weekday, day and month. We match those to the next matching date within 60 days.</p>}
               {thursdays.length>0 && <section className="k-card k-message" aria-label="Conflicting bin types">
