@@ -24,11 +24,11 @@ it('requires consent and the correct postcode, provider and numbered home',()=>{
 });
 it('can submit all open Fylde labels without property identifiers',()=>{
   const rows:Record<string,string[]>=JSON.parse(homes.buildings);
-  expect(Object.keys(rows)).toHaveLength(106);
+  expect(Object.keys(rows)).toHaveLength(110);
   let n=0;
   for(const [pc,labels] of Object.entries(rows)){
     const city=pc.startsWith('FY8 ')?'Lytham St Annes':
-      ['PR4 1AE','PR4 1AH','PR4 1AY','PR4 1EP','PR4 1EQ','PR4 1XD','PR4 1XE','PR4 1YA'].includes(pc)?'Warton':'Freckleton';
+      ['PR4 1AE','PR4 1AH','PR4 1AY','PR4 1EP','PR4 1EQ','PR4 1XD','PR4 1XE','PR4 1YA','PR4 1ZA'].includes(pc)?'Warton':'Freckleton';
     expect(homeSuggestions(code,pc)).toEqual(labels);
     expect(new Set(labels).size).toBe(labels.length);
     for(const label of labels){
@@ -38,7 +38,7 @@ it('can submit all open Fylde labels without property identifiers',()=>{
       n++;
     }
   }
-  expect(n).toBe(1086);
+  expect(n).toBe(1094);
 });
 it('keeps reported festive dates once and omits the unpaired stream and ambiguous organics',()=>{
   const events=binableEvents(reply,address,now);
@@ -90,4 +90,26 @@ it('validates a Freckleton address and preserves the moved Tuesday visit',()=>{
   }
   for(const bad of [{consent:false},{postcode:'PR4 3SY'},{postcode:'PR4 9ZZ'},{code:'E06000018'}])
     expect(requestSchema.safeParse({...fields,...bad}).success).toBe(false);
+});
+
+it('routes manual PR4 homes by village without borrowing a nearby calendar',async()=>{
+  const {default:villages}=await import('../fylde-villages.json');
+  const all=Object.values(villages).flat();
+  expect(new Set(all).size).toBe(208);
+  let manual=0;
+  for(const [city,units] of Object.entries(villages)){
+    for(const zip of units){
+      const pc=zip.slice(0,3)+' '+zip.slice(3);
+      const fields={...input,postcode:pc};
+      const selected=payload(requestSchema.parse(fields));
+      expect(selected.city).toBe(city);
+      expect(requestSchema.safeParse({...fields,consent:false}).success).toBe(false);
+      expect(requestSchema.safeParse({...fields,code:'E06000018'}).success).toBe(false);
+      expect(binableEvents({...reply,address:selected},selected,now).length).toBeGreaterThan(0);
+      const wrong={...selected,city:city==='Warton'?'Freckleton':'Warton'};
+      expect(binableEvents({...reply,address:wrong},wrong,now)).toEqual([]);
+      if(!homeSuggestions(code,pc))manual++;
+    }
+  }
+  expect(manual).toBe(191);
 });

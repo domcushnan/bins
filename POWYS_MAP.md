@@ -661,3 +661,27 @@ Run after rebuilding the numbered house labels.
 ```sh
 python3 public/chichester-units.py onspd.zip onsud.zip src/lib/bins/chichester-suggestions.json src/lib/bins/chichester-manual.json
 ```
+
+### Fylde household lookup in PR4, 19 December 2026
+
+[Village builder](public/fylde-villages.py) uses November 2026 ONSPD
+active small-user postcodes of grid quality 1 in Fylde. Require a matching
+built-up area and parish, then at least five September 2026 ONSUD entries,
+all in that district and parish. The provider town is Freckleton or Warton
+only for the selected units. The same ONS and OS credits above apply.
+
+Each village has 104 qualifying postcode units. Of the 208, 17 have
+numbered labels and 191 support manual entry only. Four previously
+supported postcode lists cross parish boundaries within Fylde and retain
+their earlier routing separately. Always require consent and an exact
+provider response. Village membership never supplies a date.
+
+Eight additional houses in PR4 1DP, PR4 1HJ, PR4 1RS and PR4 1ZA have
+one point inside each mapped house. Two same-street numbers within
+35 metres differing by one or two corroborate each other. Each must
+match its own directory postcode. No property references are exported.
+
+```sh
+python3 public/fylde-villages.py ons.zip ud.zip src/lib/bins/fylde-villages.json
+python3 public/numbered-buildings.py uprn.zip E07000119-clip.json src/lib/bins/fylde-suggestions.json lancashire.osm.pbf --code E07000119 --onsud ud.zip
+```

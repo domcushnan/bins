@@ -1,3 +1,4 @@
+import villages from './fylde-villages.json';
 import manualUnits from './chichester-manual.json';
 import northUnits from './bucks-binable.json';
 import southUnits from './bucks-south-units.json';
@@ -50,8 +51,10 @@ export function chichesterTown(compact:string){
 }
 
 // The Bartec lookup uses the village in these two built-up areas.
-const freckleton=new Set(['PR41AB','PR41HH','PR41PE','PR41PJ','PR41PL','PR41PN','PR41TF','PR41XA','PR41XB']);
-const warton=new Set(['PR41AE','PR41AH','PR41AY','PR41EP','PR41EQ','PR41XD','PR41XE','PR41YA']);
+// Retain the four original numbered postcode lists that cross parish
+// boundaries. Only the uniformly matched units extend manual coverage.
+const freckleton=new Set([...villages.Freckleton,'PR41AB']);
+const warton=new Set([...villages.Warton,'PR41AH','PR41XD','PR41XE']);
 export function fyldeTown(compact:string){
   if(/^FY8\d[A-Z]{2}$/.test(compact))return 'Lytham St Annes';
   if(freckleton.has(compact))return 'Freckleton';

@@ -234,7 +234,7 @@ def additions(regular,entries,directory=None):
  streets=collections.defaultdict(list)
  for row in unique:streets[row[1],row[3]].append(row)
  adjacent=collections.defaultdict(list)
- if args.code in ('E06000018','S12000011'):
+ if args.code in ('E06000018','S12000011','E07000119'):
   # A new pair must not displace another home with the same label.
   existing={(n,street.casefold()) for group in regular.values() for n,street,_ in group}
   occurrences=collections.Counter((r[2],r[3].casefold()) for r in entries)
@@ -251,11 +251,12 @@ def additions(regular,entries,directory=None):
    # Only Nottingham accepts two nearby same-street
    # residential labels across postcode boundaries only when an explicit
    # numbered home is between them. ONSUD checks the postcode separately.
-   if args.code not in ('E06000018','S12000011') or not num.isdigit() or kind not in ('house','detached','semidetached_house','terrace','bungalow'):continue
+   fylde_pair=args.code=='E07000119' and pc in ('PR4 1DP','PR4 1HJ','PR4 1RS','PR4 1ZA')
+   if not (fylde_pair or args.code in ('E06000018','S12000011')) or not num.isdigit() or kind not in ('house','detached','semidetached_house','terrace','bungalow'):continue
    def has_neighbour(offset):
     homes=adjacent[st,int(num)+offset]
     return sum(math.hypot((x-r[7])*70000,(y-r[8])*111200)<70 for r in homes)==1
-   if args.code=='S12000011' or not any(has_neighbour(-step) and has_neighbour(step) for step in (2,1)):
+   if args.code!='E06000018' or not any(has_neighbour(-step) and has_neighbour(step) for step in (2,1)):
     # A pair of separately mapped houses at the same postcode can also
     # corroborate a short street or the last two numbers of a longer one.
     # Both must have explicit numbers and matching directory postcodes.
@@ -361,7 +362,7 @@ if args.enfield_homes or args.code=='E07000119':
     region,prefixes=('NW',('FY8 ','PR4 ')) if args.code=='E07000119' else ('LN',('EN1 ','EN2 '))
     # PR4 spans multiple councils. Keep only active Fylde units in the
     # sampled built-up areas (November 2026 ONSPD, grid quality 1).
-    sampled=('PR4 1AB', 'PR4 1AE', 'PR4 1AH', 'PR4 1AY', 'PR4 1EP', 'PR4 1EQ', 'PR4 1HH', 'PR4 1PE', 'PR4 1PJ', 'PR4 1PL', 'PR4 1PN', 'PR4 1TF', 'PR4 1XA', 'PR4 1XB', 'PR4 1XD', 'PR4 1XE', 'PR4 1YA')
+    sampled=('PR4 1AB', 'PR4 1AE', 'PR4 1AH', 'PR4 1AY', 'PR4 1EP', 'PR4 1EQ', 'PR4 1HH', 'PR4 1PE', 'PR4 1PJ', 'PR4 1PL', 'PR4 1PN', 'PR4 1TF', 'PR4 1XA', 'PR4 1XB', 'PR4 1XD', 'PR4 1XE', 'PR4 1YA', 'PR4 1DP', 'PR4 1HJ', 'PR4 1RS', 'PR4 1ZA')
     expected={ref:pc for pc,group in result.items() if pc.startswith(prefixes) and (not pc.startswith('PR4 ') or pc in sampled) for _,_,ref in group}
     if args.code=='E07000119':
         # New labels must be unique even across different postcode units.
