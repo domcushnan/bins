@@ -151,7 +151,7 @@ it('restricts Eastleigh town lookups and preserves the glass box and garden cond
 
 it('keeps Chichester food and garden separate and matches paper to the same burgundy bin',()=>{
   const data={...input,code:'E07000225',postcode:'PO19 3FP'};
-  expect(requestSchema.safeParse({...data,postcode:'PO20 8EF'}).success).toBe(false);
+  expect(requestSchema.safeParse({...data,postcode:'PO20 8AA'}).success).toBe(false);
   const addr=payload(requestSchema.parse(data));
   expect(addr.city).toBe('Chichester');
   const mixed={dates:['2026-12-29']};
@@ -215,7 +215,7 @@ it('limits the Chichester expansion to checked PO18 and PO19 postcode lists with
     expect(homes).toHaveLength(count);
     expect(new Set(homes).size).toBe(count);
   }
-  for(const postcode of ['PO18 0PP','PO18 1PR','PO18 0GG','PO20 8EF']){
+  for(const postcode of ['PO18 0PP','PO18 1PR','PO18 0GG','PO20 8AA']){
     expect(requestSchema.safeParse({...input,code,postcode}).success).toBe(false);
     expect(homeSuggestions(code,postcode)).toBeUndefined();
   }
@@ -247,7 +247,8 @@ it('routes checked Chichester postcodes by postal town and requires the district
   for(const [postcode,city,n] of [['PO18 9BL','Chichester',4],['PO20 8FG','Chichester',35],['PO20 0RB','Chichester',2],['GU28 0EH','Petworth',17],
     ['GU28 0AS','Petworth',8],['GU28 0AZ','Petworth',8],['GU28 0BD','Petworth',11],['PO20 8EJ','Chichester',32],
     ['PO20 8PR','Chichester',26],['PO20 2ER','Chichester',9],['GU28 0FB','Petworth',5],
-    ['GU28 9LS','Petworth',3],['GU28 0BX','Petworth',5],['GU28 0FH','Petworth',4],['PO20 8EG','Chichester',25],['PO20 8HH','Chichester',32]] as const){
+    ['GU28 9LS','Petworth',3],['GU28 0BX','Petworth',5],['GU28 0FH','Petworth',4],['PO20 8EG','Chichester',25],['PO20 8HH','Chichester',32],
+    ['PO20 8EF','Chichester',41],['PO20 8EU','Chichester',35],['PO20 8BZ','Chichester',25]] as const){
     const addr=payload(requestSchema.parse({...input,code,postcode:postcode.toLowerCase()}));
     expect(addr.city).toBe(city);
     expect(homeSuggestions(code,postcode)).toHaveLength(n);
@@ -258,7 +259,7 @@ it('routes checked Chichester postcodes by postal town and requires the district
   }
   expect(homeSuggestions(code,'PO19 6FX')).toBeUndefined();
   expect(requestSchema.safeParse({...input,code,postcode:'PO19 6FX'}).success).toBe(true);
-  for(const postcode of ['PO20 8EF','PO20 8BZ','PO20 8EU','PO18 9BM','GU28 9LT','GU27 3SX','RH14 0NP'])
+  for(const postcode of ['PO18 9BM','GU28 9LT','GU27 3SX','RH14 0NP'])
     expect(requestSchema.safeParse({...input,code,postcode}).success).toBe(false);
   expect(requestSchema.safeParse({...input,postcode:'GU28 0EH'}).success).toBe(false);
 });

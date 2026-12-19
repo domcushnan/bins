@@ -397,7 +397,7 @@ if args.code=='E07000225':
     # Do not transfer those numbers to a different postcode.
     extra={'PO18 9BL','PO18 0PR','PO18 0GE','PO20 8FG','PO20 0RB','PO20 8EJ','PO20 8PR','PO20 2ER','GU28 0FB','GU28 0EH','GU28 0AZ','GU28 0AS','GU28 0BD'}
     # GU28 9LS was separately checked against a Petworth calendar response.
-    extra.update({'GU28 9LS','PO20 8HH'})
+    extra.update({'GU28 9LS','PO20 8HH','PO20 8EF','PO20 8EU','PO20 8BZ'})
     # Active small-user units within the Petworth and East Wittering built-up
     # areas, Chichester district (November 2026 ONSPD, grid quality 1).
     # Address suggestions only. Omit earlier failed provider samples.
