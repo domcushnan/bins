@@ -245,7 +245,7 @@ it('routes checked Chichester postcodes by postal town and requires the district
   const {homeSuggestions}=await import('../home-suggestions');
   const code='E07000225';
   for(const [postcode,city,n] of [['PO20 8FG','Chichester',35],['PO20 0RB','Chichester',2],['GU28 0EH','Petworth',17],
-    ['GU28 0AS','Petworth',8],['GU28 0AZ','Petworth',8],['GU28 0BD','Petworth',6],['PO20 8EJ','Chichester',32],
+    ['GU28 0AS','Petworth',8],['GU28 0AZ','Petworth',8],['GU28 0BD','Petworth',11],['PO20 8EJ','Chichester',32],
     ['PO20 8PR','Chichester',26],['PO20 2ER','Chichester',9],['GU28 0FB','Petworth',5],
     ['GU28 9LS','Petworth',3],['GU28 0BX','Petworth',5],['GU28 0FH','Petworth',4],['PO20 8EG','Chichester',25]] as const){
     const addr=payload(requestSchema.parse({...input,code,postcode:postcode.toLowerCase()}));
@@ -282,3 +282,19 @@ it('retains all Sheffield streams when the calendar includes a green bin',async(
   expect(collectionLabel('E08000039',rows[3])).toContain('subscribers only');
   expect(binableEvents({...data,collections:{...data.collections,unmapped:{dates:['2027-01-12']}}},home,now)).toEqual([]);
 });
+
+it.each([['GU28 0BD','Petworth',5],['PO19 8RX','Chichester',1]] as const)(
+  'requires an exact Chichester district house suffix at %s',async(postcode,city,count)=>{
+    const {homeSuggestions}=await import('../home-suggestions');
+    const code='E07000225';
+    const labels=homeSuggestions(code,postcode)!.filter(s=>/^\d+[A-Z] /.test(s));
+    expect(labels).toHaveLength(count);
+    for(const label of labels){
+      const [houseNumber,...parts]=label.split(' ');
+      const address=payload(requestSchema.parse({...input,code,postcode,houseNumber,street:parts.join(' ')}));
+      expect(address).toMatchObject({city,houseNumber});
+      const record={address,provider:{name:'Chichester District Council'},collections:{bio:{dates:['2026-12-21']}}};
+      expect(binableEvents(record,address,now)).toHaveLength(1);
+      expect(binableEvents({...record,address:{...address,houseNumber:houseNumber.slice(0,-1)}},address,now)).toEqual([]);
+    }
+  });

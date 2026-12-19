@@ -145,7 +145,7 @@ def label(t,missing=''):
  num=t.get('addr:housenumber','')
  st=t.get('addr:street','').strip()
  pc=''.join(t.get('addr:postcode',missing).upper().split())
- if not re.fullmatch('[A-Z]{1,2}[0-9]{2,3}[A-Z]{2}',pc) or not re.fullmatch('[1-9][0-9]{0,3}[A-Za-z]?' if args.code=='E06000018' else '[1-9][0-9]{0,3}',num):return None
+ if not re.fullmatch('[A-Z]{1,2}[0-9]{2,3}[A-Z]{2}',pc) or not re.fullmatch('[1-9][0-9]{0,3}[A-Za-z]?' if args.code in ('E06000018','E07000225') else '[1-9][0-9]{0,3}',num):return None
  if not 2<=len(st)<=72 or not all(ch.isalpha() or ch in " .’'-" for ch in st):return None
  return pc[:-3]+' '+pc[-3:],num.upper(),st
 def supplement(pbf,rows,fill=None):
