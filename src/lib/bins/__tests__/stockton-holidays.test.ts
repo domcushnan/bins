@@ -1,4 +1,5 @@
 import {expect,it} from 'vitest';
+import {stocktonTimetable} from '../stockton-holidays';
 import {mapEvents} from '../uk-bin-day';
 import {readCopy} from '../device-calendar';
 import {buildCalendar} from '../accounts/ics';
@@ -40,4 +41,19 @@ it('recognises the pink plastics sack only on the appropriate Swansea service',(
   expect(standardContainers('W06000011',pink)[0]).toMatchObject({kind:'sack',colour:'pink'});
   expect(swatch('pink')).toBeDefined();
   expect(standardContainers('W06000011',{...pink,notes:undefined})).toEqual([]);
+});
+
+it('shows only the published Stockton weeks, with refuse dependent on a matching choice',()=>{
+  for(const [day,d1,d2] of [['Tuesday','22','29'],['Wednesday','23','30'],['Thursday','24','31']]){
+    const days=stocktonTimetable(day,'2026-12-'+d2,'2026-12-19');
+    expect(days.map(d=>d.date)).toEqual(['2026-12-'+d1,'2026-12-'+d2]);
+    expect(days.map(d=>d.general)).toEqual([false,true]);
+  }
+  expect(stocktonTimetable('Monday','','2026-12-19')).toEqual([]);
+  expect(stocktonTimetable('Friday','2026-12-24','2026-12-28').map(d=>[d.date,d.general]))
+    .toEqual([['2026-12-28',false],['2027-01-04',false]]);
+  expect(stocktonTimetable('Friday','2027-01-01','2026-12-29')).toEqual([
+    {date:'2027-01-04',usual:'2027-01-01',general:true},
+  ]);
+  expect(stocktonTimetable('Friday','','2027-01-05')).toEqual([]);
 });

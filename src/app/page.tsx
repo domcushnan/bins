@@ -5,6 +5,7 @@ import CollectionIcon from '@/components/CollectionIcon';
 
 import {westPicker} from '@/lib/bins/west-oxfordshire-picker';
 import WestOxfordshirePicker from '@/components/WestOxfordshirePicker';
+import StocktonChanges from '@/components/StocktonChanges';
 import BostonChanges from '@/components/BostonChanges';
 import FulhamTimetable from '@/components/FulhamTimetable';
 import {southHollandGaps} from '@/lib/bins/south-holland';
@@ -1321,6 +1322,8 @@ export default function BinsPage() {
             {previous?.name==='addresses' && previous.gssCode==='E07000148' &&
               <p>The council’s standard calendar may not apply to communal bins. No dates have been inferred.</p>}
             <p>{stage.error.detail}</p>
+            {stage.error.missingDates && previous?.name==='addresses' && previous.gssCode==='E06000004' && !privateFile &&
+              <StocktonChanges today={londonDateKey(now)} />}
             {stage.error.missingDates && previous?.name==='addresses' && previous.gssCode==='E07000136' &&
               <BostonChanges today={londonDateKey(now)} />}
             {previous?.name==='addresses' && previous.gssCode==='E09000033' && previous.addresses[0]?.uprn.startsWith('pm-') &&
