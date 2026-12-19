@@ -309,7 +309,7 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
   }
   const offers:BinAddress[]=included
     .map(({y,x,id,postcodeMatch,differentPostcode})=>({
-      ...(differentPostcode && labels?.has(String(id))?{postcodeConflict:true}:{}),
+      ...(differentPostcode?{postcodeConflict:true}:{}),
       postcode,uprn:'pm-'+id,display:labels?.get(String(id))??(postcodeMatch?extra?.get(String(id)):undefined)??'Selected property near '+postcode,
       point:{...(postcodeMatch?{postcodeMatch:true}:{}),lat:y/1e6,lng:x/1e6,centreLat:latitude,centreLng:longitude},
     }));

@@ -49,7 +49,10 @@ export default function NorthMap(props:Props) {
       <p className="k-hint" id="nearby-help">Use your own UPRN, not a house number. We check {props.choices.length} points near {props.choices[0]?.postcode}, including neighbouring postcodes. Some flats and shared locations are missing.</p>
       <input className="k-input" id="nearby-uprn" inputMode="numeric" autoComplete="off"
         aria-describedby="nearby-help nearby-result" value={value} onChange={e=>setValue(e.target.value)}/>
-      <p role="status" className="k-hint" id="nearby-result">{!value.trim()?'':match?
+      <p role="status" className="k-hint" id="nearby-result">{!value.trim()?'':match?.postcodeConflict?
+        'The postcode directory lists this point under another postcode. Check your postcode and UPRN before continuing.':
+        match?.point?.postcodeMatch?
+        'The property reference matches this postcode. Check it belongs to your home.':match?
         'Found a nearby point. Check the number belongs to your home.':
         'No exact match among these points. Check your UPRN or postcode.'}</p>
       <ProviderNotice />
@@ -169,7 +172,9 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel,hig
     {chosen!==undefined && choices[chosen].uprn.startsWith('na-') && choices[chosen].display.endsWith(', '+choices[chosen].postcode) &&
       <p className="k-hint" role="status">Check the orange point for {choices[chosen].display}. If the point is wrong, select your building instead.</p>}
     {chosen!==undefined && choices[chosen].postcodeConflict &&
-      <p role="status">The postcode directory lists this point under another postcode. Check the orange point for {choices[chosen].display} before continuing.</p>}
+      <p role="status">The postcode directory lists this point under another postcode. Check the orange point{choices[chosen].display.endsWith(', '+choices[chosen].postcode) && <> for {choices[chosen].display}</>} and your postcode before continuing.</p>}
+    {providerArea && chosen!==undefined && choices[chosen].point?.postcodeMatch &&
+      <p role="status" className="k-hint">The orange point matches {choices[chosen].postcode}. Check it marks your home before continuing.</p>}
     {providerArea && <ProviderNotice />}
     {chosen!==undefined && <button ref={confirmPoint} type="button" className="k-btn" style={{marginTop:14}} onClick={()=>select(choices[chosen])}>Show bin days for the orange point</button>}
     <p className="k-hint">{narrow?matched:choices.length} locations shown. {matched>0 && <>Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026. </>}Contains OS data © Crown copyright and database right 2026. {manual||providerArea?'Source: Office for National Statistics licensed under the Open Government Licence v.3.0.':'North Ayrshire Council. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.'} <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>

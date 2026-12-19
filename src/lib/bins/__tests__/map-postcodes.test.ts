@@ -7,6 +7,8 @@ it('retains the nearby picker and identifies only exact ONSUD matches',async()=>
   const matching=offers.filter(c=>c.point?.postcodeMatch);
   expect(offers.length).toBe(250);
   expect(new Set(matching.map(c=>c.uprn)).size).toBe(11);
+  expect(matching.some(c=>c.postcodeConflict)).toBe(false);
+  expect(offers.some(c=>c.postcodeConflict && !c.display.endsWith(', '+place.postcode))).toBe(true);
   const unknown=await mapPoints({...place,postcode:'ZZ1 1ZZ'});
   expect(unknown.map(o=>o.uprn)).toEqual(offers.map(o=>o.uprn));
   expect(unknown.some(c=>c.point?.postcodeMatch)).toBe(false);
@@ -106,7 +108,7 @@ it('marks conflicting Bridgend labels for review and preserves property identity
   const area={...place,gss_code:'W06000013'};
   const old=await mapPoints({...area,postcode:'CF33 6DY',latitude:51.528055,longitude:-3.674959});
   const revised=await mapPoints({...area,postcode:'CF33 6EB',latitude:51.52739,longitude:-3.673694});
-  const flagged=old.filter(r=>r.postcodeConflict);
+  const flagged=old.filter(r=>r.postcodeConflict && r.display.endsWith(', '+r.postcode));
   expect(flagged).toHaveLength(40);
   expect(flagged.every(r=>!r.point?.postcodeMatch && revised.some(v=>v.uprn===r.uprn && v.point?.postcodeMatch))).toBe(true);
 });
