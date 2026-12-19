@@ -108,7 +108,7 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
           </label>
           {lookup?<p className="k-hint">Addresses from Brighton &amp; Hove City Council. Some flats and shared buildings may be missing. Manual entry is for houses.</p>:
           <p className="k-hint">Only some numbered homes are listed. If yours is missing, enter it manually.
-            <br/><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
+            <br/><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href={code==='E06000060'?'/bucks-north.py':'/numbered-buildings.py'}>Download the database build method</a>. {code==='E06000060' && <><a href="/bucks-north.json">Address data</a> · <a href="/bucks-method.txt">Sources</a> </>}
             Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.
             Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.</p>}
         </> : <>
@@ -120,6 +120,7 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
           {manual?'Choose from the address list':'Enter my address manually'}
         </button>}
         {direct?<p className="k-hint">Check this address with Brighton &amp; Hove City Council. Only exact matches are shown. Dates may be reused for up to an hour.</p>:<>
+        {code==='E06000060' && <p className="k-hint">North Buckinghamshire · Only some homes have dates. If yours is missing, use the weekday options below.</p>}
         {code==='E09000010' && <p className="k-hint">Coverage is limited. Only rubbish and recycling dates outside the 25 December 2026 to 9 January 2027 holiday changes are shown.</p>}
         {code==='E07000225' && <p className="k-hint">An address on the list may have no calendar. We only show dates if the provider returns a matching address for Chichester District.</p>}
         <p className="k-hint">For numbered homes. Flats and shared bins may have a different schedule. <a href="https://binable.app/en/privacy" target="_blank" rel="noreferrer">Binable privacy</a></p>
@@ -132,7 +133,7 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
       onClick={()=>{setSelection('');setAlternative(!alternative);clearApproval();}}>
       {direct?'Use Binable instead':'Check with the council instead'}
     </button></p>}
-    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{saved?'Back to saved dates':code==='E09000010'?'Other Enfield options':code==='S12000036'?'Use the street timetable instead':code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
+    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{saved?'Back to saved dates':code==='E06000060'?'Use weekday options instead':code==='E09000010'?'Other Enfield options':code==='S12000036'?'Use the street timetable instead':code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
     <button type="button" className="k-link" disabled={pending} onClick={reset}>← Try another postcode</button>
   </section>;
 }

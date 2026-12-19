@@ -40,7 +40,7 @@ export function binableHorizon(visits:BinCollection[],today:string,code?:string)
   }
   // Chichester can list just one weekly food visit and an additional
   // week of other services. Do not manufacture the next caddy date.
-  if(code==='E07000086'||code==='E07000225'){
+  if(code==='E07000086'||code==='E07000225'||(code==='E06000060' && today<='2027-01-22')){
     const food=rows.filter(v=>v.bin_type==='food').map(v=>v.date).sort().at(-1);
     if(!food)limits.push('Food waste dates are missing.');
     else if(daysBetween(food,end)>=7)limits.push('Food waste dates are listed through '+formatCollectionDate(food)+'.');

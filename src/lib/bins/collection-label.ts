@@ -140,11 +140,13 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if(code==='E07000119' && c.notes==='Recycling containers')return 'Recycling · Blue and brown bins or green box and blue bag (estimated)';
   if(code==='E07000117'||code==='E07000137'||code==='E06000006'||code==='E07000123'||code==='E07000038'||code==='E07000119')return (c.notes??BIN_LABEL[c.bin_type])+' (estimated)';
   if(code==='E06000060'){
+    if(c.dateSource==='calendar' && c.bin_type==='other')return 'Organic waste (type unconfirmed)';
     const north=c.bucksArea==='north';
     const label=!north && c.bucksArea!=='south' ? BIN_LABEL[c.bin_type]
       : c.bin_type==='food' ? (north?'Green food caddy':'Brown food caddy')
       : c.bin_type==='recycling' ? (north?'Recycling · Green bin with blue lid':'Recycling · Blue bin and black paper box')
       : c.bin_type==='general' ? (north?'Green rubbish bin':'Black rubbish bin') : BIN_LABEL[c.bin_type];
+    if(c.dateSource==='calendar')return label;
     return label+(c.dateSource==='holiday'?' · Holiday timetable':' (estimated)');
   }
   if(code==='E07000086' && c.dateSource==='calendar'){

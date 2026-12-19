@@ -79,6 +79,7 @@ export async function POST(req: NextRequest) {
   }
   // Load locally published options for the interactive page only. When
   // a timetable ends, allow a replacement council lookup to take over.
+  const bucks=body.propertyMap===true && !detail && gss_code==='E06000060' && binableArea(gss_code,postcode);
   const calendar=body.propertyMap===true && !detail ? localCalendar(gss_code) : undefined;
   if(calendar){
     const area=gss_code==='E07000090' ? havantArea(postcode,lookup.match.latitude,lookup.match.longitude) : null;
@@ -91,9 +92,18 @@ export async function POST(req: NextRequest) {
     }
     if(gss_code==='E06000060' && addresses.length){
       const homes:Record<string,string[][]>=(await import('../../../../../public/bucks-north.json')).default;
-      if(Object.hasOwn(homes,postcode))Object.assign(addresses[0],{bucksHomes:homes[postcode]});
+      if(Object.hasOwn(homes,postcode)){
+        Object.assign(addresses[0],{bucksHomes:homes[postcode]});
+        if(bucks)return NextResponse.json({supported:true,gss_code,council_name,addresses,
+          suggestions:homes[postcode].map(([label])=>label),next_step:'choose'});
+      }
     }
     if(addresses.length)return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
+  }
+  if(bucks && body.preferSuggestions===true){
+    const homes:Record<string,string[][]>=(await import('../../../../../public/bucks-north.json')).default;
+    if(Object.hasOwn(homes,postcode))return NextResponse.json({supported:true,gss_code,council_name,addresses:[],
+      suggestions:homes[postcode].map(([label])=>label),next_step:'choose'});
   }
   // The published calendar and all choices ship together. No property
   // record is involved and a synthetic weekday must not enter the cache.

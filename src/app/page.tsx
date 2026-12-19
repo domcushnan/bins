@@ -566,7 +566,8 @@ export default function BinsPage() {
         {stage.name === 'addresses' && stage.addresses[0]?.point && !privateFile &&
           <NorthMap key={stage.gssCode+stage.postcode} providerArea={stage.addresses[0]?.uprn.startsWith('pm-')?stage.councilName:undefined} fallbackLabel={stage.gssCode==='E08000034'?'choose your day and bin instead':undefined} fallback={['W06000024','E09000013','W06000004','E08000023','E08000034'].includes(stage.gssCode)?()=>search(undefined,false):['W06000023','W06000013'].includes(stage.gssCode) && weeklyRounds(stage.gssCode,0,now).length ? ()=>setStage({name:'unsupported',councilName:stage.councilName}):undefined} choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('bucks-') &&
-          <BucksPicker today={londonDateKey(now)} key={stage.postcode} choices={stage.addresses} select={(a,home)=>handleAddressSelect(a,stage.gssCode,undefined,home)} reset={reset}/>}
+          <>{skipBinable && !!stage.suggestions?.length && <button type="button" className="k-link" onClick={()=>setSkipBinable(false)}>Check my address with Binable</button>}
+          <BucksPicker today={londonDateKey(now)} key={stage.postcode} choices={stage.addresses} select={(a,home)=>handleAddressSelect(a,stage.gssCode,undefined,home)} reset={reset}/></>}
         {!privateFile && stage.name==='addresses' && stage.gssCode==='E09000010' &&
           binableArea(stage.gssCode,postcode) && stage.addresses[0]?.uprn.startsWith('en26-') &&
           <p><button type="button" className="k-link" onClick={()=>setEnfieldLookup(true)}>Check my address with Binable</button></p>}
@@ -1005,6 +1006,7 @@ export default function BinsPage() {
                 'Glass may be missing.'}
                 {today<='2027-01-04' && <> No collections on 25 December or 1 January. For affected Friday rounds, put wheelie bins and glass boxes out on {today<='2026-12-28'?'27 December or 3 January':'3 January'} for Sunday or Monday collection. Friday food moves to {today<='2026-12-28'?'28 December or 4 January':'4 January'}. City-centre red and blue boxes and recycling gull-proof sacks move to Saturday. </>}
                 {data.collections.some(c=>c.bin_type==='food') && 'Weekly organic visits during the garden pause are shown as food.'} {data.collections.some(c=>c.notes==='Organic waste (type unconfirmed)') && 'Other organic visits are unconfirmed.'} {today<='2027-01-12' && <> Brown garden bins are <a href="https://www.edinburgh.gov.uk/festivedates">paused from 14 December to 12 January</a>.</>}</>:
+              data.gss_code==='E06000060'?'Next dates via Binable for your selected address. North Buckinghamshire colours are standard guidance. Organic collections during the garden pause are shown as food. Check garden waste separately.':
               data.gss_code==='E09000010'?'Partial dates via Binable. Only reported rubbish and recycling visits are shown. Food and garden waste are excluded.'+
                 (today<='2027-01-09'?' Use the festive timetable for 25 December to 9 January.':''):
               data.gss_code==='E07000225'?'Next dates via Binable. Check the orange-lidded food bin separately as its day may differ. Garden waste is for subscribers only. The council has not independently confirmed this address match.':
@@ -1171,7 +1173,7 @@ export default function BinsPage() {
           const edinburgh = data.gss_code==='S12000036';
           const thursdays=edinburgh && data.provider==='binable'
             ? data.collections.filter(c=>c.date>=today).map(thursdayDispute).filter(c=>c!==undefined) : [];
-          const bucks = data.uprn.startsWith('bucks-');
+          const bucks = data.gss_code==='E06000060' && (data.provider==='binable'||data.uprn.startsWith('bucks-'));
           const rutland = data.gss_code==='E06000017';
           const city=data.gss_code===CITY_CODE?cityService(data.postcode,data.uprn):undefined;
           const scilly = data.gss_code==='E06000053';

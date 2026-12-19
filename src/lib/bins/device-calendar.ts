@@ -99,6 +99,10 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     }
     if(!binableArea(s.gss_code,s.postcode)||
       !s.address.endsWith(', '+s.postcode)||!/^\d+[a-z]? [^,]+, /i.test(s.address))return null;
+    if(s.gss_code==='E06000060'){
+      if(collections.some(c=>c.dateSource!=='calendar'))return null;
+      return {...s,collections:collections.map(c=>({...c,bucksArea:'north' as const})),uprn:'',council:cities[s.gss_code]};
+    }
     if(s.gss_code==='S12000036'){
       // Recheck older copies before displaying a bin colour.
       const street=s.address.split(',')[0].replace(/^\d+[a-z]? /i,'');
