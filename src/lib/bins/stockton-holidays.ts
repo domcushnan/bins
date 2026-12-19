@@ -1,3 +1,5 @@
+import type {BinCollection} from './types';
+
 // https://www.stockton.gov.uk/festive-hours
 // Both Friday rounds move to Monday. Tuesday to Thursday remain unchanged.
 export function stocktonDate(date:string) {
@@ -20,4 +22,17 @@ export function stocktonTimetable(day:string,green:string,today:string){
   if(!week)return [];
   return week.usual.map(usual=>({usual,date:stocktonDate(usual),general:green===usual}))
     .filter(row=>row.date>=today);
+}
+
+// Conditional on the standard weekly service. Do not create a new
+// household event or infer an alternating green bin collection.
+export function stocktonNextWeek(visits:BinCollection[],today:string){
+  const recycling=visits.filter(c=>c.bin_type==='recycling');
+  if(recycling.length!==1)return null;
+  const first=recycling[0];
+  if(first.date<today || (first.dateSource!=='council' && first.dateSource!=='holiday'))return null;
+  const week=stocktonWeeks.find(w=>stocktonDate(w.usual[0])===first.date);
+  if(!week || visits.some(c=>c.date!==first.date))return null;
+  const usual=week.usual[1];
+  return {date:stocktonDate(usual),usual};
 }

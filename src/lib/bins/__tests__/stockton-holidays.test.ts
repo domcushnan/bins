@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {stocktonTimetable} from '../stockton-holidays';
+import {stocktonTimetable,stocktonNextWeek} from '../stockton-holidays';
 import {mapEvents} from '../uk-bin-day';
 import {readCopy} from '../device-calendar';
 import {buildCalendar} from '../accounts/ics';
@@ -56,4 +56,22 @@ it('shows only the published Stockton weeks, with refuse dependent on a matching
     {date:'2027-01-04',usual:'2027-01-01',general:true},
   ]);
   expect(stocktonTimetable('Friday','','2027-01-05')).toEqual([]);
+});
+
+it('offers one conditional weekly reminder only after a single matched Stockton recycling day',()=>{
+  for(const [reported,usual,date] of [
+    ['2026-12-22','2026-12-29','2026-12-29'],
+    ['2026-12-23','2026-12-30','2026-12-30'],
+    ['2026-12-24','2026-12-31','2026-12-31'],
+    ['2026-12-25','2027-01-01','2027-01-04'],
+    ['2026-12-28','2027-01-01','2027-01-04'],
+  ]){
+    const events=parse([reported]);
+    expect(stocktonNextWeek(events,'2026-12-19')).toEqual({date,usual});
+    expect(events).toHaveLength(3);
+    expect(stocktonNextWeek(parse([reported,usual]),'2026-12-19')).toBeNull();
+    expect(stocktonNextWeek(events.filter(c=>c.bin_type!=='recycling'),'2026-12-19')).toBeNull();
+    expect(stocktonNextWeek(events.map(c=>({...c,dateSource:'estimate'})),'2026-12-19')).toBeNull();
+    expect(stocktonNextWeek(events,'2026-12-29')).toBeNull();
+  }
 });

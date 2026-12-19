@@ -10,6 +10,7 @@ import {westPicker} from '@/lib/bins/west-oxfordshire-picker';
 import WestOxfordshirePicker from '@/components/WestOxfordshirePicker';
 import GatesheadChanges from '@/components/GatesheadChanges';
 import RbkcHousehold from '@/components/RbkcHousehold';
+import {stocktonNextWeek} from '@/lib/bins/stockton-holidays';
 import StocktonChanges from '@/components/StocktonChanges';
 import {bolsoverChoiceEnd,bolsoverSharedEnd} from '@/lib/bins/bolsover';
 import BostonChanges from '@/components/BostonChanges';
@@ -837,6 +838,8 @@ export default function BinsPage() {
           const trafford=data.gss_code==='E08000009' && !privateFile && !data.stale;
           const green=trafford?traffordFood(data.collections,londonDateKey(now),stage.greenReminder??'bin'):[];
           const uplands=data.gss_code==='W06000011' && data.uprn.startsWith('sw26-') && !privateFile;
+          const stocktonWeek=data.gss_code==='E06000004' && data.uprn.startsWith('pm-') && !privateFile && !data.stale
+            ? stocktonNextWeek(data.collections,londonDateKey(now)):null;
           const cycle=data.gss_code==='E06000009' && data.uprn.startsWith('pm-') && !privateFile && !data.stale
             ? blackpoolCycle(data.collections,londonDateKey(now)):[];
           const matchedBags=uplands && data.collections.some(c=>c.bin_type==='recycling');
@@ -1203,11 +1206,16 @@ export default function BinsPage() {
                   onChange={e=>setStage({...stage,bridgendReminder:e.target.checked})} /> I have weekly kerbside recycling. Show next week’s reminder.</label>
                 <p>The <a href="https://www.bridgend.gov.uk/residents/recycling-and-waste/bank-holiday-collections/">holiday timetable</a> gives {formatCollectionDate(bridgeWeek[0].date)} for this round. This extra reminder is not a household lookup and won’t be saved.</p>
               </section>}
+              {stocktonWeek && <section className="k-card k-message" aria-label="Stockton weekly reminder">
+                <h3>Next week on the standard weekly round</h3>
+                <p>If you have weekly recycling and food waste, put out recycling and the grey food caddy on <strong><time dateTime={stocktonWeek.date}>{formatCollectionDate(stocktonWeek.date)}</time></strong>{stocktonWeek.date!==stocktonWeek.usual && <> instead of {formatCollectionDate(stocktonWeek.usual)}</>}.</p>
+                <p>This reminder follows <a href="https://www.stockton.gov.uk/festive-hours">Stockton’s holiday timetable</a>. The household lookup didn’t list this visit. It won’t be saved.</p>
+              </section>}
               {cycle.length>0 && <section className="k-card k-message" aria-label="Blackpool regular collections">
                 <label><input type="checkbox" checked={!!stage.blackpoolBins}
                   onChange={e=>setStage({...stage,blackpoolBins:e.target.checked})} /> I use grey, brown and blue bins. Show later estimates.</label>
                 <p>For three-weekly wheeled bins and a weekly food caddy only. Excludes red sacks and communal bins.</p>
-                {stage.blackpoolBins && <p role="status">Later dates follow your first two visits and the <a href="https://www.blackpool.gov.uk/campaigns/christmas-opening-times-and-bin-collections">holiday timetable</a>. Only the original dates are saved.</p>}
+                {stage.blackpoolBins && <p role="status">Estimates through {formatCollectionDate(cycle[cycle.length-1].date)} follow your first two visits and the <a href="https://www.blackpool.gov.uk/campaigns/christmas-opening-times-and-bin-collections">holiday timetable</a>. Only the original dates are saved.</p>}
               </section>}
               {uplands && !matchedBags && days.length>0 && <section className="k-card k-message">
                 <label>Which week is 23 December on your calendar?

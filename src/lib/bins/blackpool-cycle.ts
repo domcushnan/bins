@@ -39,7 +39,9 @@ export function blackpoolCycle(visits:BinCollection[],today:string):BinCollectio
   const third=colours.find(c=>c!==a && c!==b)!;
   const order=[a,b,third];
   const result:BinCollection[]=[];
-  for(let i=2;i<6;i++){
+  // Two observed weeks plus up to eleven projected weeks. Both
+  // comparisons cover this span. Stop before the Easter timetable.
+  for(let i=2;i<13;i++){
     const usual=new Date(first+i*week).toISOString().slice(0,10);
     if(usual>'2027-03-25')break;
     const date=moves[usual]??usual;
