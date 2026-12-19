@@ -1,23 +1,49 @@
 'use client';
-import {cities,type BinableArea} from '@/lib/bins/binable-areas';
+import {cities,binableArea,type BinableArea} from '@/lib/bins/binable-areas';
 import {recentDeviceSelection} from '@/lib/bins/device-calendar';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import type {BinSchedule} from '@/lib/bins/types';
 
 type Props={suggestions?:string[];saved?:BinSchedule;code:BinableArea;postcode:string;onResult:(data:BinSchedule,fromDevice?:boolean)=>void;fallback:()=>void;reset:()=>void};
-export default function BinableLookup({suggestions,saved,code,postcode,onResult,fallback,reset}:Props){
+export default function BinableLookup({suggestions:openHomes,saved,code,postcode,onResult,fallback,reset}:Props){
   const [error,setError]=useState('');
   const [pending,setPending]=useState(false);
   const [manual,setManual]=useState(false);
   const [alternative,setAlternative]=useState(false);
   const brighton=code==='E06000043' && !saved;
   const direct=brighton && !alternative;
+  const pc=postcode.toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
+  const [directory,setDirectory]=useState<string[]|null>(null);
+  const lookup=brighton && !openHomes?.length;
+  useEffect(()=>{
+    if(!lookup)return;
+    const controller=new AbortController();
+    const signal=controller.signal;
+    // Avoid a second search when a development mount is immediately cleaned up.
+    const timer=setTimeout(async()=>{
+      try{
+        const result=await fetch('/api/bins/brighton',{method:'POST',signal,
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({code,postcode:pc,findHomes:true})});
+        if(!signal.aborted && result.status===429){
+          const seconds=Number(result.headers.get('Retry-After'));
+          setError(seconds>0?'Council lookups paused. Try again in '+Math.ceil(seconds/60)+' min or later.':'Council lookups paused. Try again later.');
+        }
+        const data=result.ok?await result.json():null;
+        if(!signal.aborted)setDirectory(data?.homes??[]);
+      }catch{if(!signal.aborted)setDirectory([]);}
+    },50);
+    return ()=>{clearTimeout(timer);controller.abort();};
+  },[lookup,pc,code]);
+  const suggestions=lookup && direct?directory:openHomes;
   const hasList=!saved && !!suggestions?.length;
   const choosing=hasList && !manual;
   const number=saved?.address.split(' ')[0]??'';
   const streetName=saved?.address.split(',')[0].slice(number.length+1);
-  const city=cities[code];
-  const pc=postcode.toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
+  const city=direct?'Brighton & Hove':cities[code];
+  if(lookup && directory===null)return <section className="k-card">
+    <p role="status">Finding addresses in {pc} with Brighton &amp; Hove City Council…</p>
+    <button type="button" className="k-link" onClick={reset}>← Try another postcode</button>
+  </section>;
   return <section className="k-card">
     <h2 className="k-section-title">Find your collection dates<small>{city} · {pc}</small></h2>
     <form onSubmit={async e=>{
@@ -26,8 +52,9 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
       const form=new FormData(e.currentTarget);
       const home=String(form.get('home')??'');
       if(choosing && !suggestions.includes(home))return;
-      const street=choosing?home.slice(home.indexOf(' ')+1):String(form.get('street')).trim();
-      const houseNumber=choosing?home.split(' ')[0]:String(form.get('houseNumber')).trim();
+      const flat=direct && choosing && /^flat /i.test(home);
+      const street=flat?home.split(', ').slice(1).join(', '):choosing?home.slice(home.indexOf(' ')+1):String(form.get('street')).trim();
+      const houseNumber=flat?home.split(', ')[0]:choosing?home.split(' ')[0]:String(form.get('houseNumber')).trim();
       if(!direct && !form.has('consent'))return;
       if(!saved && !direct){
         const copy=recentDeviceSelection({provider:'binable',gss_code:code,postcode:pc,uprn:'',
@@ -48,7 +75,7 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
         }
         const data=await res.json();
         onResult({...data,provider:direct?undefined:'binable',council:direct?'Brighton & Hove':city,gss_code:code,postcode:pc,uprn:'',
-          address:houseNumber+' '+street+', '+pc});
+          address:(flat?home:houseNumber+' '+street)+', '+pc});
       }catch{setError('Couldn’t load your calendar. Please try again later.');}
       finally{setPending(false);}
     }}>
@@ -61,11 +88,13 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
               {suggestions.map(home=><option value={home} key={home}>{home}</option>)}
             </select>
           </label>
+          {lookup?<p className="k-hint">Addresses from Brighton &amp; Hove City Council. Some flats and shared buildings may be missing. Manual entry is for houses.</p>:
           <p className="k-hint">Only some numbered homes are listed. If yours is missing, enter it manually.
             <br/><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
             Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.
-            Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.</p>
+            Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.</p>}
         </> : <>
+        {lookup && direct && !hasList && <p className="k-hint">We couldn’t list a unique numbered home here. Enter your details to check for an exact council match.</p>}
         <label>Street<input name="street" defaultValue={streetName} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={90} autoComplete="off"/></label>
         <label>House number<input name="houseNumber" defaultValue={number} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={15} pattern="[0-9]+[a-zA-Z]?" title="A number with an optional letter, such as 12B" autoComplete="off"/></label>
         </>}
@@ -79,7 +108,7 @@ export default function BinableLookup({suggestions,saved,code,postcode,onResult,
       </fieldset>
     </form>
     {error && <p role="alert">{error}</p>}
-    {brighton && <p><button type="button" className="k-link" disabled={pending}
+    {brighton && binableArea(code,pc) && <p><button type="button" className="k-link" disabled={pending}
       onClick={()=>{setAlternative(!alternative);setError('');}}>
       {direct?'Use Binable instead':'Check with the council instead'}
     </button></p>}

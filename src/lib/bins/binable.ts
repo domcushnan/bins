@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinCollection} from './types';
 
-import {cities,codes,binableArea,petworthPostcode} from './binable-areas';
+import {cities,codes,binableArea,brightonArea,petworthPostcode} from './binable-areas';
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
 const addressFields = z.object({
   code:z.enum(codes),
@@ -11,7 +11,14 @@ const addressFields = z.object({
   street:field.max(90).regex(/\p{L}/u),houseNumber:field.max(15).regex(/^\d+[a-zA-Z]?$/),
 });
 export const requestSchema=addressFields.extend({consent:z.literal(true)}).strict().refine(v=>binableArea(v.code,v.postcode));
-export const brightonSchema=addressFields.extend({code:z.literal('E06000043')}).strict().refine(v=>binableArea(v.code,v.postcode));
+const brightonAddress=addressFields.extend({code:z.literal('E06000043')}).strict();
+export const brightonSchema=z.union([brightonAddress,brightonAddress.extend({
+  houseNumber:z.string().regex(/^Flat [1-9]\d{0,3}[a-z]?$/i),
+  street:z.string().regex(/^[a-z0-9][a-z0-9 .’'&-]{0,74}, [a-z0-9][a-z0-9 .’'&-]{0,74}$/i),
+})]).refine(v=>brightonArea(v.code,v.postcode));
+export const brightonSearch=addressFields.pick({postcode:true}).extend({
+  code:z.literal('E06000043'),findHomes:z.literal(true),
+}).strict().refine(v=>brightonArea(v.code,v.postcode));
 
 export function payload(input:z.infer<typeof requestSchema>){
   const zip=input.postcode.replace(' ','');

@@ -10,8 +10,13 @@ export const cities:Record<BinableArea,string>={
 };
 // Chichester District spans several postal towns. Only use a different
 // provider town for an exact postcode checked against that service.
-const petworth=new Set(['GU280EH','GU280AZ','GU280AS','GU280BD']);
+const petworth=new Set(['GU280EH','GU280AZ','GU280AS','GU280BD','GU280FB']);
 export function petworthPostcode(compact:string){return petworth.has(compact);}
+
+// Council form coverage is independent of the optional third-party lookup.
+export function brightonArea(code:string,postcode:string):code is 'E06000043'{
+  return code==='E06000043' && /^BN(?:[123]|41)\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
+}
 
 export function binableArea(code:string,postcode:string):code is BinableArea{
   if(code==='S12000036')return /^EH\d{1,2}\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
@@ -21,7 +26,7 @@ export function binableArea(code:string,postcode:string):code is BinableArea{
   if(code==='E07000225'){
     // Witterings and Petworth are not covered by a district-wide check.
     return /^PO19\d[A-Z]{2}$/.test(compact) ||
-      petworthPostcode(compact) || ['PO180PR','PO180GE','PO208FG','PO200RB','PO208EJ'].includes(compact);
+      petworthPostcode(compact) || ['PO180PR','PO180GE','PO208FG','PO200RB','PO208EJ','PO208PR','PO202ER'].includes(compact);
   }
   if(compact.startsWith('GU') || compact.startsWith('PO'))return false;
   // Bedworth also falls in the district but has a different postal town.

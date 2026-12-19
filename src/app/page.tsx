@@ -37,7 +37,7 @@ import { bridgendNextWeek, weeklyRounds } from '@/lib/bins/welsh-rounds';
 import RutlandPicker from '@/components/RutlandPicker';
 import DerryPicker from '@/components/DerryPicker';
 import CausewayPicker from '@/components/CausewayPicker';
-import {binableArea} from '@/lib/bins/binable-areas';
+import {binableArea,brightonArea} from '@/lib/bins/binable-areas';
 import {recentDeviceSelection} from '@/lib/bins/device-calendar';
 import DeviceCalendar from '@/components/DeviceCalendar';
 import BinableLookup from '@/components/BinableLookup';
@@ -393,7 +393,7 @@ export default function BinsPage() {
           <BinableLookup code={code} postcode={postcode} reset={reset} saved={stage.data}
             fallback={()=>setStage({name:'schedule',data:stage.data,fromDevice:true})}
             onResult={(data,fromDevice)=>setStage({name:'schedule',data,fromDevice})}/>
-          : !privateFile && !skipBinable && binableArea(code,postcode) &&
+          : !privateFile && !skipBinable && (brightonArea(code,postcode)||binableArea(code,postcode)) &&
           (code!=='S12000036'||edinburghHome||(stage.name==='no-addresses' && !!stage.suggestions?.length)) &&
           ((code==='E07000148' && stage.name==='error' && !previous) ||
             (['detail','addresses','unsupported','no-addresses'].includes(stage.name) &&
@@ -1103,8 +1103,9 @@ export default function BinsPage() {
           const reminderOnly=(trafford && first?.collections.length===1 && first.collections[0].bin_type==='food') || putOutOnly || (caddyReminder && first?.collections.length===1);
           const derbyshireEstimate=data.uprn.startsWith('ned26-');
           const brighton=data.gss_code==='E06000043' && !privateFile;
-          const brightonCaddy=brighton && first?.collections.some(c=>c.bin_type==='food'||c.bin_type==='other');
-          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : brighton ? (brightonCaddy ? 300 : 360) : southAyr ? 345 : sandwell || data.gss_code==='E07000137' || data.uprn.startsWith('en26-') || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' || data.gss_code==='E07000140' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
+          const brightonShared=brighton && data.collections.some(c=>c.notes==='Shared food waste');
+          const brightonCaddy=brighton && !brightonShared && first?.collections.some(c=>c.bin_type==='food'||c.bin_type==='other');
+          const firstStatus = first ? collectionStatus(first.dateKey, now, putOutOnly || derbyshireEstimate ? 1440 : brighton ? (brightonShared ? 1440 : brightonCaddy ? 300 : 360) : southAyr ? 345 : sandwell || data.gss_code==='E07000137' || data.uprn.startsWith('en26-') || data.gss_code==='E07000136' || data.gss_code==='W06000018' || data.gss_code==='E07000113' || data.gss_code==='E07000140' ? 330 : round ? round.cutoff : city ? (city.cutoff ?? 1440) : rossendale ? 405 : scilly ? 510 : (data.gss_code==='E08000037' || data.gss_code==='E08000024' || southTyne || perth || powys || dundee || brentwood) ? 450 : (newry || edinburgh || earlyKerbside || fulham) ? 360 : (denbighshire || eastCambsBags || data.gss_code==='W06000004' || halfSixRound || data.gss_code==='E07000086' || data.gss_code==='E06000007' || data.gss_code==='E07000143' || data.gss_code==='E07000135' || data.gss_code==='S12000008' || midlothian || bucks || rutland || wolves || regionalPicker) ? 390 : undefined) : null;
           const labelFor = (c: BinCollection) => collectionLabel(data.gss_code, c) +(weekdayCalendar(data.gss_code) && data.provider==='uk-bin-day'
             ? (c.dateSource==='calendar'?' · Matched date':'')
             : data.gss_code==='E09000017' && data.provider==='uk-bin-day'
@@ -1263,6 +1264,7 @@ export default function BinsPage() {
                   </div>
                   {punchline && <p className="k-next-line">{punchline}</p>}
                   {derbyshireEstimate ? <p className="k-next-note">Check your printed calendar before putting bins out.</p>
+                    : brightonShared ? <p className="k-next-note">Shared food waste is collected from the communal bin. Follow the instructions at your building.</p>
                     : brighton ? <p className="k-next-note">Put food caddies out by 5am and other bins by 6am. {firstStatus==='today-after-cutoff' && 'The crew may already have visited.'}</p>
                     : caddyReminder ? <p className="k-next-note">Put the food caddy out by 5:45am on Saturday. Leave it out for weekend collection.</p>
                     : southAyr ? <p className="k-next-note">Put containers out before 5:45am, ideally the night before.</p>

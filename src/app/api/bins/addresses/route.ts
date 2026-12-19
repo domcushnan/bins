@@ -1,4 +1,4 @@
-import {binableArea} from '@/lib/bins/binable-areas';
+import {binableArea,brightonArea} from '@/lib/bins/binable-areas';
 import {rememberDirectory,directoryDeadline,timeoutSource,offeredRows} from '@/lib/bins/directory-timeout';
 import {independentPicker} from '@/lib/bins/map-codes';
 import {ducklingtonDay} from '@/lib/bins/west-oxfordshire-picker';
@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
   // In areas that start with an optional manual lookup, missing labels
   // shouldn't force a directory query before the resident can even opt in.
   const manual=!local && body.propertyMap===true && gss_code!=='S12000036' &&
-    gss_code!=='E07000148' && binableArea(gss_code,postcode);
+    gss_code!=='E07000148' && (binableArea(gss_code,postcode)||brightonArea(gss_code,postcode));
   if (body.preferSuggestions===true && !detail && (suggestions?.length || manual)) {
     // Reviewed Nuneaton streets need the published calendars to resolve
     // the round locally before offering any third-party lookup.
