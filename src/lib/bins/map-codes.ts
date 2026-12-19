@@ -41,6 +41,11 @@ export function hasMapLabels(code:string):code is LabelledMap {
 // The app owns these open pickers. UK Bin Day is a separate service
 // from the legacy council adapters. Never fall through to a council
 // scraper for a selected map point, even if the provider has no dates.
-export function independentPicker(code:string):code is 'W06000023'|'E07000136'{
-  return code==='W06000023'||code==='E07000136';
+const independentPickers=[
+  'W06000023','E07000136','E07000033','W06000013',
+  'E08000037','S12000011','E06000004','E06000009',
+] as const satisfies readonly MapArea[];
+
+export function independentPicker(code:string):code is typeof independentPickers[number]{
+  return independentPickers.some(area=>area===code);
 }

@@ -1,5 +1,7 @@
 import type {BinCollection} from './types';
 
+export const bolsoverChoiceEnd='2027-01-08';
+
 // Calendars A and B, Christmas 2026. Columns are normal day, published replacement,
 // normal day, published replacement, first and second ordinary January rounds.
 // https://www.scrapmarket.uk/christmas-bin-collections/bolsover
@@ -14,7 +16,7 @@ const weeks=[
 export function bolsoverVisits(rows:BinCollection[],today:string,zone?:unknown):BinCollection[]{
   // The feed can continue the ordinary green cycle through the winter pause.
   const active=rows.filter(r=>r.bin_type!=='garden'||r.date>='2027-03-01');
-  if(today>'2027-01-08' || (today>='2027-01-05' && active.every(r=>r.date>'2027-01-08')))return active;
+  if(today>bolsoverChoiceEnd || (today>='2027-01-05' && active.every(r=>r.date>'2027-01-08')))return active;
   if(zone!=='A' && zone!=='B')return [];
   // The same apparent bin sequence can occur in the north and south.
   // Use the resident's printed calendar, never infer A or B from colours.

@@ -19,7 +19,8 @@ import { getAdapter } from '@/lib/bins/registry';
 import { hasDebugToken } from '@/lib/bins/debug-token';
 import { binsDb } from '@/lib/bins/db';
 import { recordAdapterFailure, recordAdapterSuccess } from '@/lib/bins/adapter-health';
-import { scheduleDates, cacheTtlMs, canServeStale, isCacheFresh, obsoleteSchedule } from '@/lib/bins/collection-time';
+import {bolsoverChoiceEnd} from '@/lib/bins/bolsover';
+import { londonDateKey, scheduleDates, cacheTtlMs, canServeStale, isCacheFresh, obsoleteSchedule } from '@/lib/bins/collection-time';
 import type {
   BinCouncil,
   BinCacheRow,
@@ -55,6 +56,8 @@ async function mapSchedule(gss_code:MapArea,postcode:string,uprn:string,address:
     const {mapLookup}=await import('@/lib/bins/uk-bin-day');
     const [number,...parts]=choice.display.split(',')[0].split(' ');
     const bolsoverCalendar=gss_code==='E07000033' && (zone==='A'||zone==='B')?zone:undefined;
+    if(gss_code==='E07000033' && !bolsoverCalendar && londonDateKey(new Date())<=bolsoverChoiceEnd)
+      return fail('Choose Calendar A or B','invalid_request',400);
     const entry=await mapLookup(uprn.slice(3),choice.postcode,gss_code,
       numberedArea(gss_code)?number:undefined,requiresStreet(gss_code)?parts.join(' '):undefined,
       bolsoverCalendar);

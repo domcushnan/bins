@@ -145,3 +145,16 @@ it('shows one Enfield rubbish visit with alternative lids only when indicated',(
     {kind:'bin',colour:null,lid:'black',alternative:{kind:'bin',colour:null,lid:'grey'},contents:'General waste'},
   ]);
 });
+
+it('keeps East Renfrewshire presentation warnings and distinguishes the two recycling bins',()=>{
+  const council='S12000011';
+  const dates=['Green','Blue','Grey','Brown'].map((label,i)=>({
+    type:{label},date:['2026-12-25','2027-01-08','2027-01-15','2027-01-22'][i],
+  }));
+  const visits=mapEvents({council,uprn:'12345678',dates},'12345678',now,council);
+  expect(visits.map(c=>standardContainers(council,c)[0]?.contents)).toEqual([
+    'Cans, plastics and glass','Paper and card','General waste','Food and eligible garden waste',
+  ]);
+  expect(collectionLabel(council,visits[0])).toBe('Put out from 7am · Green bin (cans, plastics and glass)');
+  expect(standardContainers(council,{...visits[0],bin_type:'general'})).toEqual([]);
+});

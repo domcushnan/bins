@@ -10,6 +10,7 @@ import WestOxfordshirePicker from '@/components/WestOxfordshirePicker';
 import GatesheadChanges from '@/components/GatesheadChanges';
 import RbkcHousehold from '@/components/RbkcHousehold';
 import StocktonChanges from '@/components/StocktonChanges';
+import {bolsoverChoiceEnd} from '@/lib/bins/bolsover';
 import BostonChanges from '@/components/BostonChanges';
 import FulhamTimetable from '@/components/FulhamTimetable';
 import {southHollandGaps} from '@/lib/bins/south-holland';
@@ -276,7 +277,7 @@ export default function BinsPage() {
       else setStage({ name:'schedule', data });
       return;
     }
-    if(gssCode==='E07000033' && !zone && londonDateKey(now)<='2027-01-08'){
+    if(gssCode==='E07000033' && !zone && londonDateKey(now)<=bolsoverChoiceEnd){
       setStage({name:'bolsover',address,refresh});
       return;
     }

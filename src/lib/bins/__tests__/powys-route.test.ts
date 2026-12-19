@@ -50,7 +50,7 @@ it('respects stored-only settings on both steps',async()=>{
 });
 it('leaves manual account lookups and other councils on their existing directory rules',async()=>{
   await expect(addresses(request({propertyMap:false}))).rejects.toThrow('directory requested');
-  state.code='W06000013';
+  state.code='W06000024';
   await expect(addresses(request())).rejects.toThrow('directory requested');
   await expect(schedule(request({gss_code:state.code}))).rejects.toThrow('directory requested');
   expect(state.provider).not.toHaveBeenCalled();
@@ -80,3 +80,32 @@ it('requires the exact Boston open selection before any independent request',asy
     expect(state.provider).toHaveBeenCalledTimes(2);
   }finally{offered.mockRestore();}
 });
+
+it.each(['E07000033','W06000013','E08000037','S12000011','E06000004','E06000009'])(
+  'checks the selected property without querying the legacy directory for %s',async code=>{
+    state.code=code;
+    const numbered=code==='E08000037'||code==='E06000004';
+    const place={...state.place,display:'2 Sample Road, ZZ1 1ZZ'};
+    const map=await import('../powys-map');
+    const offered=vi.spyOn(map,'mapPoints').mockResolvedValue([place]);
+    const select=(fields:object={})=>schedule(request({gss_code:code,address:place.display,zone:'B',...fields}));
+    try{
+      vi.useFakeTimers().setSystemTime(new Date('2026-12-19T05:00Z'));
+      expect((await (await addresses(request())).json()).addresses).toEqual([place]);
+      expect((await select({uprn:'pm-00000000'})).status).toBe(400);
+      if(numbered)expect((await select({address:'1 Sample Road, ZZ1 1ZZ'})).status).toBe(400);
+      if(code==='E07000033'){
+        expect((await select({zone:undefined})).status).toBe(400);
+        expect((await select({zone:'C'})).status).toBe(400);
+      }
+      expect(state.provider).not.toHaveBeenCalled();
+      expect((await select()).status).toBe(200);
+      expect(state.provider).toHaveBeenCalledWith('12345678',place.postcode,code,
+        numbered?'2':undefined,numbered?'Sample Road':undefined,code==='E07000033'?'B':undefined);
+      state.stored=true;
+      expect((await addresses(request())).status).toBe(404);
+      expect((await select()).status).toBe(404);
+      expect(state.provider).toHaveBeenCalledTimes(1);
+      expect(state.directory).not.toHaveBeenCalled();
+    }finally{vi.useRealTimers();offered.mockRestore();}
+  });

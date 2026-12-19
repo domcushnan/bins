@@ -59,6 +59,13 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.eastrenfrewshire.gov.uk/media/1496/Local-Review-Body-papers-15-May-2019/pdf/Local_Review_Body_Papers_-_15_May_20191.pdf?m=1599578020567#page=76
+  if(code==='S12000011' && (c.dateSource==='council'||c.dateSource==='holiday')){
+    if(c.bin_type==='general' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Paper and card'}];
+    if(c.bin_type==='recycling' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Cans, plastics and glass'}];
+    if(c.bin_type==='food' && c.colour==='brown')return [{kind:'bin',colour:'brown',contents:'Food and eligible garden waste'}];
+  }
   // https://www.boston.gov.uk/article/30308/Report-a-missed-collection
   if(code==='E07000136' && (c.dateSource==='council'||c.dateSource==='holiday')){
     if(c.bin_type==='general' && c.colour==='green')
