@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import type { BinCacheRow, BinCollection } from '../types';
 
+let councilReads=0;
 const state: {
   cache: BinCacheRow | null;
   upserts: BinCacheRow[];
@@ -14,6 +15,7 @@ const state: {
 vi.mock('@/lib/bins/db', () => {
   const council = { gss_code: 'X00000001', name: 'Testshire Council', active: true };
   const query = (table: string) => {
+    if(table==='bin_councils')councilReads++;
     const q = {
       select: () => q,
       eq: () => q,
@@ -185,4 +187,14 @@ describe('input bounds', () => {
     const res = await post({ ...ok, uprn: 'ZZ1_1ZZ_general' });
     expect(res.status).toBe(200);
   });
+});
+
+it('reads the directory once on a cache miss',async()=>{
+  councilReads=0;
+  vi.setSystemTime(new Date('2026-12-19T12:00:00Z'));
+  state.collections=async()=>[bin('2026-12-24')];
+  const result=await call();
+  expect(result.status).toBe(200);
+  expect((await result.json()).council).toBe('Testshire Council');
+  expect(councilReads).toBe(1);
 });

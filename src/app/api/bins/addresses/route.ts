@@ -88,6 +88,13 @@ export async function POST(req: NextRequest) {
       next_step:addresses.length?'choose':'council',stored:true});
   }
   const local = localLookup();
+  // The interactive Powys picker uses local open points and a separate
+  // calendar provider. Manual and account searches keep the council path.
+  if(!local && gss_code==='W06000023' && body.propertyMap===true){
+    const {mapPoints}=await import('@/lib/bins/powys-map');
+    const addresses=await mapPoints(lookup.match);
+    if(addresses.length)return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
+  }
   // Supply optional open address labels alongside the existing fallback steps.
   // No household reference, schedule request or change to the legacy address cache.
   const suggestions=!local && body.propertyMap===true && (gss_code==='S12000036'||gss_code==='E08000039'||
@@ -127,7 +134,7 @@ export async function POST(req: NextRequest) {
       // Preserve the separately labelled open map if the city dashboard is unavailable.
     }
   }
-  if(!local && (gss_code!=='E09000033'||!body.detail) && allowsMap(gss_code,council) && isMapArea(gss_code) && body.propertyMap===true){
+  if(!local && gss_code!=='W06000023' && (gss_code!=='E09000033'||!body.detail) && allowsMap(gss_code,council) && isMapArea(gss_code) && body.propertyMap===true){
     const {mapPoints}=await import('@/lib/bins/powys-map');
     const addresses=await mapPoints(lookup.match);
     if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});

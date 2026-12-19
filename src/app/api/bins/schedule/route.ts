@@ -3,7 +3,7 @@ import {MapHandoff} from '@/lib/bins/map-handoff';
 import {weekdayCalendar} from '@/lib/bins/weekday-codes';
 import {withWeekdayCalendar} from '@/lib/bins/weekday-calendar';
 import {requiresStreet,numberedArea} from '@/lib/bins/map-codes';
-import {allowsMap,isMapArea} from '@/lib/bins/map-areas';
+import {allowsMap,isMapArea,type MapArea} from '@/lib/bins/map-areas';
 import {residentAdapter} from '@/lib/bins/adapters/alternating-rounds';
 import {residentCode} from '@/lib/bins/resident-rounds';
 import { norwichMap, jointService, jointSchedule } from '@/lib/bins/shared-service';
@@ -32,6 +32,41 @@ function scheduleResponse<T extends Pick<BinSchedule,'gss_code'|'collections'>>(
 
 function fail(error: string, code: BinsErrorCode, status: number) {
   return NextResponse.json<BinsErrorResponse>({ error, code }, { status });
+}
+
+// Rebuild the offered choices before contacting the independent provider.
+// Neither a client-supplied reference nor a label proves a postcode match.
+async function mapSchedule(gss_code:MapArea,postcode:string,uprn:string,address:string,zone:unknown){
+  const place=await lookupPostcode(postcode);
+  if(place.status==='unavailable')return fail('Postcode lookup unavailable','postcode_lookup_unavailable',502);
+  if(place.status!=='found'||place.match.gss_code!==gss_code) return fail('Invalid postcode','invalid_postcode',400);
+  const {mapPoints}=await import('@/lib/bins/powys-map');
+  const choice=(await mapPoints(place.match)).find(o=>o.uprn===uprn);
+  if(numberedArea(gss_code) && choice?.display!==address)return fail('Choose a listed address','invalid_request',400);
+  if(!choice) return fail('Choose a property on the map','invalid_request',400);
+  try{
+    if(gss_code==='E07000064'){
+      const saved=(await import('@/lib/bins/rother-checked')).rotherChecked(choice);
+      if(saved)return scheduleResponse({gss_code,uprn,council:place.match.council_name,
+        address:choice.display,postcode:choice.postcode,...saved},{headers:{'Cache-Control':'private, no-store'}});
+    }
+    const {mapLookup}=await import('@/lib/bins/uk-bin-day');
+    const [number,...parts]=choice.display.split(',')[0].split(' ');
+    const bolsoverCalendar=gss_code==='E07000033' && (zone==='A'||zone==='B')?zone:undefined;
+    const entry=await mapLookup(uprn.slice(3),choice.postcode,gss_code,
+      numberedArea(gss_code)?number:undefined,requiresStreet(gss_code)?parts.join(' '):undefined,
+      bolsoverCalendar);
+    if(!entry?.collections.length) return fail('No calendar for this point','map_no_dates',404);
+    return scheduleResponse({gss_code,uprn,council:place.match.council_name,address:choice.display,
+      postcode:choice.postcode,...entry,bolsoverCalendar,
+      ...(gss_code==='W06000023'?{
+        containerPolicy:powysPolicy,
+      }:{}),
+      ...(gss_code==='E07000136'?scheduleDates(gss_code,entry.collections):{})});
+  }catch(error){
+    if(error instanceof MapHandoff)return fail('No dates supplied','map_handoff',404);
+    return fail('Calendar unavailable','map_unavailable',502);
+  }
 }
 
 // GSS codes are one letter and eight digits (E06000001, W06000023, ...).
@@ -136,6 +171,10 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  if(gss_code==='W06000023' && uprn.startsWith('pm-')){
+    return mapSchedule(gss_code,postcode,uprn,address,body.zone);
+  }
+
   if(gss_code==='N09000010' && !uprn.startsWith('nm27-'))
     return fail('Choose your council calendar reference', 'invalid_request',400);
   const sunderland = gss_code==='E08000024' && /^sun-\d{5,12}$/.test(uprn);
@@ -156,7 +195,7 @@ export async function POST(req: NextRequest) {
   // The row is read whatever its expiry: freshness is decided below by the
   // shared policy, and an expired row may be needed as a marked fallback.
   const now = new Date();
-  const [cacheRes, councilNameRes] = await Promise.all([
+  const [cacheRes, councilRes] = await Promise.all([
     force || sunderland || gedling || broxtowe || (isMapArea(gss_code)&&uprn.startsWith('pm-'))
       ? Promise.resolve({ data: null, error: null })
       : binsDb
@@ -165,7 +204,7 @@ export async function POST(req: NextRequest) {
           .eq('gss_code', gss_code)
           .eq('uprn', uprn)
           .maybeSingle(),
-    binsDb.from('bin_councils').select('name').eq('gss_code', gss_code).maybeSingle(),
+    binsDb.from('bin_councils').select('*').eq('gss_code', gss_code).maybeSingle(),
   ]);
 
   const { data: cached, error: cacheError } = cacheRes;
@@ -174,7 +213,7 @@ export async function POST(req: NextRequest) {
   }
 
   const councilName =
-    (councilNameRes.data as Pick<BinCouncil, 'name'> | null)?.name ?? null;
+    (councilRes.data as Pick<BinCouncil, 'name'> | null)?.name ?? null;
 
   const row = cached as BinCacheRow | null;
   const cachedRow = row && !obsoleteSchedule(gss_code, row.schedule) ? row : null;
@@ -210,12 +249,7 @@ export async function POST(req: NextRequest) {
   }
 
   // 2. Council must be active
-  const { data: council, error: councilError } = await binsDb
-    .from('bin_councils')
-    .select('*')
-    .eq('gss_code', gss_code)
-    .maybeSingle();
-
+  const { data: council, error: councilError } = councilRes;
   if (councilError) {
     console.error('[bins/schedule] Council lookup error:', councilError.message);
     return fail('Database error', 'database_error', 500);
@@ -237,35 +271,7 @@ export async function POST(req: NextRequest) {
   }
 
   if(allowsMap(gss_code,council) && isMapArea(gss_code) && uprn.startsWith('pm-')){
-    const place=await lookupPostcode(postcode);
-    if(place.status!=='found'||place.match.gss_code!==gss_code) return fail('Invalid postcode','invalid_postcode',400);
-    const {mapPoints}=await import('@/lib/bins/powys-map');
-    const choice=(await mapPoints(place.match)).find(o=>o.uprn===uprn);
-    if(numberedArea(gss_code) && choice?.display!==address)return fail('Choose a listed address','invalid_request',400);
-    if(!choice) return fail('Choose a property on the map','invalid_request',400);
-    try{
-      if(gss_code==='E07000064'){
-        const saved=(await import('@/lib/bins/rother-checked')).rotherChecked(choice);
-        if(saved)return scheduleResponse({gss_code,uprn,council:place.match.council_name,
-          address:choice.display,postcode:choice.postcode,...saved},{headers:{'Cache-Control':'private, no-store'}});
-      }
-      const {mapLookup}=await import('@/lib/bins/uk-bin-day');
-      const [number,...parts]=choice.display.split(',')[0].split(' ');
-      const bolsoverCalendar=gss_code==='E07000033' && (body.zone==='A'||body.zone==='B')?body.zone:undefined;
-      const entry=await mapLookup(uprn.slice(3),choice.postcode,gss_code,
-        numberedArea(gss_code)?number:undefined,requiresStreet(gss_code)?parts.join(' '):undefined,
-        bolsoverCalendar);
-      if(!entry?.collections.length) return fail('No calendar for this point','map_no_dates',404);
-      return scheduleResponse({gss_code,uprn,council:place.match.council_name,address:choice.display,
-        postcode:choice.postcode,...entry,bolsoverCalendar,
-        ...(gss_code==='W06000023'?{
-          containerPolicy:powysPolicy,
-        }:{}),
-        ...(gss_code==='E07000136'?scheduleDates(gss_code,entry.collections):{})});
-    }catch(error){
-      if(error instanceof MapHandoff)return fail('No dates supplied','map_handoff',404);
-      return fail('Calendar unavailable','map_unavailable',502);
-    }
+    return mapSchedule(gss_code,postcode,uprn,address,body.zone);
   }
   const offline = !localLookup() && residentAdapter(gss_code,council,postcode);
   if (offline || jointService(gss_code, council)) {
