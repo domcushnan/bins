@@ -9,7 +9,7 @@ import {londonDateKey} from '@/lib/bins/collection-time';
 import type {BinCollection} from '@/lib/bins/types';
 
 const salt=randomBytes(32);
-type Entry={until:number,events:Promise<BinCollection[]>};
+type Entry={until:number,events:Promise<BinCollection[]|null>};
 const cache=new Map<string,Entry>();
 let blockedUntil=0;
 const answer=(status:number,body:unknown={})=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
@@ -30,7 +30,7 @@ async function read(data:ReturnType<typeof payload>){
       const until=retry && /^\d+$/.test(retry)?Date.now()+Number(retry)*1000:Date.parse(retry??'');
       blockedUntil=Math.max(blockedUntil,Date.now()+60000,until||0);
     }
-    if(r.status===404)return [];
+    if(r.status===404)return null;
     if(r.status===429 || (r.status===503 && retry))throw new Error('Cooldown');
     throw new Error('Unavailable');
   }
@@ -63,6 +63,13 @@ export async function POST(req:Request){
       }
     }
     const events=await entry.events;
+    if(events===null)return answer(404);
+    if(!events.length){
+      // A 200 with no usable events may be temporary. Hold a short miss
+      // without extending it on each read or caching raw address data.
+      entry.until=Math.min(entry.until,Date.now()+300000);
+      return answer(404);
+    }
     const today=londonDateKey(new Date());
     const result=parsed.data.code==='E06000018'?nottinghamDates(events,today):
       {collections:events.filter(e=>e.date>=today)};

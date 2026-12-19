@@ -24,7 +24,7 @@ it('rejects ambiguous and incomplete mappings',()=>{
     expect(binableEvents({...reply,...invalid},address,now)).toEqual([]);
   }
 });
-const send=(override:object={})=>POST(new Request('https://example.org/api/bins/binable',{
+const send=(override:object={},handler=POST)=>handler(new Request('https://example.org/api/bins/binable',{
   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...input,...override})}));
 it('requires consent, a supported city and matching authority',async()=>{
   const fetcher=vi.fn();
@@ -298,3 +298,59 @@ it.each([['GU28 0BD','Petworth',5],['PO19 8RX','Chichester',1]] as const)(
       expect(binableEvents({...record,address:{...address,houseNumber:houseNumber.slice(0,-1)}},address,now)).toEqual([]);
     }
   });
+
+it('keeps future Nottingham visits when an unmapped stream is entirely in the past',()=>{
+  const withBio=(dates:string[])=>binableEvents({...reply,collections:{...collections,bio:{dates}}},address,now);
+  expect(withBio(['2026-12-16'])).toEqual(binableEvents(reply,address,now));
+  expect(withBio(['2026-12-16','2026-12-18'])).toEqual([]);
+  expect(withBio(['2026-11-31'])).toEqual([]);
+});
+it('only merges upcoming Chichester paper dates paired with mixed recycling',()=>{
+  const home=payload(requestSchema.parse({...input,code:'E07000225',postcode:'GU28 9LS'}));
+  const events=(dates:string[])=>binableEvents({address:home,provider:{name:'Chichester District Council'},
+    collections:{paper:{dates},reusableMaterials:{dates:['2026-12-22']}}},home,now);
+  expect(events(['2026-12-10','2026-12-22'])).toMatchObject([{date:'2026-12-22',bin_type:'recycling'}]);
+  expect(events(['2026-12-10','2026-12-23'])).toEqual([]);
+  expect(events(['bad','2026-12-22'])).toEqual([]);
+});
+it('refreshes an unusable provider response after five minutes and then shares the corrected calendar',async()=>{
+  vi.useFakeTimers();
+  try{
+    vi.setSystemTime(now);
+    vi.resetModules();
+    const {POST:request}=await import('@/app/api/bins/binable/route');
+    const home={...address,houseNumber:'33'};
+    const fetcher=vi.fn().mockResolvedValueOnce(Response.json(reply))
+      .mockResolvedValueOnce(Response.json({...reply,address:home}));
+    vi.stubGlobal('fetch',fetcher);
+    const run=()=>send({houseNumber:'33'},request);
+    expect((await run()).status).toBe(404);
+    vi.advanceTimersByTime(299999);
+    expect((await run()).status).toBe(404);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    const recovered=await run();
+    expect(recovered.status).toBe(200);
+    const data=await recovered.json();
+    expect(Date.parse(data.expires_at)-Date.parse(data.cached_at)).toBe(3600000);
+    vi.advanceTimersByTime(600000);
+    expect((await run()).status).toBe(200);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  }finally{vi.useRealTimers();}
+});
+
+it('keeps a real provider 404 cached beyond the short recovery window',async()=>{
+  vi.useFakeTimers();
+  try{
+    vi.setSystemTime(now);
+    vi.resetModules();
+    const {POST:request}=await import('@/app/api/bins/binable/route');
+    const fetcher=vi.fn(async()=>new Response(null,{status:404}));
+    vi.stubGlobal('fetch',fetcher);
+    for(const delay of [0,600000]){
+      vi.advanceTimersByTime(delay);
+      expect((await send({houseNumber:'34'},request)).status).toBe(404);
+    }
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  }finally{vi.useRealTimers();}
+});

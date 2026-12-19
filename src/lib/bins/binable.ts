@@ -61,11 +61,14 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   }
   const today=londonDateKey(now);
   const events:BinCollection[]=[];
+  // Only an entirely historical service can be ignored. Malformed dates
+  // must still fail closed. Keep the New Year pair check on mapped rows.
+  const expired=(date:string)=>collectionDateKey(date)===date && date<today;
   // Chichester uses one burgundy recycling bin. Only fold a paper entry into
   // mixed recycling when the source lists both on the same day.
   if(chichester){
     const recycling=new Set(collections.reusableMaterials?.dates);
-    if(collections.paper?.dates.some(d=>!recycling.has(d)))return [];
+    if(collections.paper?.dates.some(d=>!expired(d) && !recycling.has(d)))return [];
   }
   // Brighton reports one recycling visit for coincident paper and mixed
   // dates. Retain paper if it has a separate collection day.
@@ -85,7 +88,10 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
       key==='bio' && (chichester||eastleigh||source==='Norwich')?'food':
       key==='paper' && source==='Sheffield'?'recycling':null;
     // Do not silently discard another active stream we haven't mapped.
-    if(!bin_type)return [];
+    if(!bin_type){
+      if(group.dates.every(expired))continue;
+      return [];
+    }
     const colour=enfield?(bin_type==='recycling'?'blue':'unknown'):
       chichester?(bin_type==='general'?'black':bin_type==='recycling'?'burgundy':bin_type==='garden'?'green':'grey'):
       eastleigh?(bin_type==='general'?'black':bin_type==='recycling'?'green':bin_type==='food'?'brown':bin_type==='garden'?'green':'unknown'):
