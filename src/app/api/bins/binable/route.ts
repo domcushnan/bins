@@ -69,6 +69,9 @@ export async function POST(req:Request){
   try{
     let entry=cache.get(key);
     if(!entry||entry.until<=Date.now()){
+      // The user's tab may have received Retry-After on a different
+      // instance. A cache-only miss must never start an upstream lookup.
+      if(req.headers.get('X-Bins-Cache-Only')==='1')return answer(504);
       let task=starting.get(key);
       if(!task){
         task=start(key,parsed.data.code,data).finally(()=>starting.delete(key));

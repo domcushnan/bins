@@ -132,6 +132,34 @@ export async function findAddresses(postcode: string, fetchImpl: FetchLike = fet
   return { kind: 'addresses', ...(data.suggestions?.length?{suggestions:data.suggestions}:{}), ...(data.stored===true?{stored:true}:{}), gssCode: data.gss_code ?? '', councilName, addresses };
 }
 
+// Preserve a provider pause across page reloads and server instances.
+// Only a deadline is stored. Never persist the submitted address here.
+const pauseKey='bins:binable:retry-at';
+let pausedUntil=0;
+export async function fetchBinable(body:object,fetchImpl:FetchLike=fetch){
+  try{
+    const saved=Number(sessionStorage.getItem(pauseKey));
+    if(Number.isSafeInteger(saved))pausedUntil=Math.max(pausedUntil,saved);
+  }catch{ /* Use the in-memory deadline when storage is unavailable. */ }
+  const cacheOnly=pausedUntil>Date.now();
+  const headers=new Headers({'Content-Type':'application/json'});
+  if(cacheOnly)headers.set('X-Bins-Cache-Only','1');
+  const response=await fetchImpl('/api/bins/binable',{method:'POST',headers,body:JSON.stringify(body)});
+  if(response.status===429){
+    const seconds=Number(response.headers.get('Retry-After'));
+    const deadline=Date.now()+seconds*1000;
+    if(seconds>0 && Number.isSafeInteger(deadline) && deadline>pausedUntil){
+      pausedUntil=deadline;
+      try{sessionStorage.setItem(pauseKey,String(deadline));}catch{ /* In-memory only. */ }
+    }
+  }
+  if(cacheOnly && response.status===504){
+    const remaining=Math.max(1,Math.ceil((pausedUntil-Date.now())/1000));
+    return new Response(null,{status:429,headers:{'Retry-After':String(remaining)}});
+  }
+  return response;
+}
+
 export function pauseNotice(res:Response){
   const seconds=Number(res.headers.get('Retry-After'));
   return Number.isFinite(seconds)&&seconds>0

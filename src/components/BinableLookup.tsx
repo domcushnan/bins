@@ -1,6 +1,6 @@
 'use client';
 import {southBucksTown,cities,binableArea,type BinableArea} from '@/lib/bins/binable-areas';
-import {calendarOutage,pauseNotice} from '@/lib/bins/client';
+import {calendarOutage,fetchBinable,pauseNotice} from '@/lib/bins/client';
 import {recentDeviceSelection,savedAfterLookupFailure} from '@/lib/bins/device-calendar';
 import {useEffect,useState} from 'react';
 import type {BinSchedule} from '@/lib/bins/types';
@@ -82,8 +82,9 @@ export default function BinableLookup({weekdayOptions,suggestions:openHomes,save
       setError('');
       setPending(true);
       try{
-        const res=await fetch(direct?'/api/bins/brighton':'/api/bins/binable',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({code,postcode:pc,street,houseNumber,consent:direct?undefined:form.has('consent')})});
+        const fields={code,postcode:pc,street,houseNumber};
+        const res=direct?await fetch('/api/bins/brighton',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(fields)}):await fetchBinable({...fields,consent:form.has('consent')});
         if(!res.ok){
           if(res.status===429)return unavailable(pauseNotice(res));
           if(calendarOutage(res.status))return unavailable('The calendar service is unavailable. Please try again later.');
