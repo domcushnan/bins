@@ -82,3 +82,32 @@ it('keeps the checked Enfield property distinct from resident-selected calendars
   expect(calendar('N14 6QH',new Date()).some(o=>o.choice.uprn===id)).toBe(false);
   expect(calendar('EN1 3RA',new Date('2027-01-10T10:00Z'))).toHaveLength(0);
 });
+
+it.each([
+  ['E07000080','GL14 2PX','GL14 1BP','2027-01-03',15],
+  ['E07000181','OX28 5NG','OX7 3ST','2027-04-01',10],
+  ['E07000044','PL8 1HY','PL21 0PN','2027-01-17',10],
+] as const)('resolves %s checked homes and manual rounds independently',async(code,pc,other,end,count)=>{
+  state.code=code;
+  const calendar=localCalendar(code)!;
+  const [home,...manual]=calendar(pc,new Date());
+  expect(home.choice.uprn).toContain('-home-');
+  expect(manual).toHaveLength(count);
+  expect(calendar(other,new Date()).some(o=>o.choice.uprn===home.choice.uprn)).toBe(false);
+  expect(calendar(pc,new Date(end+'T12:00Z'))).toEqual([]);
+  expect((await schedule(request({uprn:home.choice.uprn}))).status).toBe(400);
+  const options=(await (await addresses(request())).json()).addresses;
+  expect(options).toHaveLength(count);
+  for(const {uprn} of options){
+    const response=await schedule(request({uprn}));
+    expect(response.status).toBe(200);
+    const result=await response.json();
+    expect(result.collections.length).toBeGreaterThan(0);
+    expect(result.address).not.toBe('Ignore this');
+    if(code==='E07000044'){
+      const items=result.collections.find((c:{bin_type:string})=>c.bin_type==='recycling').standardContainers;
+      expect(items).toMatchObject([{kind:'box',colour:null},{kind:'box',colour:null},{kind:'sack',colour:'white'}]);
+    }
+  }
+  expect(state.db).not.toHaveBeenCalled();
+});

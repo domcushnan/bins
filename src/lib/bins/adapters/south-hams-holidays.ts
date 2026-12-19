@@ -69,6 +69,7 @@ export function southHamsHomes(postcode:string,now=new Date()){
     return [{choice:{postcode,uprn:'sh26-home-'+key,display},address:display,collections}];
   });
 }
-export const southHamsHolidays=printedOptions(postcode=>[
-  ...southHamsHomes(postcode),...southHamsOptions(postcode),
-]);
+export function southHamsChoices(postcode:string,now=new Date()){
+  return [...southHamsHomes(postcode,now),...southHamsOptions(postcode,now)];
+}
+export const southHamsHolidays=printedOptions(southHamsChoices);

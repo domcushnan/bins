@@ -1,6 +1,6 @@
 'use client';
 
-import {swatches as COLOUR_SWATCH, bridgendGuide, bridgendRecycling, powysBoxes, powysPolicy, deanRecycling, cotswoldRecycling, cotswoldGuide} from '@/lib/bins/containers';
+import {swatches as COLOUR_SWATCH, bridgendGuide, bridgendRecycling, powysBoxes, powysPolicy, southHamsRecycling, southHamsGuide, deanRecycling, cotswoldRecycling, cotswoldGuide} from '@/lib/bins/containers';
 import type {BucksArea} from '@/lib/bins/types';
 import BucksContainers from '@/components/BucksContainers';
 import CollectionIcon from '@/components/CollectionIcon';
@@ -1291,6 +1291,15 @@ export default function BinsPage() {
                   <summary>Which West Oxfordshire containers should I use?</summary>
                   <p>Put paper, card, tins and plastics in the blue-lidded bin. Use the black box for glass bottles and jars. Put food in the outdoor caddy.</p>
                   <a href="https://westoxon.gov.uk/bins-and-recycling/what-to-put-in-your-bin/recycling-blue-lidded-bin-and-black-box/">Council recycling guide</a>
+                </details>
+              )}
+              {data.uprn.startsWith('sh26-') && data.collections.some(c=>c.bin_type==='recycling') && (
+                <details className="k-card k-somerset">
+                  <summary>Which South Hams containers should I use?</summary>
+                  <ul>{southHamsRecycling.map(item=><li key={item.contents}>
+                    <strong>{item.kind==='box'?'Recycling box':'White sack'}</strong> · {item.contents}
+                  </li>)}</ul>
+                  <p>Put food in the outdoor caddy. For rubbish, use your black bin or the seagull sack if issued. <a href={southHamsGuide}>Sorting guide</a></p>
                 </details>
               )}
               {data.uprn.startsWith('fd26-') && data.collections.some(c=>c.bin_type==='recycling') && (

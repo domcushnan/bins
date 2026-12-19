@@ -37,7 +37,7 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
   );
   if(first?.kind==='box' && containers.some(c=>c.kind==='sack'))return (
     <svg {...props} data-container="boxes-and-bags">
-      {containers.map((item,i)=><g key={item.contents} transform={`translate(${i%2*20} ${Math.floor(i/2)*24})`} fill={swatch(item.colour??'')}>
+      {containers.map((item,i)=><g key={item.contents} transform={`translate(${i%2*20} ${Math.floor(i/2)*24})`} fill={swatch(item.colour??'')??'none'} stroke={item.colour?undefined:'currentColor'}>
         {item.kind==='box' ? <path d="M1 5h18l-2 15H3zM0 3h20v3H0z"/> :
           <path d="M2 6h16v17H2zM6 6V4a4 3 0 0 1 8 0v2" stroke="#475569" strokeWidth="1.5"/>}
       </g>)}

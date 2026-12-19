@@ -1,5 +1,13 @@
 import type {BinCollection} from './types';
 
+// https://waste.southhams.gov.uk/containerorder
+export const southHamsGuide='https://zone.recycledevon.org/wp-content/uploads/A5-South-Hams-2025.pdf';
+export const southHamsRecycling:Container[]=[
+  {kind:'box',colour:null,contents:'Paper, glass bottles and jars'},
+  {kind:'box',colour:null,contents:'Cardboard and cartons'},
+  {kind:'sack',colour:'white',contents:'Plastic packaging, tins, cans, aerosols and foil'},
+];
+
 export const swatches = {
   black:'#1a1a1a', blue:'#1d4ed8', green:'#16a34a', brown:'#92400e', red:'#dc2626',
   purple:'#7c3aed', grey:'#6b7280', gray:'#6b7280', yellow:'#ca8a04', orange:'#ea580c',
@@ -51,6 +59,12 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  if(code==='E07000044'){
+    if(c.bin_type==='recycling' && c.notes==='Recycling boxes and sack')return southHamsRecycling;
+    if(c.bin_type==='food' && c.notes?.startsWith('Food caddy'))return [{kind:'caddy',colour:null,contents:'Food waste'}];
+    if(c.bin_type==='general' && c.notes?.startsWith('Black rubbish bin'))
+      return [{kind:'bin',colour:'black',contents:'General waste',alternative:{kind:'sack',colour:null}}];
+  }
   // https://www.eastleigh.gov.uk/media/13722/800785-domestic-waste-and-recycling-policy-update-2023.pdf
   // https://www.eastleigh.gov.uk/media/15626/gw-tcs-updated-june25.pdf
   if(code==='E07000086' && c.dateSource==='calendar'){

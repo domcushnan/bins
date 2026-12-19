@@ -1,4 +1,7 @@
 import {londonDateKey} from './collection-time';
+import {deanOptions} from './adapters/dean-holidays';
+import {westHomeOptions} from './adapters/west-households';
+import {southHamsChoices} from './adapters/south-hams-holidays';
 import {enfieldHomes} from './adapters/enfield-holidays';
 import {rutlandOptions} from './adapters/rutland';
 import {walsallOptions} from './adapters/walsall-holidays';
@@ -8,6 +11,9 @@ import type {Option} from './adapters/printed-options';
 // Bundled calendar options only. No live household provider, account or
 // property cache. Keep the identifiers used by the existing pickers.
 const calendars={
+  E07000080:{prefix:'fd26-',options:deanOptions},
+  E07000181:{prefix:'wo26-',options:westHomeOptions},
+  E07000044:{prefix:'sh26-',options:southHamsChoices},
   E09000010:{prefix:'en26-',options:enfieldHomes},
   E06000017:{prefix:'E06000017-',options:(pc:string,now:Date)=>rutlandOptions(pc,londonDateKey(now))},
   E08000030:{prefix:'wal26-',options:walsallOptions},
