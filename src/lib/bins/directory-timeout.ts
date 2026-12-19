@@ -110,7 +110,7 @@ export function offeredRows(adapter:BinAdapter,code:string,postcode:string){
       const rows=await adapter.lookupAddresses(postcode);
       if(!rows.length)throw new Error('No Trafford choices available');
       return rows;
-    },['trafford-choices-v3',postcode,String(bucket)],{revalidate:1800})();
+    },['trafford-choices-v4',postcode,String(bucket)],{revalidate:1800})();
   },rows=>rows.length>0);
 }
 
