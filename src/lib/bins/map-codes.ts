@@ -44,6 +44,16 @@ export function hasMapLabels(code:string):code is LabelledMap {
 const independentPickers=[
   'W06000023','E07000136','E07000033','W06000013',
   'E08000037','S12000011','E06000004','E06000009',
+  // Open points and labelled addresses, including local Rother dates
+  'W06000004','E06000059','S12000006','E07000040','S12000010','E07000041',
+  'S12000047','E07000139','E06000024','E07000134','E07000064','S12000028',
+  'E07000140','E07000221','E06000007','E07000065','E06000037','E07000047',
+  // Number and street, only after opt-in
+  'E07000171','E07000143','E07000106','E07000069','E07000107','E07000193',
+  'E07000088','E07000131','E07000089','E06000057','E07000135','E07000122',
+  'E07000125','E07000113','E08000010',
+  // Number only
+  'E07000121','E07000228','E07000214','E07000216','E07000217',
 ] as const satisfies readonly MapArea[];
 
 export function independentPicker(code:string):code is typeof independentPickers[number]{

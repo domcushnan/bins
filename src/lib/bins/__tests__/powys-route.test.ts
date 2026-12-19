@@ -1,4 +1,5 @@
 import {beforeEach,expect,it,vi} from 'vitest';
+import {mapAreas,independentPicker,numberedArea,requiresStreet} from '../map-codes';
 import {NextRequest} from 'next/server';
 import {POST as addresses} from '@/app/api/bins/addresses/route';
 import {POST as schedule} from '@/app/api/bins/schedule/route';
@@ -81,10 +82,17 @@ it('requires the exact Boston open selection before any independent request',asy
   }finally{offered.mockRestore();}
 });
 
-it.each(['E07000033','W06000013','E08000037','S12000011','E06000004','E06000009'])(
+it('keeps the city dashboard and manual street searches separate from open picks',async()=>{
+  expect(independentPicker('E08000024')).toBe(false);
+  state.code='E07000069';
+  await expect(addresses(request({detail:'Fictional Lane'}))).rejects.toThrow('directory requested');
+  expect(state.provider).not.toHaveBeenCalled();
+});
+
+it.each(mapAreas.filter(independentPicker))(
   'checks the selected property without querying the legacy directory for %s',async code=>{
     state.code=code;
-    const numbered=code==='E08000037'||code==='E06000004';
+    const numbered=numberedArea(code);
     const place={...state.place,display:'2 Sample Road, ZZ1 1ZZ'};
     const map=await import('../powys-map');
     const offered=vi.spyOn(map,'mapPoints').mockResolvedValue([place]);
@@ -101,7 +109,7 @@ it.each(['E07000033','W06000013','E08000037','S12000011','E06000004','E06000009'
       expect(state.provider).not.toHaveBeenCalled();
       expect((await select()).status).toBe(200);
       expect(state.provider).toHaveBeenCalledWith('12345678',place.postcode,code,
-        numbered?'2':undefined,numbered?'Sample Road':undefined,code==='E07000033'?'B':undefined);
+        numbered?'2':undefined,requiresStreet(code)?'Sample Road':undefined,code==='E07000033'?'B':undefined);
       state.stored=true;
       expect((await addresses(request())).status).toBe(404);
       expect((await select()).status).toBe(404);
