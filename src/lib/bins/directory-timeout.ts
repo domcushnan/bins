@@ -6,7 +6,7 @@ import seed from './directory-seed.json';
 import {WRITES_ON_LOOKUP} from './health/write-on-lookup';
 import {isMapArea} from './map-codes';
 import {allowsMap} from './map-areas';
-import {jointService} from './shared-service';
+import {jointService,norwichMap} from './shared-service';
 
 // Restricted to reviewed pickers. The public directory snapshot
 // contains no addresses or configuration. A successful live read updates
@@ -24,6 +24,8 @@ const unregistered=new Set(seed.shared.unregistered);
 const managed=new Set(seed.shared.custom);
 function source(code:string){
   if(Object.hasOwn(WRITES_ON_LOOKUP,code))return;
+  // Reviewed against the shared snapshot. Only My Norwich and its PDF, never Whitespace.
+  if(code==='E07000148')return 'norwich';
   if(code==='E08000024')return 'dashboard';
   if(isMapArea(code))return Object.hasOwn(seed.shared.maps,code)?'map':undefined;
   if(unregistered.has(code) && jointService(code,null))return 'shared';
@@ -58,6 +60,7 @@ export function rememberDirectory(code:string,response:DirectoryRead,now=Date.no
   if(!kind||!response.status||unavailable(response))return;
   const row=response.data as Record<string,unknown>|null;
   const current=response.status===200 && !response.error && (
+    kind==='norwich'?norwichMap(code,row):
     kind==='dashboard'?allowsMap(code,row):
     kind==='map'?row?.active===true && row.adapter_type===seed.shared.maps[code as keyof typeof seed.shared.maps] && allowsMap(code,row):
     unregistered.has(code)?row===null:

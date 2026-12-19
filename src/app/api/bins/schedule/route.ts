@@ -310,8 +310,9 @@ export async function POST(req: NextRequest) {
     return mapSchedule(gss_code,postcode,uprn,address,body.zone);
   }
   const offline = !localLookup() && residentAdapter(gss_code,council,postcode);
-  if (offline || fallback==='shared' || jointService(gss_code, council)) {
-    const adapter = norwichMap(gss_code,council)
+  const useNorwichMap=fallback==='norwich'||norwichMap(gss_code,council);
+  if (offline || useNorwichMap || fallback==='shared' || jointService(gss_code, council)) {
+    const adapter = useNorwichMap
       ? (await import('@/lib/bins/adapters/norwich-map')).norwichMapAdapter
       : offline || getAdapter(gss_code);
     if (!adapter) return fail('No shared service', 'council_unsupported', 404);

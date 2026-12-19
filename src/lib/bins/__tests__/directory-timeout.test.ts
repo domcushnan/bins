@@ -150,3 +150,17 @@ it('preserves but never renews eligibility on a directory schema outage or state
   rememberDirectory(id,outage,now);
   expect(timeoutSource(id,signal,outage,now)).toBeUndefined();
 });
+
+it('keeps Norwich on its separate map during short directory outages and honours changes',()=>{
+  const now=Date.parse('2026-12-19T06:30Z');
+  const gss='E07000148';
+  const fail={status:0,error:{},data:null};
+  const signal=AbortSignal.abort();
+  expect(directoryDeadline(gss,now)).toBeDefined();
+  expect(timeoutSource(gss,signal,fail,now)).toBe('norwich');
+  expect(timeoutSource(gss,signal,{...fail,status:403},now)).toBeUndefined();
+  expect(timeoutSource(gss,signal,fail,now+7*86400000)).toBeUndefined();
+  rememberDirectory(gss,{status:200,error:null,data:{gss_code:gss,active:false,notes:'Paused'}},now);
+  expect(timeoutSource(gss,signal,fail,now)).toBeUndefined();
+  expect(directoryDeadline(gss,now)).toBeUndefined();
+});

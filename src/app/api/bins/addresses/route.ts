@@ -194,8 +194,9 @@ export async function POST(req: NextRequest) {
       // Preserve the explicitly labelled weekday estimates if the picker fails.
     }
   }
-  if (offline || fallback==='shared' || jointService(gss_code, council)) {
-    const adapter = norwichMap(gss_code,council)
+  const useNorwichMap=fallback==='norwich'||norwichMap(gss_code,council);
+  if (offline || useNorwichMap || fallback==='shared' || jointService(gss_code, council)) {
+    const adapter = useNorwichMap
       ? (await import('@/lib/bins/adapters/norwich-map')).norwichMapAdapter
       : offline || getAdapter(gss_code);
     if (!adapter) return fail('No shared service', 'council_unsupported', 404);
