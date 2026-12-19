@@ -1044,7 +1044,7 @@ export default function BinsPage() {
             ? data.gss_code==='E07000193'
               ? 'Dates via UK Bin Day. Blue bags and bins are listed separately. Later dates may be missing.'
               : data.gss_code==='E06000004'
-              ? 'Partial dates via UK Bin Day. Stockton asks you to put your weekly food caddy out with recycling. Caddy reminders follow listed recycling dates only.'
+              ? 'Partial dates via UK Bin Day. Grey caddy reminders follow listed recycling days and matching festive rubbish days. They use Stockton’s weekly food timetable.'
               : data.gss_code==='E07000221'
               ? 'Dates via UK Bin Day. Garden waste needs a permit and may be missing from this calendar.'
               : data.gss_code==='E06000037'
@@ -1294,6 +1294,7 @@ export default function BinsPage() {
                 <p>This reminder uses Enfield’s <a href="https://www.enfield.gov.uk/services/rubbish-and-recycling/find-my-collection-day">weekly service</a> and <a href="https://www.enfield.gov.uk/services/rubbish-and-recycling/christmas-and-new-year-rubbish-and-recycling-collections">holiday timetable</a>. The household lookup didn’t list this food visit. It won’t be saved.</p>
               </details>}
               {stocktonWeek && <StocktonReminder key={data.uprn+stocktonWeek.date} {...stocktonWeek}
+                listedFood={data.collections.some(c=>c.bin_type==='food' && c.date===stocktonWeek.date)}
                 firstGeneral={data.collections.some(c=>c.bin_type==='general' && c.date!==stocktonWeek.date)} />}
               {gardenOption && <details className="k-somerset k-card k-message">
                 <summary>Green and Go · Garden waste subscribers</summary>

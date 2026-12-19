@@ -17,6 +17,17 @@ export const stocktonWeeks=[
   {day:'Friday',usual:['2026-12-25','2027-01-01']},
 ];
 
+// All three services have weekly food, including the general waste week
+// on alternating farm rounds. Only pair an actual listed festive date.
+// https://www.stockton.gov.uk/article/1390/Bin-collection-days-and-garden-waste
+export function stocktonCaddyDates(visits:BinCollection[]){
+  const dates=new Set(visits.filter(c=>c.bin_type==='general'||c.bin_type==='recycling').map(c=>c.date));
+  return stocktonWeeks.some(w=>{
+    const published=w.usual.map(stocktonDate);
+    return [...dates].every(date=>published.includes(date));
+  }) ? dates : new Set<string>();
+}
+
 export function stocktonTimetable(day:string,green:string,today:string){
   const week=stocktonWeeks.find(w=>w.day===day);
   if(!week)return [];
@@ -35,10 +46,17 @@ export function stocktonNextWeek(visits:BinCollection[],today:string){
   if(!week)return null;
   const usual=week.usual[1];
   const date=stocktonDate(usual);
-  // A separately listed green bin on the second date doesn't cover
-  // recycling or food. Keep the provider's general waste visit intact.
-  if(visits.some(c=>c.date!==first.date && !(c.date===date && c.bin_type==='general'
-    && (c.dateSource==='holiday' || c.dateSource==='council'))))return null;
+  // The green bin may already have a caddy reminder. The service
+  // picker still distinguishes standard recycling from a farm week.
+  const later=visits.filter(c=>c.date!==first.date);
+  if(later.length){
+    const waste=later.find(c=>c.date===date && c.bin_type==='general' &&
+      (c.dateSource==='holiday'||c.dateSource==='council'));
+    if(!waste)return null;
+    const isCaddy=(c:BinCollection)=>c.date===date && c.bin_type==='food' &&
+      c.dateSource==='calendar' && c.notes==='Food caddy (reminder)';
+    if(later.some(c=>c!==waste && !isCaddy(c)))return null;
+  }
   return {date,usual};
 }
 

@@ -22,10 +22,10 @@ function Kit({service}:{service:StocktonService}){
     : 'Put out by 7am. Use the white and blue bags and blue box for recycling.'} <a href="https://www.stockton.gov.uk/article/1390/Bin-collection-days-and-garden-waste">Stockton collection guide</a></p>;
 }
 
-export function StocktonReminder({date,usual,firstGeneral}:{date:string;usual:string;firstGeneral:boolean}){
+export function StocktonReminder({date,usual,firstGeneral,listedFood}:{date:string;usual:string;firstGeneral:boolean;listedFood:boolean}){
   const [service,setService]=useState<StocktonService|''>('');
   return <section className="k-card k-message" aria-label="Stockton weekly reminder">
-    <h3>Next week’s food collection</h3>
+    <h3>{listedFood?'Is recycling due with your green bin?':'Next week’s food collection'}</h3>
     <p>On the weekly food service, put out the grey caddy on <strong><time dateTime={date}>{formatCollectionDate(date)}</time></strong>{date!==usual && <> instead of {formatCollectionDate(usual)}</>}.</p>
     <Service value={service} choose={setService} allowFarm={!firstGeneral}/>
     <div aria-live="polite">
@@ -35,7 +35,7 @@ export function StocktonReminder({date,usual,firstGeneral}:{date:string;usual:st
         <Kit service={service}/>
       </>}
     </div>
-    <p>This reminder uses <a href="https://www.stockton.gov.uk/festive-hours">Stockton’s holiday timetable</a> and your service. It won’t be saved. The household lookup didn’t list recycling or food for this date.</p>
+    <p>These details use <a href="https://www.stockton.gov.uk/festive-hours">Stockton’s holiday timetable</a> and your service. Your service choice won’t be saved. {listedFood?'The caddy shown in your dates is a weekly reminder. Recycling was not listed for this date.':'The household lookup didn’t list recycling or food for this date.'}</p>
   </section>;
 }
 

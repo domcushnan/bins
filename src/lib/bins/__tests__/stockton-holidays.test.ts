@@ -82,7 +82,7 @@ it('preserves a separately reported green bin on the next weekly Stockton date',
   ]},uprn,now,code);
   expect(stocktonNextWeek(events,'2026-12-19')).toEqual({date:'2026-12-29',usual:'2026-12-29'});
   expect(events.map(c=>[c.date,c.bin_type])).toEqual([
-    ['2026-12-22','recycling'],['2026-12-22','food'],['2026-12-29','general'],
+    ['2026-12-22','recycling'],['2026-12-22','food'],['2026-12-29','general'],['2026-12-29','food'],
   ]);
   for(const change of [{date:'2026-12-30'},{bin_type:'food' as const},{dateSource:'estimate' as const}])
     expect(stocktonNextWeek([...events.slice(0,2),{...events[2],...change}],'2026-12-19')).toBeNull();
@@ -101,4 +101,28 @@ it('keeps Stockton farm red and blue weeks separate across Friday moves',()=>{
 it('keeps both back alley services weekly without assuming a standard green bin',()=>{
   expect(stocktonServices('Tuesday','','2026-12-19','alley').map(r=>[r.general,r.recycling])).toEqual([[true,true],[true,true]]);
   expect(stocktonServices('Tuesday','2026-12-22','2026-12-19','standard').map(r=>[r.general,r.recycling])).toEqual([[true,true],[false,true]]);
+});
+
+it.each([
+  ['2026-12-22','2026-12-22'],['2026-12-23','2026-12-23'],['2026-12-24','2026-12-24'],
+  ['2026-12-25','2026-12-28'],['2026-12-29','2026-12-29'],['2026-12-30','2026-12-30'],
+  ['2026-12-31','2026-12-31'],['2027-01-01','2027-01-04'],
+])('keeps the caddy on a listed Stockton waste day %s after any earlier recycling has passed',(reported,date)=>{
+  const dates=[reported,date].map(day=>({date:day,type:{label:'Waste'}}));
+  const events=mapEvents({council:code,uprn,dates},uprn,new Date(date+'T04:00Z'),code);
+  const food=events.filter(e=>e.bin_type==='food');
+  expect(food).toMatchObject([{date,colour:'grey',notes:'Food caddy (reminder)',dateSource:'calendar'}]);
+  expect(standardContainers(code,food[0])).toEqual([{kind:'caddy',colour:'grey',contents:'Food waste'}]);
+  expect(stocktonNextWeek(events,date)).toBeNull();
+  dates.push({date,type:{label:'Food waste'}});
+  expect(mapEvents({council:code,uprn,dates},uprn,now,code).filter(e=>e.bin_type==='food'))
+    .toMatchObject([{date,dateSource:'council'}]);
+});
+
+it('never adds a festive Stockton waste-day caddy on an unsupported day or an inconsistent round',()=>{
+  for(const date of ['2026-12-21','2026-12-26','2027-01-05','2026-12-30']){
+    const dates=[{date,type:{label:'Waste'}},{date:'2026-12-22',type:{label:'Recycling'}}];
+    expect(mapEvents({council:code,uprn,dates},uprn,now,code).filter(e=>e.bin_type==='food').map(e=>e.date))
+      .toEqual(['2026-12-22']);
+  }
 });

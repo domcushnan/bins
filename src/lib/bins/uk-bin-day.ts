@@ -1,6 +1,6 @@
 import {blackpoolGardenPause} from './blackpool-garden';
 import {gatesheadVisits} from './gateshead-holidays';
-import {stocktonDate} from './stockton-holidays';
+import {stocktonCaddyDates,stocktonDate} from './stockton-holidays';
 import {MapHandoff,MapPause} from './map-handoff';
 import {bostonEvent,bostonVisits} from './boston-holidays';
 import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
@@ -498,7 +498,9 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
   if(area==='E06000007')events.push(...warringtonFood(events));
   const rule=foodReminder[area];
   if(rule && !events.some(e=>e.bin_type==='food')){
-    const paired=events.filter(e=>e.bin_type==='recycling'||(rule.includeRefuse && e.bin_type==='general'));
+    const festive=area==='E06000004'?stocktonCaddyDates(events):undefined;
+    const paired=events.filter(e=>e.bin_type==='recycling'||(e.bin_type==='general' &&
+      (rule.includeRefuse||festive?.has(e.date))));
     for(const date of new Set(paired.map(e=>e.date))){
       events.push({date,colour:area==='W06000013'?'brown':area==='E06000004'?'grey':'unknown',bin_type:'food',frequency:'weekly',
         notes:rule.label,dateSource:'calendar'});
