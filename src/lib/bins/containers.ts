@@ -67,6 +67,18 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // Aberdeen City standard kerbside bins. Communal facilities differ.
+  // https://committees.aberdeencity.gov.uk/documents/s116856/Waste%20and%20recycling%20policy%20add.pdf
+  // https://committees.aberdeencity.gov.uk/documents/s150012/APGWasteManagementRequirementsforNewDevelopments.pdf
+  if(code==='S12000033' && c.dateSource==='council'){
+    const service=c.notes?.toLowerCase();
+    if(c.bin_type==='recycling' && service==='mixed recycling bin')
+      return [{kind:'bin',colour:null,lid:'blue',contents:'Mixed recycling'}];
+    if(c.bin_type==='food' && service==='food and garden bin')
+      return [{kind:'bin',colour:null,lid:'brown',contents:'Food and permitted garden waste'}];
+    if(c.bin_type==='general' && (service==='general bin'||service==='general waste bin'))
+      return [{kind:'bin',colour:'grey',contents:'General waste'}];
+  }
   // Dumfries and Galloway names lid colours in the collection titles.
   if(code==='S12000006' && c.dateSource==='council'){
     if((c.bin_type==='general' && c.colour==='grey' && c.notes==='Non-recyclable waste') ||

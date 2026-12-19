@@ -161,8 +161,8 @@ it('keeps the Enfield Wednesday visit and moves only the following recycling dat
   expect(feed.match(/DTSTART;VALUE=DATE:20261231/g)).toHaveLength(1);
 });
 
-it('keeps the Enfield Thursday pair and carries its following rubbish visit into January',()=>{
-  const at=(day:string)=>enfieldHomes('EN3 6XZ',new Date(day+'T12:00Z'))
+it.each(['EN3 6XZ','EN3 6FZ'])('keeps the Thursday pair for %s and carries its following rubbish visit into January',postcode=>{
+  const at=(day:string)=>enfieldHomes(postcode,new Date(day+'T12:00Z'))
     .find(o=>o.choice.uprn.startsWith('en26-home-'))?.collections;
   const rows=at('2026-12-24');
   expect(rows).toMatchObject([
@@ -182,4 +182,15 @@ it('omits a conflicting Thursday rubbish date from a Monday Enfield sample',()=>
     {date:'2026-12-21',bin_type:'recycling',dateSource:'calendar'},
   ]);
   expect(at('2026-12-22')).toBeUndefined();
+});
+
+it.each(['EN3 5AB','EN3 7UG'])('keeps the opposite Thursday rotation for %s separate on the same holiday',postcode=>{
+  const at=(date:string)=>enfieldHomes(postcode,new Date(date+'T12:00Z'))
+    .find(o=>o.choice.uprn.startsWith('en26-home-'))?.collections;
+  expect(at('2026-12-24')).toMatchObject([
+    {date:'2026-12-24',bin_type:'food',dateSource:'calendar'},
+    {date:'2026-12-24',bin_type:'general',dateSource:'calendar'},
+    {date:'2027-01-02',usualDate:'2026-12-31',bin_type:'recycling',dateSource:'holiday'},
+  ]);
+  expect(at('2027-01-03')).toBeUndefined();
 });

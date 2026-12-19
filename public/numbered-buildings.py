@@ -382,7 +382,7 @@ if args.enfield_homes or args.code=='E07000119':
     raise SystemExit
 if args.code=='E09000010':
     result={pc:[n+' '+st for n,st,_ in group] for pc,group in result.items()
-            if pc in ('EN1 3RA', 'N14 6QH', 'EN1 1HT', 'N13 4BN', 'N14 7EP', 'EN1 1HS', 'N13 4LR', 'N14 7EX', 'EN2 0AE', 'EN3 6XZ', 'N21 1AT')}
+            if pc in ('EN1 3RA', 'N14 6QH', 'EN1 1HT', 'N13 4BN', 'N14 7EP', 'EN1 1HS', 'N13 4LR', 'N14 7EX', 'EN2 0AE', 'EN3 6XZ', 'N21 1AT', 'EN3 6FZ', 'EN3 5AB', 'EN3 7UG')}
     args.output.write_text(json.dumps(result,indent=2)+'\n')
     raise SystemExit
 if args.code=='E07000080':

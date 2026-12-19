@@ -1,3 +1,4 @@
+import {standardContainers} from '../containers';
 import {it,expect} from 'vitest';
 import {aberdeenDates} from '../adapters/aberdeen';
 import {suffolkDates} from '../adapters/suffolk-joint';
@@ -17,6 +18,14 @@ Tuesday 05 January 2027`,now);
   expect(rows.map(r=>[r.date,r.bin_type])).toEqual([
     ['2026-12-21','recycling'],['2026-12-21','food'],['2027-01-04','general'],
   ]);
+  const standard=rows.flatMap(row=>standardContainers('S12000033',{...row,dateSource:'council'}));
+  expect(standard).toEqual([
+    {kind:'bin',colour:null,lid:'blue',contents:'Mixed recycling'},
+    {kind:'bin',colour:null,lid:'brown',contents:'Food and permitted garden waste'},
+    {kind:'bin',colour:'grey',contents:'General waste'},
+  ]);
+  expect(standardContainers('S12000033',{...rows[1],dateSource:'council',notes:'Food Bin'})).toEqual([]);
+  expect(standardContainers('S12000033',{...rows[0],dateSource:'estimate'})).toEqual([]);
 });
 it('uses holiday dates, retains paper and card, excludes trade and duplicates',()=>{
   const rows=suffolkDates([
