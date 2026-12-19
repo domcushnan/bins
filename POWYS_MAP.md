@@ -460,17 +460,21 @@ Checks against the Powys, Exeter and Dorset address selectors identified three d
 
 ### East Renfrewshire numbered homes, 19 December 2026
 
-[Additional labels](public/east-renfrewshire-nodes.json) use explicit postcode,
-street and number tags on a building or its single address node. Each
+[Additional labels](public/east-renfrewshire-nodes.json) use explicit street and
+number tags on a building or its single address node. Each
 building must contain exactly one OS Open UPRN point. Exclude conflicting
 labels, shared points, repeated labels and previously offered references.
-Two nearby same-street labels must corroborate the postcode. The ONS
+Two nearby same-street labels corroborate the postcode. For pairs of
+explicitly numbered houses, one other house on the same street and
+postcode within 35 metres qualifies if their numbers differ by one or
+two. A unique interior property point can supply a missing postcode
+from the directory for a house. Existing postcode tags must agree. The ONS
 directory must match both the district and postcode. The map still shows
 unlabelled points and residents must choose their own home.
 
-This adds 7,400 numbered options in 505 active postcode units, including 455
+This adds 7,404 numbered options in 507 active postcode units, including 456
 units with no previous numbered choice. The three layers together contain
-10,479 labels in 721 units. These counts describe address options only.
+10,483 labels in 722 units. These counts describe address options only.
 The script uses the existing Python dependencies, the May 2026 ONS BFC
 district geometry in EPSG:27700, December OS Open UPRN, the Scotland
 Geofabrik extract and September 2026 ONSUD.

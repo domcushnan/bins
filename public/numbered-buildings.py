@@ -178,7 +178,7 @@ def supplement(pbf,rows,fill=None):
   # Keep a postcode-less residential address node only when
   # it can be linked to a single building and one official property point.
   partial=None
-  if args.code in ('E07000119','S12000021','E06000018','E08000037') and 'addr:postcode' not in n.tags:
+  if args.code in ('E07000119','S12000021','E06000018','E08000037','S12000011') and 'addr:postcode' not in n.tags:
    partial={k:v for k,v in n.tags} if not any(k in n.tags for k in excluded) else None
   nodes.append((n.location.lon,n.location.lat,label(n.tags),partial))
  lookup=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in nodes]))
@@ -234,7 +234,7 @@ def additions(regular,entries,directory=None):
  streets=collections.defaultdict(list)
  for row in unique:streets[row[1],row[3]].append(row)
  adjacent=collections.defaultdict(list)
- if args.code=='E06000018':
+ if args.code in ('E06000018','S12000011'):
   # A new pair must not displace another home with the same label.
   existing={(n,street.casefold()) for group in regular.values() for n,street,_ in group}
   occurrences=collections.Counter((r[2],r[3].casefold()) for r in entries)
@@ -248,14 +248,14 @@ def additions(regular,entries,directory=None):
   peers=[r for r in streets[pc,st] if r[4]!=key and math.hypot((x-r[7])*70000,(y-r[8])*111200)<130]
   if kind=='unclassified' and sum(r[5] in ('house','detached','semidetached_house','terrace','bungalow','residential') for r in peers)<2:continue
   if len(peers)<2:
-   # Nottingham: accept two nearby same-street
+   # Only Nottingham accepts two nearby same-street
    # residential labels across postcode boundaries only when an explicit
    # numbered home is between them. ONSUD checks the postcode separately.
-   if args.code!='E06000018' or not num.isdigit() or kind not in ('house','detached','semidetached_house','terrace','bungalow'):continue
+   if args.code not in ('E06000018','S12000011') or not num.isdigit() or kind not in ('house','detached','semidetached_house','terrace','bungalow'):continue
    def has_neighbour(offset):
     homes=adjacent[st,int(num)+offset]
     return sum(math.hypot((x-r[7])*70000,(y-r[8])*111200)<70 for r in homes)==1
-   if not any(has_neighbour(-step) and has_neighbour(step) for step in (2,1)):
+   if args.code=='S12000011' or not any(has_neighbour(-step) and has_neighbour(step) for step in (2,1)):
     # A pair of separately mapped houses at the same postcode can also
     # corroborate a short street or the last two numbers of a longer one.
     # Both must have explicit numbers and matching directory postcodes.
@@ -269,8 +269,9 @@ def additions(regular,entries,directory=None):
  return added
 
 if args.address_nodes:
-    # September ONSUD and an explicit postcode on a building or interior
-    # address node must agree. Do not fill missing tags or use nearby pins.
+    # Require exact September ONSUD agreement. In East Renfrewshire only,
+    # a unique point within a house can supply an absent postcode. Never
+    # replace a postcode tag or guess the building from a nearby point.
     code=args.code
     postcodes={}
     with zipfile.ZipFile(args.onsud) as z:
@@ -286,9 +287,9 @@ if args.address_nodes:
     for pc,group in unpack(extra)[code].items():
         prior.setdefault(pc,[]).extend(group)
     unique={ref for _,_,ref in rows}
-    entries=[row for row in supplement(str(args.pbf),raw)
+    entries=[row for row in supplement(str(args.pbf),raw,postcodes if code=="S12000011" else None)
              if row[4] in unique and row[1]==postcodes.get(row[4])]
-    labels=additions(prior,entries)
+    labels=additions(prior,entries,postcodes)
     # Only retain the two reviewed units in these districts. The council
     # pickers disagreed with three map labels at the same property references.
     reviewed={'S12000006':'DG9 8SW','S12000010':'EH39 5HT'}
