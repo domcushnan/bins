@@ -42,3 +42,14 @@ it('preserves Bridgend reminders and allows both Denbighshire caddies',()=>{
   expect(food(den).colour).toBe('unknown');
   expect(collectionLabel(den,food(den))).toContain('Orange body or lid');
 });
+
+it('distinguishes both Cotswold black boxes and both bags on one holiday visit',()=>{
+  const row={...event,dateSource:'holiday' as const};
+  const code='E07000079';
+  const items=standardContainers(code,row);
+  expect(items.map(c=>[c.colour,c.kind])).toEqual([['black','box'],['black','box'],['white','sack'],['blue','sack']]);
+  expect(new Set(items.map(c=>c.contents)).size).toBe(4);
+  expect(collectionLabel(code,{...row,bin_type:'food'})).toBe('Grey outdoor food caddy');
+  expect(standardContainers(code,event)).toEqual([]);
+  expect(standardContainers(code,{...row,bin_type:'garden'})).toEqual([]);
+});

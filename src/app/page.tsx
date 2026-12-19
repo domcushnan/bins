@@ -1,6 +1,6 @@
 'use client';
 
-import {swatches as COLOUR_SWATCH, powysBoxes, powysPolicy} from '@/lib/bins/containers';
+import {swatches as COLOUR_SWATCH, powysBoxes, powysPolicy, cotswoldRecycling, cotswoldGuide} from '@/lib/bins/containers';
 import CollectionIcon from '@/components/CollectionIcon';
 
 import {westPicker} from '@/lib/bins/west-oxfordshire-picker';
@@ -523,6 +523,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('sh26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('en26-') ? 'Which order matches your bins?' :
                stage.addresses[0]?.uprn.startsWith('wal26-') ? 'Which Friday is your normal bin day?' :
+               stage.addresses[0]?.uprn.startsWith('nl26-town-') ? 'Do you use the Northleach round?' :
                stage.addresses[0]?.uprn.startsWith('cd26-') ? 'Which dates normally match your bins?' :
                stage.addresses[0]?.uprn.startsWith('fd26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('wo26-') ? 'Which West Oxfordshire calendar?' :
@@ -541,6 +542,8 @@ export default function BinsPage() {
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
               <small>{stage.addresses[0]?.uprn.startsWith('sw26-') && !privateFile
                 ? <>Uplands · We’ll ask for your bag colour if your round is unconfirmed. Select your exact address if you normally put bags out for Wednesday. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/uplands-open.json">Open address data (ODbL)</a>. Contains OS data © Crown copyright and database right 2026.</>
+                : stage.addresses[0]?.uprn.startsWith('nl26-town-') && !privateFile
+                ? <>Choose this only if your home is in Northleach and your rubbish and recycling are due together on Thursday 31 December. We can’t confirm your round from your postcode.</>
                 : stage.addresses[0]?.uprn.startsWith('nl26-') && !privateFile
                 ? <>Northleach · Choose your exact address only if you use the Thursday household round. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/northleach-open.json">Open address data (ODbL)</a></>
                 : stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile
@@ -1211,6 +1214,15 @@ export default function BinsPage() {
                   <p>Farms and hard-to-reach homes use only the white bag for recycling. Put food in the grey outdoor caddy and general waste in the green bin.</p>
                   {today<='2027-01-04' && <p>Friday catch-ups{today<='2026-12-28' && ' on Monday 28 December for Christmas Day and'} on Monday 4 January for New Year’s Day. Tuesday to Thursday collections stay on their usual days.</p>}
                   <a href="https://www.stockton.gov.uk/what-can-I-recycle">Stockton recycling guide</a>
+                </details>
+              )}
+              {data.gss_code==='E07000079' && data.collections.some(c=>c.dateSource==='holiday' && c.bin_type==='recycling') && (
+                <details className="k-card k-somerset">
+                  <summary>Which Cotswold recycling boxes and bags should I put out?</summary>
+                  <ul>{cotswoldRecycling.map(item=><li key={item.contents}>
+                    <strong>{item.colour[0].toUpperCase()+item.colour.slice(1)} {item.kind==='sack'?'bag':'box'}</strong> · {item.contents}
+                  </li>)}</ul>
+                  <p>Shared bins may differ. <a href={cotswoldGuide}>Cotswold recycling guide</a></p>
                 </details>
               )}
               {powys && data.collections.some(c=>c.bin_type==='recycling') && (

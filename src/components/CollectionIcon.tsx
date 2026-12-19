@@ -7,6 +7,14 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
   const first=containers[0];
   const colour=first?swatches[first.colour]:swatch(event.colour);
   const props={className:'k-bin',width:size,height:size*1.25,viewBox:'0 0 40 50','aria-hidden':true,style:{flexShrink:0}};
+  if(first?.kind==='box' && containers.some(c=>c.kind==='sack'))return (
+    <svg {...props} data-container="boxes-and-bags">
+      {containers.map((item,i)=><g key={item.contents} transform={`translate(${i%2*20} ${Math.floor(i/2)*24})`} fill={swatches[item.colour]}>
+        {item.kind==='box' ? <path d="M1 5h18l-2 15H3zM0 3h20v3H0z"/> :
+          <path d="M2 6h16v17H2zM6 6V4a4 3 0 0 1 8 0v2" stroke="#475569" strokeWidth="1.5"/>}
+      </g>)}
+    </svg>
+  );
   if(first?.kind==='box')return (
     <svg {...props} data-container="boxes">
       {containers.map((box,i)=><g key={box.colour} transform={`translate(0 ${3+i*15})`} fill={swatches[box.colour]}>

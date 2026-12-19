@@ -15,11 +15,24 @@ const dates:BinCollection[]=[
 ].map(([date,type,notes])=>({date,bin_type:type as BinCollection['bin_type'],notes,
   frequency:'unknown',colour:'unknown',dateSource:'holiday'}));
 
+// November 2026 ONSPD, active small users in E07000079, built-up area
+// E63018642 and parish E04004252. Centres only, never assign a round.
+// Source: Office for National Statistics licensed under the Open Government
+// Licence v.3.0. Contains OS data © Crown copyright and database right 2026.
+// Contains Royal Mail data © Royal Mail copyright and Database right 2026.
+// Contains GeoPlace data © Local Government Information House Limited
+// copyright and database right 2026.
+const town=new Set('AL AN AW BE BG DA ED EE EG EH EJ EL EN EP ER ES ET EU EW EX EY EZ FA FB HA HB HD HE HF HG HH HJ HL HN HP HQ HR HS HT HU HW HX HY HZ JA JB JD JE JF JG JH JJ JQ LH LR LS PA PB PD PE PF PG PH PQ QH QJ QQ RL RN'.split(' '));
 export function northleachPostcode(pc:string){
-  return pc.toUpperCase().replace(/\s/g,'')===buildings.postcode.replace(' ','');
+  const key=pc.toUpperCase().replace(/\s/g,'');
+  return key.startsWith('GL543') && town.has(key.slice(5));
 }
 function homes(postcode:string){
   if(!northleachPostcode(postcode)||londonDateKey(new Date())>northleachEnd)return [];
+  const key=postcode.toUpperCase().replace(/\s/g,'');
+  if(key!==buildings.postcode.replace(' ',''))return [{
+    postcode,display:'I use the Northleach Thursday round',uprn:'nl26-town-'+key,
+  }];
   return buildings.streets.flatMap(({street,numbers})=>numbers.map(number=>({
     postcode,display:number+' '+street+', Northleach',uprn:'nl26-'+street.replace(' ','')+'-'+number,
   })));

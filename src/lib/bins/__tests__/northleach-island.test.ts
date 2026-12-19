@@ -3,12 +3,17 @@ import {northleach} from '../adapters/northleach';
 import {roundOptions} from '../adapters/alternating-rounds';
 
 afterEach(()=>vi.useRealTimers());
-it('limits the Northleach notice to mapped buildings and published dates',async()=>{
+it('limits the Northleach notice to mapped buildings or explicit town selections and published dates',async()=>{
   vi.useFakeTimers().setSystemTime(new Date('2026-12-18T12:00Z'));
   const homes=await northleach.lookupAddresses('GL54 3HJ');
   expect(homes).toHaveLength(9);
   expect(new Set(homes.map(h=>h.uprn)).size).toBe(9);
-  expect(await northleach.lookupAddresses('GL54 3HL')).toEqual([]);
+  const [choice]=await northleach.lookupAddresses('gl543hl');
+  expect(choice.uprn).toBe('nl26-town-GL543HL');
+  expect(await northleach.getCollections(choice)).toEqual(await northleach.getCollections(homes[0]));
+  expect(await northleach.getCollections({...choice,postcode:'GL54 3AL'})).toEqual([]);
+  expect(await northleach.lookupAddresses('GL53 3HL')).toEqual([]);
+  expect(await northleach.lookupAddresses('GL54 3HLA')).toEqual([]);
   expect(await northleach.getCollections({...homes[0],postcode:'GL54 3HL'})).toEqual([]);
   expect(await northleach.getCollections({...homes[0],uprn:'missing'})).toEqual([]);
   expect((await northleach.getCollections(homes[0])).map(c=>[c.date,c.bin_type])).toEqual([

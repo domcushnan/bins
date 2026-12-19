@@ -12,6 +12,13 @@ export type Container = {
   lid?:Colour;
   contents:string;
 };
+export const cotswoldGuide='https://www.cotswold.gov.uk/bins-and-recycling/what-to-put-in-your-bin/recycling-black-box-white-and-blue-bag/';
+export const cotswoldRecycling:Container[]=[
+  {kind:'box',colour:'black',contents:'Glass bottles and jars'},
+  {kind:'box',colour:'black',contents:'Paper'},
+  {kind:'sack',colour:'white',contents:'Plastic bottles, pots, tubs, tins and cans'},
+  {kind:'sack',colour:'blue',contents:'Cardboard'},
+];
 export const powysPolicy='https://en.powys.gov.uk/article/10358/Kerbside-Collection-Policy';
 export const powysBoxes:Container[]=[
   {kind:'box',colour:'red',contents:'Plastics, cans and cartons'},
@@ -29,6 +36,11 @@ export function swatch(value:string){
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
   // https://www.stockton.gov.uk/what-can-I-recycle
+  if(code==='E07000079' && c.dateSource==='holiday'){
+    // https://www.cotswold.gov.uk/media/uezlndql/new-recyling-and-waste-service-faqs.pdf
+    if(c.bin_type==='food')return [{kind:'caddy',colour:'grey',contents:'Food waste'}];
+    if(c.bin_type==='recycling')return cotswoldRecycling;
+  }
   if(code==='E06000004'){
     if(c.bin_type==='food')return [{kind:'caddy',colour:'grey',contents:'Food waste'}];
     if(c.bin_type==='general')return [{kind:'bin',colour:'green',contents:'General waste'}];
