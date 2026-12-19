@@ -119,3 +119,29 @@ it('reuses only the same explicit Bolsover choice and never compares A with B',(
   expect(readCopy(JSON.stringify({...a,bolsoverCalendar:'C'}),at)).toBeNull();
   expect(readCopy(JSON.stringify({...home,bolsoverCalendar:'A'}),now)).toBeNull();
 });
+
+it('reuses a recent Bolsover retrieval while preserving the actual source age',()=>{
+  const at=new Date('2026-12-19T04:34:00Z');
+  const point:BinSchedule={...home,gss_code:'E07000033',provider:undefined,uprn:'pm-12345678',
+    address:'12 Sample Road, NG19 8SZ',postcode:'NG19 8SZ',bolsoverCalendar:'B',
+    cached_at:'2026-12-19T00:55:00Z',retrieved_at:'2026-12-19T04:30:00Z',expires_at:'2026-12-19T05:30:00Z',
+    collections:[{...home.collections[0],date:'2026-12-24',dateSource:'holiday'}]};
+  const pick=(changes:Partial<BinSchedule>)=>recentSelection(JSON.stringify({...point,...changes}),point,at);
+  expect(pick({})?.cached_at).toBe(point.cached_at);
+  expect(pick({bolsoverCalendar:'A'})).toBeNull();
+  expect(pick({retrieved_at:undefined})).toBeNull();
+  expect(pick({retrieved_at:'2026-12-19T04:35:00Z'})).toBeNull();
+  expect(pick({retrieved_at:'2026-12-19T03:34:00Z'})).toBeNull();
+  expect(pick({expires_at:at.toISOString()})).toBeNull();
+  expect(pick({cached_at:'2026-12-18T04:34:00Z'})).toBeNull();
+  expect(pick({cached_at:'2026-12-19T04:32:00Z'})).toBeNull();
+});
+
+it('does not extend a Binable copy or carry a map lookup across London midnight',()=>{
+  const retrieved_at='2027-06-20T22:56:00Z';
+  const point={...home,provider:undefined,uprn:'pm-123456789012',gss_code:'W06000023',
+    address:'Selected property near SY22 6FG',postcode:'SY22 6FG',retrieved_at};
+  expect(recentSelection(JSON.stringify(point),point,new Date('2027-06-20T23:01Z'))).toBeNull();
+  const raw=JSON.stringify({...home,retrieved_at,cached_at:'2027-06-20T21:56:00Z'});
+  expect(recentSelection(raw,home,new Date('2027-06-20T22:57Z'))).toBeNull();
+});

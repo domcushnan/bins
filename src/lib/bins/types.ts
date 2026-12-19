@@ -48,6 +48,8 @@ export interface CollectionWindow {
 
 export interface BinSchedule {
   containerPolicy?: string
+  // When Bins retrieved a provider response. cached_at remains the source timestamp.
+  retrieved_at?: string
   bolsoverCalendar?: 'A' | 'B'
   rotherCopy?: true
   // Hillingdon's optional planning view never contributes to the next collection.

@@ -194,7 +194,7 @@ type Stage =
   | { name: 'addresses'; westDay?:string; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress; refresh:boolean }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; greenReminder?:boolean; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; greenReminder?:boolean; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; refreshed?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -294,7 +294,7 @@ export default function BinsPage() {
     else if(home && street && street.choice.uprn===result.schedule.uprn && street.homes.includes(home)){
       setStage({name:'schedule',street:{name:street.name,url:street.url},
         data:{...result.schedule,address:home+', '+address.postcode}});
-    }else setStage({ name: 'schedule', data: result.schedule });
+    }else setStage({ name: 'schedule', data: result.schedule, refreshed:refresh });
   }
 
   function reset() {
@@ -1390,7 +1390,7 @@ export default function BinsPage() {
                   <p>Garden waste collections pause from 25 December to 8 January inclusive.</p>
                 </details>
               )}
-              {!privateFile && (providerPoint||data.provider==='binable') && <DeviceCalendar current={data} refresh={refreshCopy}/>}
+              {!privateFile && (providerPoint||data.provider==='binable') && <DeviceCalendar current={data} refreshed={stage.refreshed} refresh={refreshCopy}/>}
               {rest.length > 0 && (
                 <>
                   <h2 className="k-section-title">Coming up</h2>

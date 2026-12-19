@@ -12,6 +12,7 @@ import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinSchedule} from './types';
 
 const copy=z.object({
+  retrieved_at:z.iso.datetime().optional(),
   bolsoverCalendar:z.enum(['A','B']).optional(),
   rotherCopy:z.literal(true).optional(),
   provider:z.literal('binable').optional(),gss_code:z.string(),postcode:z.string().regex(/^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/),
@@ -107,9 +108,13 @@ export function recentSelection(raw:string|null,selection:Selection,now=new Date
   const saved=readCopy(raw,now);
   if(!saved || (saved.gss_code==='E07000033' && !selection.bolsoverCalendar) || !sameHome(saved,selection))return null;
   if((saved.provider==='binable')!==(selection.provider==='binable'))return null;
-  const checked=new Date(saved.cached_at);
-  if(londonDateKey(checked)!==londonDateKey(now) ||
-    now.getTime()-checked.getTime()>=3600000 || Date.parse(saved.expires_at)<=now.getTime())return null;
+  // readCopy already enforces the 24-hour limit from the source time.
+  // Only UK Bin Day lookups have a separate one-hour server retrieval window.
+  const source=Date.parse(saved.cached_at);
+  const checked=saved.retrieved_at && !saved.provider && !saved.rotherCopy
+    ? Date.parse(saved.retrieved_at) : source;
+  if(checked<source || checked>now.getTime() || londonDateKey(new Date(checked))!==londonDateKey(now) ||
+    now.getTime()-checked>=3600000 || Date.parse(saved.expires_at)<=now.getTime())return null;
   return saved;
 }
 

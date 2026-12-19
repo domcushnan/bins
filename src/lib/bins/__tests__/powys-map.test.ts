@@ -866,3 +866,16 @@ it('distinguishes an empty matched handoff without following or caching a link',
   expect(call).toHaveBeenCalledTimes(5);
   expect(call.mock.calls.every(([url])=>new URL(url).hostname==='ukbinday.co.uk')).toBe(true);
 });
+
+it('keeps a provider snapshot and retrieval time separate on repeated map hits',async()=>{
+  vi.useFakeTimers().setSystemTime(now);
+  const cached_at='2026-12-18T04:30:00.000Z';
+  const call=vi.fn().mockResolvedValueOnce(Response.json({...input,cached:true,cached_at}));
+  vi.stubGlobal('fetch',call);
+  const lookup=()=>mapLookup(input.uprn,'ZZ3 8XA');
+  const first=await lookup();
+  expect(first).toMatchObject({cached_at,retrieved_at:now.toISOString(),expires_at:'2026-12-18T09:00:00.000Z'});
+  vi.advanceTimersByTime(50*60000);
+  expect(await lookup()).toEqual(first);
+  expect(call).toHaveBeenCalledTimes(1);
+});

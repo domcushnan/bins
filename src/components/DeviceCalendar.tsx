@@ -4,7 +4,7 @@ import {useEffect,useState} from 'react';
 import {DEVICE_KEY,readCopy,sameHome,compareVisits,lifetime} from '@/lib/bins/device-calendar';
 import type {BinSchedule} from '@/lib/bins/types';
 
-type Props={current?:BinSchedule;open?:(data:BinSchedule)=>void;refresh:(data:BinSchedule)=>void};
+type Props={current?:BinSchedule;refreshed?:boolean;open?:(data:BinSchedule)=>void;refresh:(data:BinSchedule)=>void};
 
 function load(){
   try{
@@ -15,7 +15,7 @@ function load(){
   }catch{return null;}
 }
 
-export default function DeviceCalendar({current,open,refresh}:Props){
+export default function DeviceCalendar({current,open,refresh,refreshed}:Props){
   const [saved,setSaved]=useState<BinSchedule|null>(null);
   const [message,setMessage]=useState('');
   useEffect(()=>{
@@ -31,10 +31,13 @@ export default function DeviceCalendar({current,open,refresh}:Props){
   },[saved]);
   if(!current&&!saved&&!message)return null;
   const same=saved && current && sameHome(saved,current);
-  const changes=saved && current && Date.parse(current.cached_at)>Date.parse(saved.cached_at)
-    ?compareVisits(saved,current):null;
+  const newer=saved && current && Date.parse(current.cached_at)>Date.parse(saved.cached_at);
+  const laterLookup=same && current?.retrieved_at && saved && current.cached_at===saved.cached_at &&
+    Date.parse(current.retrieved_at)>Date.parse(saved.retrieved_at??saved.cached_at);
+  const changes=saved && current && (newer || laterLookup || (refreshed && !message))
+    ? compareVisits(saved,current) : null;
   const eligible=current && readCopy(JSON.stringify(current));
-  const canSave=eligible && (!same||changes);
+  const canSave=eligible && (!same||newer||laterLookup);
   if(!eligible && current && !same)return null;
   function write(value:BinSchedule|null){
     try{
@@ -63,7 +66,7 @@ export default function DeviceCalendar({current,open,refresh}:Props){
       <p><button type="button" className="k-link" onClick={()=>refresh(saved)}>Check for changes</button></p>
       <button type="button" className="k-link" onClick={()=>write(null)}>Forget this home</button>
     </>}
-    {changes && <p role="status">{changes.added===0&&changes.missing===0?'Upcoming visits are unchanged.':
+    {changes && <p role="status">{!newer && 'The source hasn’t supplied a newer update. '}{changes.added===0&&changes.missing===0?'Upcoming visits are unchanged.':
       changes.added+(changes.added===1?' new visit, ':' new visits, ')+changes.missing+' no longer listed. The calendar may cover a different period.'}</p>}
     {canSave && <>
       <p className="k-hint">Keep one {current.uprn?'address, property reference and postcode':'address'} and its dates in this browser for up to 24 hours from the source check. Anyone using this browser can see them. Expired copies are removed when you next open Bins.</p>

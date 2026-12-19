@@ -512,7 +512,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
 }
 
 let resume=0;
-type Entry={collections:BinCollection[],cached_at:string,expires_at:string};
+type Entry={collections:BinCollection[],cached_at:string,retrieved_at:string,expires_at:string};
 const memo=new Map<string,{expires:number,task:Promise<Entry|null>}>();
 export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06000023',houseNumber?:string,street?:string,zone?:'A'|'B'){
   if(!/^\d{5,12}$/.test(id)) return null;
@@ -569,7 +569,10 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
       area==='E07000125'?matchRossendale(postcode,visits,asAt):
       area==='E08000034'?matchKirkleesCalendar(postcode,visits,asAt):visits;
     if(!collections.length)return null;
-    return {collections,cached_at:new Date(asOf).toISOString(),expires_at:new Date(Math.min(now+3600000,validUntil)).toISOString()};
+    // Keep the original retrieval time on memo hits. Receiving a cached
+    // calendar does not advance its source timestamp or storage deadline.
+    return {collections,cached_at:new Date(asOf).toISOString(),retrieved_at:new Date(now).toISOString(),
+      expires_at:new Date(Math.min(now+3600000,validUntil)).toISOString()};
   })();
   if(memo.size>=128) memo.delete(memo.keys().next().value!);
   memo.set(key,{expires:now+3600000,task});
