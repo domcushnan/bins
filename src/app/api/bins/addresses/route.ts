@@ -144,7 +144,10 @@ export async function POST(req: NextRequest) {
   const interactive=!local && !detail && body.propertyMap===true;
   const offers=interactive && isMapArea(gss_code) && !independentPicker(gss_code) && gss_code!=='E08000024'
     ? await (await import('@/lib/bins/powys-map')).mapPoints(lookup.match):undefined;
-  const deadline=interactive ? directoryDeadline(gss_code,Date.now(),!!offers?.length) : undefined;
+  // The full Leeds search deliberately skips the short printed window.
+  // Keep its directory timeout even when propertyMap is false.
+  const fullLeeds=!local && gss_code==='E08000035' && body.propertyMap===false;
+  const deadline=interactive || fullLeeds ? directoryDeadline(gss_code,Date.now(),!!offers?.length) : undefined;
   const directory=local?null:binsDb.from('bin_councils').select('*').eq('gss_code',gss_code);
   const result=directory ? await (deadline?directory.abortSignal(deadline):directory).maybeSingle()
     : {data:{name:council_name,active:true},error:null,status:200};

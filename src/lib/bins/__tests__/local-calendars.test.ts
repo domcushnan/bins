@@ -270,3 +270,13 @@ it('keeps distinct Leeds rotations, excludes complex rounds and retires older op
   expect(options('LS10 1DH',new Date('2026-12-23T00:00Z'))).toEqual([]);
   expect(localCalendar('E08000035','123456')).toBeUndefined();
 });
+
+it('bounds the Leeds full picker directory wait without reviving disabled adapters',async()=>{
+  state.code='E08000035';
+  state.postcode='LS17 5AB';
+  const abortSignal=vi.fn().mockReturnValue({maybeSingle:async()=>({status:403,data:null,error:{message:'Unavailable'}})});
+  state.db.mockReturnValueOnce({select:()=>({eq:()=>({abortSignal})})});
+  const response=await addresses(request({propertyMap:false}));
+  expect(abortSignal).toHaveBeenCalledWith(expect.any(AbortSignal));
+  expect(response.status).toBe(500);
+});
