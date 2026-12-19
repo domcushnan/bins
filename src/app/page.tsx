@@ -18,6 +18,7 @@ import HavantChanges from '@/components/HavantChanges';
 import BostonChanges from '@/components/BostonChanges';
 import FulhamTimetable from '@/components/FulhamTimetable';
 import {southHollandGaps} from '@/lib/bins/south-holland';
+import {blackpoolGarden,gardenRestart,lastGardenEstimate} from '@/lib/bins/blackpool-garden';
 import {blackpoolCycle} from '@/lib/bins/blackpool-cycle';
 import {havantArea,havantChoice} from '@/lib/bins/havant';
 import {somersetChanges,somersetOptions,somersetDisplay} from '@/lib/bins/somerset-notice';
@@ -199,7 +200,7 @@ type Stage =
   | { name: 'addresses'; westDay?:string; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress; refresh:boolean; noShared?:boolean; bolsover?:BolsoverSelection }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; bolsover?:BolsoverSelection; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; greenReminder?:'bin'|'caddy'; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; paused?:string; refreshed?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; bolsover?:BolsoverSelection; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; blackpoolGarden?:string; greenReminder?:'bin'|'caddy'; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; paused?:string; refreshed?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -893,8 +894,11 @@ export default function BinsPage() {
             ? enfieldFoodReminder(data.collections,londonDateKey(now)):null;
           const stocktonWeek=data.gss_code==='E06000004' && data.uprn.startsWith('pm-') && !privateFile && !data.stale
             ? stocktonNextWeek(data.collections,londonDateKey(now)):null;
-          const cycle=data.gss_code==='E06000009' && data.uprn.startsWith('pm-') && !privateFile && !data.stale
-            ? blackpoolCycle(data.collections,londonDateKey(now)):[];
+          const blackpool=data.gss_code==='E06000009' && data.uprn.startsWith('pm-') && !privateFile && !data.stale;
+          const cycle=blackpool?blackpoolCycle(data.collections,londonDateKey(now)):[];
+          const gardenOption=blackpool && londonDateKey(now)<=lastGardenEstimate &&
+            !data.collections.some(v=>v.bin_type==='garden' && v.date>=londonDateKey(now));
+          const gardenDates=gardenOption?blackpoolGarden(stage.blackpoolGarden??'',londonDateKey(now)):[];
           const matchedBags=uplands && data.collections.some(c=>c.bin_type==='recycling');
           const bridgend=data.gss_code==='W06000013' && !privateFile;
           const bridgeWeek=bridgend && !data.stale && data.uprn.startsWith('pm-')
@@ -911,7 +915,7 @@ export default function BinsPage() {
           const selectedBucks=stage.bucksArea??suggestedBucks;
           const visits=somerset?somersetDisplay(data.collections,answered)
             : showBucks?data.collections.map(c=>({...c,bucksArea:selectedBucks})):data.collections;
-          const days = upcomingCollectionDays([...visits,...extra], now);
+          const days = upcomingCollectionDays([...visits,...extra,...gardenDates], now);
           const later=data.gss_code==='E09000017' && data.provider==='uk-bin-day'
             ? upcomingCollectionDays(data.laterTimetable??[],now) : [];
           const first = days[0];
@@ -1279,6 +1283,19 @@ export default function BinsPage() {
               </details>}
               {stocktonWeek && <StocktonReminder key={data.uprn+stocktonWeek.date} {...stocktonWeek}
                 firstGeneral={data.collections.some(c=>c.bin_type==='general' && c.date!==stocktonWeek.date)} />}
+              {gardenOption && <details className="k-somerset k-card k-message">
+                <summary>Green and Go · Garden waste subscribers</summary>
+                <p>Green lids have a separate fortnightly round. Use a scheduled date from your own <a href="https://www.blackpool.gov.uk/residents/waste-and-recycling/bin-collections/green-and-go-garden-waste-service">Green and Go</a> calendar after the winter break. Leave blank if unsure.</p>
+                <label>Known green-lid collection date
+                  <input type="date" className="k-input" min={gardenRestart} max={lastGardenEstimate}
+                    value={stage.blackpoolGarden??''} onChange={e=>setStage({...stage,blackpoolGarden:e.target.value})}/>
+                </label>
+                <p className="k-hint">Choose a weekday from 18 January to 25 March 2027. Reminders stay on this screen and stop before Easter.</p>
+                {stage.blackpoolGarden && <>
+                  <p role="status">{gardenDates.length?'Garden reminders added. Later dates are estimates. Put the bin out by 7am.':'No upcoming reminders. Check the date and choose a weekday in range.'}</p>
+                  <button className="k-link" onClick={()=>setStage({...stage,blackpoolGarden:undefined})}>Remove garden reminders</button>
+                </>}
+              </details>}
               {cycle.length>0 && <section className="k-card k-message" aria-label="Blackpool regular collections">
                 <label><input type="checkbox" checked={!!stage.blackpoolBins}
                   onChange={e=>setStage({...stage,blackpoolBins:e.target.checked})} /> I use grey, brown and blue bins. Show later estimates.</label>
@@ -1366,7 +1383,8 @@ export default function BinsPage() {
                   <div className="k-next-top">
                     <div>
                       <span className="k-next-label">
-                        {data.bolsoverCalendar==='shared' ? 'Shared holiday dates · Recycling excluded' : ((data.uprn.startsWith('wal26-') || data.uprn.startsWith('en26-')) && first.collections[0]?.dateSource==='estimate') || data.uprn.startsWith('reg26-') || data.uprn.startsWith('pr26-') ? 'Next estimated regular date' : (data.uprn.startsWith('sh26-home-') || data.uprn.startsWith('en26-home-')) ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh || data.gss_code==='E07000136' ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
+                        {blackpool && first.collections.every(c=>c.dateSource==='estimate') ? 'Collection reminder' :
+                        data.bolsoverCalendar==='shared' ? 'Shared holiday dates · Recycling excluded' : ((data.uprn.startsWith('wal26-') || data.uprn.startsWith('en26-')) && first.collections[0]?.dateSource==='estimate') || data.uprn.startsWith('reg26-') || data.uprn.startsWith('pr26-') ? 'Next estimated regular date' : (data.uprn.startsWith('sh26-home-') || data.uprn.startsWith('en26-home-')) ? 'Next listed collection' : (data.uprn.startsWith('sh26-') || data.uprn.startsWith('en26-')) ? 'Next listed holiday date' : towerGap ? 'Next listed date · Some visits may be missing' : reminderOnly ? 'Put-out reminder' : wolvesHoliday && first.dateKey>'2026-12-31' ? 'Next date listed in the calendar' : windows.length && first.dateKey > windows[0].first ? (edinburgh || data.gss_code==='E07000136' ? 'Next single date' : 'Next confirmed date') : isToday ? 'Collection day' : firstDiff <= 1 ? 'Next collection' : `Next collection · ${inDays(firstDiff)}`}
                       </span>
                       <p className="k-next-when">{bigWhen}</p>
                       <p className="k-next-date">{formatCollectionDate(first.dateKey)}</p>

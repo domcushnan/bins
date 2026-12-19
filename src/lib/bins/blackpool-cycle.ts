@@ -28,6 +28,8 @@ function lid(c:BinCollection):Lid|null{
 // Display only for residents confirming the standard three-lid service.
 // Keep projections out of the provider response, saved copy and calendar feed.
 export function blackpoolCycle(visits:BinCollection[],today:string):BinCollection[]{
+  // A separate subscription can be collected on a different weekday.
+  visits=visits.filter(v=>v.bin_type!=='garden');
   if(visits.length!==4 || visits.some(v=>v.dateSource!=='council'))return [];
   const bins=visits.filter(v=>v.bin_type!=='food').sort((a,b)=>a.date.localeCompare(b.date));
   if(bins.length!==2 || bins[0].date<today || bins.some(b=>

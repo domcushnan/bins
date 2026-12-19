@@ -425,6 +425,7 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
   }
   // https://www.blackpool.gov.uk/residents/waste-and-recycling/bin-collections/waste-changes
   if(code==='E06000009' && (c.dateSource==='council'||c.dateSource==='estimate')){
+    if(c.bin_type==='garden' && c.colour==='green')return [{kind:'bin',colour:null,lid:'green',contents:'Garden waste'}];
     if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:null,lid:'blue',contents:'Glass, cans and plastics'}];
     if(c.bin_type==='recycling' && c.colour==='brown')return [{kind:'bin',colour:null,lid:'brown',contents:'Paper and card'}];
     if(c.bin_type==='general' && c.colour==='grey' && c.notes!=='Grey bin or red sack')

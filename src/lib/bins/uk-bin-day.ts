@@ -1,3 +1,4 @@
+import {blackpoolGardenPause} from './blackpool-garden';
 import {gatesheadVisits} from './gateshead-holidays';
 import {stocktonDate} from './stockton-holidays';
 import {MapHandoff,MapPause} from './map-handoff';
@@ -472,6 +473,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       if(area==='E08000034'||area==='E06000010'){
         events.push({date,colour:label.toLowerCase().split(' ')[0],bin_type,frequency:'unknown',dateSource:'council'});
       }else if(area==='E06000009'){
+        if(bin_type==='garden' && blackpoolGardenPause(date))continue;
         const either=label.toLowerCase()==='grey bin or red sack';
         const colour=either?'unknown':label.toLowerCase()==='paper & card'?'brown':
           bin_type==='food'?'unknown':label.toLowerCase().split(' ')[0];

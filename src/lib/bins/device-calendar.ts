@@ -1,3 +1,4 @@
+import {blackpoolGardenPause} from './blackpool-garden';
 import {gatesheadVisits} from './gateshead-holidays';
 import {checkThursdays} from './edinburgh-thursdays';
 import {matchesSharedVisits} from './bolsover';
@@ -57,7 +58,8 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     const today=londonDateKey(now);
     if(s.collections.some(c=>daysBetween(today,c.date)>1096))return null;
     const visits=s.gss_code==='E08000037'?gatesheadVisits(s.collections):s.collections;
-    const collections=visits.filter(c=>c.date>=today);
+    const collections=visits.filter(c=>c.date>=today &&
+      !(s.gss_code==='E06000009' && c.bin_type==='garden' && blackpoolGardenPause(c.date)));
     if(!collections.length)return null;
     if(s.bolsoverCalendar==='shared' && !matchesSharedVisits(collections,today))return null;
     if(s.newYearConflict && (s.provider!=='binable'||s.gss_code!=='E06000018'))return null;
