@@ -1,15 +1,26 @@
 import villages from './fylde-villages.json';
 import manualUnits from './chichester-manual.json';
-import northUnits from './bucks-binable.json';
-import southUnits from './bucks-south-units.json';
-const southBucks=new Set(southUnits);
-export function southBucksTown(pc:string){
+import {bucksArea} from './bucks-area';
+
+// A town selects the provider lookup. It never establishes a bin round.
+// Keep manual entry available when there are no open building labels.
+export function bucksTown(pc:string){
   const zip=pc.toUpperCase().replace(/\s/g,'');
-  if(!southBucks.has(zip))return undefined;
-  return /^HP1[1-4]/.test(zip)?'High Wycombe':zip.startsWith('SL7')?'Marlow':'Amersham';
+  const area=bucksArea(zip);
+  const district=zip.slice(0,-3);
+  if(area==='north'){
+    if(district==='MK18')return 'Buckingham';
+    if(/^HP(1[789]|2[012])$/.test(district))return 'Aylesbury';
+  }
+  if(area==='south'){
+    if(/^HP1[1-4]$/.test(district))return 'High Wycombe';
+    if(district==='SL7')return 'Marlow';
+    if(/^HP[67]$/.test(district))return 'Amersham';
+  }
 }
-// Only open North labels in the Aylesbury and Buckingham postal districts.
-const northBucks=new Set(northUnits);
+export function southBucksTown(pc:string){
+  return bucksArea(pc)==='south'?bucksTown(pc):undefined;
+}
 export const codes=['E07000119','E06000060','E09000010','E07000225','E07000086','S12000036','E06000043','E06000018','E08000021','E08000039','E07000219','E07000148'] as const;
 export type BinableArea=typeof codes[number];
 export const cities:Record<BinableArea,string>={
@@ -72,7 +83,7 @@ export function binableArea(code:string,postcode:string):code is BinableArea{
   if(code==='E07000086')return /^SO5[03]\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
   const compact=postcode.toUpperCase().replace(/\s/g,'');
   if(code==='E09000010')return /^EN[12]\d[A-Z]{2}$/.test(compact);
-  if(code==='E06000060')return northBucks.has(compact)||!!southBucksTown(compact);
+  if(code==='E06000060')return !!bucksTown(compact);
   if(code==='E07000119')return !!fyldeTown(compact);
   if(/^(EN|HP|MK|SL|FY|PR)/.test(compact))return false;
   if(code==='E07000225')return !!chichesterTown(compact);

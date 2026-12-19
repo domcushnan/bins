@@ -29,7 +29,7 @@ it('only offers the open South labels and posts a numbered address with the corr
       n++;
     }
   }
-  expect(n).toBe(3748);
+  expect(n).toBe(3752);
   expect(requestSchema.safeParse({...input,consent:false}).success).toBe(false);
   const mismatch={...address,city:'High Wycombe'};
   expect(binableEvents({...reply,address:mismatch},mismatch,now)).toEqual([]);
@@ -84,9 +84,9 @@ it.each([
 });
 
 it.each([
-  ['HP14 3SN','HP14 4BA'],
-  ['HP13 6JY','HP13 7LF'],
-])('requires an offered South unit and matching postal town for %s dates',(postcode,unlisted)=>{
+  ['HP14 3SN','HP14 3YE'],
+  ['HP13 6JY','HP11 2TT'],
+])('requires a supported South unit and matching postal town for %s dates',(postcode,unlisted)=>{
   const data={...input,postcode};
   const selected=payload(requestSchema.parse(data));
   expect(selected.city).toBe('High Wycombe');

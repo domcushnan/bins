@@ -4,16 +4,8 @@ import type {BinCollection} from '../types';
 import type {BinAdapter} from './base';
 import open from '../../../../public/bucks-open.json';
 import days from '../bucks-days.json';
-import areas from '../bucks-areas.json';
-import type {BucksArea} from '../types';
-
-// See scripts/bucks-areas.py. No weekday or rotation is inferred from a district.
-const north=new Set(areas.north.split(' '));
-const south=new Set(areas.south.split(' '));
-export function bucksArea(postcode:string):BucksArea{
-  const pc=postcode.replace(/\s/g,'').toUpperCase();
-  return north.has(pc)?'north':south.has(pc)?'south':'unknown';
-}
+import {bucksArea} from '../bucks-area';
+export {bucksArea};
 
 // https://www.buckinghamshire.gov.uk/waste/christmas-collections/
 // The revised dates apply to normal service days, not to specific bin colours.

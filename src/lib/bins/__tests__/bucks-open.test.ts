@@ -17,7 +17,7 @@ it('keeps North postcode checks unique and separates homes with built-in suggest
       if(choices.some(({address})=>address.display.startsWith(label+', '+pc+' · ')))builtIn++;
     }
   }
-  expect(Object.keys(homes)).toHaveLength(223);
-  expect(refs.size-builtIn).toBe(3325);
+  expect(Object.keys(homes)).toHaveLength(224);
+  expect(refs.size-builtIn).toBe(3327);
   expect(builtIn).toBe(5);
 });

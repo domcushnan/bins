@@ -4,7 +4,7 @@ import {z} from 'zod';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinCollection} from './types';
 
-import {cities,southBucksTown,codes,binableArea,brightonArea,chichesterTown,fyldeTown} from './binable-areas';
+import {cities,bucksTown,southBucksTown,codes,binableArea,brightonArea,chichesterTown,fyldeTown} from './binable-areas';
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
 const addressFields = z.object({
   code:z.enum(codes),
@@ -25,7 +25,7 @@ export function payload(input:z.infer<typeof requestSchema>){
   const zip=input.postcode.replace(' ','');
   const city=input.code==='E07000119'?fyldeTown(zip)??cities[input.code]:
     input.code==='E07000225'?chichesterTown(zip)??cities[input.code]:cities[input.code];
-  if(input.code==='E06000060')return {city:southBucksTown(zip)??(zip.startsWith('MK18')?'Buckingham':'Aylesbury'),
+  if(input.code==='E06000060')return {city:bucksTown(zip)??cities[input.code],
     country:'GB',zip,street:input.street,houseNumber:input.houseNumber};
   return {city,country:'GB',zip,
     street:input.street,houseNumber:input.houseNumber};
@@ -61,7 +61,7 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const south=expected.city==='Amersham'||expected.city==='High Wycombe'||expected.city==='Marlow';
   const bucks=south||expected.city==='Buckingham'||expected.city==='Aylesbury';
   if(south ? town!==expected.city : !!town)return [];
-  if(bucks && !binableArea('E06000060',expected.zip))return [];
+  if(bucks && bucksTown(expected.zip)!==expected.city)return [];
   const fylde=expected.city===fyldeTown(expected.zip);
   if(['Lytham St Annes','Freckleton','Warton'].includes(expected.city) && !fylde)return [];
   if(fylde){

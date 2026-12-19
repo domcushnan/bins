@@ -584,7 +584,7 @@ export default function BinsPage() {
         {stage.name === 'addresses' && stage.addresses[0]?.point && !privateFile &&
           <NorthMap key={stage.gssCode+stage.postcode} providerArea={stage.addresses[0]?.uprn.startsWith('pm-')?stage.councilName:undefined} fallbackLabel={stage.gssCode==='E08000034'?'choose your day and bin instead':undefined} fallback={['W06000024','E09000013','W06000004','E08000023','E08000034'].includes(stage.gssCode)?()=>search(undefined,false):['W06000023','W06000013'].includes(stage.gssCode) && weeklyRounds(stage.gssCode,0,now).length ? ()=>setStage({name:'unsupported',councilName:stage.councilName}):undefined} choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('bucks-') &&
-          <>{skipBinable && !!stage.suggestions?.length && <button type="button" className="k-link" onClick={()=>setSkipBinable(false)}>Check my address with Binable</button>}
+          <>{skipBinable && binableArea(stage.gssCode,postcode) && <button type="button" className="k-link" onClick={()=>setSkipBinable(false)}>Check my address with Binable</button>}
           <BucksPicker today={londonDateKey(now)} key={stage.postcode} choices={stage.addresses} select={(a,home)=>handleAddressSelect(a,stage.gssCode,undefined,home)} reset={reset}/></>}
         {!privateFile && stage.name==='addresses' && stage.gssCode==='E07000119' && skipBinable &&
           stage.addresses[0]?.uprn.startsWith('fy26-') && binableArea(stage.gssCode,postcode) &&

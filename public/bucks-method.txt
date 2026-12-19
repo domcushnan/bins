@@ -36,7 +36,7 @@ https://www.arcgis.com/home/item.html?id=bfaeaf6609df45e79aa1bc5ed597c8f0
 Each numbered house needs exactly one OS Open UPRN inside its mapped
 footprint. Shared coordinates count towards this check. We reject a
 conflicting postcode. Where the building lacks a postcode, we use the
-September directory for that property only when there are at least
+September directory for that property only when there are normally at least
 three eligible houses on the same street in the same postcode unit.
 Explicit building postcodes take precedence over duplicate candidates.
 No dates or rotations are inferred from nearby properties.
@@ -48,3 +48,17 @@ Same inputs, licences, attribution and building checks as the North file.
 Only HP6, HP7, HP11, HP12, HP13, HP14 and SL7 units in the South area are included. These are numbered
 building labels only. No council identifiers or collection dates are included.
 python bucks-north.py --south uprn.zip boundary.json bucks-south.json buckinghamshire.osm.pbf ud.zip src/lib/bins/bucks-areas.json
+
+19 December manual entry and short streets
+
+In MK18 1FR, HP6 6HH and HP6 6SX, permit two numbered houses on one
+street when their numbers differ by one or two and the two directory
+points are no more than 35 metres apart. Each still needs its own
+postcode and authority match and a unique point in its mapped building.
+The North and South files retain all earlier entries.
+
+Manual entry uses the service area check above. Eligible North postal
+districts are HP17 to HP22 and MK18. Eligible South postal districts
+are HP6, HP7, HP11 through HP14 and SL7. The calendar provider must
+return the submitted address and Buckinghamshire Council. No shared
+timetable is inferred from a district, building pair or street.

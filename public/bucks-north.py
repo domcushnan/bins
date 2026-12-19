@@ -41,11 +41,15 @@ with zipfile.ZipFile(args.archive) as archive:
 rows=[(y,x,str(ref)) for (y,x),ids in sorted(points.items()) for ref in sorted(ids)]
 units=set(json.loads(args.areas.read_text())['south' if args.amersham or args.south else 'north'].split())
 directory={}
+pair_points={}
+pair_units={'MK18 1FR','HP6 6HH','HP6 6SX'}
 with zipfile.ZipFile(args.onsud) as archive:
  for row in archive.open('Data/ONSUD_E128_SEP_2026_SE.csv'):
-  ref,_,_,pc,_,_,district,_=row.split(b',',7)
+  ref,x,y,pc,_,_,district,_=row.split(b',',7)
   if district==b'E06000060':
    postcode=' '.join(pc.decode().split())
+   if postcode in pair_units and x.isdigit() and y.isdigit():
+    pair_points[ref.decode()]=shapely.Point(int(x),int(y))
    if postcode.replace(' ','') in units:directory[ref.decode()]=postcode
 def join(pbf,rows):
  points=shapely.points([(int(x)/1e6,int(y)/1e6) for y,x,_ in rows])
@@ -87,8 +91,14 @@ def join(pbf,rows):
   eligible=[(n,s,key,explicit) for n,s,key,explicit in group if directory.get(key)==pc and
             counts[n]==1 and keys[key]==1 and labels[n,s.casefold()]==1]
   streets=collections.Counter(s.casefold() for _,s,_,_ in eligible)
+  # Only the three separately reviewed pairs can use the shorter test.
+  pair=False
+  if pc in pair_units and not args.amersham and len(eligible)==2:
+   (a,street,k,_),(b,other,j,_)=eligible
+   pair=(street==other and abs(int(a)-int(b)) in (1,2) and k in pair_points and j in pair_points
+         and pair_points[k].distance(pair_points[j])<=35)
   homes=[[n+' '+s,key] for n,s,key,explicit in sorted(eligible,key=lambda r:(r[1],int(r[0])))
-         if explicit or streets[s.casefold()]>=3]
+         if explicit or pair or streets[s.casefold()]>=3]
   if homes:out[pc]=homes
  return out
 out=join(args.pbf,rows)
