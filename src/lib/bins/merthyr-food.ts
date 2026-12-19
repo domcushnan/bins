@@ -12,3 +12,14 @@ export function merthyrFood(rows:BinCollection[],today:string):BinCollection[]{
     dateSource:'estimate',notes:'Food caddy (reminder)',
   }));
 }
+
+// A Thursday recycling collection can share a round with Tuesday refuse.
+// Compare actual upcoming weekdays without inferring a repeating rotation.
+export function merthyrSplit(rows:BinCollection[],today:string){
+  const next=(type:'general'|'recycling')=>rows.filter(r=>
+    r.bin_type===type && r.date>=today && collectionDateKey(r.date)===r.date &&
+    (r.dateSource==='council'||r.dateSource==='holiday')).map(r=>r.date).sort()[0];
+  const general=next('general'),recycling=next('recycling');
+  if(!general||!recycling||new Date(general).getUTCDay()===new Date(recycling).getUTCDay())return null;
+  return {general,recycling};
+}

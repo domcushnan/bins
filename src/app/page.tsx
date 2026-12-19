@@ -15,7 +15,7 @@ import {somersetChanges,somersetOptions,somersetDisplay} from '@/lib/bins/somers
 import BucksPicker from '@/components/BucksPicker';
 import {nuneatonStreet} from '@/lib/bins/nuneaton-streets';
 import {uplandsBags,type UplandsWeek} from '@/lib/bins/uplands-bags';
-import {merthyrFood} from '@/lib/bins/merthyr-food';
+import {merthyrFood,merthyrSplit} from '@/lib/bins/merthyr-food';
 import {traffordFood} from '@/lib/bins/trafford-food';
 import {islandService} from '@/lib/bins/scilly-islands';
 import {binableHorizon,serviceHorizon} from '@/lib/bins/service-horizon';
@@ -761,6 +761,8 @@ export default function BinsPage() {
           const { data } = stage;
           // Only today-and-later London days: a cached schedule must never
           // lead with a collection that has already happened.
+          const splitRound=data.gss_code==='W06000024' && data.uprn.startsWith('pm-') && !privateFile && !data.stale
+            ? merthyrSplit(data.collections,londonDateKey(now)):null;
           const caddyDates=data.gss_code==='W06000024' && !privateFile && !data.stale
             ? merthyrFood(data.collections,londonDateKey(now)):[];
           const trafford=data.gss_code==='E08000009' && !privateFile && !data.stale;
@@ -869,7 +871,7 @@ export default function BinsPage() {
               : data.gss_code==='E06000037'
               ? 'Dates via UK Bin Day. Only the next visit per service may be shown. Later visits may be missing.'
               : data.gss_code==='W06000024'
-              ? 'Dates via UK Bin Day. The postcode timetable does not confirm individual homes. '+merthyrChanges+
+              ? 'Dates via UK Bin Day. The council timetable covers a postcode. Rubbish and recycling can fall on different weekdays. '+merthyrChanges+
                 (today<'2027-03-29'?' Garden waste resumes from 29 March 2027.':'')
               : data.gss_code==='E07000171'
               ? 'Dates via UK Bin Day. Glass can have a different collection day. Check your selected address carefully.'
@@ -1095,6 +1097,9 @@ export default function BinsPage() {
                 </label>
                 {stage.uplandsWeek && <p role="status">Bag dates use your choice and alternate each week. Keep paper separate from metal, glass and foil. Up to three black bags on green week.</p>}
               </section>}
+              {splitRound && <p className="k-hint" aria-label="Separate collection days">
+                Next recycling on <strong>{formatCollectionDate(splitRound.recycling)}</strong>. Next rubbish on <strong>{formatCollectionDate(splitRound.general)}</strong>.
+              </p>}
               {caddyDates.length>0 && (
                 <section className="k-card k-message" aria-label="Merthyr food waste">
                   <label><input type="checkbox" checked={!!stage.merthyrCaddy}
