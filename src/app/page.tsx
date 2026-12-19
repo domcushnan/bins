@@ -206,6 +206,18 @@ type Stage =
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
+function RoundPreview({choice,today}:{choice:BinAddress;today:string}){
+  const visit=choice.weekdayPreview?.find(v=>v.date>=today);
+  const bins=choice.uprn.startsWith('wal26-')?'Grey and green':visit?.colour==='black'?'Black':'Green';
+  return <>
+    {choice.otherBinDate && <strong style={{display:'block',marginBottom:4}}>{choice.otherBinDate}</strong>}
+    <b style={{fontWeight:'inherit'}}>{choice.display}</b>
+    {visit && <small style={{display:'block',marginTop:4}}>
+      {visit.dateSource==='estimate'?'Estimated':'Next'} · {bins} · {formatCollectionDate(visit.date)}
+    </small>}
+  </>;
+}
+
 export default function BinsPage() {
   const [streetQuery,setStreetQuery]=useState('');
   const [regularDay,setRegularDay]=useState('');
@@ -362,6 +374,8 @@ export default function BinsPage() {
   const islandStreets=stage.name==='addresses' && stage.gssCode==='E06000053' && !privateFile
     ? stage.addresses.filter(a=>streetKey(a.display).includes(streetKey(streetQuery))) : null;
   const islandHomes=islandStreets && stage.name==='addresses' && stage.addresses.some(a=>/^\d+ /.test(a.display));
+  const filterRounds=stage.name==='addresses' && !privateFile &&
+    (stage.addresses[0]?.uprn.startsWith('reg26-') || !!stage.addresses[0]?.usualWeekday);
   const enfieldHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('en26-home-');
   const cotswoldHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('cd26-home-');
   const westHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('wo26-home-');
@@ -587,7 +601,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile ? 'When is your usual collection?' :
                stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? (nedFilter?'What’s your usual bin day?':'Which calendar and usual bin day?') :
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
-               stage.addresses[0]?.uprn.startsWith('gy26-') ? 'Which dates normally match your bins?' :
+               stage.addresses[0]?.uprn.startsWith('gy26-') ? 'Which bin was due in mid-December?' :
                havant ? 'What’s your usual bin day?' :
                (southHamsHome || teignHome || wightHome || westHome || enfieldHome || cotswoldHome || deanHome) ? 'Is this your address?' :
                stage.addresses[0]?.uprn.startsWith('sh26-') ? 'When is your black bin normally due?' :
@@ -675,7 +689,7 @@ export default function BinsPage() {
                 : stage.addresses[0]?.uprn.startsWith('shr-home-')
                 ? 'Shropshire · Only one checked home is listed here. Choose it only if it is your exact address.'
                 : stage.addresses[0]?.uprn.startsWith('gy26-')
-                ? 'Great Yarmouth · Tuesday to Friday rounds only. Match both normal dates before holiday changes. Only for alternating black and green bins. Your address has not been checked. Skip if unsure or using sacks or shared bins.'
+                ? 'Great Yarmouth · Tuesday to Friday rounds only. For alternating black and green bins, match the bin due on 15–18 December or check the usual dates before holiday changes. Your address has not been checked. Skip if unsure or using sacks or shared bins.'
                 : southHamsHome
                 ? 'South Hams · One home here has checked dates. Choose it only if it is your exact address.'
                 : stage.addresses[0]?.uprn.startsWith('sh26-')
@@ -721,12 +735,12 @@ export default function BinsPage() {
               <p>Choose an address to share its property reference and postcode with <a href="https://ukbinday.co.uk/about">UK Bin Day</a> for bin colours and dates.</p>
               <label><input type="checkbox" checked={weekdayOnly} onChange={e=>setWeekdayOnly(e.target.checked)} /> Use only the council’s weekday estimates instead</label>
             </div>}
-            {stage.addresses[0]?.uprn.startsWith('reg26-') && !privateFile &&
+            {filterRounds &&
               <div className="k-hint k-west">
                 <label>Usual weekday
                   <select value={regularDay} onChange={e=>setRegularDay(e.target.value)}>
                     <option value="">All weekdays</option>
-                    {[...new Set(stage.addresses.map(a=>a.display.split(' · ')[0]))].map(day=>
+                    {[...new Set(stage.addresses.map(a=>a.usualWeekday??a.display.split(' · ')[0]))].map(day=>
                       <option key={day}>{day}</option>)}
                   </select>
                 </label>
@@ -814,7 +828,7 @@ export default function BinsPage() {
                 (!southHamsHome || a.uprn.startsWith('sh26-home-')) && (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
                 (!stage.addresses[0]?.uprn.startsWith('nm27-home-') || a.uprn.startsWith('nm27-home-')) &&
                 (!a.uprn.startsWith('kc27-area-') || !stage.addresses[0]?.uprn.startsWith('kc27-home-')) &&
-                (!a.uprn.startsWith('reg26-') || !regularDay || a.display.startsWith(regularDay+' · ')) &&
+                (!filterRounds || !regularDay || (a.usualWeekday??a.display.split(' · ')[0])===regularDay) &&
                 (!a.uprn.startsWith('fy26-') || ((!fyldeDay || a.display.startsWith(fyldeDay+' · ')) && a.uprn.includes('-sacks-')===fyldeSacks && a.uprn.endsWith('-food')===includeFood)) &&
                 (stage.gssCode!=='E07000090' || a.uprn.endsWith('-food')===includeFood)).map((addr, i) => (
                 <button
@@ -824,7 +838,10 @@ export default function BinsPage() {
                   onClick={() => handleAddressSelect(addr, stage.gssCode)}
                 >
                   <span>{stage.gssCode==='E07000090' && !privateFile && !havant &&
-                    (havantChoice(addr.uprn,'North')?'North · ':'South · ')}{addr.display}
+                    (havantChoice(addr.uprn,'North')?'North · ':'South · ')}
+                    {!privateFile && addr.usualWeekday
+                      ? <RoundPreview choice={addr} today={londonDateKey(now)}/>
+                      : addr.display}
                     {!privateFile && addr.uprn.startsWith('reg26-') && addr.otherBinDate &&
                       <small style={{display:'block',marginTop:4}}>or {addr.otherBinDate}</small>}
                     {addr.postcodeConflict && <small style={{display:'block'}}>

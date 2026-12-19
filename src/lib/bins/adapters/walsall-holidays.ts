@@ -33,7 +33,9 @@ export function walsallOptions(postcode:string,now=new Date()){
     if(!collections.length)continue;
     const display=dayLabel.format(anchor)+(published?' · Next due '+(day===11?'25 December':'1 January')+' before changes':'');
     const uprn='wal26-'+postcode.toUpperCase().replace(/\s/g,'')+'-'+(published?published[0]:'regular-'+previous);
-    choices.push({choice:{display,postcode,uprn},address:'Previous round · '+dayLabel.format(anchor),collections});
+    const usualWeekday=dayLabel.format(anchor).split(' ')[0];
+    const weekdayPreview=collections.map(({date,colour,bin_type,dateSource})=>({date,colour,bin_type,dateSource}));
+    choices.push({choice:{display,postcode,uprn,usualWeekday,weekdayPreview},address:'Previous round · '+dayLabel.format(anchor),collections});
   }
   return choices;
 }

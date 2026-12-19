@@ -37,6 +37,12 @@ it.each([['E08000030',10],['E07000145',8],['E06000017',35],['E09000010',15]] as 
       expect(response.status).toBe(200);
       expect(result.address).toBe(code==='E08000030'?'Previous round · '+option.display.split(' · ')[0]:option.display);
       expect(result.collections.length).toBeGreaterThan(0);
+      if(code==='E08000030'||code==='E07000145'){
+        expect(option.usualWeekday).toBe(option.display.split(' ')[0]);
+        expect(option.weekdayPreview.length).toBeGreaterThan(0);
+        for(const visit of option.weekdayPreview)
+          expect(result.collections).toContainEqual(expect.objectContaining(visit));
+      }
       if(code==='E09000010')expect(result.collections.some((c:{bin_type:string})=>c.bin_type==='food')).toBe(true);
       expect(result.collections.filter((c:{bin_type:string})=>c.bin_type!=='food' || code==='E09000010')
         .every((c:{standardContainers:unknown[]})=>c.standardContainers.length===1)).toBe(true);
