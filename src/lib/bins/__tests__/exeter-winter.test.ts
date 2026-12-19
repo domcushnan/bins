@@ -40,3 +40,18 @@ it('preserves genuine garden dates after the break and drops old winter reminder
   expect(ics).not.toContain('DTSTART;VALUE=DATE:20261223');
   expect(ics).toContain('DTSTART;VALUE=DATE:20270102');
 });
+
+it('keeps the 29 December correction local to the matching food, refuse and recycling check',()=>{
+  const homes:string[][]=JSON.parse(labels.buildings)[code]['EX1 3AR'];
+  const dates=[event('2027-01-05','Recycling'),event('2026-12-29','Garden waste'),event('2026-12-29','Refuse')];
+  const corrected=homes.filter(([, ,id])=>result(id,dates).some(c=>c.bin_type==='food'));
+  expect(corrected).toHaveLength(1);
+  const id=corrected[0][2];
+  expect(result(id,dates).find(c=>c.bin_type==='food')).toMatchObject({date:'2026-12-29',dateSource:'calendar'});
+  expect(result(id,reported).some(c=>c.bin_type==='food')).toBe(false);
+  for(const changed of [[event('2027-01-06','Recycling'),...dates.slice(1)],dates.slice(0,2),[...dates,event('2027-01-28','Garden waste')]]){
+    expect(result(id,changed).some(c=>c.bin_type==='food')).toBe(false);
+  }
+  const updated=result(id,[...dates,event('2026-12-30','Food waste')]);
+  expect(updated.filter(c=>c.bin_type==='food').map(c=>c.date)).toEqual(['2026-12-30']);
+});

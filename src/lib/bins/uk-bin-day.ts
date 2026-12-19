@@ -22,6 +22,13 @@ import type {BinCollection} from './types';
 import {checkRateLimit} from './rate-limit';
 
 
+// Exeter's public checker, reviewed on 18 and 19 December respectively.
+// Only correct a paused garden label when refuse and recycling also agree.
+const exeterCaddyChecks=new Map<string,Record<string,string>>([
+  ['4ec6f21682e468b2bdf5c6fdbdf7231bdda1932f6f3fb7b6827082970505b0f0',{'2026-12-23':'2027-01-02'}],
+  ['6afca40f51b6472ebe9c9b9dfb58f4c0dd31f3d82114149fd38f83062aac22eb',{'2026-12-29':'2027-01-05'}],
+]);
+
 const response=z.object({
   council:z.string(),uprn:z.string(),deeplink:z.null().optional(),
   cached:z.boolean().optional(),cached_at:z.string().nullish(),
@@ -444,12 +451,13 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
       if(!Object.hasOwn(labels,label.toLowerCase())) return [];
       const bin_type=labels[label.toLowerCase()];
       if(area==='E07000041' && bin_type==='garden' && exeterGardenPause(date)){
-        // Exeter's finder confirmed a food caddy for this exact home on
-        // 18 Dec. Never transfer the correction to its neighbours.
-        if(date==='2026-12-23' && createHash('sha256').update(area+'/'+id).digest('hex')==='4ec6f21682e468b2bdf5c6fdbdf7231bdda1932f6f3fb7b6827082970505b0f0' &&
-           !result.data.dates.some(v=>v.type.label.trim().toLowerCase()==='food waste') &&
+        // The council finder labels the same visit as food for two
+        // checked homes. Any different service list invalidates the match.
+        const key=createHash('sha256').update(area+'/'+id).digest('hex');
+        const recycling=exeterCaddyChecks.get(key)?.[date];
+        if(recycling && result.data.dates.length===3 &&
            result.data.dates.some(v=>v.date===date && v.type.label.trim().toLowerCase()==='refuse') &&
-           result.data.dates.some(v=>v.date==='2027-01-02' && v.type.label.trim().toLowerCase()==='recycling')){
+           result.data.dates.some(v=>v.date===recycling && v.type.label.trim().toLowerCase()==='recycling')){
           events.push({date,bin_type:'food',frequency:'unknown',colour:'unknown',dateSource:'calendar'});
         }
         continue;
