@@ -161,3 +161,27 @@ it('keeps shared Bolsover dates separate from both printed calendars on this dev
   expect(readCopy(JSON.stringify({...shared,collections:shared.collections.slice(1)}),at)).toBeNull();
   expect(readCopy(raw.replace('general','recycling'),at)).toBeNull();
 });
+
+it('reopens the exact Brighton council flat without mixing providers, buildings or service types',()=>{
+  const at=new Date('2026-12-19T09:15:00Z');
+  const flat:BinSchedule={gss_code:'E06000043',postcode:'BN1 6AQ',uprn:'',council:'Brighton & Hove',
+    address:'Flat 2, Example House, Sample Street, BN1 6AQ',
+    cached_at:'2026-12-19T09:00:00Z',expires_at:'2026-12-19T10:00:00Z',
+    collections:[{date:'2026-12-24',bin_type:'food',colour:'unknown',frequency:'unknown',
+      dateSource:'council',notes:'Shared food waste'}]};
+  const raw=JSON.stringify(flat);
+  expect(recentSelection(raw,flat,at)).toEqual(flat);
+  expect(readCopy(raw,new Date('2026-12-20T09:00:00Z'))).toBeNull();
+  expect(recentSelection(raw,flat,new Date('2026-12-19T10:00:00Z'))).toBeNull();
+  for(const change of [{provider:'binable' as const},{address:'Flat 2, Different House, Sample Street, BN1 6AQ'}]){
+    expect(recentSelection(raw,{...flat,...change},at)).toBeNull();
+    expect(compareVisits(flat,{...flat,...change},at)).toBeNull();
+  }
+  for(const bad of [{uprn:'pm-123456'},{address:'Flat 2, BN1 6AQ'},
+    {collections:[...flat.collections,...flat.collections]},
+    {collections:[{...flat.collections[0],dateSource:'calendar'}]}]){
+    expect(readCopy(JSON.stringify({...flat,...bad}),at)).toBeNull();
+  }
+  const house={...flat,postcode:'BN41 2FE',address:'23B Test Road, BN41 2FE'};
+  expect(readCopy(JSON.stringify(house),at)).toEqual(house);
+});

@@ -11,7 +11,8 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
   const [manual,setManual]=useState(false);
   const [alternative,setAlternative]=useState(false);
   const brighton=code==='E06000043' && !saved;
-  const direct=brighton && !alternative;
+  const savedCouncil=code==='E06000043' && saved && !saved.provider;
+  const direct=savedCouncil || (brighton && !alternative);
   const pc=postcode.toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
   const [directory,setDirectory]=useState<string[]|null>(null);
   const lookup=brighton && !openHomes?.length;
@@ -50,15 +51,16 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
       e.preventDefault();
       if(pending)return;
       const form=new FormData(e.currentTarget);
-      const home=String(form.get('home')??'');
+      const home=savedCouncil?saved.address.slice(0,-pc.length-2):String(form.get('home')??'');
       if(choosing && !suggestions.includes(home))return;
-      const flat=direct && choosing && /^flat /i.test(home);
-      const street=flat?home.split(', ').slice(1).join(', '):choosing?home.slice(home.indexOf(' ')+1):String(form.get('street')).trim();
-      const houseNumber=flat?home.split(', ')[0]:choosing?home.split(' ')[0]:String(form.get('houseNumber')).trim();
+      const listed=choosing || savedCouncil;
+      const flat=direct && listed && /^flat /i.test(home);
+      const street=flat?home.split(', ').slice(1).join(', '):listed?home.slice(home.indexOf(' ')+1):String(form.get('street')).trim();
+      const houseNumber=flat?home.split(', ')[0]:listed?home.split(' ')[0]:String(form.get('houseNumber')).trim();
       if(!direct && !form.has('consent'))return;
-      if(!saved && !direct){
-        const copy=recentDeviceSelection({provider:'binable',gss_code:code,postcode:pc,uprn:'',
-          address:houseNumber+' '+street+', '+pc});
+      const address=(flat?home:houseNumber+' '+street)+', '+pc;
+      if(!saved){
+        const copy=recentDeviceSelection({provider:direct?undefined:'binable',gss_code:code,postcode:pc,uprn:'',address});
         if(copy){onResult(copy,true);return;}
       }
       setError('');
@@ -75,13 +77,13 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
         }
         const data=await res.json();
         onResult({...data,provider:direct?undefined:'binable',council:direct?'Brighton & Hove':city,gss_code:code,postcode:pc,uprn:'',
-          address:(flat?home:houseNumber+' '+street)+', '+pc});
+          address});
       }catch{setError('Couldn’t load your calendar. Please try again later.');}
       finally{setPending(false);}
     }}>
       <fieldset disabled={pending} style={{padding:0,border:0,minWidth:0}}>
         {saved && <p className="k-hint">Confirm to check this address again. Bins may reuse dates checked within the past hour.</p>}
-        {choosing ? <>
+        {savedCouncil?<p>{saved.address}</p>:choosing ? <>
           <label>Choose your address
             <select required name="home" defaultValue="" className="k-input" style={{width:'100%',marginBlock:8}}>
               <option value="" disabled>Select your home</option>

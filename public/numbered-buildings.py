@@ -141,15 +141,20 @@ def label(t,missing=''):
  num=t.get('addr:housenumber','')
  st=t.get('addr:street','').strip()
  pc=''.join(t.get('addr:postcode',missing).upper().split())
- if not re.fullmatch('[A-Z]{1,2}[0-9]{2,3}[A-Z]{2}',pc) or not re.fullmatch('[1-9][0-9]{0,3}',num):return None
+ if not re.fullmatch('[A-Z]{1,2}[0-9]{2,3}[A-Z]{2}',pc) or not re.fullmatch('[1-9][0-9]{0,3}[A-Za-z]?' if args.code=='E06000018' else '[1-9][0-9]{0,3}',num):return None
  if not 2<=len(st)<=72 or not all(ch.isalpha() or ch in " .’'-" for ch in st):return None
- return pc[:-3]+' '+pc[-3:],num,st
+ return pc[:-3]+' '+pc[-3:],num.upper(),st
 def supplement(pbf,rows,fill=None):
  tree=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in rows]))
  nodes=[]
  for n in osmium.FileProcessor(pbf,osmium.osm.NODE).with_filter(osmium.filter.KeyFilter('addr:housenumber','addr:housename','addr:unit','amenity','office','shop','tourism')):
-  nodes.append((n.location.lon,n.location.lat,label(n.tags)))
- lookup=shapely.STRtree(shapely.points([(x,y) for x,y,_ in nodes]))
+  # Nottingham: keep a postcode-less residential address node only when
+  # it can be linked to a single building and one official property point.
+  partial=None
+  if args.code=='E06000018' and 'addr:postcode' not in n.tags:
+   partial={k:v for k,v in n.tags} if not any(k in n.tags for k in excluded) else None
+  nodes.append((n.location.lon,n.location.lat,label(n.tags),partial))
+ lookup=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in nodes]))
  for way in osmium.FileProcessor(pbf).with_locations().with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)).with_filter(osmium.filter.KeyFilter('building')):
   t=way.tags
   kind=t['building']
@@ -166,6 +171,9 @@ def supplement(pbf,rows,fill=None):
   tagged=label(t)
   if len(near):
    candidate=nodes[near[0]][2]
+   partial=nodes[near[0]][3]
+   if partial and not candidate and fill and kind in ('house','detached','semidetached_house','terrace','bungalow'):
+    candidate=label(partial,fill.get(key,''))
    if not candidate or (tagged and tagged!=candidate):continue
    if not tagged and any(k in t for k in ('addr:housenumber','addr:postcode','addr:street')):continue
    tagged=candidate
@@ -191,7 +199,7 @@ def additions(regular,entries):
  return added
 
 result=join(args.pbf,rows)
-if args.code in extended:
+if args.code in extended or args.code=='E06000018':
     original={ref for rows in result.values() for _,_,ref in rows}
 if expanded:
     # The original numbered directory is kept. Additional labels can also be
@@ -204,7 +212,7 @@ if expanded:
     for pc,extra in additional.items():
         group=result.setdefault(pc,[])
         group.extend(extra)
-        group.sort(key=lambda row:(row[1],int(row[0])))
+        group.sort(key=lambda row:(row[1],int(re.match(r'\d+',row[0])[0]),row[0][-1].isalpha(),row[0]))
     # Three open labels disagreed with Find My Nearest for the same
     # property references on 18 December. Keep the map points unlabelled.
     if args.code=='E07000064' and 'TN40 2RA' in result:
@@ -289,7 +297,7 @@ def checked_labels(result,code,archive,region):
 
 if args.code in regions:
     result=checked_labels(result,args.code,args.onsud,regions[args.code])
-if args.code in extended:
+if args.code in extended or args.code=='E06000018':
     # Do not introduce an ambiguous number and street across postcodes.
     counts=collections.Counter((n,st.casefold()) for group in result.values() for n,st,_ in group)
     result={pc:[r for r in group if r[2] in original or counts[r[0],r[1].casefold()]==1]

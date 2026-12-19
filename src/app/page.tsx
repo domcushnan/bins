@@ -389,10 +389,10 @@ export default function BinsPage() {
             Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.
             Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.</p>
           <button className="k-link" onClick={reset}>← Try another postcode</button>
-        </div> : stage.name==='refresh-copy' && binableArea(code,postcode) ?
+        </div> : stage.name==='refresh-copy' && (brightonArea(code,postcode)||binableArea(code,postcode)) ?
           <BinableLookup code={code} postcode={postcode} reset={reset} saved={stage.data}
             fallback={()=>setStage({name:'schedule',data:stage.data,fromDevice:true})}
-            onResult={(data,fromDevice)=>setStage({name:'schedule',data,fromDevice})}/>
+            onResult={(data,fromDevice)=>setStage({name:'schedule',data,fromDevice,refreshed:true})}/>
           : !privateFile && !skipBinable && (brightonArea(code,postcode)||binableArea(code,postcode)) &&
           (code!=='S12000036'||edinburghHome||(stage.name==='no-addresses' && !!stage.suggestions?.length)) &&
           ((code==='E07000148' && stage.name==='error' && !previous) ||
@@ -1435,7 +1435,7 @@ export default function BinsPage() {
                   <p>Garden waste collections pause from 25 December to 8 January inclusive.</p>
                 </details>
               )}
-              {!privateFile && (providerPoint||data.provider==='binable') && <DeviceCalendar current={data} refreshed={stage.refreshed} refresh={refreshCopy}/>}
+              {!privateFile && (providerPoint||data.provider==='binable'||brighton) && <DeviceCalendar current={data} refreshed={stage.refreshed} refresh={refreshCopy}/>}
               {rest.length > 0 && (
                 <>
                   <h2 className="k-section-title">Coming up</h2>

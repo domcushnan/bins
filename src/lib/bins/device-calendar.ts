@@ -8,7 +8,7 @@ import {nottinghamDates} from './nottingham-dates';
 import {hasMapLabels,numberedArea} from '@/lib/bins/map-codes';
 import {z} from 'zod';
 import {isMapArea} from './map-codes';
-import {binableArea,cities} from './binable-areas';
+import {binableArea,brightonArea,cities} from './binable-areas';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinSchedule} from './types';
 
@@ -68,6 +68,17 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
       (c.colour==='brown' && c.date>='2026-12-25' && c.date<'2027-01-08')))return null;
     if(s.gss_code==='E09000030' && collections.some(c=>
       ['2026-12-31','2027-01-01','2027-01-03','2027-01-04'].includes(c.date)))return null;
+    if(!s.provider && brightonArea(s.gss_code,s.postcode)){
+      if(s.uprn || s.retrieved_at || !s.address.endsWith(', '+s.postcode))return null;
+      const home=s.address.slice(0,-s.postcode.length-2);
+      const flat=/^Flat [1-9]\d{0,3}[a-z]?(?:, [a-z0-9][a-z0-9 .’'&-]{0,74}){2}$/i;
+      if(!flat.test(home) && !/^\d+[a-z]? [\p{L}\d][\p{L}\d .’'&-]{0,89}$/iu.test(home))return null;
+      if(s.collections.some(c=>c.dateSource!=='council' || c.frequency!=='unknown' ||
+        !['general','food','recycling','garden'].includes(c.bin_type) ||
+        (c.notes!==undefined && (c.bin_type!=='food' || c.notes!=='Shared food waste'))) ||
+        new Set(s.collections.map(c=>c.bin_type)).size!==s.collections.length)return null;
+      return {...s,council:'Brighton & Hove',collections};
+    }
     if(!s.provider){
       if(!isMapArea(s.gss_code)||!/^pm-\d{5,12}$/.test(s.uprn)||
         (numberedArea(s.gss_code) || (hasMapLabels(s.gss_code) && !s.address.startsWith('Selected property near '))
@@ -84,7 +95,10 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
 }
 
 export function sameHome(a:Selection,b:Selection){
-  return a.bolsoverCalendar===b.bolsoverCalendar && a.uprn===b.uprn && a.gss_code===b.gss_code && a.postcode===b.postcode &&
+  // UK Bin Day map copies have no provider field after validation. A
+  // Brighton council match and a Binable result must stay separate.
+  return (a.provider==='binable')===(b.provider==='binable') &&
+    a.bolsoverCalendar===b.bolsoverCalendar && a.uprn===b.uprn && a.gss_code===b.gss_code && a.postcode===b.postcode &&
     a.address.toLowerCase()===b.address.toLowerCase();
 }
 export function compareVisits(a:BinSchedule,b:BinSchedule,now=new Date()){
@@ -109,7 +123,6 @@ type Selection=Pick<BinSchedule,'provider'|'gss_code'|'address'|'postcode'|'uprn
 export function recentSelection(raw:string|null,selection:Selection,now=new Date()){
   const saved=readCopy(raw,now);
   if(!saved || (saved.gss_code==='E07000033' && !selection.bolsoverCalendar) || !sameHome(saved,selection))return null;
-  if((saved.provider==='binable')!==(selection.provider==='binable'))return null;
   // readCopy already enforces the 24-hour limit from the source time.
   // Only UK Bin Day lookups have a separate one-hour server retrieval window.
   const source=Date.parse(saved.cached_at);

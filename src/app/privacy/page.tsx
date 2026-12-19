@@ -34,7 +34,7 @@ export default function PrivacyPage() {
             Where offered, weekday estimates do not require a property reference.
           </p>
           <p>
-            In Brighton &amp; Hove we use your postcode to find numbered homes on the council form when no open list is available. We do not store that council list. We match your choice again on the form before showing dates.
+            In Brighton &amp; Hove we use your postcode to find numbered homes on the council form when no open list is available. We do not store that council list. For a new calendar we match the exact address on the form. You can save your selected house or flat and dates on this device. Checking for changes uses the same council service.
           </p>
           <p>
             If you opt into a Binable calendar check, we send the house number,

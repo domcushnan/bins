@@ -42,7 +42,7 @@ it('keeps only the corroborated part of mixed postcode lists',()=>{
 });
 
 it.each([
-  ['NG6 8JH',33],['NG11 8SR',22],['NG2 4JN',18],['NG6 8JE',40],
+  ['NG6 8JH',33],['NG11 8SR',24],['NG2 4JN',18],['NG6 8JE',40],
 ] as const)('offers Nottingham homes corroborated by the postcode directory for %s',(postcode,count)=>{
   const code='E06000018';
   const homes=homeSuggestions(code,postcode)??[];
@@ -78,3 +78,17 @@ it('omits the Sheffield label with two matches in the council picker',()=>{
   expect(homes.map(label=>createHash('sha256').update(pc+'/'+label).digest('hex').slice(0,24)))
     .not.toContain('3ede3e09325747fd0fde48ef');
 });
+
+it.each([['NG11 8LJ',28,11],['NG7 1AR',4,2],['NG8 2DG',3,0]] as const)(
+  'keeps letter suffixes in the exact Nottingham address sent for %s',(postcode,count,suffixes)=>{
+    const code='E06000018';
+    const homes=homeSuggestions(code,postcode)??[];
+    expect(homes).toHaveLength(count);
+    expect(new Set(homes.map(h=>h.toLowerCase())).size).toBe(count);
+    expect(homes.filter(h=>/^\d+[A-Z] /.test(h))).toHaveLength(suffixes);
+    for(const label of homes){
+      const [houseNumber,...parts]=label.split(' ');
+      const parsed=requestSchema.parse({postcode,code,houseNumber,street:parts.join(' '),consent:true});
+      expect(parsed.houseNumber+' '+parsed.street).toBe(label);
+    }
+  });
