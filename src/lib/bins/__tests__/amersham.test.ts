@@ -1,4 +1,4 @@
-import {it,expect} from 'vitest';
+import {it,expect,vi} from 'vitest';
 import {binableEvents,payload,requestSchema} from '../binable';
 import {collectionLabel} from '../collection-label';
 import {standardContainers} from '../containers';
@@ -19,17 +19,17 @@ it('only offers the open South labels and posts a numbered address with the corr
   for(const [pc,labels] of Object.entries(homes)){
     const zip=pc.replace(' ','');
     expect(south.has(zip)).toBe(true);
-    expect(pc).toMatch(/^(HP[67]|HP12|SL7) /);
+    expect(pc).toMatch(/^(HP[67]|HP11|HP12|SL7) /);
     expect(new Set(labels).size).toBe(labels.length);
     for(const label of labels){
       const [houseNumber,...parts]=label.split(' ');
       const street=parts.join(' ');
       const data=requestSchema.parse({...input,postcode:pc,houseNumber,street});
-      expect(payload(data)).toEqual({city:pc.startsWith('HP12 ')?'High Wycombe':pc.startsWith('SL7 ')?'Marlow':'Amersham',country:'GB',street,houseNumber,zip});
+      expect(payload(data)).toEqual({city:pc.startsWith('HP1')?'High Wycombe':pc.startsWith('SL7 ')?'Marlow':'Amersham',country:'GB',street,houseNumber,zip});
       n++;
     }
   }
-  expect(n).toBe(2472);
+  expect(n).toBe(3076);
   expect(requestSchema.safeParse({...input,consent:false}).success).toBe(false);
   const mismatch={...address,city:'High Wycombe'};
   expect(binableEvents({...reply,address:mismatch},mismatch,now)).toEqual([]);
@@ -53,4 +53,32 @@ it('never invents a second container on dates where only one South recycling ser
   expect(rows.map(c=>collectionLabel(code,c))).toEqual(['Paper and card · Black box','Mixed recycling · Blue bin']);
   expect(rows.map(c=>standardContainers(code,c).map(x=>x.kind))).toEqual([['box'],['bin']]);
   expect(binableEvents({...reply,collections:{...collections,paper:{dates:['bad']}}},address,now)).toEqual([]);
+});
+
+it.each([
+  [['2026-12-21'],['2026-12-30']],
+  [['2026-12-21','2026-12-30'],['2026-12-21']],
+  [['2026-12-21'],['2026-12-21','2026-12-30']],
+])('refreshes when either South recycling stream runs out at midnight (%j, %j)',async(paper,mixed)=>{
+  vi.useFakeTimers();
+  try{
+    vi.setSystemTime(new Date('2026-12-21T23:55Z'));
+    vi.resetModules();
+    vi.doMock('../postcodes',()=>({lookupPostcode:async()=>({status:'found',match:{gss_code:code}})}));
+    const {POST}=await import('@/app/api/bins/binable/route');
+    const run=()=>POST(new Request('https://example.org/api/bins/binable',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}));
+    const fetcher=vi.fn(async()=>Response.json({...reply,collections:{
+      paper:{dates:paper},reusableMaterials:{dates:mixed}}}));
+    vi.stubGlobal('fetch',fetcher);
+    const first=await (await run()).json();
+    expect(first.expires_at).toBe('2026-12-22T00:00:00.000Z');
+    vi.advanceTimersByTime(300000);
+    await Promise.all([run(),run()]);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  }finally{
+    vi.doUnmock('../postcodes');
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
 });

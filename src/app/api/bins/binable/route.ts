@@ -75,8 +75,11 @@ export async function POST(req:Request){
     // today, let the next household lookup refresh it at London midnight.
     // Retain longer feeds, including Nottingham's disputed New Year pair.
     const checkedDay=londonDateKey(new Date(entry.created));
-    const hasLater=new Set(events.filter(e=>e.date>checkedDay).map(e=>e.bin_type));
-    if(events.some(e=>e.date===checkedDay && !hasLater.has(e.bin_type))){
+    // Recycling can mean paper only, mixed only or both on a shared date.
+    // A later visit for a different container cannot extend this one.
+    const service=(e:BinCollection)=>JSON.stringify([e.bin_type,e.colour,e.notes]);
+    const hasLater=new Set(events.filter(e=>e.date>checkedDay).map(service));
+    if(events.some(e=>e.date===checkedDay && !hasLater.has(service(e)))){
       const midnight=Date.parse(checkedDay)+86400000;
       entry.until=Math.min(entry.until,midnight-londonMinutesOfDay(new Date(midnight))*60000);
     }

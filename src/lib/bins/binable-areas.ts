@@ -4,7 +4,7 @@ const southBucks=new Set(southUnits);
 export function southBucksTown(pc:string){
   const zip=pc.toUpperCase().replace(/\s/g,'');
   if(!southBucks.has(zip))return undefined;
-  return zip.startsWith('HP12')?'High Wycombe':zip.startsWith('SL7')?'Marlow':'Amersham';
+  return /^HP1[12]/.test(zip)?'High Wycombe':zip.startsWith('SL7')?'Marlow':'Amersham';
 }
 // Only open North labels in the Aylesbury and Buckingham postal districts.
 const northBucks=new Set(northUnits);
