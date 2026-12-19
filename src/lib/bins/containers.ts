@@ -67,6 +67,13 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // Dumfries and Galloway names lid colours in the collection titles.
+  if(code==='S12000006' && c.dateSource==='council'){
+    if((c.bin_type==='general' && c.colour==='grey' && c.notes==='Non-recyclable waste') ||
+       (c.bin_type==='recycling' && c.colour==='red' && c.notes==='Cans and plastics') ||
+       (c.bin_type==='recycling' && c.colour==='blue' && c.notes==='Paper and cardboard'))
+      return [{kind:'bin',colour:null,lid:c.colour,contents:c.notes}];
+  }
   if(code==='W06000005'){
     if(c.bin_type==='recycling')return flintshireRecycling;
     if(c.bin_type==='food')return [{kind:'caddy',colour:'green',contents:'Food waste'}];

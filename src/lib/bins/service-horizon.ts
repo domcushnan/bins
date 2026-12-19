@@ -5,6 +5,10 @@ import type {BinCollection} from './types';
 // The feed can end a weekly service before the rest of the household's
 // calendar. Do not interpret absence on later dates as a cancellation.
 export function serviceHorizon(code:string,visits:BinCollection[],today:string){
+  if(code==='S12000006'){
+    const last=visits.filter(v=>v.date>=today && v.dateSource==='council').map(v=>v.date).sort().at(-1);
+    return last?'UK Bin Day lists collections through '+formatCollectionDate(last)+'. Check again for later dates.':null;
+  }
   const powys=code==='W06000023';
   if(!powys && code!=='E08000025' && code!=='E08000028')return null;
   const last=new Map<string,string>();

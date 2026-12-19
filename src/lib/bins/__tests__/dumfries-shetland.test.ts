@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {collectionLabel} from '../collection-label';
+import {standardContainers} from '../containers';
+import {serviceHorizon} from '../service-horizon';
 import { dumfriesGallowayAdapter, parseDgIcs } from '../adapters/dumfries-galloway';
 import {
   parseShetlandRecord,
@@ -67,7 +70,21 @@ describe('Dumfries and Galloway ICS feed', () => {
     ]);
     expect(out[0].notes).toBe('Non-recyclable waste');
     expect(out[0].frequency).toBe('fortnightly');
-    expect(out[1].frequency).toBe('monthly');
+    expect(out[1].frequency).toBe('four-weekly');
+    expect(out[3].frequency).toBe('unknown');
+  });
+
+  it('identifies lids only for matching services and reports the last supplied date',()=>{
+    const code='S12000006';
+    const rows=parseDgIcs(ICS,NOW).map(c=>({...c,dateSource:'council' as const}));
+    for(const row of rows){
+      expect(standardContainers(code,row)).toEqual([{kind:'bin',colour:null,lid:row.colour,contents:row.notes}]);
+      expect(collectionLabel(code,row).toLowerCase()).toContain(row.colour+' bin lid');
+    }
+    expect(standardContainers(code,{...rows[1],colour:'blue'})).toEqual([]);
+    expect(standardContainers(code,{...rows[1],dateSource:'estimate'})).toEqual([]);
+    expect(serviceHorizon(code,rows.reverse(),'2026-12-17')).toContain('21 January');
+    expect(serviceHorizon(code,rows,'2027-01-22')).toBeNull();
   });
 
   it('returns [] for an empty calendar (no schedule for the property)', () => {

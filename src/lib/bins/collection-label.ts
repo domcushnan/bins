@@ -22,7 +22,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
     if(c.bin_type==='food')return 'Food waste · Green caddy';
     if(c.bin_type==='general')return 'General waste · Black bin';
   }
-  if(code==='E07000223'||code==='E07000229'){
+  if(code==='E07000223'||code==='E07000229'||(code==='S12000006' && c.notes)){
     const item=standardContainers(code,c)[0];
     const service=c.notes||BIN_LABEL[c.bin_type];
     return item?.lid ? service+' · '+item.lid[0].toUpperCase()+item.lid.slice(1)+' '+item.kind+' lid' : service;
@@ -223,7 +223,6 @@ export function collectionLabel(code: string, c: BinCollection): string {
     if(c.bin_type==='general') return 'General waste (green or brown)';
   }
   if(code==='S12000010' && c.notes) return c.notes;
-  if(code==='S12000006' && c.notes) return c.notes;
   if (code==='S12000021' && c.notes) return c.notes+(c.dateSource==='holiday'?' · Holiday change':'');
   if (code==='E09000033' && c.dateSource==='holiday') return BIN_LABEL[c.bin_type]+' · Special collection, time unconfirmed';
   if (code==='E06000066') return somersetLabel(c, BIN_LABEL[c.bin_type]);

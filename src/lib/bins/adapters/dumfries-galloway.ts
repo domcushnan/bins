@@ -65,8 +65,8 @@ function londonToday(now: Date): string {
 }
 
 function frequencyFromDates(dates: string[]): BinCollection['frequency'] {
-  if (dates.length < 2) return 'unknown';
-  const sorted = [...dates].sort();
+  const sorted = [...new Set(dates)].sort();
+  if (sorted.length < 2) return 'unknown';
   const gaps: number[] = [];
   for (let i = 1; i < sorted.length; i++) {
     gaps.push((Date.parse(sorted[i]) - Date.parse(sorted[i - 1])) / 86_400_000);
@@ -75,7 +75,7 @@ function frequencyFromDates(dates: string[]): BinCollection['frequency'] {
   const median = gaps[Math.floor(gaps.length / 2)];
   if (median <= 8) return 'weekly';
   if (median <= 16) return 'fortnightly';
-  if (median >= 26) return 'monthly';
+  if (median === 28) return 'four-weekly';
   return 'unknown';
 }
 
