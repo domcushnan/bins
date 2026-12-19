@@ -79,6 +79,8 @@ export function collectionLabel(code: string, c: BinCollection): string {
       if(c.colour==='grey')return 'Grey bin or white sack · Paper and card (estimated)';
     }
   }
+  if(code==='E07000119' && c.bin_type==='food')return 'Light grey food caddy (estimated)';
+  if(code==='E07000119' && c.notes==='Recycling containers')return 'Recycling · Blue and brown bins or green box and blue bag (estimated)';
   if(code==='E07000117'||code==='E07000137'||code==='E06000006'||code==='E07000123'||code==='E07000038'||code==='E07000119')return (c.notes??BIN_LABEL[c.bin_type])+' (estimated)';
   if(code==='E06000060'){
     const north=c.bucksArea==='north';
@@ -211,6 +213,8 @@ export function collectionLabel(code: string, c: BinCollection): string {
       : code==='E06000053' && c.bin_type==='recycling' && c.colour==='red' ? 'Red sack · Plastics and metals'
       : code==='N09000005'
       ? ({general:'Black waste bin',recycling:'Blue recycling bin',food:'Brown food caddy',garden:'Brown bin · Food and garden waste'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
+      : code==='E07000090'
+      ? ({general:'Black lid · General waste',recycling:'Green lid · Recycling',food:'Outdoor food bin'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
       : code==='E06000017'
       ? ({general:'Black waste bin',recycling:'Grey recycling bin',food:'Food caddy',garden:'Green garden bin (subscribers)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
       : code==='E09000011'

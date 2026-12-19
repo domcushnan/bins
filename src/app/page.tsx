@@ -574,7 +574,7 @@ export default function BinsPage() {
                 : stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile
                 ? 'Fylde · Choose your usual weekday and what was due on the date shown. These are estimates. We can’t check your address. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile
-                ? 'North East Derbyshire · Christmas week only. Choose the area on your printed calendar and your usual weekday. Only upcoming rounds are listed. We can’t check your address. If unsure, don’t guess.'
+                ? 'North East Derbyshire · North covers Christmas week only. South includes 4 to 15 January. Choose the area on your printed calendar and your usual weekday. Only upcoming rounds are listed. We can’t check your address. If unsure, don’t guess.'
                 : cityBlock && stage.addresses[0]?.uprn.endsWith('-barbican')
                 ? 'Is this your building? Choose it for estimated dates only if you use the standard weekday refuse cupboard service. Some blocks have different arrangements.'
                 : cityBlock

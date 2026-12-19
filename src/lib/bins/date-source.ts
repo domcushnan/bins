@@ -30,7 +30,7 @@ export function dateNotice(code: string): string | null {
   if(['E07000137','E06000006','E07000117'].includes(code))return 'Estimated from the recycling date you chose. Your address has not been checked. We have no holiday dates from 19 December through 10 January. Collections may still take place then. Garden waste is excluded.';
   if(code==='E07000123')return 'Estimated from the round you chose. Your address has not been checked. We leave out 25 and 28 December and 1 January. Check your bin or caddy sticker for changes. Garden waste is excluded. Put bins out by 7am.';
   if(code==='E07000119')return 'Estimated from your weekday and last collection. Your address has not been checked. Fylde’s Christmas changes are included. Garden waste is excluded. Food is shown only if selected. Put containers out by 7am.';
-  if(code==='E07000038')return 'Christmas week only. Estimated from your chosen area and weekday. Your address has not been checked. Friday 25 December moves to Tuesday 29 December. Garden bins are excluded.';
+  if(code==='E07000038')return 'North estimates cover Christmas week only. South estimates run through 15 January. Your address has not been checked. Friday 25 December moves to Tuesday 29 December. Garden bins are excluded.';
   if(code==='E07000131')return 'Next collections from Harborough’s FCC calendar. Put bins out before 7am. Garden collections require a subscription.';
   if(code==='E07000035')return 'Put bins out by 7am. Keep paper and cardboard separate from other recycling.';
   if(code==='E08000009')return 'These dates are estimated from the council’s weekday. The bin type is unknown. Christmas Day and New Year’s Day are omitted because replacement dates depend on the bin.';

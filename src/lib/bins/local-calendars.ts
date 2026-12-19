@@ -1,3 +1,10 @@
+import {derbyshireOptions} from './adapters/north-east-derbyshire';
+import {prestonChoices} from './adapters/preston';
+import {derryOptions} from './adapters/derry-strabane';
+import {fyldeChoices} from './adapters/fylde';
+import {bucksOptions} from './adapters/bucks-festive';
+import {gardenOptions} from './adapters/rbkc-garden';
+import {roundOptions} from './adapters/alternating-rounds';
 import {londonDateKey} from './collection-time';
 import {cityOptions} from './adapters/city-of-london';
 import {standardWeeks} from './adapters/standard-weeks';
@@ -12,7 +19,21 @@ import type {Option} from './adapters/printed-options';
 
 // Bundled calendar options only. No live household provider, account or
 // property cache. Keep the identifiers used by the existing pickers.
+function displayed(options:Pick<Option,'choice'|'collections'>[]):Option[]{
+  return options.map(row=>({...row,address:row.choice.display}));
+}
 const calendars={
+  E07000038:{prefix:'ned26-',options:derbyshireOptions},
+  E07000123:{prefix:'pr26-',options:prestonChoices},
+  E07000119:{prefix:'fy26-',options:(pc:string,now:Date)=>displayed(fyldeChoices(pc,now))},
+  E07000090:{prefix:'E07000090-',options:(pc:string,now:Date)=>roundOptions('E07000090',pc,now)},
+  E06000060:{prefix:'bucks-',options:(pc:string,now:Date)=>displayed(bucksOptions(pc,now)
+    .map(({address,collections})=>({choice:address,collections})))},
+  E09000020:{prefix:'kc27-',options:(pc:string,now:Date)=>displayed(gardenOptions(pc,now)
+    .map(({address,collections})=>({choice:address,collections})))},
+  N09000005:{prefix:'ds26-',options:(pc:string,now:Date)=>derryOptions(pc,now).map(row=>({
+    ...row,address:row.choice.display+(row.choice.uprn.includes('/')?'':' round · Black and blue bins'),
+  }))},
   E09000001:{prefix:'city-',options:cityOptions},
   E07000137:{prefix:'reg26-E07000137-',options:standardWeeks.bind(null,'E07000137')},
   E06000006:{prefix:'reg26-E06000006-',options:standardWeeks.bind(null,'E06000006')},

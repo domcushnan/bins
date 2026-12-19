@@ -141,3 +141,39 @@ it.each([
   expect(localCalendar(code)!('ZZ1 1ZZ',new Date(expiry+'T12:00Z'))).toEqual([]);
   expect(state.db).not.toHaveBeenCalled();
 });
+
+it.each([
+  ['E07000038',10],['E07000123',10],['E07000119',40],['E07000090',20],
+  ['E06000060',15],['E09000020',2],['N09000005',20],
+] as const)('rebuilds every available %s option without using the directory',async(code,count)=>{
+  state.code=code;
+  const result=await (await addresses(request())).json();
+  const rows=localCalendar(code)!('ZZ1 1ZZ',new Date());
+  expect(result.next_step).toBe('choose');
+  expect(result.addresses).toHaveLength(count);
+  expect(new Set(rows.map(r=>r.choice.uprn)).size).toBe(count);
+  for(const {choice,collections,address} of rows){
+    const res=await schedule(request({uprn:choice.uprn}));
+    expect(res.status).toBe(200);
+    const data=await res.json();
+    expect(data.address).toEqual(address);
+    expect(data.collections).toEqual(withStandardContainers({gss_code:code,collections}).collections);
+    expect(collections.length).toBeGreaterThan(0);
+    expect(collections.every(c=>c.date>='2026-12-19' && c.dateSource)).toBe(true);
+  }
+  expect((await schedule(request({uprn:rows[0].choice.uprn+'-invalid'}))).status).toBe(400);
+  expect(state.db).not.toHaveBeenCalled();
+});
+
+it('keeps the last southern North East Derbyshire choice explicit and excludes expired options',async()=>{
+  state.code='E07000038';
+  vi.setSystemTime(new Date('2027-01-15T12:00Z'));
+  const data=await (await addresses(request())).json();
+  expect(data.next_step).toBe('choose');
+  expect(data.addresses).toHaveLength(1);
+  expect(data.addresses[0].uprn).toBe('ned26-B-Friday');
+  expect((await schedule(request({uprn:'ned26-A-Friday'}))).status).toBe(400);
+  vi.setSystemTime(new Date('2027-01-16T12:00Z'));
+  expect((await schedule(request({uprn:'ned26-B-Friday'}))).status).toBe(400);
+  expect(state.db).not.toHaveBeenCalled();
+});

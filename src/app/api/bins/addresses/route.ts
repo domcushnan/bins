@@ -79,7 +79,8 @@ export async function POST(req: NextRequest) {
   // a timetable ends, allow a replacement council lookup to take over.
   const calendar=body.propertyMap===true && !detail ? localCalendar(gss_code) : undefined;
   if(calendar){
-    const addresses=calendar(postcode,new Date()).map(row=>row.choice);
+    const area=gss_code==='E07000090' ? havantArea(postcode,lookup.match.latitude,lookup.match.longitude) : null;
+    const addresses=calendar(postcode,new Date()).map(({choice})=>area?{...choice,suggestedCalendar:area}:choice);
     if(addresses.length)return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
   }
   // The published calendar and all choices ship together. No property

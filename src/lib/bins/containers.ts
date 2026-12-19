@@ -10,7 +10,7 @@ export const southHamsRecycling:Container[]=[
 
 export const swatches = {
   black:'#1a1a1a', blue:'#1d4ed8', green:'#16a34a', brown:'#92400e', red:'#dc2626',
-  lilac:'#c8a2c8', purple:'#7c3aed', grey:'#6b7280', gray:'#6b7280', yellow:'#ca8a04', orange:'#ea580c',
+  'light grey':'#cbd5e1', lilac:'#c8a2c8', purple:'#7c3aed', grey:'#6b7280', gray:'#6b7280', yellow:'#ca8a04', orange:'#ea580c',
   white:'#e5e7eb', silver:'#9ca3af', aqua:'#19b8c2', burgundy:'#851e42', pink:'#db4787',
 };
 type Colour = keyof typeof swatches;
@@ -156,6 +156,34 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
     if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
     if(c.bin_type==='recycling' && c.colour==='burgundy')return [{kind:'bin',colour:'burgundy',contents:'Mixed recycling'}];
     if(c.bin_type==='garden' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Garden waste (subscribers only)'}];
+  }
+  // https://www.havant.gov.uk/bin-collections/need-new-bin
+  // https://www.havant.gov.uk/bin-collections/recycling/recycling-overview
+  if(code==='E07000090' && (c.dateSource==='estimate'||c.dateSource==='holiday')){
+    if(c.bin_type==='general')return [{kind:'bin',colour:'black',lid:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling')return [{kind:'bin',colour:'black',lid:'green',contents:'Recycling'}];
+    if(c.bin_type==='food')return [{kind:'bin',colour:null,contents:'Food waste'}];
+  }
+  if(code==='E09000020' && c.bin_type==='garden' && c.dateSource==='calendar')
+    return [{kind:'sack',colour:null,contents:'Garden waste for subscribers'}];
+  // https://new.fylde.gov.uk/resident/bins-recycling-and-rubbish/which-bin-do-i-use/
+  // https://new.fylde.gov.uk/resident/bins-recycling-and-rubbish/food-waste-collections/
+  if(code==='E07000119' && c.dateSource==='estimate'){
+    if(c.bin_type==='general' && c.colour==='green')return [{kind:'sack',colour:'green',contents:'General waste'}];
+    if(c.bin_type==='general' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'General waste'}];
+    if(c.bin_type==='food')return [{kind:'caddy',colour:'light grey',contents:'Food waste'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Mixed recycling'}];
+    if(c.bin_type==='recycling' && c.colour==='brown')return [{kind:'bin',colour:'brown',contents:'Paper and card'}];
+    if(c.bin_type==='recycling' && c.notes==='Recycling containers')return [
+      {kind:'bin',colour:'blue',alternative:{kind:'box',colour:'green'},contents:'Mixed recycling'},
+      {kind:'bin',colour:'brown',alternative:{kind:'sack',colour:'blue'},contents:'Paper and card'},
+    ];
+  }
+  // https://whenisbins.com/councils/north-east-derbyshire-district-council
+  if(code==='E07000038' && c.dateSource==='estimate'){
+    if(c.bin_type==='general')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='food')return [{kind:'caddy',colour:'brown',contents:'Food waste'}];
+    if(c.bin_type==='recycling')return [{kind:'bin',colour:'burgundy',contents:'Recycling'}];
   }
   // Only for the standard rounds explicitly selected by the resident.
   if(c.dateSource==='estimate'){
