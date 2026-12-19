@@ -1,5 +1,5 @@
 'use client';
-import {amershamPostcode,cities,binableArea,type BinableArea} from '@/lib/bins/binable-areas';
+import {southBucksTown,cities,binableArea,type BinableArea} from '@/lib/bins/binable-areas';
 import {calendarOutage,pauseNotice} from '@/lib/bins/client';
 import {recentDeviceSelection,savedAfterLookupFailure} from '@/lib/bins/device-calendar';
 import {useEffect,useState} from 'react';
@@ -108,7 +108,7 @@ export default function BinableLookup({weekdayOptions,suggestions:openHomes,save
           </label>
           {lookup?<p className="k-hint">Addresses from Brighton &amp; Hove City Council. Some flats and shared buildings may be missing. Manual entry is for houses.</p>:
           <p className="k-hint">Only some numbered homes are listed. If yours is missing, enter it manually.
-            <br/><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href={code==='E06000060'?'/bucks-north.py':'/numbered-buildings.py'}>Download the database build method</a>. {code==='E06000060' && <><a href={amershamPostcode(pc)?'/bucks-amersham.json':'/bucks-north.json'}>Address data</a> · <a href="/bucks-method.txt">Sources</a> </>}
+            <br/><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href={code==='E06000060'?'/bucks-north.py':'/numbered-buildings.py'}>Download the database build method</a>. {code==='E06000060' && <><a href={southBucksTown(pc)?'/bucks-south.json':'/bucks-north.json'}>Address data</a> · <a href="/bucks-method.txt">Sources</a> </>}
             Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.
             Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.</p>}
         </> : <>
@@ -120,7 +120,7 @@ export default function BinableLookup({weekdayOptions,suggestions:openHomes,save
           {manual?'Choose from the address list':'Enter my address manually'}
         </button>}
         {direct?<p className="k-hint">Check this address with Brighton &amp; Hove City Council. Only exact matches are shown. Dates may be reused for up to an hour.</p>:<>
-        {code==='E06000060' && <p className="k-hint">{amershamPostcode(pc)?'South':'North'} Buckinghamshire · Only some homes have dates. {weekdayOptions?'If yours is missing, use the weekday options below.':'Only dates returned for your selected address are available.'}</p>}
+        {code==='E06000060' && <p className="k-hint">{southBucksTown(pc)?'South':'North'} Buckinghamshire · Only some homes have dates. {weekdayOptions?'If yours is missing, use the weekday options below.':'Only dates returned for your selected address are available.'}</p>}
         {code==='E07000119' && <p className="k-hint">For standard wheeled bins in FY8. Food dates are missing. {weekdayOptions && 'For weekly sacks or food estimates, use the weekday options below.'}</p>}
         {code==='E09000010' && <p className="k-hint">Coverage is limited. Only rubbish and recycling dates outside the 25 December 2026 to 9 January 2027 holiday changes are shown.</p>}
         {code==='E07000225' && <p className="k-hint">An address on the list may have no calendar. We only show dates if the provider returns a matching address for Chichester District.</p>}

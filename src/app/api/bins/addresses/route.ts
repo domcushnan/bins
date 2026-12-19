@@ -1,4 +1,4 @@
-import {amershamPostcode,binableArea,brightonArea} from '@/lib/bins/binable-areas';
+import {southBucksTown,binableArea,brightonArea} from '@/lib/bins/binable-areas';
 import {rememberDirectory,directoryDeadline,timeoutSource,offeredRows} from '@/lib/bins/directory-timeout';
 import {independentPicker} from '@/lib/bins/map-codes';
 import {ducklingtonDay} from '@/lib/bins/west-oxfordshire-picker';
@@ -81,10 +81,10 @@ export async function POST(req: NextRequest) {
   // a timetable ends, allow a replacement council lookup to take over.
   const bucks=body.propertyMap===true && !detail && gss_code==='E06000060' && binableArea(gss_code,postcode);
   const calendar=body.propertyMap===true && !detail ? localCalendar(gss_code) : undefined;
-  // Amersham suggestions have no North GIS references. Keep the
+  // South Buckinghamshire suggestions have no North GIS references. Keep the
   // ordinary weekday picker as the fallback while it is available.
-  if(bucks && amershamPostcode(postcode) && (calendar||body.preferSuggestions===true)){
-    const homes:Record<string,string[]>=(await import('../../../../../public/bucks-amersham.json')).default;
+  if(bucks && southBucksTown(postcode) && (calendar||body.preferSuggestions===true)){
+    const homes:Record<string,string[]>=(await import('../../../../../public/bucks-south.json')).default;
     const addresses=calendar?.(postcode,new Date()).map(({choice})=>choice)??[];
     if(Object.hasOwn(homes,postcode) && (addresses.length||body.preferSuggestions===true))
       return NextResponse.json({supported:true,gss_code,council_name,addresses,suggestions:homes[postcode],next_step:'choose'});

@@ -11,7 +11,7 @@ import {nottinghamDates} from './nottingham-dates';
 import {hasMapLabels,numberedArea} from '@/lib/bins/map-codes';
 import {z} from 'zod';
 import {isMapArea} from './map-codes';
-import {amershamPostcode,binableArea,brightonArea,cities} from './binable-areas';
+import {southBucksTown,binableArea,brightonArea,cities} from './binable-areas';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinSchedule} from './types';
 
@@ -101,7 +101,7 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
       !s.address.endsWith(', '+s.postcode)||!/^\d+[a-z]? [^,]+, /i.test(s.address))return null;
     if(s.gss_code==='E06000060'){
       if(collections.some(c=>c.dateSource!=='calendar'))return null;
-      return {...s,collections:collections.map(c=>({...c,bucksArea:amershamPostcode(s.postcode)?'south' as const:'north' as const})),uprn:'',council:cities[s.gss_code]};
+      return {...s,collections:collections.map(c=>({...c,bucksArea:southBucksTown(s.postcode)?'south' as const:'north' as const})),uprn:'',council:cities[s.gss_code]};
     }
     if(s.gss_code==='S12000036'){
       // Recheck older copies before displaying a bin colour.

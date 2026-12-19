@@ -4,11 +4,11 @@ import {z} from 'zod';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinCollection} from './types';
 
-import {cities,amershamPostcode,codes,binableArea,brightonArea,petworthPostcode} from './binable-areas';
+import {cities,southBucksTown,codes,binableArea,brightonArea,petworthPostcode} from './binable-areas';
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
 const addressFields = z.object({
   code:z.enum(codes),
-  postcode:z.string().trim().toUpperCase().regex(/^(FY|HP|MK|EN|NG|NE|S|NR|CV|BN|EH|SO|PO|GU)\d{1,2} ?\d[A-Z]{2}$/),
+  postcode:z.string().trim().toUpperCase().regex(/^(FY|HP|MK|SL|EN|NG|NE|S|NR|CV|BN|EH|SO|PO|GU)\d{1,2} ?\d[A-Z]{2}$/),
   street:field.max(90).regex(/\p{L}/u),houseNumber:field.max(15).regex(/^\d+[a-zA-Z]?$/),
 });
 export const requestSchema=addressFields.extend({consent:z.literal(true)}).strict().refine(v=>binableArea(v.code,v.postcode));
@@ -24,7 +24,7 @@ export const brightonSearch=addressFields.pick({postcode:true}).extend({
 export function payload(input:z.infer<typeof requestSchema>){
   const zip=input.postcode.replace(' ','');
   const city=input.code==='E07000119'?'Lytham St Annes':input.code==='E07000225' && petworthPostcode(zip)?'Petworth':cities[input.code];
-  if(input.code==='E06000060')return {city:amershamPostcode(zip)?'Amersham':zip.startsWith('MK18')?'Buckingham':'Aylesbury',
+  if(input.code==='E06000060')return {city:southBucksTown(zip)??(zip.startsWith('MK18')?'Buckingham':'Aylesbury'),
     country:'GB',zip,street:input.street,houseNumber:input.houseNumber};
   return {city,country:'GB',zip,
     street:input.street,houseNumber:input.houseNumber};
@@ -55,9 +55,10 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const eastleigh=expected.city==='Eastleigh';
   const chichester=expected.city==='Chichester'||(expected.city==='Petworth' && petworthPostcode(expected.zip));
   const enfield=expected.city==='Enfield';
-  const south=expected.city==='Amersham';
+  const town=southBucksTown(expected.zip);
+  const south=expected.city==='Amersham'||expected.city==='High Wycombe'||expected.city==='Marlow';
   const bucks=south||expected.city==='Buckingham'||expected.city==='Aylesbury';
-  if(bucks && south!==amershamPostcode(expected.zip))return [];
+  if(south ? town!==expected.city : !!town)return [];
   if(bucks && !binableArea('E06000060',expected.zip))return [];
   const fylde=expected.city==='Lytham St Annes';
   if(fylde){
@@ -83,7 +84,7 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
     const recycling=new Set(collections.reusableMaterials?.dates);
     if(collections.paper?.dates.some(d=>!expired(d) && !recycling.has(d)))return [];
   }
-  // Amersham has separate containers. Only combine them on shared dates.
+  // South Buckinghamshire has separate containers. Only combine them on shared dates.
   const paperDays=new Set(south?collections.paper?.dates:[]);
   const mixedDays=new Set(south?collections.reusableMaterials?.dates:[]);
   // Brighton reports one recycling visit on shared dates.

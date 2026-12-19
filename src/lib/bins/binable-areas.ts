@@ -1,7 +1,11 @@
 import northUnits from './bucks-binable.json';
-import amershamUnits from './bucks-amersham-units.json';
-const amersham=new Set(amershamUnits);
-export function amershamPostcode(pc:string){return amersham.has(pc.toUpperCase().replace(/\s/g,''));}
+import southUnits from './bucks-south-units.json';
+const southBucks=new Set(southUnits);
+export function southBucksTown(pc:string){
+  const zip=pc.toUpperCase().replace(/\s/g,'');
+  if(!southBucks.has(zip))return undefined;
+  return zip.startsWith('HP12')?'High Wycombe':zip.startsWith('SL7')?'Marlow':'Amersham';
+}
 // Only open North labels in the Aylesbury and Buckingham postal districts.
 const northBucks=new Set(northUnits);
 export const codes=['E07000119','E06000060','E09000010','E07000225','E07000086','S12000036','E06000043','E06000018','E08000021','E08000039','E07000219','E07000148'] as const;
@@ -40,9 +44,9 @@ export function binableArea(code:string,postcode:string):code is BinableArea{
   if(code==='E07000086')return /^SO5[03]\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
   const compact=postcode.toUpperCase().replace(/\s/g,'');
   if(code==='E09000010')return /^EN[12]\d[A-Z]{2}$/.test(compact);
-  if(code==='E06000060')return northBucks.has(compact)||amershamPostcode(compact);
+  if(code==='E06000060')return northBucks.has(compact)||!!southBucksTown(compact);
   if(code==='E07000119')return /^FY8\d[A-Z]{2}$/.test(compact);
-  if(/^(EN|HP|MK|FY)/.test(compact))return false;
+  if(/^(EN|HP|MK|SL|FY)/.test(compact))return false;
   if(code==='E07000225'){
     // Witterings and Petworth are not covered by a district-wide check.
     return /^PO19\d[A-Z]{2}$/.test(compact) ||

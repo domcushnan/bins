@@ -15,6 +15,7 @@ p.add_argument('pbf',type=Path)
 p.add_argument('onsud',type=Path)
 p.add_argument('areas',type=Path)
 p.add_argument('--amersham',action='store_true',help='Only South HP6 and HP7 labels, without property references')
+p.add_argument('--south',action='store_true',help='Selected South postal towns, without property references')
 args=p.parse_args()
 args.code='E06000060'
 source=json.loads(args.boundary.read_text())
@@ -38,7 +39,7 @@ with zipfile.ZipFile(args.archive) as archive:
                 points[round(float(lat)*1000000),round(float(lon)*1000000)].add(int(key))
 # Include shared coordinates as blockers when testing a footprint.
 rows=[(y,x,str(ref)) for (y,x),ids in sorted(points.items()) for ref in sorted(ids)]
-units=set(json.loads(args.areas.read_text())['south' if args.amersham else 'north'].split())
+units=set(json.loads(args.areas.read_text())['south' if args.amersham or args.south else 'north'].split())
 directory={}
 with zipfile.ZipFile(args.onsud) as archive:
  for row in archive.open('Data/ONSUD_E128_SEP_2026_SE.csv'):
@@ -92,6 +93,7 @@ def join(pbf,rows):
  return out
 out=join(args.pbf,rows)
 assert len({ref for group in out.values() for _,ref in group})==sum(map(len,out.values()))
-if args.amersham:
- out={pc:[label for label,_ in rows] for pc,rows in out.items() if pc.startswith(('HP6 ','HP7 '))}
+if args.amersham or args.south:
+ districts=('HP6 ','HP7 ') if args.amersham else ('HP6 ', 'HP7 ', 'HP12 ', 'SL7 ')
+ out={pc:[label for label,_ in rows] for pc,rows in out.items() if pc.startswith(districts)}
 args.output.write_text(json.dumps(out,separators=(',',':')))

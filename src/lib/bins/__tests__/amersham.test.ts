@@ -2,8 +2,8 @@ import {it,expect} from 'vitest';
 import {binableEvents,payload,requestSchema} from '../binable';
 import {collectionLabel} from '../collection-label';
 import {standardContainers} from '../containers';
-import homes from '../../../../public/bucks-amersham.json';
-import units from '../bucks-amersham-units.json';
+import homes from '../../../../public/bucks-south.json';
+import units from '../bucks-south-units.json';
 import areas from '../bucks-areas.json';
 import {readCopy} from '../device-calendar';
 const code='E06000060',postcode='HP6 5DD',now=new Date('2026-12-19T10:00Z');
@@ -12,25 +12,27 @@ const address=payload(input);
 const visit={dates:['2026-12-29']},recycling={dates:['2027-01-05']};
 const collections={paper:recycling,bio:visit,residualWaste:visit,reusableMaterials:recycling,toxic:recycling};
 const reply={provider:{name:'Buckinghamshire Council'},address,collections};
-it('only offers the open South labels and posts a numbered address in Amersham',()=>{
+it('only offers the open South labels and posts a numbered address with the correct postal town',()=>{
   expect(units).toEqual(Object.keys(homes).map(pc=>pc.replace(' ','')));
   const south=new Set(areas.south.split(' '));
   let n=0;
   for(const [pc,labels] of Object.entries(homes)){
     const zip=pc.replace(' ','');
     expect(south.has(zip)).toBe(true);
-    expect(pc).toMatch(/^HP[67] /);
+    expect(pc).toMatch(/^(HP[67]|HP12|SL7) /);
     expect(new Set(labels).size).toBe(labels.length);
     for(const label of labels){
       const [houseNumber,...parts]=label.split(' ');
       const street=parts.join(' ');
       const data=requestSchema.parse({...input,postcode:pc,houseNumber,street});
-      expect(payload(data)).toEqual({city:'Amersham',country:'GB',street,houseNumber,zip});
+      expect(payload(data)).toEqual({city:pc.startsWith('HP12 ')?'High Wycombe':pc.startsWith('SL7 ')?'Marlow':'Amersham',country:'GB',street,houseNumber,zip});
       n++;
     }
   }
-  expect(n).toBe(1287);
+  expect(n).toBe(2472);
   expect(requestSchema.safeParse({...input,consent:false}).success).toBe(false);
+  const mismatch={...address,city:'High Wycombe'};
+  expect(binableEvents({...reply,address:mismatch},mismatch,now)).toEqual([]);
   const wrong={...address,city:'Aylesbury'};
   expect(binableEvents({...reply,address:wrong},wrong,now)).toEqual([]);
 });
