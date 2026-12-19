@@ -14,22 +14,28 @@ function ProviderNotice() {
 export default function NorthMap(props:Props) {
   const [byNumber,setByNumber] = useState(false);
   const [value,setValue] = useState('');
+  const [review,setReview]=useState<string>();
   const [mapOnly,setMapOnly]=useState(false);
   const homes=props.choices.filter(a=>a.uprn.startsWith('pm-') && a.display.endsWith(', '+a.postcode))
-    .sort((a,b)=>a.display.localeCompare(b.display,'en-GB',{numeric:true}));
+    .sort((a,b)=>Number(!!a.postcodeConflict)-Number(!!b.postcodeConflict) || a.display.localeCompare(b.display,'en-GB',{numeric:true}));
   const match = offeredPoint(props.choices,value);
   if (!props.providerArea && props.choices[0]?.uprn.startsWith('na-'))return <NorthHomes {...props}/>;
   if (!props.providerArea) return <PointMap {...props}/>;
   if(homes.length && !mapOnly)return <section>
     <h2 className="k-section-title">Which address?<small>Open map labels may be missing or wrong. Choose only an exact match. You can also choose your home on the map.</small></h2>
-    <button className="k-link" type="button" onClick={()=>setMapOnly(true)}>Use the map or a property reference instead</button>
+    <button className="k-link" type="button" onClick={()=>{setReview(undefined);setMapOnly(true);}}>Use the map or a property reference instead</button>
     <p className="k-hint">If Bins has no saved council dates, choosing an address sends the property reference and postcode to UK Bin Day.
-      {' '}<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a> · <a download href="/postcode-buildings.json">Additional building data</a> · <a download href="/postcode-buildings.py">Build method for additional data</a>.
+      {' '}<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a> · <a download href="/postcode-buildings.json">Additional building data</a> · <a download href="/postcode-buildings.py">Build method for additional data</a> · <a download href="/map-postcode-labels.json">Postcode matches</a> · <a download href="/map-postcode-labels.py">Match method</a>.
       {/(Dumfries|East Lothian|South Ayrshire|Fife)/.test(props.providerArea) && <> <a download href="/scottish-address-nodes.json">Additional Scottish address data</a>. </>}
       {props.providerArea.includes('East Renfrewshire') && <> <a download href="/east-renfrewshire-nodes.json">East Renfrewshire address data</a>. </>}
       Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
     <div className="k-card k-addresses">{homes.map(a=>
-      <button type="button" key={a.uprn} className="k-address" onClick={()=>props.select(a)}>{a.display}</button>
+      <button type="button" key={a.uprn} className="k-address" onClick={()=>{
+        if(!a.postcodeConflict)return props.select(a);
+        setByNumber(false);
+        setReview(a.uprn);
+        setMapOnly(true);
+      }}><span>{a.display}{a.postcodeConflict && <small style={{display:'block'}}>Postcode differs in the directory · Check on map</small>}</span></button>
     )}</div>
   </section>;
   return <section>
@@ -49,7 +55,7 @@ export default function NorthMap(props:Props) {
       <ProviderNotice />
       <button type="button" className="k-btn" disabled={!match}
         onClick={()=>match && props.select(match)}>Show bin days for this UPRN</button>
-    </div> : <PointMap {...props}/>}
+    </div> : <PointMap {...props} highlight={review}/>}
   </section>;
 }
 
@@ -76,7 +82,7 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel,hig
   const overview=useRef<(()=>void)|null>(null);
   const host=useRef<HTMLDivElement>(null);
   const initial=useRef(highlight);
-  const [expanded,setExpanded]=useState(false);
+  const [expanded,setExpanded]=useState(()=>!!highlight && choices.some(c=>c.uprn===highlight && c.postcodeConflict));
   const matched=choices.filter(c=>c.point?.postcodeMatch).length;
   const narrow=!expanded && matched>0 && matched<choices.length;
   const wide=choices.some(c=>c.point?.distant);
@@ -162,6 +168,8 @@ function PointMap({choices,select,manual,fallback,providerArea,fallbackLabel,hig
     {failed && <p role="alert">Some map details could not load. Only continue if you can identify your building.</p>}
     {chosen!==undefined && choices[chosen].uprn.startsWith('na-') && choices[chosen].display.endsWith(', '+choices[chosen].postcode) &&
       <p className="k-hint" role="status">Check the orange point for {choices[chosen].display}. If the point is wrong, select your building instead.</p>}
+    {chosen!==undefined && choices[chosen].postcodeConflict &&
+      <p role="status">The postcode directory lists this point under another postcode. Check the orange point for {choices[chosen].display} before continuing.</p>}
     {providerArea && <ProviderNotice />}
     {chosen!==undefined && <button ref={confirmPoint} type="button" className="k-btn" style={{marginTop:14}} onClick={()=>select(choices[chosen])}>Show bin days for the orange point</button>}
     <p className="k-hint">{narrow?matched:choices.length} locations shown. {matched>0 && <>Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026. </>}Contains OS data © Crown copyright and database right 2026. {manual||providerArea?'Source: Office for National Statistics licensed under the Open Government Licence v.3.0.':'North Ayrshire Council. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.'} <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>

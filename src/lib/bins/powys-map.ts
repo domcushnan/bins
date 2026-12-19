@@ -184,6 +184,7 @@ const labelledSources={
 };
 const mapBuildings:Partial<Record<LabelledMap,Record<string,[string,string,string][]>>>={};
 let supplemental:typeof mapBuildings|undefined;
+let directoryLabels:typeof mapBuildings|undefined;
 let scottishNodes:typeof mapBuildings|undefined;
 let eastNodes:Record<string,[string,string,string][]>|undefined;
 async function postcodeLabels(area:LabelledMap,postcode:string){
@@ -202,6 +203,10 @@ async function postcodeLabels(area:LabelledMap,postcode:string){
     additions=scottishNodes?.[area]?.[postcode];
   }
   for(const [n,street,id] of additions??[]){
+    if(!labels.has(id))labels.set(id,n+' '+street+', '+postcode);
+  }
+  directoryLabels??=JSON.parse((await import('../../../public/map-postcode-labels.json')).default.buildings);
+  for(const [n,street,id] of directoryLabels?.[area]?.[postcode]??[]){
     if(!labels.has(id))labels.set(id,n+' '+street+', '+postcode);
   }
   return labels;
@@ -264,8 +269,11 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
     const dy=(y/1e6-latitude)*111200;
     if(dy>3000)break;
     const distance=Math.hypot(dy,(x/1e6-longitude)*scale);
-    if(distance<=3000) nearby.push({distance,y,x,id,
-      postcodeMatch:target!==undefined && directory?.ids.readUInt16LE(i/3*2)===target});
+    if(distance>3000)continue;
+    const directoryCode=directory?.ids.readUInt16LE(i/3*2);
+    nearby.push({distance,y,x,id,
+      differentPostcode:!!directoryCode && directoryCode!==target,
+      postcodeMatch:target!==undefined && directoryCode===target});
   }
   const extra=target && hasMapLabels(match.gss_code)?await postcodeLabels(match.gss_code,postcode):null;
   const labels=hasMapLabels(match.gss_code)?await mapLabels(match.gss_code,postcode):null;
@@ -300,7 +308,8 @@ export async function mapPoints(match:PostcodeMatch):Promise<BinAddress[]>{
     }
   }
   const offers:BinAddress[]=included
-    .map(({y,x,id,postcodeMatch})=>({
+    .map(({y,x,id,postcodeMatch,differentPostcode})=>({
+      ...(differentPostcode && labels?.has(String(id))?{postcodeConflict:true}:{}),
       postcode,uprn:'pm-'+id,display:labels?.get(String(id))??(postcodeMatch?extra?.get(String(id)):undefined)??'Selected property near '+postcode,
       point:{...(postcodeMatch?{postcodeMatch:true}:{}),lat:y/1e6,lng:x/1e6,centreLat:latitude,centreLng:longitude},
     }));

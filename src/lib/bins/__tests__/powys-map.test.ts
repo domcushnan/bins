@@ -702,7 +702,8 @@ it('excludes the isolated Welshpool tag absent from the council picker',async()=
   const nearby=await mapPoints({...place,postcode:'ZZ1 1ZZ'});
   expect(nearby).toHaveLength(250);
   expect(homes.slice(0,250).map(h=>h.uprn)).toEqual(nearby.map(h=>h.uprn));
-  expect(homes.filter(h=>h.display.endsWith(', '+place.postcode))).toHaveLength(31);
+  // 31 existing labels and two directory matches confirmed in the council picker.
+  expect(homes.filter(h=>h.display.endsWith(', '+place.postcode))).toHaveLength(33);
   expect(homes).toHaveLength(250);
   expect(new Set(homes.map(h=>h.uprn)).size).toBe(homes.length);
 });

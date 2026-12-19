@@ -602,3 +602,11 @@ Use a numbered residential footprint with a single interior property
 reference and matching authority and postcode in ONSUD. Count shared
 coordinates before deciding whether the footprint is unique. The checked
 MY BIN.DAY calendar labels are built separately without --enfield-homes.
+
+### Additional directory matches, 19 December 2026
+
+Run `python3 public/map-postcode-labels.py /path/to/ONSPD_NOV_2026_UK.zip` from the repository root after building the layers above. The downloadable ODbL derivative in public/map-postcode-labels.json contains 1,916 candidates in 331 postcodes across 23 authorities. The source credits above apply. No council or provider responses enter this file.
+
+A numbered OpenStreetMap label can carry a different postcode from the September ONSUD record of its OS Open UPRN point. Require unique reference, unique destination number, no occupied number in the destination, two other numbers on the same street in that directory unit and one within six numbers. Require an active November ONSPD small-user unit with grid quality 1 in the same authority. The picker requires a matching directory point at runtime. The original postcode list retains disputed labels with a warning and map review. A pin can represent a different entrance or building. These are suggestions, never proof of a collection round.
+
+Offline checks found all 1,916 distinct points in the picker. Powys independently matched number, street and reference for one candidate each at SY10 0LF, SY21 7QT and SY21 7QL, and both additions at SY21 7TG. No property references or individual schedules are included in this evidence.

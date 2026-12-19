@@ -88,3 +88,25 @@ it.each([
   expect(added.every(c=>c.point?.postcodeMatch && !c.display.includes(','))).toBe(true);
   expect(nearby.every(c=>!c.point?.distant && !c.point?.postcodeMatch)).toBe(true);
 });
+
+it.each([
+  ['SY10 0LF','W06000023',52.823657,-3.29696,16],
+  ['SY21 7QT','W06000023',52.665124,-3.141561,12],
+  ['SY21 7QL','W06000023',52.665402,-3.143505,8],
+  ['CF33 6EB','W06000013',51.52739,-3.673694,40],
+] as const)('shows corroborated labels on exact directory matches in %s',async(postcode,gss_code,latitude,longitude,count)=>{
+  const rows=await mapPoints({...place,postcode,gss_code,latitude,longitude});
+  const named=rows.filter(r=>r.display.endsWith(', '+postcode));
+  expect(named).toHaveLength(count);
+  expect(new Set(named.map(r=>r.uprn)).size).toBe(count);
+  expect(named.every(r=>r.point?.postcodeMatch && !r.postcodeConflict)).toBe(true);
+});
+
+it('marks conflicting Bridgend labels for review and preserves property identity',async()=>{
+  const area={...place,gss_code:'W06000013'};
+  const old=await mapPoints({...area,postcode:'CF33 6DY',latitude:51.528055,longitude:-3.674959});
+  const revised=await mapPoints({...area,postcode:'CF33 6EB',latitude:51.52739,longitude:-3.673694});
+  const flagged=old.filter(r=>r.postcodeConflict);
+  expect(flagged).toHaveLength(40);
+  expect(flagged.every(r=>!r.point?.postcodeMatch && revised.some(v=>v.uprn===r.uprn && v.point?.postcodeMatch))).toBe(true);
+});
