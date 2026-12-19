@@ -1,10 +1,15 @@
 """Build city-blocks.json locally with Python, osmium and the Greater London
 extract from https://download.geofabrik.de/europe/united-kingdom/england/greater-london.html
-Run python city-blocks.py greater-london.osm.pbf > city-blocks.json
+Run python city-blocks.py greater-london.osm.pbf ons.zip > city-blocks.json
 © OpenStreetMap contributors, https://www.openstreetmap.org/copyright (ODbL).
+Use the November 2026 ONS Postcode Directory (OGL v3.0).
+Contains OS data and National Statistics data © Crown copyright and database right 2026.
 Only named apartment buildings on reviewed City estates. Never infer a
 postcode from a nearby building or assume every flat has cupboard service.
 """
+import csv
+import io
+import zipfile
 import json
 import osmium
 import re
@@ -36,4 +41,59 @@ for o in osmium.FileProcessor(sys.argv[1]).with_filter(osmium.filter.KeyFilter('
             raise ValueError('Review new postcode')
         if directory.setdefault(pc, [name, estate]) != [name, estate]:
             raise ValueError('Ambiguous building')
+
+# Supplement explicit tags only where a precise postcode centre falls
+# inside one reviewed residential way. This is a suggestion to confirm.
+# https://www.cityoflondon.gov.uk/services/barbican-estate/barbican-estate-resident-information-pack/barbican-estate-service-charges-by-block
+barbican = {
+    34038670: 'Speed House',
+    34038671: 'Andrewes House',
+    34038672: 'Willoughby House',
+    34038673: 'Gilbert House',
+    34038676: 'Defoe House',
+    34038677: 'Thomas More House',
+    34038678: 'Mountjoy House',
+    34038679: 'Seddon House',
+    34038683: 'Shakespeare Tower',
+    34038684: 'Cromwell Tower',
+    34038685: 'Lauderdale Tower',
+    34039995: 'Ben Jonson House',
+    34039996: 'Breton House',
+    34040001: 'Bryer Court',
+    91973940: 'John Trundle Court',
+    257777649: 'Bunyan Court',
+}
+polygons = {}
+for way in osmium.FileProcessor(sys.argv[1]).with_locations().with_filter(osmium.filter.KeyFilter('building')):
+    if not way.is_way() or way.id not in barbican:
+        continue
+    name = barbican[way.id]
+    if not way.is_closed() or (way.tags.get('name') or way.tags.get('addr:housename')) != name or way.tags['building'] != 'apartments':
+        raise ValueError(f'Review building {name}')
+    polygons[name] = [(n.lon, n.lat) for n in way.nodes]
+if len(polygons) != len(barbican):
+    raise ValueError('Missing building')
+
+
+def inside(x, y, polygon):
+    crossings = sum(
+        (b > y) != (d > y) and x < a + (y - b) * (c - a) / (d - b)
+        for (a, b), (c, d) in zip(polygon, polygon[1:])
+    )
+    return crossings % 2 == 1
+
+
+with zipfile.ZipFile(sys.argv[2]) as archive:
+    with archive.open('Data/multi_csv/ONSPD_NOV_2026_UK_EC.csv') as raw:
+        for row in csv.DictReader(io.TextIOWrapper(raw, encoding='utf-8-sig')):
+            pc = row['pcds']
+            if (not pc.startswith('EC2Y 8') or row['doterm'] or row['lad26cd'] != 'E09000001'
+                    or row['usrtypind'] != '0' or row['gridind'] != '1'):
+                continue
+            hits = [name for name, polygon in polygons.items()
+                    if inside(float(row['long']), float(row['lat']), polygon)]
+            if len(hits) == 1:
+                suggestion = [hits[0], 'barbican']
+                if directory.setdefault(pc, suggestion) != suggestion:
+                    raise ValueError(f'Conflicting map data for {pc}')
 print(json.dumps(directory, sort_keys=True, indent=2))

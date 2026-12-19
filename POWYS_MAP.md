@@ -365,15 +365,23 @@ selected option against the open map again, and review service dates and
 attribution before updating the bundle and the coverage window. Never
 commit the worker profile or raw picker. The hosted council form stays off.
 
-### City of London blocks, 18 December 2026
+### City of London blocks, 19 December 2026
 
 The [building script](public/city-blocks.py) reads the Greater London
-Geofabrik extract. See the [21 postcode associations](public/city-blocks.json).
+Geofabrik extract. It combines 21 explicit postcode tags with 29 further
+suggestions from November 2026 ONSPD small-user postcode centres within
+reviewed Barbican apartment outlines. Only EC2Y 8 points with grid quality
+1 inside a single reviewed footprint qualify for this second step.
+A postcode can span buildings. Confirm the standard service before use,
+as the [estate guidance](https://www.cityoflondon.gov.uk/services/barbican-estate/barbican-estate-resident-information-pack/barbican-estate-cleaning-and-refuse-collection)
+warns of local variations. Contains OS data and National Statistics data
+© Crown copyright and database right 2026 (OGL v3.0).
+See the [50 postcode associations](public/city-blocks.json).
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
-All 21 were checked against E09000001 via Postcodes.io.
+All 50 were checked against E09000001 via Postcodes.io.
 
-Cromwell Tower follows the Barbican timetable, Petticoat Tower follows
+The 16 reviewed Barbican blocks use the Barbican timetable, Petticoat Tower follows
 Middlesex Street, and nine named Golden Lane blocks use that estate’s
 doorstep collections. The resident confirms the block. No flat number
 or address lookup is required. The six existing choices remain available

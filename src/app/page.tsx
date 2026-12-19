@@ -590,6 +590,8 @@ export default function BinsPage() {
                 ? 'North East Derbyshire · Christmas week only. Choose the area on your printed calendar and your usual weekday. Only upcoming rounds are listed. We can’t check your address. If unsure, don’t guess.'
                 : stage.gssCode==='N09000005' && !privateFile
                 ? 'Derry and Strabane · Choose the normal weekday for your black and blue bins. We can’t check your address. Only choose a day you know.'
+                : cityBlock && stage.addresses[0]?.uprn.endsWith('-barbican')
+                ? 'Is this your building? Choose it for estimated dates only if you use the standard weekday refuse cupboard service. Some blocks have different arrangements.'
                 : cityBlock
                 ? 'Choose your building for estimated collection dates from the estate timetable. You don’t need your flat number.'
                 : stage.gssCode===CITY_CODE && !privateFile
@@ -758,7 +760,7 @@ export default function BinsPage() {
             </>}
             {cityBlock && <>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.slice(1)})}>Choose a different estate or service</button>
-              <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/city-blocks.json">Building data</a> · <a download href="/city-blocks.py">Method</a></p>
+              <p className="k-hint">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/city-blocks.json">Building data</a> · <a download href="/city-blocks.py">Method</a>. Contains OS data and National Statistics data © Crown copyright and database right 2026.</p>
             </>}
             {!privateFile && (stage.addresses[0]?.uprn.startsWith('ip27-home-') || stage.addresses[0]?.uprn.startsWith('shr-home-') || stage.addresses[0]?.uprn.startsWith('bwd-home-')) && <>
               <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Database build method</a>. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>

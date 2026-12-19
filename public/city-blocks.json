@@ -79,8 +79,124 @@
     "Basterfield House",
     "golden"
   ],
+  "EC2Y 8AE": [
+    "Ben Jonson House",
+    "barbican"
+  ],
+  "EC2Y 8AT": [
+    "Speed House",
+    "barbican"
+  ],
+  "EC2Y 8AU": [
+    "Speed House",
+    "barbican"
+  ],
+  "EC2Y 8AX": [
+    "Andrewes House",
+    "barbican"
+  ],
+  "EC2Y 8AY": [
+    "Andrewes House",
+    "barbican"
+  ],
+  "EC2Y 8BA": [
+    "Andrewes House",
+    "barbican"
+  ],
+  "EC2Y 8BD": [
+    "Gilbert House",
+    "barbican"
+  ],
+  "EC2Y 8BL": [
+    "Willoughby House",
+    "barbican"
+  ],
+  "EC2Y 8BN": [
+    "Willoughby House",
+    "barbican"
+  ],
+  "EC2Y 8BP": [
+    "Mountjoy House",
+    "barbican"
+  ],
+  "EC2Y 8BT": [
+    "Thomas More House",
+    "barbican"
+  ],
+  "EC2Y 8BU": [
+    "Thomas More House",
+    "barbican"
+  ],
+  "EC2Y 8BX": [
+    "Seddon House",
+    "barbican"
+  ],
+  "EC2Y 8BY": [
+    "Lauderdale Tower",
+    "barbican"
+  ],
   "EC2Y 8DD": [
     "Cromwell Tower",
+    "barbican"
+  ],
+  "EC2Y 8DE": [
+    "Bryer Court",
+    "barbican"
+  ],
+  "EC2Y 8DH": [
+    "Bunyan Court",
+    "barbican"
+  ],
+  "EC2Y 8DJ": [
+    "John Trundle Court",
+    "barbican"
+  ],
+  "EC2Y 8DL": [
+    "Ben Jonson House",
+    "barbican"
+  ],
+  "EC2Y 8DN": [
+    "Defoe House",
+    "barbican"
+  ],
+  "EC2Y 8DQ": [
+    "Breton House",
+    "barbican"
+  ],
+  "EC2Y 8DR": [
+    "Shakespeare Tower",
+    "barbican"
+  ],
+  "EC2Y 8NA": [
+    "Lauderdale Tower",
+    "barbican"
+  ],
+  "EC2Y 8NB": [
+    "Cromwell Tower",
+    "barbican"
+  ],
+  "EC2Y 8ND": [
+    "Defoe House",
+    "barbican"
+  ],
+  "EC2Y 8NE": [
+    "John Trundle Court",
+    "barbican"
+  ],
+  "EC2Y 8NH": [
+    "Ben Jonson House",
+    "barbican"
+  ],
+  "EC2Y 8NJ": [
+    "Shakespeare Tower",
+    "barbican"
+  ],
+  "EC2Y 8NQ": [
+    "Ben Jonson House",
+    "barbican"
+  ],
+  "EC2Y 8PQ": [
+    "Breton House",
     "barbican"
   ]
 }
