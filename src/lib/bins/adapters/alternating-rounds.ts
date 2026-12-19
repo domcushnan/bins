@@ -1,3 +1,4 @@
+import {havantOptions} from './havant-options';
 import {rutlandOptions} from './rutland';
 import {createHash} from 'node:crypto';
 import wightLabels from '../../../../public/wight-open.json';
@@ -31,20 +32,13 @@ import {londonDateKey} from '../collection-time';
 type Code=ResidentCode|'E08000023'|'E07000090'|'E06000017'|'E06000046';
 const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 const dayMs=86400000;
-const anchor=Date.parse('2026-12-07'); // Havant North rubbish week
-// https://www.havant.gov.uk/media/12164/download?inline
-const shared:Record<string,string>={
-  '2026-12-28':'2026-12-29','2026-12-29':'2026-12-30','2026-12-30':'2026-12-31',
-  '2026-12-31':'2027-01-02','2027-01-01':'2027-01-04','2027-01-04':'2027-01-05',
-  '2027-01-05':'2027-01-06','2027-01-06':'2027-01-07','2027-01-07':'2027-01-08',
-  '2027-01-08':'2027-01-09',
-};
+const anchor=Date.parse('2026-12-07');
 // https://westbridgfordwire.com/christmas-and-new-year-bin-collections-2026-in-nottingham-and-nottinghamshire/
 const early={
   '2026-12-21':'2026-12-19','2026-12-22':'2026-12-21','2026-12-23':'2026-12-22',
   '2026-12-24':'2026-12-23','2026-12-25':'2026-12-24','2027-01-01':'2027-01-02',
 };
-const changes:Record<Exclude<Code,'E06000017'>,Record<string,string>>={
+const changes:Record<Exclude<Code,'E06000017'|'E07000090'>,Record<string,string>>={
   // https://www.iow.gov.uk/article/4954/Christmas-2026-waste-and-recycling-wrapped-up
   E06000046:{'2026-12-25':'2026-12-27','2027-01-01':'2027-01-02'},
   E07000172:early,E07000173:early,
@@ -60,7 +54,6 @@ const changes:Record<Exclude<Code,'E06000017'>,Record<string,string>>={
   E08000021:{'2026-12-25':'2026-12-27','2027-01-01':'2027-01-02'},
   // South Tyneside council notice 32055 and matching Friday property feed.
   E08000023:{'2026-12-25':'2026-12-28','2027-01-01':'2027-01-04'},
-  E07000090:{...shared,'2026-12-25':'2026-12-28'},
 };
 
 // Only use an offline picker, never a submission-capable property adapter.
@@ -188,11 +181,11 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
 export function roundOptions(code:Code,postcode:string,now=new Date()){
   const today=londonDateKey(now);
   if(code==='E06000017')return rutlandOptions(postcode,today);
+  if(code==='E07000090')return havantOptions(postcode,today);
   const week=Math.floor((Date.parse(today)-anchor)/(7*dayMs));
   const info=residentInfo(code);
   const south=code==='E08000023';
   const island=code==='E06000046';
-  const havant=code==='E07000090';
   // Use a single matched round only for the exact open address. The weekly
   // caddy was absent from the property result and remains an estimate.
   const check=island && today>='2026-12-18' && Object.hasOwn(wightChecks,postcode)
@@ -220,7 +213,7 @@ export function roundOptions(code:Code,postcode:string,now=new Date()){
           colour:info?(waste?info.waste:info.mixed):south?(waste?'grey':'blue'):island?(waste?'unknown':'green'):'unknown',dateSource:island||date===normal?'estimate':'holiday'});
       }
       if(!previous || !visits.length) continue;
-      for(const food of (info||south)?[false]:havant?[false,true]:[true]){
+      for(const food of (info||south)?[false]:[true]){
         const collections:BinCollection[]=[];
         for(const visit of visits){
           collections.push(visit);
@@ -238,10 +231,9 @@ export function roundOptions(code:Code,postcode:string,now=new Date()){
           }
           collections.splice(12); // Manual options keep their six-week horizon.
         }
-        const display=day+' · '+previous+(havant && food?' · With food waste':'');
+        const display=day+' · '+previous;
         const uprn=[code,postcode.toUpperCase().replace(/\s/g,''),i,parity,food?'food':'bins'].join('-');
-        const area=havant?(parity===0?'North':'South')+' calendar · ':'';
-        const address=area+day+' · '+(food?'including food waste':'rubbish and recycling');
+        const address=day+' · '+(food?'including food waste':'rubbish and recycling');
         result.push({choice:{postcode,uprn,display},address,collections});
       }
     }

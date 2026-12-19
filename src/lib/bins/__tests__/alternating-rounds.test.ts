@@ -177,3 +177,19 @@ it('retains saved green selections when only the other colour remains in March',
   expect(last).toHaveLength(6);
   expect(last.flatMap(o=>o.collections).filter(c=>c.bin_type==='garden')).toHaveLength(2);
 });
+
+it('keeps the Havant printed week when a Friday moves into another service week',()=>{
+  const options=roundOptions(havant,'PO9 3JP',new Date('2026-12-28T09:00Z'));
+  const friday=options.find(r=>r.choice.uprn.endsWith('-4-0-food'))!;
+  expect(friday.collections).toHaveLength(24);
+  expect(friday.collections.slice(0,6).map(c=>[c.date,c.usualDate,c.bin_type])).toEqual([
+    ['2026-12-28','2026-12-25','general'],['2026-12-28','2026-12-25','food'],
+    ['2027-01-04','2027-01-01','recycling'],['2027-01-04','2027-01-01','food'],
+    ['2027-01-09','2027-01-08','general'],['2027-01-09','2027-01-08','food'],
+  ]);
+  expect(friday.collections.slice(6).every(c=>c.dateSource==='estimate'&&!c.usualDate)).toBe(true);
+  const monday=options.find(r=>r.choice.uprn.endsWith('-0-0-bins'))!;
+  expect(monday.collections[0]).toMatchObject({date:'2026-12-29',usualDate:'2026-12-28',bin_type:'recycling'});
+  expect(roundOptions(havant,'PO9 3JP',new Date('2027-12-17')).map(o=>o.collections.length)).toEqual([1,2,1,2]);
+  expect(roundOptions(havant,'PO9 3JP',new Date('2027-12-18'))).toEqual([]);
+});
