@@ -566,7 +566,7 @@ export default function BinsPage() {
                   ? 'Choose a date when both recycling containers were due. Only for homes alternating recycling and general waste.'
                   : 'Choose a blue bin date. Only for homes alternating blue and general waste bins.'} Estimates for regular rounds with weekly food only. No dates from 19 December to 10 January. If unsure, don’t guess.</>
                 : stage.addresses[0]?.uprn.startsWith('pr26-') && !privateFile
-                ? 'Preston · Choose your current weekday and what was due on the date shown. Estimates only for homes with a weekly food caddy and a black bin alternating with both recycling bins. Excludes pink bags and shared bins. If unsure, don’t guess.'
+                ? 'Preston · Choose your current weekday and what was due on the date shown. Estimates only for homes with a weekly food caddy and a grey bin alternating with both recycling bins. Excludes pink bags and shared bins. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile
                 ? 'Fylde · Choose your usual weekday and what was due on the date shown. These are estimates. We can’t check your address. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile

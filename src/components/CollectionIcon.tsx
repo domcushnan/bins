@@ -5,10 +5,10 @@ import WheelieBin from './WheelieBin';
 export default function CollectionIcon({code,event,size}:{code:string;event:BinCollection;size:number}){
   const containers=standardContainers(code,event);
   const first=containers[0];
-  const colour=first?swatch(first.colour??''):swatch(event.colour);
+  const colour=first?.alternative?undefined:first?swatch(first.colour??''):swatch(event.colour);
   const props={className:'k-bin',width:size,height:size*1.25,viewBox:'0 0 40 50','aria-hidden':true,style:{flexShrink:0}};
   // Only the recycling lid colour is specified. Leave the body unfilled.
-  if(first?.kind==='bin' && !colour && first.lid)return (
+  if(first?.kind==='bin' && !first.alternative && !colour && first.lid)return (
     <svg {...props} data-container={first.lid+'-lid'}>
       <path d="M6 10h28l-3 32H9z" stroke="currentColor" strokeWidth="2" fill="none"/>
       <path d="M3 4h34v8H3z" fill={swatches[first.lid]}/>
@@ -59,7 +59,7 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
   if(first?.kind==='caddy')return (
     <svg {...props} data-container="caddy" fill={colour??'none'} stroke={colour?undefined:'currentColor'} strokeWidth={2}>
       <path d="M5 18v-4a15 11 0 0 1 30 0v4" fill="none" stroke="currentColor" strokeWidth="3"/>
-      <path d="M3 17h34l-4 29H7z"/><rect x="1" y="13" width="38" height="6" rx="2"/>
+      <path d="M3 17h34l-4 29H7z"/><rect x="1" y="13" width="38" height="6" rx="2" fill={first.lid?swatches[first.lid]:undefined}/>
       <path d="M4 19h32" stroke="#0004" strokeWidth="2"/>
     </svg>
   );

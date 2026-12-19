@@ -12,6 +12,8 @@ export type Container = {
   colour:Colour|null;
   lid?:Colour;
   contents:string;
+  // One of two alternatives for the same service, never two visits.
+  alternative?:Pick<Container,'kind'|'colour'|'lid'>;
 };
 // https://fdean.gov.uk/media/42yin2pg/waste-and-recycling-policy-2026.pdf
 export const deanRecycling:(Container & {colour:Colour})[]=[
@@ -49,6 +51,36 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // Only for the standard rounds explicitly selected by the resident.
+  if(c.dateSource==='estimate'){
+    // https://www.e-lindsey.gov.uk/article/27164/Standard-Bins
+    if(code==='E07000137'){
+      if(c.bin_type==='food' && c.colour==='orange')return [{kind:'caddy',colour:'black',lid:'orange',contents:'Food waste'}];
+      if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+      if(c.bin_type==='recycling' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'Mixed recycling'}];
+      if(c.bin_type==='recycling' && c.colour==='purple')return [{kind:'bin',colour:null,lid:'purple',alternative:{kind:'bin',colour:'purple'},contents:'Paper and card'}];
+    }
+    // https://www.preston.gov.uk/article/12134/What-can-I-put-in-my-silver-food-waste-caddy
+    // https://www.preston.gov.uk/article/8985/Join-Us-Recycle-in-Preston
+    // https://www.preston.gov.uk/article/4856/What-can-I-put-in-my-grey-bin
+    if(code==='E07000123'){
+      if(c.bin_type==='food' && c.colour==='silver')return [{kind:'caddy',colour:'silver',contents:'Food waste'}];
+      if(c.bin_type==='general')return [{kind:'bin',colour:'grey',contents:'General waste'}];
+      if(c.bin_type==='recycling' && c.colour==='red')return [{kind:'bin',colour:null,lid:'red',contents:'Paper and card'}];
+      if(c.bin_type==='recycling' && c.colour==='yellow')return [{kind:'bin',colour:null,lid:'yellow',contents:'Plastic, cans and glass'}];
+    }
+    // https://burnley.gov.uk/waste-recycling/recycling/
+    if(code==='E07000117' && c.bin_type==='recycling'){
+      if(c.colour==='blue')return [{kind:'bin',colour:'blue',alternative:{kind:'box',colour:'blue'},contents:'Plastics, cans and glass'}];
+      if(c.colour==='grey')return [{kind:'bin',colour:'grey',alternative:{kind:'sack',colour:'white'},contents:'Paper and card'}];
+    }
+    // https://www.halton.gov.uk/bins-and-recycling/which-bin/weekly-food-waste-collections
+    if(code==='E06000006'){
+      if(c.bin_type==='food')return [{kind:'caddy',colour:null,contents:'Food waste'}];
+      if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Recycling'}];
+      if(c.bin_type==='general' && c.notes==='Black or grey bin')return [{kind:'bin',colour:'black',alternative:{kind:'bin',colour:'grey'},contents:'General waste'}];
+    }
+  }
   // https://www.blackpool.gov.uk/residents/waste-and-recycling/bin-collections/waste-changes
   if(code==='E06000009' && (c.dateSource==='council'||c.dateSource==='estimate')){
     if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:null,lid:'blue',contents:'Glass, cans and plastics'}];

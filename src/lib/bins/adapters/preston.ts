@@ -27,16 +27,16 @@ export function prestonChoices(postcode:string,now=new Date()){
     const future=rounds.filter(r=>r.date>=today).slice(0,6);
     if(!prior || !future.length)continue;
     const last=new Date(prior.date).toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'long'});
-    for(const black of [0,1]){
-      const display=day+' · '+(prior.parity===black?'Black bin':'Red and yellow lids')+' on '+last;
-      const uprn=['pr26',postcode.replace(/\s/g,''),i,black].join('-');
+    for(const grey of [0,1]){
+      const display=day+' · '+(prior.parity===grey?'Grey bin':'Red and yellow lids')+' on '+last;
+      const uprn=['pr26',postcode.replace(/\s/g,''),i,grey].join('-');
       const collections:BinCollection[]=[];
       for(const r of future){
         const add=(bin_type:BinCollection['bin_type'],colour:string,notes:string)=>{
           collections.push({date:r.date,bin_type,colour,notes,dateSource:'estimate',
             frequency:bin_type==='food'?'weekly':'fortnightly'});
         };
-        if(r.parity===black)add('general','black','Black bin');
+        if(r.parity===grey)add('general','grey','Grey bin');
         else{
           add('recycling','red','Red lid · Paper and card');
           add('recycling','yellow','Yellow lid · Plastic, cans and glass');

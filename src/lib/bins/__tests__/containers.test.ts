@@ -103,3 +103,27 @@ it('reads explicit colour words before waste terms without assigning national de
   expect(inferColour('Green bin for green waste')).toBe('green');
   expect(inferColourWith([[/^Food caddy$/,'orange']],'Food caddy')).toBe('orange');
 });
+
+it('identifies the East Lindsey outdoor caddy separately from recycling alternatives',()=>{
+  const code='E07000137';
+  const visit={...event,dateSource:'estimate' as const,colour:'purple'};
+  const food={...visit,bin_type:'food' as const,colour:'orange'};
+  expect(standardContainers(code,food)).toEqual([{kind:'caddy',colour:'black',lid:'orange',contents:'Food waste'}]);
+  expect(collectionLabel(code,food)).toContain('orange lid (estimated)');
+  expect(standardContainers(code,visit)[0]).toMatchObject({lid:'purple',alternative:{colour:'purple'}});
+  expect(standardContainers(code,{...food,dateSource:'council'})).toEqual([]);
+});
+
+it('separates container alternatives from simultaneous services',()=>{
+  const row={...event,dateSource:'estimate' as const,colour:'grey'};
+  const paper=standardContainers('E07000117',row);
+  expect(paper).toHaveLength(1);
+  expect(paper[0]).toMatchObject({colour:'grey',alternative:{kind:'sack',colour:'white'}});
+  expect(standardContainers('E07000117',{...row,colour:'blue'})[0].alternative?.kind).toBe('box');
+  expect(standardContainers('E06000006',{...row,bin_type:'general',colour:'unknown',notes:'Black or grey bin'})[0].alternative?.colour).toBe('grey');
+  for(const lid of ['red','yellow']){
+    const [bin]=standardContainers('E07000123',{...row,colour:lid});
+    expect(bin.lid).toBe(lid);
+    expect(bin.alternative).toBeUndefined();
+  }
+});

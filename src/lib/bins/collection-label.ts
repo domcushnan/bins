@@ -48,6 +48,16 @@ export function collectionLabel(code: string, c: BinCollection): string {
     if(c.bin_type==='recycling')return 'Brown bin with grey lid · Recycling';
   }
   if(code==='E09000020' && c.bin_type==='garden')return c.notes??'Garden waste (subscribers only)';
+  if(c.dateSource==='estimate'){
+    if(code==='E07000123' && c.bin_type==='general')return 'Grey bin · General waste (estimated)';
+    if(code==='E07000137' && c.bin_type==='food')return 'Black food caddy with orange lid (estimated)';
+    if(code==='E07000137' && c.bin_type==='recycling' && c.colour==='purple')return 'Purple bin or purple lid · Paper and card (estimated)';
+    if(code==='E07000117' && c.bin_type==='food')return 'Outdoor food waste bin (estimated)';
+    if(code==='E07000117' && c.bin_type==='recycling'){
+      if(c.colour==='blue')return 'Blue bin or box · Plastics, cans and glass (estimated)';
+      if(c.colour==='grey')return 'Grey bin or white sack · Paper and card (estimated)';
+    }
+  }
   if(code==='E07000117'||code==='E07000137'||code==='E06000006'||code==='E07000123'||code==='E07000038'||code==='E07000119')return (c.notes??BIN_LABEL[c.bin_type])+' (estimated)';
   if(code==='E06000060'){
     const north=c.bucksArea==='north';

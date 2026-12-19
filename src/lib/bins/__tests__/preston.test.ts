@@ -14,11 +14,11 @@ it('keeps both Preston recycling lids and a weekly caddy on every standard round
     expect(row.collections.some(c=>['2026-12-25','2026-12-28','2027-01-01'].includes(c.date))).toBe(false);
   }
   expect(rows[0].collections.slice(0,3).map(c=>[c.date,c.colour])).toEqual([
-    ['2026-12-21','black'],['2026-12-21','silver'],['2027-01-04','black']]);
+    ['2026-12-21','grey'],['2026-12-21','silver'],['2027-01-04','grey']]);
   expect(rows[1].collections.slice(0,3).map(c=>c.colour)).toEqual(['red','yellow','silver']);
 });
 it('keeps calendar phase across skipped weeks and excludes uncertain dates from export',()=>{
-  const row=rows.find(r=>r.choice.display==='Friday · Black bin on 11 December')!;
+  const row=rows.find(r=>r.choice.display==='Friday · Grey bin on 11 December')!;
   const dates=row.collections.filter(c=>c.bin_type==='general').map(c=>c.date);
   expect(dates[0]).toBe('2027-01-08');
   const next=prestonChoices(pc,new Date('2027-01-07')).find(r=>r.choice.uprn===row.choice.uprn)!;
