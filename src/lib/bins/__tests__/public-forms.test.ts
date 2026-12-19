@@ -18,7 +18,9 @@ Tuesday 05 January 2027`,now);
   expect(rows.map(r=>[r.date,r.bin_type])).toEqual([
     ['2026-12-21','recycling'],['2026-12-21','food'],['2027-01-04','general'],
   ]);
-  const standard=rows.flatMap(row=>standardContainers('S12000033',{...row,dateSource:'council'}));
+  expect(rows.every(row=>row.dateSource==='council')).toBe(true);
+  const standard=rows.flatMap(row=>standardContainers('S12000033',row));
+  expect(rows.flatMap(row=>standardContainers('S12000033',{...row,dateSource:undefined}))).toEqual(standard);
   expect(standard).toEqual([
     {kind:'bin',colour:null,lid:'blue',contents:'Mixed recycling'},
     {kind:'bin',colour:null,lid:'brown',contents:'Food and permitted garden waste'},

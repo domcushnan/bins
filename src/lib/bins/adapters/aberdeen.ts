@@ -23,7 +23,7 @@ export function aberdeenDates(text:string, now=new Date()) {
     else if (/^Food (Bin|Caddy)$/i.test(line)) service={bin_type:'food',colour:'unknown',notes:line};
     else if (service && /^[a-z]+ \d{1,2} [a-z]+ \d{4}$/i.test(line)) {
       const date=parseUkDate(line,now);
-      if (date && date>=today) rows.push({...service,date,frequency:'unknown'});
+      if (date && date>=today) rows.push({...service,date,frequency:'unknown',dateSource:'council'});
     } else service=undefined;
   }
   return dedupeCollections(rows).sort((a,b)=>a.date.localeCompare(b.date));

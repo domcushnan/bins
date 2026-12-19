@@ -70,7 +70,8 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
   // Aberdeen City standard kerbside bins. Communal facilities differ.
   // https://committees.aberdeencity.gov.uk/documents/s116856/Waste%20and%20recycling%20policy%20add.pdf
   // https://committees.aberdeencity.gov.uk/documents/s150012/APGWasteManagementRequirementsforNewDevelopments.pdf
-  if(code==='S12000033' && c.dateSource==='council'){
+  // Older Aberdeen cache entries omit dateSource. Require the exact service heading.
+  if(code==='S12000033' && (c.dateSource===undefined||c.dateSource==='council')){
     const service=c.notes?.toLowerCase();
     if(c.bin_type==='recycling' && service==='mixed recycling bin')
       return [{kind:'bin',colour:null,lid:'blue',contents:'Mixed recycling'}];
