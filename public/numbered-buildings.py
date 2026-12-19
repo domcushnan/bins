@@ -225,7 +225,7 @@ def supplement(pbf,rows,fill=None):
    if tagged[0] not in ('NG2 4DL', 'NG6 0AW', 'NG6 8JG', 'NG6 9JB'):continue
    kind='unclassified'
   yield code,*tagged,key,kind,len(near),x,y
-def additions(regular,entries):
+def additions(regular,entries,directory=None):
  refs={r[2] for group in regular.values() for r in group}
  occupied={(pc,n) for pc,group in regular.items() for n,_,_ in group}
  counts=collections.Counter(e[4] for e in entries)
@@ -235,6 +235,9 @@ def additions(regular,entries):
  for row in unique:streets[row[1],row[3]].append(row)
  adjacent=collections.defaultdict(list)
  if args.code=='E06000018':
+  # A new pair must not displace another home with the same label.
+  existing={(n,street.casefold()) for group in regular.values() for n,street,_ in group}
+  occurrences=collections.Counter((r[2],r[3].casefold()) for r in entries)
   for row in unique:
    if row[2].isdigit() and row[5] in ('house','detached','semidetached_house','terrace','bungalow'):
     adjacent[row[3],int(row[2])].append(row)
@@ -252,7 +255,16 @@ def additions(regular,entries):
    def has_neighbour(offset):
     homes=adjacent[st,int(num)+offset]
     return sum(math.hypot((x-r[7])*70000,(y-r[8])*111200)<70 for r in homes)==1
-   if not any(has_neighbour(-step) and has_neighbour(step) for step in (2,1)):continue
+   if not any(has_neighbour(-step) and has_neighbour(step) for step in (2,1)):
+    # A pair of separately mapped houses at the same postcode can also
+    # corroborate a short street or the last two numbers of a longer one.
+    # Both must have explicit numbers and matching directory postcodes.
+    if not directory or (num,st.casefold()) in existing or occurrences[num,st.casefold()]!=1:continue
+    if directory.get(key)!=pc or not any(
+     r[2].isdigit() and abs(int(r[2])-int(num)) in (1,2)
+     and r[5] in ('house','detached','semidetached_house','terrace','bungalow')
+     and directory.get(r[4])==pc and math.hypot((x-r[7])*70000,(y-r[8])*111200)<35
+     for r in peers):continue
   added[pc].append([num,st,key])
  return added
 
@@ -300,7 +312,7 @@ if expanded:
     # The original numbered directory is kept. Additional labels can also be
     # inside the footprint on a unique tagged node. Never join by nearest pin.
     fill=missing_postcodes(args.onsud,args.code) if args.code in extended or args.code in ('E06000018','E07000225') else None
-    additional=additions(result,list(supplement(str(args.pbf),raw,fill)))
+    additional=additions(result,list(supplement(str(args.pbf),raw,fill)),fill)
     # All 35 proposed labels in this postcode disagreed with the
     # Rother picker for the same references on 18 December 2026.
     if args.code=='E07000064':additional.pop('TN35 4NP',None)

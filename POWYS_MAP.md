@@ -620,3 +620,13 @@ From the repository root, run the existing Python builder with the district boun
 ```sh
 python3 public/numbered-buildings.py uprn.zip E07000225-clip.json src/lib/bins/chichester-suggestions.json west-sussex.osm.pbf --code E07000225 --onsud ud.zip
 ```
+
+### Nottingham pairs on short streets, 19 December 2026
+
+Two explicitly numbered residential buildings on the same street can
+corroborate each other within 35 metres when their numbers differ by
+one or two. Both references must match the postcode in September ONSUD.
+Each requires a single property point inside the footprint. The extra
+candidate cannot displace an existing number and street. This added
+18 labels in nine postcode units, seven previously missing, for a total
+of 51,341 choices across 2,978 units. A neighbour never supplies dates.
