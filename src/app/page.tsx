@@ -674,6 +674,8 @@ export default function BinsPage() {
               <p className="k-hint">Only numbered homes with a unique open-map match appear here. If yours is missing, don’t select a neighbour.
                 Choosing a home shares its number, {requiresStreet(stage.gssCode)?'street, ':''}postcode and property reference with UK Bin Day. <br/>
                 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/numbered-buildings.py">Download the database build method</a>.
+                <a download href="/numbered-postcodes.py">Postcode checks</a> · <a download href="/numbered-postcodes.json">Corrections</a>.
+                Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.
                 Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>}
             {stage.gssCode==='E07000171' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Use the estimated timetable instead</button>}
@@ -720,7 +722,9 @@ export default function BinsPage() {
                   className="k-address"
                   onClick={() => handleAddressSelect(addr, stage.gssCode)}
                 >
-                  <span>{addr.display}</span>
+                  <span>{addr.display}{addr.postcodeConflict && <small style={{display:'block'}}>
+                    Check carefully. The ONS directory lists a different postcode for this property.
+                  </small>}</span>
                   <span aria-hidden>→</span>
                 </button>
               ))}

@@ -717,7 +717,7 @@ it.each([
   ['CF31 4AX','W06000013',7,51.506531,-3.582727],
   ['LL15 2NQ','W06000004',32,53.061523,-3.371381],
   ['CF48 1HZ','W06000024',47,51.75296,-3.410576],
-  ['CF83 2SB','W06000018',46,51.578505,-3.233601],
+  ['CF83 2SB','W06000018',38,51.578505,-3.233601],
 ] as const)('keeps unique Welsh building labels scoped to %s',async(postcode,gss_code,count,latitude,longitude)=>{
   const options=await mapPoints({postcode,gss_code,council_name:'Test',latitude,longitude});
   const named=options.filter(o=>o.display.endsWith(', '+postcode));

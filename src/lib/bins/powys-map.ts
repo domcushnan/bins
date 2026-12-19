@@ -189,15 +189,29 @@ async function mapLabels(area:LabelledMap,postcode:string){
   const homes=mapBuildings[area]?.[postcode]??[];
   return new Map(homes.map(([n,street,id])=>[id,n+' '+street+', '+postcode]));
 }
+let postcodeConflicts:Set<string>|undefined;
 const byArea:Partial<Record<NumberedArea,Record<string,[string,string,string][]>>>={};
 async function numberedHomes(code:NumberedArea,postcode:string):Promise<BinAddress[]>{
   if(!byArea[code]){
     const source=await buildingSources[code]();
-    byArea[code]=JSON.parse(source.default.buildings);
+    const data:Record<string,[string,string,string][]>=JSON.parse(source.default.buildings);
+    // ONSUD corroborated by neighbours on the same street. Only update the
+    // existing label, never transfer a calendar to another property.
+    const changes:Record<string,string[][]>=(await import('../../../public/numbered-postcodes.json')).default;
+    for (const [from,to,id] of changes[code]??[]) {
+      const original=data[from]?.find(row=>row[2]===id);
+      if (!original || !data[to] || data[to].some(([n,,ref])=>n===original[0] || ref===id)) continue;
+      data[from]=data[from].filter(row=>row!==original);
+      data[to].push(original);
+      data[to].sort((a,b)=>Number(a[0])-Number(b[0]));
+    }
+    postcodeConflicts ??= new Set((await import('../../../public/numbered-review.json')).default);
+    byArea[code]=data;
   }
   const buildings=byArea[code];
   if(!buildings||!Object.hasOwn(buildings,postcode))return [];
   return buildings[postcode].map(([number,street,id])=>({
+    ...(postcodeConflicts?.has(id) ? {postcodeConflict:true} : {}),
     display:number+' '+street+', '+postcode,postcode,uprn:'pm-'+id,
   }));
 }
