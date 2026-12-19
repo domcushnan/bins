@@ -60,6 +60,12 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.leeds.gov.uk/bins-and-recycling/your-bins/green-recycling-bin
+  // https://www.leeds.gov.uk/bins-and-recycling/your-bins/black-bin
+  if(code==='E08000035' && c.dateSource==='council'){
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Mixed recycling'}];
+  }
   // https://www.adur-worthing.gov.uk/bin-day/ supplies lid details per service.
   if((code==='E07000223'||code==='E07000229') && c.dateSource==='council')return c.standardContainers??[];
   // https://www.edinburgh.gov.uk/recycling-3/individual-kerbside-collections

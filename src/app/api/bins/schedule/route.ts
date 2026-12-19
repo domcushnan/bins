@@ -141,9 +141,10 @@ export async function POST(req: NextRequest) {
     if(location.status!=='found'||location.match.gss_code!==gss_code)return fail('Invalid postcode','invalid_postcode',400);
     const now=new Date();
     const row=calendar(location.match.postcode,now).find(option=>option.choice.uprn===uprn);
-    if(!row)return fail('Choose a current calendar','invalid_request',400);
+    if(!row || (gss_code==='E08000035' && row.address!==address))return fail('Choose a current calendar','invalid_request',400);
     return scheduleResponse({gss_code,uprn,council:location.match.council_name,postcode:row.choice.postcode,
-      address:row.address,collections:row.collections,southHamsCheck:row.southHamsCheck,cached_at:now.toISOString(),
+      address:row.address,collections:row.collections,southHamsCheck:row.southHamsCheck,
+      cached_at:row.published?row.published+'T00:00:00.000Z':now.toISOString(),
       expires_at:new Date(now.getTime()+cacheTtlMs(row.collections,now)).toISOString()});
   }
   if(gss_code==='N09000004'){

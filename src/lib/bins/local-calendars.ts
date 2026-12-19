@@ -21,6 +21,7 @@ import {antrimChecked} from './adapters/antrim-checked';
 import {newryOptions} from './adapters/newry-calendars';
 import {blackburnChoices} from './adapters/blackburn-rounds';
 import {ipswichOptions} from './adapters/ipswich-festive';
+import {leedsOptions} from './leeds-open';
 import {uplandsOptions} from './adapters/uplands';
 import {cotswoldChoices} from './adapters/cotswold-holidays';
 import type {Option} from './adapters/printed-options';
@@ -34,6 +35,7 @@ function addressed(rows:{address:Option['choice'];collections:Option['collection
   return displayed(rows.map(({address,collections})=>({choice:address,collections})));
 }
 const calendars={
+  E08000035:{prefix:'lds-open-',options:leedsOptions},
   E07000045:{prefix:'tdc26-',options:teignbridgeChoices},
   N09000008:{prefix:'mea-home-',options:(pc:string,now:Date)=>addressed(antrimChecked(pc,now))},
   N09000010:{prefix:'nm27-',options:(pc:string,now:Date)=>displayed(newryOptions(pc,now))},

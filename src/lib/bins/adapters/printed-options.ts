@@ -1,7 +1,7 @@
 import type {BinAddress,BinCollection} from '../types';
 import type {BinAdapter} from './base';
 
-export type Option={choice:BinAddress,address:string,collections:BinCollection[],southHamsCheck?:import('../types').BinSchedule['southHamsCheck']};
+export type Option={choice:BinAddress,address:string,collections:BinCollection[],published?:string,southHamsCheck?:import('../types').BinSchedule['southHamsCheck']};
 
 // The opaque choice is not a property ID. Rebuild the list on selection so
 // another postcode or an expired calendar cannot be used to return dates.

@@ -234,13 +234,13 @@ export default function BinsPage() {
     await search();
   }
 
-  async function search(detail?: string,propertyMap=true) {
+  async function search(detail?: string,propertyMap=true,searchPostcode=postcode) {
     setWeekdayOnly(false);
     setStreetQuery('');
     setFyldeSacks(false);
     setIncludeFood(false);
     setShowBothAreas(false);
-    const cleaned = postcode.toUpperCase().replace(/\s+/g, '');
+    const cleaned = searchPostcode.toUpperCase().replace(/\s+/g, '');
     if (!cleaned) return;
 
     setStage({ name: 'loading' });
@@ -568,7 +568,9 @@ export default function BinsPage() {
                ['E08000034','E06000046','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                islandHomes ? 'Which address or street?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
-              <small>{stage.addresses[0]?.uprn.startsWith('sw26-') && !privateFile
+              <small>{stage.addresses[0]?.uprn.startsWith('lds-open-') && !privateFile
+                ? <>Black and green bins only. Choose your exact address. Some homes may be missing. <a href="https://datamillnorth.org/dataset/household-waste-collections-ep6lz">Household waste collections</a> © Leeds City Council 2026, <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3</a>.</>
+                : stage.addresses[0]?.uprn.startsWith('sw26-') && !privateFile
                 ? <>Uplands · We’ll ask for your bag colour if your round is unconfirmed. Select your exact address if you normally put bags out for Wednesday. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/uplands-open.json">Open address data (ODbL)</a>. Contains OS data © Crown copyright and database right 2026.</>
                 : stage.addresses[0]?.uprn.startsWith('nl26-town-') && !privateFile
                 ? <>Choose this only if your home is in Northleach and your rubbish and recycling are due together on Thursday 31 December. We can’t confirm your round from your postcode.</>
@@ -696,6 +698,8 @@ export default function BinsPage() {
                 <a download href="/numbered-postcodes.py">Postcode checks</a> · <a download href="/numbered-postcodes.json">Corrections</a>.
                 Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.
                 Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>}
+            {stage.addresses[0]?.uprn.startsWith('lds-open-') && !privateFile &&
+              <button className="k-link" onClick={()=>search(undefined,false,stage.postcode)}>Search all Leeds addresses and services</button>}
             {stage.gssCode==='E07000171' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
               <button className="k-link" onClick={()=>search(undefined,false)}>Use the estimated timetable instead</button>}
             {stage.gssCode==='E09000030' && stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile &&
@@ -876,7 +880,10 @@ export default function BinsPage() {
           const horizon=data.provider==='binable' ? binableHorizon(data.collections,today,data.gss_code)
             : providerPoint && serviceHorizon(data.gss_code,data.collections,today);
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
-          const notice = data.gss_code==='E08000024' && data.uprn.startsWith('sun-') && !privateFile
+          const leedsOpen=data.gss_code==='E08000035' && data.uprn.startsWith('lds-open-') && !privateFile;
+          const notice = leedsOpen
+            ? <>Black and green bins only. <a href="https://datamillnorth.org/dataset/household-waste-collections-ep6lz">Household waste collections</a> © Leeds City Council {data.cached_at.slice(0,4)}, published {formatCollectionDate(data.cached_at.slice(0,10))}. Licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3</a>.</>
+            : data.gss_code==='E08000024' && data.uprn.startsWith('sun-') && !privateFile
             ? 'Upcoming household waste and recycling from Sunderland City Council for this address. Garden waste and other services are separate.'
             : data.gss_code==='E06000043' && !data.provider && !privateFile
             ? 'Next collections from Brighton & Hove City Council. Garden waste is for subscribers only.'
@@ -1102,7 +1109,7 @@ export default function BinsPage() {
           const fulham = data.gss_code === 'E09000013';
           const sandwell = data.gss_code==='E08000028';
           const halfSixRound=data.uprn.startsWith('gy26-') || data.uprn.startsWith('wal26-');
-          const printedRound=['cd26-','gy26-','sh26-','en26-','wal26-','fd26-','wo26-'].some(prefix=>data.uprn.startsWith(prefix));
+          const printedRound=leedsOpen || ['cd26-','gy26-','sh26-','en26-','wal26-','fd26-','wo26-'].some(prefix=>data.uprn.startsWith(prefix));
           const earlyKerbside = data.gss_code==='E07000225' || data.uprn.startsWith('wo26-') || data.uprn.startsWith('tdc26-') || data.uprn.startsWith('sw26-') || gedling || data.uprn.startsWith('ip27-') || ['E07000033','E07000221','E06000037','E07000171','E07000089','E07000107','E07000106','E06000027','E06000066','E07000040','E07000134'].includes(data.gss_code);
           const newry = data.gss_code === 'N09000010';
           const eastCambsBags = data.gss_code === 'E07000009' && data.collections.some(c => c.notes?.includes('bags ('));
@@ -1177,6 +1184,7 @@ export default function BinsPage() {
               {notice && (
                 <div className="k-card k-message">
                   <p>{notice}</p>
+                  {leedsOpen && <button className="k-link" onClick={()=>search(undefined,false,data.postcode)}>Check for changes, brown bins and later dates</button>}
                   {horizon && <p>{horizon}</p>}
                 </div>
               )}
@@ -1501,7 +1509,7 @@ export default function BinsPage() {
 
               <div className="k-result-foot">
                 {stage.weekdayOnly ? <button className="k-link" onClick={()=>setStage({name:'unsupported',councilName:data.council})}>Change collection details</button>
-                  : !data.stored && <span>Schedule loaded {relativeTime(data.cached_at, now)}</span>}
+                  : !data.stored && !leedsOpen && <span>Schedule loaded {relativeTime(data.cached_at, now)}</span>}
                 <button onClick={reset} className="k-link">← New search</button>
               </div>
             </div>

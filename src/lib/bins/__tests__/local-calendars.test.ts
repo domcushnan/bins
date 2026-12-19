@@ -234,3 +234,39 @@ it.each([
   }
   expect(state.db).not.toHaveBeenCalled();
 });
+
+it('uses only the selected Leeds black and green schedule and honours stored-only mode',async()=>{
+  state.code='E08000035';
+  state.postcode='LS17 5AB';
+  const homes=(await (await addresses(request())).json()).addresses;
+  expect(homes).toHaveLength(29);
+  const home=homes[0];
+  const selection={postcode:home.postcode,uprn:home.uprn,address:home.display};
+  expect(home.uprn.startsWith('lds-open-')).toBe(true);
+  const response=await schedule(request(selection));
+  const data=await response.json();
+  expect(data.collections).toHaveLength(13);
+  expect(data.collections[0]).toMatchObject({date:'2026-12-19',colour:'green',dateSource:'council',
+    standardContainers:[{kind:'bin',colour:'green'}]});
+  expect(data.collections[1]).toMatchObject({date:'2026-12-28',colour:'black',frequency:'unknown'});
+  expect(data.cached_at.slice(0,10)).toBe('2026-12-15');
+  expect((await schedule(request({...selection,address:homes[1].display}))).status).toBe(400);
+  state.postcode='LS10 1DH';
+  expect((await schedule(request(selection))).status).toBe(400);
+  state.stored=true;
+  expect((await addresses(request())).status).toBe(404);
+  expect(state.db).not.toHaveBeenCalled();
+});
+
+it('keeps distinct Leeds rotations, excludes complex rounds and retires older open data',()=>{
+  const options=localCalendar('E08000035')!;
+  const now=new Date();
+  const homes=options('LS10 3LA',now);
+  expect(homes).toHaveLength(26);
+  expect(new Set(homes.map(h=>JSON.stringify(h.collections))).size).toBe(2);
+  expect(options('LS10 2NA',now)).toEqual([]);
+  expect(options('LS17 5PG',now)).toEqual([]);
+  expect(options('LS10 1DH',new Date('2026-12-22T23:59Z'))).toHaveLength(42);
+  expect(options('LS10 1DH',new Date('2026-12-23T00:00Z'))).toEqual([]);
+  expect(localCalendar('E08000035','123456')).toBeUndefined();
+});
