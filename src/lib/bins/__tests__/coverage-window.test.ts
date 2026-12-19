@@ -99,3 +99,12 @@ it('downgrades Cotswold when only a refuse and recycling match remains',()=>{
   expect(at('2026-12-31')).toBe('partial');
   expect(at('2027-01-15')).toBe('unresolved');
 });
+
+it('retires Nuneaton street checks as the final collection weeks pass',()=>{
+  const result=(day:string)=>coverageResult('E07000219','verified',day);
+  expect(result('2027-09-22')).toBe('verified');
+  expect(result('2027-09-23')).toBe('partial');
+  expect(result('2027-09-29')).toBe('partial');
+  expect(result('2027-09-30')).toBe('calendar');
+  expect(result('2027-10-01')).toBe('pending');
+});

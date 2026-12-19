@@ -20,17 +20,36 @@ const streets=[
   ['Adderley Avenue','CV100DQ CV100FB','Tuesday','B',269327],
   ['Plough Hill Road','CV109NY','Monday','B',268775],
   ['Valens Crescent','CV116ZG','Wednesday','A',268631],
+  ['Neptune Close','CV116ZE','Wednesday','A',268933],
+  ['Hayloft Way','CV117AD','Wednesday','A',269556],
+  ['Feather Lane','CV107GN','Tuesday','A',269223],
+  ['Kingsbridge Road','CV100BY CV100BZ CV100DB','Wednesday','A',269568],
+  ['Maize Way','CV109AN','Monday','B',268756],
+  ['Mark Anthony Close','CV116ZU','Wednesday','A',268705],
+  ['Galba Avenue','CV116ZL','Wednesday','A',269547],
+  ['Shearing Crescent','CV100FF','Tuesday','B',269449],
+  ['Berrington Road','CV100LB CV100LE','Monday','A',269973],
+  ['Adelie Road','CV109GZ','Monday','B',270090],
+  ['Reapers Close','CV100FE','Tuesday','B',269436],
+  ['Lower Farm Way','CV100FD','Tuesday','B',269407],
+  ['Church Lane','CV100EX CV100EY','Tuesday','B',269351,'church-lane-nuneaton'],
+  ['Windrower Close','CV117AB','Wednesday','A',268622],
+  ['Crossing Gates','CV116GR','Tuesday','B',269364],
+  ['Cygnet Avenue','CV107GP','Tuesday','A',269213],
+  ['Hereward Way','CV100FA','Tuesday','B',269393],
+  ['Higham Lane','CV116AG CV116AL CV116BD','Wednesday','A',269559],
+  ['Augustus Close','CV116GT','Wednesday','A',269491],
 ] as const;
 
 export function nuneatonStreet(postcode:string,homes:string[]|undefined,options:BinAddress[]){
   const pc=postcode.toUpperCase().replace(/\s/g,'');
   const route=streets.find(([,codes])=>codes.split(' ').includes(pc));
   if(!route || !homes?.length || new Set(homes).size!==homes.length)return null;
-  const [street,,day,week,record]=route;
+  const [street,,day,week,record,slug]=route;
   if(!homes.every(h=>/^\d+ /.test(h) && h.slice(h.indexOf(' ')+1)===street))return null;
   const choices=options.filter(o=>o.uprn==='nb27-'+pc+'-'+day+'-'+week &&
     o.postcode.replace(/\s/g,'').toUpperCase()===pc && o.display.startsWith(day+' '+week+' · '));
   if(choices.length!==1)return null;
-  const url='https://www.nuneatonandbedworth.gov.uk/directory-record/'+record+'/'+street.toLowerCase().replaceAll(' ','-');
+  const url='https://www.nuneatonandbedworth.gov.uk/directory-record/'+record+'/'+(slug??street.toLowerCase().replaceAll(' ','-'));
   return {homes,choice:choices[0],name:day+' '+week,url};
 }

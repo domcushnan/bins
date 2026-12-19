@@ -3,6 +3,7 @@ import rother from './rother-checked.json';
 // Last published day across the checked samples in each time-limited area.
 // Individual lookups can run out earlier and filter their dates separately.
 export const checkedThrough:Record<string,string>={
+    E07000219:'2027-09-30',
     N09000004:'2027-12-31',
     E09000013:'2026-12-27', // Last checked property date before postcode estimates
     W06000024:'2027-01-13', // Last sample with both waste and recycling still upcoming
@@ -55,6 +56,11 @@ export function coverageResult(code:string,result:string,today:string){
   // Both checked Pendle zones need a brown, blue and grey visit to match.
   // The last blue in the later zone is 12 November.
   if(code==='E07000122' && result==='verified' && today>'2027-11-12' && withinCoverageWindow(code,today))return 'calendar';
+  // The final mapped Wednesday retains both service types until 22 September.
+  // Thursday has a printed calendar but no confirmed street assignment here.
+  if(code==='E07000219' && result==='verified' && today>'2027-09-22' && withinCoverageWindow(code,today))
+    return today==='2027-09-30'?'calendar':'partial';
+  if(code==='E07000219' && !withinCoverageWindow(code,today))return 'pending';
   if(withinCoverageWindow(code,today))return result;
   if(code==='E07000064'||code==='E07000140')return 'partial';
   if(code==='E06000053')return 'estimates';
