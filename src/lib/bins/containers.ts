@@ -161,6 +161,13 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
     if(c.bin_type==='food' && name==='food caddy')return [{kind:'caddy',colour:null,contents:'Food waste'}];
   }
   // https://docs.planning.org.uk/20250827/100/T18V3ZQLLZ400/67zdotcjovjjo65a.pdf
+  // https://customerportal.trafford.gov.uk/feedback/make-a-complaint/
+  // Only local reminders carry the resident's choice of food container.
+  if(code==='E08000009' && c.bin_type==='food' && c.colour==='green'){
+    const kind=c.standardContainers?.[0]?.kind;
+    if((kind==='bin' && (c.dateSource==='holiday'||c.dateSource==='estimate')) ||
+      (kind==='caddy' && c.dateSource==='estimate'))return [{kind,colour:'green',contents:'Food waste'}];
+  }
   if(code==='E08000009' && (c.dateSource==='calendar'||c.dateSource==='holiday')){
     if(c.bin_type==='general' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'General waste'}];
     if(c.bin_type==='recycling' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'Mixed recycling'}];

@@ -4,7 +4,7 @@ import {collectionDateKey} from './collection-time';
 // Only for residents who confirm their green bin or street caddy follows
 // the main weekly round. Never persist these reminders as provider visits.
 // https://altrincham.todaynews.co.uk/news/2026/12/14/christmas-bin-collections-2026-all-the-changes-to-collection-days-in-altrincham-and-trafford/
-export function traffordFood(rows:BinCollection[],today:string):BinCollection[]{
+export function traffordFood(rows:BinCollection[],today:string,kind:'bin'|'caddy'):BinCollection[]{
   if(rows.some(c=>c.bin_type==='food'||c.bin_type==='garden'))return [];
   const regular=rows.filter(c=>c.dateSource!=='holiday' && c.date>=today &&
     (c.bin_type==='general'||c.bin_type==='recycling'||c.bin_type==='other'));
@@ -15,9 +15,11 @@ export function traffordFood(rows:BinCollection[],today:string):BinCollection[]{
   const result:BinCollection[]=[];
   const add=(date:string,holiday=false)=>result.push({
     date,bin_type:'food',colour:'green',frequency:'unknown',dateSource:holiday?'holiday':'estimate',
-    notes:holiday?'Green bin or caddy · Food reminder':'Green bin or caddy · Food reminder (estimated)',
+    standardContainers:[{kind,colour:'green',contents:'Food waste'}],
+    notes:(kind==='bin'?'Green bin':'Green food caddy')+' · Food reminder'+(holiday?'':' (estimated)'),
   });
-  if(weekdays.has(5) && today<='2026-12-28' &&
+  // The published Christmas move explicitly names green bins only.
+  if(kind==='bin' && weekdays.has(5) && today<='2026-12-28' &&
     [...dates].some(d=>d<='2027-01-08'))add('2026-12-28',true);
   for(const date of dates){
     if(date==='2026-12-25'||(date>='2026-12-28'&&date<'2027-01-04'))continue;

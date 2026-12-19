@@ -194,7 +194,7 @@ type Stage =
   | { name: 'addresses'; westDay?:string; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress; refresh:boolean }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; greenReminder?:boolean; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; refreshed?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; greenReminder?:'bin'|'caddy'; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; refreshed?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -808,7 +808,7 @@ export default function BinsPage() {
           const caddyDates=data.gss_code==='W06000024' && !privateFile && !data.stale
             ? merthyrFood(data.collections,londonDateKey(now)):[];
           const trafford=data.gss_code==='E08000009' && !privateFile && !data.stale;
-          const green=trafford?traffordFood(data.collections,londonDateKey(now)):[];
+          const green=trafford?traffordFood(data.collections,londonDateKey(now),stage.greenReminder??'bin'):[];
           const uplands=data.gss_code==='W06000011' && data.uprn.startsWith('sw26-') && !privateFile;
           const cycle=data.gss_code==='E06000009' && data.uprn.startsWith('pm-') && !privateFile && !data.stale
             ? blackpoolCycle(data.collections,londonDateKey(now)):[];
@@ -1184,11 +1184,21 @@ export default function BinsPage() {
               {trafford && (green.length>0 || today<'2027-01-04') && (
                 <section className="k-card k-message" aria-label="Trafford green bin">
                   {green.length>0 && <label>
-                    <input type="checkbox" checked={!!stage.greenReminder}
-                      onChange={e=>setStage({...stage,greenReminder:e.target.checked})} /> My green bin or food caddy goes out weekly on this round
+                    Which food container goes out weekly on this round?
+                    <select className="k-input" style={{width:'100%',marginBlock:8}} value={stage.greenReminder??''}
+                      onChange={e=>{
+                        const kind=e.target.value;
+                        setStage({...stage,greenReminder:kind==='bin'||kind==='caddy'?kind:undefined});
+                      }}>
+                      <option value="">Unsure or no reminders</option>
+                      <option value="bin">Green bin</option>
+                      <option value="caddy">Green food caddy</option>
+                    </select>
                   </label>}
-                  {today<'2027-01-04' && <p>Regular green collections pause from 28 December to 3 January. Only green bins due on Christmas Day move to Monday 28 December.</p>}
-                  {stage.greenReminder && <p>Reminders use your answer and listed bin days. Garden waste requires a permit.</p>}
+                  {today<'2027-01-04' && <p>{stage.greenReminder==='caddy'
+                    ? 'Christmas and New Year caddy dates are unconfirmed. Check your council calendar for 25 December to 3 January.'
+                    : 'Regular green collections pause from 28 December to 3 January. Only green bins due on Christmas Day move to Monday 28 December.'}</p>}
+                  {stage.greenReminder && <p role="status">Reminders use your answer and listed bin days.{stage.greenReminder==='bin' && ' Garden waste requires a permit.'}</p>}
                 </section>
               )}
               {stage.fromDevice && <p role="status" className="k-hint">Saved copy from {relativeTime(data.cached_at,now)}. Dates may have changed.</p>}

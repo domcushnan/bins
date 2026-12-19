@@ -70,19 +70,19 @@ it('omits closed days when the council supplies a weekday without a bin type',as
 it('keeps the holiday green reminder separate from shifted grey or blue collections',()=>{
   const dates=traffordDates([weekday('2027-01-08')],visits(
     row('2026-12-25','Grey'),row('2027-01-01','Blue'),row('2027-01-08','Grey')),now);
-  expect(traffordFood(dates,'2026-12-26').map(r=>[r.date,r.dateSource])).toEqual([
+  expect(traffordFood(dates,'2026-12-26','bin').map(r=>[r.date,r.dateSource])).toEqual([
     ['2026-12-28','holiday'],['2027-01-08','estimate']]);
-  expect(traffordFood(dates,'2026-12-29').map(r=>r.date)).toEqual(['2027-01-08']);
+  expect(traffordFood(dates,'2026-12-29','bin').map(r=>r.date)).toEqual(['2027-01-08']);
   expect(dates.map(c=>c.date)).toEqual(['2026-12-29','2027-01-03','2027-01-08']);
 });
 
 it('uses only listed weekly days for green reminders, excluding the pause and ambiguous rounds',()=>{
   const rows=['2026-12-23','2026-12-23','2026-12-30','2027-01-06'].map(weekday);
-  expect(traffordFood(rows,'2026-12-18').map(r=>r.date)).toEqual(['2026-12-23','2027-01-06']);
-  expect(traffordFood([weekday('2026-12-28')],'2026-12-18')).toEqual([]);
-  expect(traffordFood([...rows,weekday('2027-01-08')],'2026-12-18')).toEqual([]);
-  expect(traffordFood([...rows,{...rows[0],bin_type:'food'}],'2026-12-18')).toEqual([]);
-  expect(traffordFood([{...weekday('2026-12-29'),dateSource:'holiday'}],'2026-12-18')).toEqual([]);
+  expect(traffordFood(rows,'2026-12-18','bin').map(r=>r.date)).toEqual(['2026-12-23','2027-01-06']);
+  expect(traffordFood([weekday('2026-12-28')],'2026-12-18','bin')).toEqual([]);
+  expect(traffordFood([...rows,weekday('2027-01-08')],'2026-12-18','bin')).toEqual([]);
+  expect(traffordFood([...rows,{...rows[0],bin_type:'food'}],'2026-12-18','bin')).toEqual([]);
+  expect(traffordFood([{...weekday('2026-12-29'),dateSource:'holiday'}],'2026-12-18','bin')).toEqual([]);
 });
 
 it('reuses only an exact Trafford postcode selection and recomputes weekdays across Christmas',async()=>{
@@ -147,6 +147,16 @@ it('keeps the second Friday sequence when the extra blue date precedes the real 
     ['2026-12-30','blue','holiday'],['2027-01-03','grey','holiday'],
     ['2027-01-08','black','calendar'],['2027-01-15','grey','calendar'],
   ]);
-  expect(traffordFood(result.collections,'2026-12-19').map(c=>c.date)).toEqual(['2026-12-28','2027-01-08','2027-01-15']);
+  expect(traffordFood(result.collections,'2026-12-19','bin').map(c=>c.date)).toEqual(['2026-12-28','2027-01-08','2027-01-15']);
   expect(traffordDates(friday,visits(...dates.slice(1)),new Date('2026-12-29'))).toEqual(result.collections);
+});
+
+it('does not apply the Christmas green bin replacement to a street caddy',()=>{
+  const rows=['2026-12-25','2027-01-01','2027-01-08'].map(weekday);
+  const caddy=traffordFood(rows,'2026-12-19','caddy');
+  expect(caddy.map(c=>c.date)).toEqual(['2027-01-08']);
+  expect(caddy[0]).toMatchObject({dateSource:'estimate',standardContainers:[{kind:'caddy',colour:'green'}]});
+  expect(caddy[0].notes).toContain('estimated');
+  expect(traffordFood(rows,'2026-12-19','bin')[0]).toMatchObject({
+    date:'2026-12-28',dateSource:'holiday',standardContainers:[{kind:'bin',colour:'green'}]});
 });
