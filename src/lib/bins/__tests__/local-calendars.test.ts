@@ -3,6 +3,7 @@ import {NextRequest} from 'next/server';
 import {POST as addresses} from '@/app/api/bins/addresses/route';
 import {POST as schedule} from '@/app/api/bins/schedule/route';
 import {localCalendar} from '../local-calendars';
+import {withStandardContainers} from '../containers';
 import {collectionLabel} from '../collection-label';
 import {nextStep} from '../steps';
 
@@ -110,4 +111,15 @@ it.each([
     }
   }
   expect(state.db).not.toHaveBeenCalled();
+});
+
+it('retains the same South Hams equipment on the checked visit and later holiday dates',()=>{
+  const code='E07000044';
+  const [home]=localCalendar(code)!('PL21 0PN',new Date());
+  const {collections}=withStandardContainers({gss_code:code,collections:home.collections});
+  const recycling=collections.filter(c=>c.bin_type==='recycling');
+  expect(recycling.map(c=>c.dateSource)).toEqual(['council','holiday','holiday','holiday']);
+  for(const visit of recycling)expect(visit.standardContainers).toMatchObject([
+    {kind:'box',colour:null},{kind:'box',colour:null},{kind:'sack',colour:'white'},
+  ]);
 });

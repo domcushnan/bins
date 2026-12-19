@@ -60,7 +60,7 @@ export function swatch(value:string){
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
   if(code==='E07000044'){
-    if(c.bin_type==='recycling' && c.notes==='Recycling boxes and sack')return southHamsRecycling;
+    if(c.bin_type==='recycling' && (c.notes==='Recycling boxes and sack' || c.notes==='Recycling · holiday timetable'))return southHamsRecycling;
     if(c.bin_type==='food' && c.notes?.startsWith('Food caddy'))return [{kind:'caddy',colour:null,contents:'Food waste'}];
     if(c.bin_type==='general' && c.notes?.startsWith('Black rubbish bin'))
       return [{kind:'bin',colour:'black',contents:'General waste',alternative:{kind:'sack',colour:null}}];
