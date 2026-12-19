@@ -1,3 +1,4 @@
+import {gatesheadVisits} from '../gateshead-holidays';
 import {stocktonDate} from '../stockton-holidays';
 import {bostonEvent,bostonVisits} from '../boston-holidays';
 import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
@@ -34,6 +35,7 @@ export interface CalendarInput {
  * The feed carries the council's name but not the address.
  */
 export function buildCalendar({ council, code = '', stale = false, collections, uidSeed, siteUrl, now = new Date() }: CalendarInput): string {
+  if(code==='E08000037')collections=gatesheadVisits(collections);
   if(code==='E07000136')collections=bostonVisits(collections.map(bostonEvent));
   if(code==='E06000018')collections=nottinghamDates(collections,'').collections;
   if(code==='E09000013'||code==='E06000004')collections=collections.map(c=>{

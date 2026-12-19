@@ -1045,7 +1045,9 @@ export default function BinsPage() {
               : data.gss_code==='E07000069'
               ? 'Castle Point street dates via UK Bin Day. Garden waste needs council sacks or a subscribed bin. Garden collections pause over Christmas.'
               : data.gss_code==='E08000037'
-              ? 'Household and recycling dates via UK Bin Day. These visits are unconfirmed for this home. Other services may be missing.'
+              ? 'Household and recycling dates via UK Bin Day. These visits are unconfirmed for this home. Other services may be missing.' +
+                (today<='2026-12-28'?' No collection on Monday 28 December. No replacement date has been confirmed.':'') +
+                (today<='2027-01-02'?' Friday rounds move from 25 December to 27 December and from 1 January to 2 January.':'')
               : data.gss_code==='W06000018'
               ? 'Dates via UK Bin Day, unconfirmed for this home. The provider groups food and garden waste together. Check winter garden collections separately.'
               : data.gss_code==='E07000107'

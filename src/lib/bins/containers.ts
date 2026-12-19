@@ -517,7 +517,7 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
     if(c.bin_type==='recycling')return cotswoldRecycling;
   }
   // Gateshead Council fees and charges 2025/26, replacement recycling bins.
-  if(code==='E08000037' && c.bin_type==='recycling' && c.dateSource==='council')
+  if(code==='E08000037' && c.bin_type==='recycling' && (c.dateSource==='council'||c.dateSource==='holiday'))
     return [{kind:'bin',colour:'blue',contents:'Recycling'}];
   if(code==='E06000004'){
     if(c.bin_type==='food')return [{kind:'caddy',colour:'grey',contents:'Food waste'}];

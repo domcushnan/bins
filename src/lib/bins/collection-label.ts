@@ -101,6 +101,8 @@ export function collectionLabel(code: string, c: BinCollection): string {
     if(c.bin_type==='food')return 'Grey outdoor food caddy';
     if(c.bin_type==='recycling')return 'Recycling · Two boxes and two bags';
   }
+  if(code==='E08000037' && c.dateSource==='holiday' && (c.bin_type==='general'||c.bin_type==='recycling'))
+    return (c.bin_type==='general'?'Household waste':'Blue recycling bin')+' · Holiday timetable';
   if(code==='E08000037' && c.bin_type==='recycling' && c.dateSource==='council')return 'Blue recycling bin';
   if(code==='E06000004'){
     if(c.bin_type==='food')return c.dateSource==='calendar'?'Grey food caddy (reminder)':'Grey food caddy';

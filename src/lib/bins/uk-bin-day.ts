@@ -1,3 +1,4 @@
+import {gatesheadVisits} from './gateshead-holidays';
 import {stocktonDate} from './stockton-holidays';
 import {MapHandoff,MapPause} from './map-handoff';
 import {bostonEvent,bostonVisits} from './boston-holidays';
@@ -366,7 +367,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     const hollandAnchor=area==='E07000140' && today<='2027-01-02' &&
       ['2026-12-19','2026-12-21','2026-12-22','2026-12-23','2026-12-24'].includes(date) &&
       type.label.trim().toLowerCase()==='refuse';
-    if(date<today && !hollandAnchor && !(area==='E07000136' && (date==='2026-12-25'||date==='2026-12-28')) && !(area==='E08000009' && (date==='2026-12-25'||date==='2027-01-01')))continue;
+    const gatesheadFriday=area==='E08000037' && (date==='2026-12-25'||date==='2027-01-01');
+    if(date<today && !gatesheadFriday && !hollandAnchor && !(area==='E07000136' && (date==='2026-12-25'||date==='2026-12-28')) && !(area==='E08000009' && (date==='2026-12-25'||date==='2027-01-01')))continue;
     const label=type.label.trim();
     const add=(bin_type:BinCollection['bin_type'])=>events.push({
       date,bin_type,frequency:'unknown',colour:area==='W06000013' && bin_type==='food'?'brown':'unknown',dateSource,
@@ -503,6 +505,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
   // Do not treat a partial response as the four next visits.
   if(area==='E08000010' && new Set(events.map(e=>e.colour)).size!==4)return [];
   // Two recycling containers can be due on the same day.
+  if(area==='E08000037')return gatesheadVisits(events).filter(e=>e.date>=today);
   const retained=area==='E07000136'?bostonVisits(events):events;
   const unique=new Map(retained.map(e=>[[e.date,e.bin_type,e.colour,e.notes].join('|'),e]));
   if(area==='E09000013'){
