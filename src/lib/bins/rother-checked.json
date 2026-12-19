@@ -131,5 +131,43 @@
         "general"
       ]
     ]
+  },
+  "TN35 4BN": {
+    "key": "8c1af3cbdde647b7f991a1ec764f989d",
+    "label": "629c6e8e21534ddcf67e35d6f1cd616b",
+    "checked": "2026-12-19T16:46:11.000Z",
+    "events": [
+      [
+        "2026-12-21",
+        "food"
+      ],
+      [
+        "2026-12-29",
+        "general"
+      ],
+      [
+        "2027-01-05",
+        "recycling"
+      ]
+    ]
+  },
+  "TN31 6ST": {
+    "key": "cd4811b22ebc50952e8d9d5b8cb96ba2",
+    "label": "b860b345f2624b5226eea28f4dd5c88a",
+    "checked": "2026-12-19T16:46:35.000Z",
+    "events": [
+      [
+        "2026-12-21",
+        "food"
+      ],
+      [
+        "2026-12-22",
+        "general"
+      ],
+      [
+        "2026-12-31",
+        "recycling"
+      ]
+    ]
   }
 }

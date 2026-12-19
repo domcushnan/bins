@@ -202,9 +202,9 @@ The resident explicitly shares the postcode, then selects a council candidate or
 Only exact household results are displayed. The page preserves source links, evidence level, subscription warnings and confidence labels. No inferred visits, account saving, calendar exports or reminders are generated from this source. The route returns private, non-cacheable responses. No real provider lookup jobs are created by the unit tests. Validate against consenting households and council evidence before claiming live coverage.
 
 
-### Checking the seven stored Rother examples
+### Checking the nine stored Rother examples
 
-The separate local Chrome checker compares the seven existing examples with [Find My Nearest](https://www.rother.gov.uk/whenismybinday) © Rother District Council. See [reuse terms](https://www.rother.gov.uk/privacy-copyright-and-legal/). It has no address input, upload or publish command. It does not read private household snapshots.
+The separate local Chrome checker compares the nine existing examples with [Find My Nearest](https://www.rother.gov.uk/whenismybinday) © Rother District Council. See [reuse terms](https://www.rother.gov.uk/privacy-copyright-and-legal/). It has no address input, upload or publish command. It does not read private household snapshots.
 
 Use Python 3.9+ in a virtual environment with Playwright installed and local Chrome available.
 
@@ -215,4 +215,6 @@ python -B scripts/rother_check.py
 
 The manual check uses one postcode search and one offered selection per home. It waits at least 5 seconds between homes and stops on failed form requests, a mismatched address or unexpected dates. It requires all three domestic services within 42 days. Dates with omitted years must match a unique weekday and day in that window. No new visits are generated. Exit 0 means unchanged, 1 means dates differ and 2 means incomplete. Logs contain postcodes and dated services. No automatic job is installed. Review access permission before scheduling or extending checks.
 
-An optional new output filename outside the checkout saves a candidate for review only after all seven checks succeed. Keep it private. Matching digests are pseudonymous. Verify any differences against the original service before updating rother-checked.json, run the tests and recheck the four production selections after release. The status page uses the latest of the four earliest visits as the last date with a complete example.
+Add `--due` to check only homes with missing visits or a first date before today in London. This reduces traffic but can miss changes announced before collection day. When nothing is due it skips Chrome and writes no file.
+
+An optional new output filename outside the checkout saves a candidate for review only after all selected checks succeed. It preserves the other examples unchanged. Keep it private. Matching digests are pseudonymous. Verify any differences against the original service before updating rother-checked.json, run the tests and recheck the nine production selections after release. The status page uses the latest of the nine earliest visits as the last date with a complete example.

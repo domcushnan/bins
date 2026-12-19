@@ -1,6 +1,6 @@
 import datetime as dt
 import unittest
-from rother_check import parse_events, offered_index
+from rother_check import parse_events, offered_index, due
 
 BODY = """Refuse: Wednesday 23rd December
 Recycling: Saturday 2nd January
@@ -9,6 +9,13 @@ TODAY = dt.date(2026, 12, 19)
 
 
 class RotherTest(unittest.TestCase):
+    def test_due_after_first_collection_day(self):
+        copy = dict(events=parse_events(BODY, TODAY))
+        self.assertFalse(due(copy, dt.date(2026, 12, 23)))
+        self.assertTrue(due(copy, dt.date(2026, 12, 24)))
+        self.assertTrue(due(dict(events=[]), TODAY))
+        self.assertTrue(due({}, TODAY))
+
     def test_rollover(self):
         self.assertEqual(parse_events(BODY, TODAY), [
             ['2026-12-23', 'general'], ['2026-12-24', 'food'], ['2027-01-02', 'recycling']])
@@ -33,9 +40,9 @@ class RotherTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 offered_index(options, home, 'AA1 1AA')
 
-    def test_all_seven_stored_labels_still_match(self):
+    def test_all_nine_stored_labels_still_match(self):
         from rother_check import sources
         targets = list(sources())
-        self.assertEqual(len(targets), 7)
+        self.assertEqual(len(targets), 9)
         for _, previous, _, label in targets:
             self.assertEqual(previous['label'], label)

@@ -1,4 +1,4 @@
-"""Local Chrome comparison for the seven existing Rother samples. Never publishes."""
+"""Local Chrome comparison for the nine existing Rother samples. Never publishes."""
 import datetime as dt
 import hashlib
 import json
@@ -8,7 +8,7 @@ import sys
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/lib/bins'
-POSTCODES = ('TN33 0BD', 'TN40 1SX', 'TN40 2RA', 'TN40 2GR', 'TN31 7BH', 'TN36 4LP', 'TN5 7FE')
+POSTCODES = ('TN33 0BD', 'TN40 1SX', 'TN40 2RA', 'TN40 2GR', 'TN31 7BH', 'TN36 4LP', 'TN5 7FE', 'TN31 6ST', 'TN35 4BN')
 URL = 'https://www.rother.gov.uk/whenismybinday'
 LONDON = ZoneInfo('Europe/London')
 SERVICES = {'refuse': 'general', 'food waste': 'food', 'recycling': 'recycling'}
@@ -104,12 +104,23 @@ def sources():
         yield pc, prior[pc], building, label
 
 
-def main():
-    from playwright.sync_api import sync_playwright
-    if sys.argv[1:] and Path(sys.argv[1]).exists():
+def due(previous, today):
+    events = previous.get('events')
+    return not events or any(dt.date.fromisoformat(day) < today for day, _ in events)
+
+
+def main(due_only=False, output=None):
+    if output and output.exists():
         raise FileExistsError()
     targets = list(sources())
-    candidate = {}
+    candidate = {pc: previous for pc, previous, _, _ in targets}
+    if due_only:
+        today = dt.datetime.now(LONDON).date()
+        targets = [row for row in targets if due(row[1], today)]
+        if not targets:
+            print(json.dumps(dict(checked=0, changed=0)))
+            return 0
+    from playwright.sync_api import sync_playwright
     changed = 0
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome')
@@ -122,23 +133,27 @@ def main():
             different = events != previous['events']
             changed += int(different)
             print(json.dumps(dict(postcode=pc, checked=checked, dates_changed=different, events=events)), flush=True)
-            if pc != POSTCODES[-1]:
+            if pc != targets[-1][0]:
                 page.wait_for_timeout(5500)
             page.close()
         browser.close()
-    if sys.argv[1:]:
-        with Path(sys.argv[1]).open('x') as f:
+    if output:
+        with output.open('x') as f:
             json.dump(candidate, f, indent=2)
             f.write('\n')
-    print(json.dumps(dict(checked=len(candidate), changed=changed)))
+    print(json.dumps(dict(checked=len(targets), changed=changed)))
     return 1 if changed else 0
 
 
 if __name__ == '__main__':
-    if len(sys.argv) > 2:
-        sys.exit('Usage: rother_check.py [new-candidate.json]')
+    args = sys.argv[1:]
+    due_only = args[:1] == ['--due']
+    if due_only:
+        args = args[1:]
+    if len(args) > 1 or any(arg.startswith('-') for arg in args):
+        sys.exit('Usage: rother_check.py [--due] [new-candidate.json]')
     try:
-        sys.exit(main())
+        sys.exit(main(due_only, Path(args[0]) if args else None))
     except Exception as error:
         # Browser errors may contain offered addresses. Never log them.
         print(json.dumps(dict(stopped=True, reason=type(error).__name__)), file=sys.stderr)

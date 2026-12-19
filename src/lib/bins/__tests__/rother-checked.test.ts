@@ -6,7 +6,7 @@ import {rotherChecked,rotherExpiry} from '../rother-checked';
 import {readCopy} from '../device-calendar';
 
 const place={gss_code:'E07000064',postcode:'TN33 0BD',council_name:'Rother',latitude:50.916017,longitude:0.49578};
-const now=new Date('2026-12-19T11:00:00Z');
+const now=new Date('2026-12-19T18:00:00Z');
 
 it('uses the checked Rother dates for one offered home only, including the separate food day',async()=>{
   const offers=await mapPoints(place);
@@ -32,6 +32,8 @@ it.each([
   ['TN31 7BH',50.953521,0.723190,38,'2026-12-21'],
   ['TN36 4LP',50.918411,0.726119,27,'2026-12-21'],
   ['TN5 7FE',51.053803,0.444960,25,'2026-12-24'],
+  ['TN31 6ST',50.973070,0.690442,36,'2026-12-21'],
+  ['TN35 4BN',50.875948,0.661826,7,'2026-12-21'],
   ['TN40 2GR',50.854308,0.488192,50,'2026-12-22'],
   ['TN40 2RA',50.853415,0.496315,3,'2026-12-22'],
   ['TN40 1SX',50.842826,0.49139,74,'2026-12-22'],

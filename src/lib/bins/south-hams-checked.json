@@ -54,5 +54,12 @@
     "refuse": "2026-12-24",
     "parity": 1,
     "verified": "2026-12-19"
+  },
+  "67ab2af502247dbb8d2f9852": {
+    "day": "Friday",
+    "recycling": "2026-12-29",
+    "refuse": null,
+    "parity": null,
+    "verified": "2026-12-19"
   }
 }

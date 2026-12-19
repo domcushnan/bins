@@ -48,6 +48,7 @@ it.each([
   ['TQ6 9GB','2026-12-24',null,'2027-01-15'],
   ['PL7 5JQ','2026-12-23','2027-01-08','2027-01-14'],
   ['TQ7 1TP','2026-12-22','2027-01-07','2027-01-13'],
+  ['TQ10 9NR','2026-12-29',null,'2027-01-16'],
   ['TQ10 9FE','2026-12-29',null,'2027-01-16'],
 ] as const)('uses the checked service dates only once in %s',async(pc,day,projected,last)=>{
   vi.useFakeTimers().setSystemTime(new Date('2026-12-19T10:00Z'));
