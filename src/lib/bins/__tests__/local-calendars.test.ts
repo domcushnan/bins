@@ -216,3 +216,21 @@ it('keeps food and garden in one brown bin and distinguishes a green lid from th
   expect(withStandardContainers({gss_code:'E07000202',collections:[ip]}).collections[0].standardContainers)
     .toEqual([{kind:'bin',lid:'green',colour:null,contents:'Paper and cardboard'}]);
 });
+
+it.each([
+  ['S42 5LF','North Wingfield','South'],
+  ['S18 1AA','Dronfield','North'],
+  ['S44 6XH',null,null],
+] as const)('keeps both North East Derbyshire calendars for %s',async(pc,town,area)=>{
+  state.code='E07000038';
+  state.postcode=pc;
+  const data=await (await addresses(request({postcode:pc}))).json();
+  expect(data.addresses).toHaveLength(10);
+  for(const r of data.addresses)expect(r.derbyshireHint).toEqual(town?{town,area}:undefined);
+  for(const letter of ['A','B']){
+    const result=await schedule(request({postcode:pc,uprn:'ned26-'+letter+'-Friday'}));
+    expect(result.status).toBe(200);
+    for(const c of (await result.json()).collections)expect(c.dateSource).toBe('estimate');
+  }
+  expect(state.db).not.toHaveBeenCalled();
+});

@@ -13,6 +13,7 @@ export interface BinCouncil {
 }
 
 export interface BinAddress {
+  derbyshireHint?: {town:string;area:'North'|'South'}
   suggestedDistrict?: true
   traffordWeekday?: string | null
   suggestedWeekday?: 'Thursday' | 'Monday'

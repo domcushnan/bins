@@ -158,3 +158,22 @@ it.each(Object.keys(seed.shared.maps))('only reuses the checked map for an actua
     }finally{log.mockRestore();}
   }finally{vi.useRealTimers();abort.mockRestore();offered.mockRestore();}
 });
+
+it('shows Bolsover town guidance only for exact nearby postcode matches',async()=>{
+  state.code='E07000033';
+  const map=await import('../powys-map');
+  const point={lat:53,lng:-1,centreLat:53,centreLng:-1,postcodeMatch:true};
+  const place={...state.place,postcode:'S44 6XH'};
+  const offered=vi.spyOn(map,'mapPoints').mockResolvedValue([
+    {...place,point},{...place,point:{...point,postcodeMatch:false}},
+    {...place,point,postcodeConflict:true},{...place,point:{...point,distant:true}},
+  ]);
+  const old=state.place.postcode;
+  try{
+    state.place.postcode=place.postcode;
+    const data=await (await addresses(request())).json();
+    expect(data.addresses[0].derbyshireHint).toEqual({town:'Bolsover',area:'North'});
+    for(const row of data.addresses.slice(1))expect(row.derbyshireHint).toBeUndefined();
+    expect(state.provider).not.toHaveBeenCalled();
+  }finally{state.place.postcode=old;offered.mockRestore();}
+});

@@ -330,6 +330,11 @@ export default function BinsPage() {
   const westHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('wo26-home-');
   const west=!westHome && stage.name==='addresses' && !privateFile && stage.gssCode==='E07000181' &&
     stage.addresses[0]?.uprn.startsWith('wo26-') ? westPicker(stage.postcode,stage.addresses,stage.westDay,now):null;
+  const nedHint=stage.name==='addresses' && !privateFile && stage.gssCode==='E07000038' &&
+    stage.addresses[0]?.uprn.startsWith('ned26-') ? stage.addresses[0].derbyshireHint : undefined;
+  const nedPrefix=nedHint?.area==='North'?'ned26-A-':'ned26-B-';
+  const nedAvailable=nedHint && stage.name==='addresses' && stage.addresses.some(a=>a.uprn.startsWith(nedPrefix));
+  const nedFilter=nedAvailable && !showBothAreas;
   const suggestedArea=stage.name==='addresses' && stage.gssCode==='E07000090' && !privateFile && !showBothAreas
     ? stage.addresses[0]?.suggestedCalendar ?? havantArea(stage.postcode):null;
   const havant=suggestedArea && stage.name==='addresses' &&
@@ -532,7 +537,7 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('reg26-') && !privateFile ? 'When was recycling due?' :
                stage.addresses[0]?.uprn.startsWith('pr26-') && !privateFile ? 'Which collection matches your home?' :
                stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile ? 'What was due last time?' :
-               stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? 'Which calendar and usual bin day?' :
+               stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? (nedFilter?'What’s your usual bin day?':'Which calendar and usual bin day?') :
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.addresses[0]?.uprn.startsWith('gy26-') ? 'Which dates normally match your bins?' :
                havant ? 'What’s your usual bin day?' :
@@ -574,7 +579,11 @@ export default function BinsPage() {
                 : stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile
                 ? 'Fylde · Choose your usual weekday and what was due on the date shown. These are estimates. We can’t check your address. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile
-                ? 'North East Derbyshire · North covers Christmas week only. South includes 4 to 15 January. Choose the area on your printed calendar and your usual weekday. Only upcoming rounds are listed. We can’t check your address. If unsure, don’t guess.'
+                ? nedHint && !showBothAreas
+                  ? <>{nedHint.town} · Your postcode suggests the {nedHint.area} area.
+                    {' '}{nedAvailable?'Choose a weekday only if the calendar matches yours.':'No remaining estimates for this area. Choose South only if it matches your printed calendar.'}
+                    {' '}North covers Christmas week only. South runs through 15 January. Your home’s round is unconfirmed. <a href="/derbyshire-method.txt">Sources</a></>
+                  : 'North East Derbyshire · North covers Christmas week only. South includes 4 to 15 January. Choose the area on your printed calendar and your usual weekday. Only upcoming rounds are listed. We can’t check your address. If unsure, don’t guess.'
                 : cityBlock && stage.addresses[0]?.uprn.endsWith('-barbican')
                 ? 'Is this your building? Choose it for estimated dates only if you use the standard weekday refuse cupboard service. Some blocks have different arrangements.'
                 : cityBlock
@@ -711,6 +720,7 @@ export default function BinsPage() {
             <div className="k-card k-addresses">
               {(islandStreets??stage.addresses).filter(a=>privateFile || (!cityBlock || a.uprn.startsWith('city-block-')) &&
                 (!west?.ids || west.ids.has(a.uprn)) &&
+                (!nedFilter || a.uprn.startsWith(nedPrefix)) &&
                 (!havant || havantChoice(a.uprn,havant)) &&
                 (!stage.addresses[0]?.uprn.startsWith('nl26-') || !a.uprn.startsWith('cd26-')) &&
                 (!enfieldHome || a.uprn.startsWith('en26-home-')) &&
@@ -740,6 +750,8 @@ export default function BinsPage() {
             </div>
             {!privateFile && stage.addresses[0]?.uprn.startsWith('nl26-') && stage.addresses.some(a=>a.uprn.startsWith('cd26-')) &&
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>a.uprn.startsWith('cd26-'))})}>Use my usual collection dates instead</button>}
+            {nedFilter && stage.addresses.some(a=>!a.uprn.startsWith(nedPrefix)) &&
+              <button className="k-link" onClick={()=>setShowBothAreas(true)}>Show both A and B calendars</button>}
             {havant && <button className="k-link" onClick={()=>setShowBothAreas(true)}>Show both North and South calendars</button>}
             {enfieldHome && <>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('en26-home-'))})}>Choose my normal Enfield dates instead</button>
@@ -792,6 +804,8 @@ export default function BinsPage() {
           <h2 className="k-section-title">Which Bolsover calendar do you use?
             <small>{stage.address.display} · The Christmas changes differ by area. Check your printed calendar if unsure.</small>
           </h2>
+          {stage.address.derbyshireHint && stage.address.point?.postcodeMatch &&
+            <p className="k-hint">{stage.address.derbyshireHint.town} · Your postcode suggests Calendar {stage.address.derbyshireHint.area==='North'?'A':'B'} ({stage.address.derbyshireHint.area}). Check your own round before choosing. <a href="/derbyshire-method.txt">Sources</a></p>}
           <button className="k-address" onClick={()=>handleAddressSelect(stage.address,'E07000033','A',undefined,stage.refresh)}>Calendar A · North, including Bolsover and Clowne</button>
           <button className="k-address" onClick={()=>handleAddressSelect(stage.address,'E07000033','B',undefined,stage.refresh)}>Calendar B · South, including South Normanton and Shirebrook</button>
           {londonDateKey(now)<=bolsoverSharedEnd && <button className="k-address" onClick={()=>handleAddressSelect(stage.address,'E07000033','shared',undefined,stage.refresh)}>I’m unsure · Show shared holiday dates only</button>}

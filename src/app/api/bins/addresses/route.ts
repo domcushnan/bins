@@ -2,6 +2,7 @@ import {binableArea} from '@/lib/bins/binable-areas';
 import {rememberDirectory,directoryDeadline,timeoutSource,offeredRows} from '@/lib/bins/directory-timeout';
 import {independentPicker} from '@/lib/bins/map-codes';
 import {ducklingtonDay} from '@/lib/bins/west-oxfordshire-picker';
+import {derbyshireHint} from '@/lib/bins/derbyshire-hints';
 import {havantArea} from '@/lib/bins/havant';
 import {allowsMap,isMapArea} from '@/lib/bins/map-areas';
 import {residentAdapter} from '@/lib/bins/adapters/alternating-rounds';
@@ -81,7 +82,9 @@ export async function POST(req: NextRequest) {
   const calendar=body.propertyMap===true && !detail ? localCalendar(gss_code) : undefined;
   if(calendar){
     const area=gss_code==='E07000090' ? havantArea(postcode,lookup.match.latitude,lookup.match.longitude) : null;
-    const addresses=calendar(postcode,new Date()).map(({choice})=>area?{...choice,suggestedCalendar:area}:choice);
+    const hint=gss_code==='E07000038'?derbyshireHint(gss_code,postcode):undefined;
+    const addresses=calendar(postcode,new Date()).map(({choice})=>
+      hint?{...choice,derbyshireHint:hint}:area?{...choice,suggestedCalendar:area}:choice);
     if(addresses.length)return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
   }
   // The published calendar and all choices ship together. No property
@@ -105,6 +108,12 @@ export async function POST(req: NextRequest) {
   if(!local && !detail && independentPicker(gss_code) && body.propertyMap===true){
     const {mapPoints}=await import('@/lib/bins/powys-map');
     const addresses=await mapPoints(lookup.match);
+    if(gss_code==='E07000033'){
+      const hint=derbyshireHint(gss_code,postcode);
+      if(hint)for(const row of addresses){
+        if(row.point?.postcodeMatch && !row.point.distant && !row.postcodeConflict)row.derbyshireHint=hint;
+      }
+    }
     if(addresses.length)return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
   }
   // Supply optional open address labels alongside the existing fallback steps.
