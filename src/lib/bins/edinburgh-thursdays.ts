@@ -14,15 +14,20 @@ const calendars={
 };
 type Code=keyof typeof calendars;
 const warning=(code:Code)=>'Bin type disputed · '+code;
+// A community cross-check only. Never attribute this street mapping to the council.
+const liberton=new Set(['alnwickhill crescent','blackford glen road']);
+const communityWarning=warning('Thu_2')+' · Liberton';
 export function checkThursdays(street:string,rows:BinCollection[]):BinCollection[]{
-  const code=streets.get(street.trim().toLowerCase().replace(/\s+/g,' '));
+  const name=street.trim().toLowerCase().replace(/\s+/g,' ');
+  const community=liberton.has(name);
+  const code=community?'Thu_2':streets.get(name);
   if(!code)return rows;
   const guide=calendars[code];
   return rows.map(row=>{
     if(row.dateSource!=='calendar')return row;
     if((row.bin_type==='general' && row.date===guide.recycling) ||
        (row.bin_type==='recycling' && row.date===guide.general)){
-      return {date:row.date,bin_type:'other',notes:warning(code),dateSource:'calendar',colour:'unknown',frequency:'unknown'};
+      return {date:row.date,bin_type:'other',notes:community?communityWarning:warning(code),dateSource:'calendar',colour:'unknown',frequency:'unknown'};
     }
     return row;
   });
@@ -30,12 +35,13 @@ export function checkThursdays(street:string,rows:BinCollection[]):BinCollection
 
 export function thursdayDispute(row:BinCollection){
   if(row.bin_type!=='other'||row.dateSource!=='calendar')return;
-  const code=([ 'Thu_1','Thu_2' ] as const).find(k=>row.notes===warning(k));
+  const community=row.notes===communityWarning;
+  const code=community?'Thu_2':([ 'Thu_1','Thu_2' ] as const).find(k=>row.notes===warning(k));
   if(!code)return;
   const guide=calendars[code];
   if(row.date!==guide.general && row.date!==guide.recycling)return;
   const general=row.date===guide.general;
-  return {date:row.date,code,url:guide.url,
-    council:general?'General waste':'Recycling and glass',
+  return {date:row.date,code,community,url:community?'https://libertonassociation.co.uk/amenities/bin-days/':guide.url,
+    comparison:general?'General waste':'Recycling and glass',
     provider:general?'Recycling':'General waste'};
 }

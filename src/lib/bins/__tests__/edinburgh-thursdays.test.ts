@@ -15,14 +15,14 @@ function lookup(street:string,first:string,second:string,date=now){
     collections:{residualWaste:{dates:[first]},reusableMaterials:{dates:[second]},
       bio:{dates:['2026-12-23','2026-12-30','2027-01-06']}}},address,date);
 }
-it.each(['Briggers Brae','North Bughtlin Gate','Pavilion Crescent'])('compares exact Thursday dates at %s and keeps food independent',street=>{
+it.each(['Briggers Brae','North Bughtlin Gate','Pavilion Crescent','Alnwickhill Crescent','Blackford Glen Road'])('compares exact Thursday dates at %s and keeps food independent',street=>{
   const one=street==='Briggers Brae';
   const visits=lookup(street,one?b:a,one?a:b);
   const disputes=visits.map(thursdayDispute).filter(Boolean);
   expect(binableHorizon(visits,'2026-12-19',code)).toContain('Recycling dates are unconfirmed.');
   expect(disputes).toMatchObject([
-    {date:a,code:one?'Thu_1':'Thu_2',council:one?'General waste':'Recycling and glass',provider:one?'Recycling':'General waste'},
-    {date:b,council:one?'Recycling and glass':'General waste',provider:one?'General waste':'Recycling'},
+    {date:a,code:one?'Thu_1':'Thu_2',comparison:one?'General waste':'Recycling and glass',provider:one?'Recycling':'General waste'},
+    {date:b,comparison:one?'Recycling and glass':'General waste',provider:one?'General waste':'Recycling'},
   ]);
   const schedule=withStandardContainers({gss_code:code,collections:visits});
   expect(schedule.collections.filter(thursdayDispute).every(c=>!c.standardContainers)).toBe(true);
@@ -42,4 +42,15 @@ it('upgrades older saved copies and leaves dates outside December alone',()=>{
   expect(updated?.collections.filter(thursdayDispute)).toHaveLength(2);
   expect(readCopy(JSON.stringify(updated),now)).toEqual(updated);
   expect(lookup('Briggers Brae','2027-01-07','2027-01-14').some(thursdayDispute)).toBe(false);
+});
+it('distinguishes the community source and exports only food on the two disputed days',()=>{
+  const rows=lookup('Blackford Glen Road',a,b).filter(c=>c.bin_type!=='food');
+  expect(rows.map(thursdayDispute)).toMatchObject([a,b].map(date=>({
+    date,community:true,url:'https://libertonassociation.co.uk/amenities/bin-days/',
+  })));
+  const collections=[...rows,...[a,b].map(date=>({date,bin_type:'food' as const,dateSource:'calendar' as const,colour:'grey' as const,frequency:'weekly' as const}))];
+  const ics=buildCalendar({code,council:'Edinburgh',collections,uidSeed:'test',siteUrl:'https://example.org'});
+  expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+  expect(ics.match(/SUMMARY:.*food/gi)).toHaveLength(2);
+  expect(lookup('Alnwickhill Crescent','2027-01-07','2027-01-14').some(thursdayDispute)).toBe(false);
 });

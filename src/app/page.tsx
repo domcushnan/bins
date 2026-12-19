@@ -1194,10 +1194,10 @@ export default function BinsPage() {
               {!printedRound && !data.uprn.startsWith('nl26-') && ['E07000079','E07000080','E07000181'].includes(data.gss_code) && <p className="k-hint">The council lists the weekday, day and month. We match those to the next matching date within 60 days.</p>}
               {thursdays.length>0 && <section className="k-card k-message" aria-label="Conflicting bin types">
                 <h2>Check which bin is due</h2>
-                <p>Binable and the <a href={thursdays[0].url}>council’s {thursdays[0].code} street calendar</a> disagree. Check your household calendar before putting a bin out.</p>
+                <p>Binable and the <a href={thursdays[0].url}>{thursdays[0].community?'Liberton Association’s unofficial':'council’s'} {thursdays[0].code} street calendar</a> disagree. Check your household calendar before putting a bin out.</p>
                 {thursdays.map(row=><p key={row.date}>
                   <strong>{formatCollectionDate(row.date)}</strong><br/>
-                  Council · {row.council}<br/>Binable · {row.provider}
+                  {row.community?'Liberton Association':'Council'} · {row.comparison}<br/>Binable · {row.provider}
                 </p>)}
               </section>}
               {disputed && <section className="k-card k-message" aria-label="Conflicting collection dates">
