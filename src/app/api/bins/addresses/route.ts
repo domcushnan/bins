@@ -1,3 +1,4 @@
+import {binableArea} from '@/lib/bins/binable-areas';
 import {rememberDirectory,directoryDeadline,timedOut,offeredRows} from '@/lib/bins/directory-timeout';
 import {independentPicker} from '@/lib/bins/map-codes';
 import {ducklingtonDay} from '@/lib/bins/west-oxfordshire-picker';
@@ -115,13 +116,18 @@ export async function POST(req: NextRequest) {
   // Only the interactive picker asks for this first step. These bundled
   // labels need no council, cache or provider query. Explicit alternatives
   // repeat the lookup without this preference to load the normal options.
-  if (body.preferSuggestions===true && !detail && suggestions?.length) {
+  // In areas that start with an optional manual lookup, missing labels
+  // shouldn't force a directory query before the resident can even opt in.
+  const manual=!local && body.propertyMap===true && gss_code!=='S12000036' &&
+    gss_code!=='E07000148' && binableArea(gss_code,postcode);
+  if (body.preferSuggestions===true && !detail && (suggestions?.length || manual)) {
     // Reviewed Nuneaton streets need the published calendars to resolve
     // the round locally before offering any third-party lookup.
     const addresses=gss_code==='E07000219'
       ? (await import('@/lib/bins/adapters/nuneaton')).nuneatonOptions(postcode).map(o=>o.choice)
       : [];
-    return NextResponse.json({supported:true,gss_code,council_name,addresses,suggestions,next_step:'choose'});
+    return NextResponse.json({supported:true,gss_code,council_name,addresses,suggestions,
+      next_step:addresses.length || suggestions?.length?'choose':'house'});
   }
   // 2. Check bin_councils table
   const deadline=!local && !detail && body.propertyMap===true ? directoryDeadline(gss_code) : undefined;

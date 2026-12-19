@@ -1,3 +1,4 @@
+import {nuneatonOptions} from './adapters/nuneaton';
 import {derbyshireOptions} from './adapters/north-east-derbyshire';
 import {prestonChoices} from './adapters/preston';
 import {derryOptions} from './adapters/derry-strabane';
@@ -48,6 +49,8 @@ const calendars={
 };
 
 export function localCalendar(code:string,id?:string):((postcode:string,now:Date)=>Option[])|undefined{
+  // Schedule only. The address route pairs these calendars with street labels.
+  if(code==='E07000219' && id?.startsWith('nb27-'))return nuneatonOptions;
   if(!Object.hasOwn(calendars,code))return;
   const entry=calendars[code as keyof typeof calendars];
   if(id===undefined || id.startsWith(entry.prefix))return entry.options;

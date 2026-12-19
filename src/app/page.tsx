@@ -397,7 +397,7 @@ export default function BinsPage() {
             fallback={()=>{
               if(edinburghHome){setEdinburghHome(false);return;}
               setSkipBinable(true);
-              if(code==='S12000036' || (stage.name==='no-addresses' && stage.suggestions?.length))void search(undefined,false);
+              if(code==='S12000036' || stage.name==='no-addresses')void search(undefined,false);
             }} onResult={(data,fromDevice)=>setStage({name:'schedule',data,fromDevice})}/>
           : useSaved ? <>
           <SavedCalendar key={code+postcode} code={code} postcode={postcode} />

@@ -60,6 +60,12 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.nuneatonandbedworth.gov.uk/household-bins/additional-bins/2
+  if(code==='E07000219'){
+    if(c.bin_type==='recycling')return [{kind:'bin',colour:null,lid:'brown',contents:'Recycling'}];
+    if(c.bin_type==='general')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='garden')return [{kind:'bin',colour:'green',contents:'Garden waste (subscribers only)'}];
+  }
   // https://www.angus.gov.uk/sites/default/files/2024-05/Your%20NEW%20recycling%20service%20leaflet.pdf
   if(code==='S12000041' && c.dateSource==='council'){
     if(c.bin_type==='food' && c.colour==='brown')return [{kind:'caddy',colour:'brown',contents:'Food waste'}];

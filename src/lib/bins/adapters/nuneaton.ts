@@ -28,7 +28,7 @@ export function nuneatonOptions(postcode:string, now=new Date()) {
         }
       }
       const name=day+' '+round;
-      const display=name+' · '+formatCollectionDate(previous.date).replace(day+' ','')+' · '+(previous.round===round?'Brown recycling':'Black waste');
+      const display=name+' · '+formatCollectionDate(previous.date).replace(day+' ','')+' · '+(previous.round===round?'Brown lid recycling':'Black waste');
       const uprn=['nb27',postcode.replace(/\s/g,'').toUpperCase(),day,round].join('-');
       return {choice:{postcode,uprn,display},collections,address:name+' calendar'};
     });
