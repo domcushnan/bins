@@ -409,3 +409,46 @@ it('retains a complete calendar over midnight and drops only the past visit',asy
     expect(fetcher).toHaveBeenCalledTimes(1);
   }finally{vi.useRealTimers();}
 });
+
+it('reserves one provider slot for simultaneous lookups of one home, including the postcode check',async()=>{
+  vi.resetModules();
+  const {POST:request}=await import('@/app/api/bins/binable/route');
+  const directory=await import('../postcodes');
+  const area=vi.spyOn(directory,'lookupPostcode');
+  try{
+    const next=new Date(Date.now()+86400000).toISOString().slice(0,10);
+    const fetcher=vi.fn(async(_url:string,options:RequestInit)=>Response.json({
+      provider,address:JSON.parse(String(options.body)),collections:{residualWaste:{dates:[next]}},
+    }));
+    vi.stubGlobal('fetch',fetcher);
+    const group=await Promise.all(Array.from({length:14},()=>send({},request)));
+    expect(group.map(r=>r.status)).toEqual(Array(14).fill(200));
+    expect(area).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    for(let i=1;i<=11;i++)expect((await send({houseNumber:String(i)},request)).status).toBe(200);
+    expect((await send({houseNumber:'13'},request)).status).toBe(429);
+    expect(fetcher).toHaveBeenCalledTimes(12);
+    expect((await send({},request)).status).toBe(200);
+  }finally{area.mockRestore();}
+});
+
+it('releases a failed shared postcode check so a later retry can return dates',async()=>{
+  vi.resetModules();
+  const {POST:request}=await import('@/app/api/bins/binable/route');
+  const directory=await import('../postcodes');
+  const area=vi.spyOn(directory,'lookupPostcode').mockRejectedValueOnce(new Error('directory offline'));
+  try{
+    const next=new Date(Date.now()+86400000).toISOString().slice(0,10);
+    const fetcher=vi.fn(async()=>Response.json({...reply,collections:{residualWaste:{dates:[next]}}}));
+    vi.stubGlobal('fetch',fetcher);
+    const failed=await Promise.all([send({},request),send({},request)]);
+    expect(failed.map(r=>r.status)).toEqual([503,503]);
+    expect(area).toHaveBeenCalledTimes(1);
+    expect(fetcher).not.toHaveBeenCalled();
+    const recovered=await send({},request);
+    expect(recovered.status).toBe(200);
+    expect((await recovered.json()).collections[0].date).toBe(next);
+    expect(area).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  }finally{area.mockRestore();}
+});

@@ -37,31 +37,47 @@ async function read(data:ReturnType<typeof payload>){
   return binableEvents(await r.json(),data);
 }
 
+// Share the postcode check as well as the calendar fetch. Each caller
+// constructs its own Response, including when the directory is unavailable.
+type Start=Entry | {status:400|503} | {retryAt:number};
+const starting=new Map<string,Promise<Start>>();
+
+async function start(key:string,code:string,data:ReturnType<typeof payload>):Promise<Start>{
+  if(Date.now()<blockedUntil)return {retryAt:blockedUntil};
+  const budget=checkRateLimit('binable-provider',12,60000);
+  if(!budget.allowed)return {retryAt:Date.now()+budget.retryAfterSeconds*1000};
+  const area=await lookupPostcode(data.zip);
+  if(area.status==='unavailable')return {status:503};
+  if(area.status!=='found'||area.match.gss_code!==code)return {status:400};
+  if(Date.now()<blockedUntil)return {retryAt:blockedUntil};
+  cache.delete(key);
+  if(cache.size>=250)cache.delete(cache.keys().next().value!);
+  const created=Date.now();
+  const entry={created,until:created+3600000,events:read(data)};
+  cache.set(key,entry);
+  entry.events.catch(()=>{if(cache.get(key)===entry)cache.delete(key);});
+  return entry;
+}
+
 export async function POST(req:Request){
   if(!req.headers.get('content-type')?.startsWith('application/json')||
     Number(req.headers.get('content-length'))>1024)return answer(400);
   const parsed=requestSchema.safeParse(await req.json().catch(()=>null));
   if(!parsed.success||storedOnly(parsed.data.code,parsed.data.postcode))return answer(400);
   const data=payload(parsed.data);
-  const key=createHmac('sha256',salt).update(JSON.stringify(data).toLowerCase()).digest('hex');
+  const key=createHmac('sha256',salt).update(JSON.stringify([parsed.data.code,data]).toLowerCase()).digest('hex');
   try{
     let entry=cache.get(key);
     if(!entry||entry.until<=Date.now()){
-      if(Date.now()<blockedUntil)return limited(blockedUntil);
-      const budget=checkRateLimit('binable-provider',12,60000);
-      if(!budget.allowed)return limited(Date.now()+budget.retryAfterSeconds*1000);
-      const area=await lookupPostcode(data.zip);
-      if(area.status==='unavailable')return answer(503);
-      if(area.status!=='found'||area.match.gss_code!==parsed.data.code)return answer(400);
-      entry=cache.get(key);
-      if(!entry||entry.until<=Date.now()){
-        if(Date.now()<blockedUntil)return limited(blockedUntil);
-        if(cache.size>=250)cache.delete(cache.keys().next().value!);
-        const created=Date.now();
-        entry={created,until:created+3600000,events:read(data)};
-        cache.set(key,entry);
-        entry.events.catch(()=>{if(cache.get(key)===entry)cache.delete(key);});
+      let task=starting.get(key);
+      if(!task){
+        task=start(key,parsed.data.code,data).finally(()=>starting.delete(key));
+        starting.set(key,task);
       }
+      const result=await task;
+      if('retryAt' in result)return limited(result.retryAt);
+      if('status' in result)return answer(result.status);
+      entry=result;
     }
     const events=await entry.events;
     if(events===null)return answer(404);
