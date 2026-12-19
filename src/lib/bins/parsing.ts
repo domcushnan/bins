@@ -64,26 +64,31 @@ export function inferBinTypeWith(
 // ── Colour inference ──────────────────────────────────────────────────────────
 
 export const COLOUR_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
-  // Food + caddy keywords typically map to brown or green by region — adapters
-  // override when they know; the generic fallback below picks brown.
-  [/brown|food\s+caddy/i, 'brown'],
-  [/black|residual|refuse|rubbish|general/i, 'black'],
-  [/blue|recycl|paper|card/i, 'blue'],
-  [/green|garden/i, 'green'],
-  [/clear|transparent|glass/i, 'clear'],
-  [/grey|gray|silver/i, 'grey'],
-  [/purple|burgundy/i, 'purple'],
-  [/red/i, 'red'],
-  [/yellow/i, 'yellow'],
-  [/orange/i, 'orange'],
-  [/white/i, 'white'],
+  // Only explicit colour words. The same waste stream can have very
+  // different equipment in neighbouring council areas.
+  [/\bbrown\b/i, 'brown'],
+  [/\bblack\b/i, 'black'],
+  [/\bblue\b/i, 'blue'],
+  [/\bgreen\b/i, 'green'],
+  [/\b(clear|transparent)\b/i, 'clear'],
+  [/\bgr[ae]y\b/i, 'grey'],
+  [/\bsilver\b/i, 'silver'],
+  [/\bpurple\b/i, 'purple'],
+  [/\bburgundy\b/i, 'burgundy'],
+  [/\bred\b/i, 'red'],
+  [/\byellow\b/i, 'yellow'],
+  [/\borange\b/i, 'orange'],
+  [/\bwhite\b/i, 'white'],
+  [/\bpink\b/i, 'pink'],
+  [/\baqua\b/i, 'aqua'],
 ];
 
 export function inferColour(text: string): string {
-  for (const [re, colour] of COLOUR_PATTERNS) {
-    if (re.test(text)) return colour;
-  }
-  return 'unknown';
+  // Green waste describes the material. Multiple colours need a local
+  // rule to identify the body, lid or alternative containers.
+  const label=text.replace(/\bgreen[ -]+waste\b/gi,'');
+  const matches=COLOUR_PATTERNS.filter(([re])=>re.test(label));
+  return matches.length===1 ? matches[0][1] : 'unknown';
 }
 
 export function inferColourWith(

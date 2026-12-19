@@ -92,3 +92,14 @@ it('distinguishes Southend lid descriptions from bags on the same date',()=>{
   expect(standardContainers(code,{...row,notes:'Pink sack'})).toEqual([]);
   expect(standardContainers(code,{...row,colour:'blue'})).toEqual([]);
 });
+
+it('reads explicit colour words before waste terms without assigning national defaults',async()=>{
+  const {inferColour,inferColourWith}=await import('../parsing');
+  for(const text of ['Food caddy','General refuse','Paper recycling','Garden waste','Green waste','Glass','Shared recycling','Grey bin or red sack','Black bin with a blue lid'])
+    expect(inferColour(text)).toBe('unknown');
+  expect(inferColour('Grey recycling bin')).toBe('grey');
+  expect(inferColour('Pink recycling sack')).toBe('pink');
+  expect(inferColour('Burgundy paper bin')).toBe('burgundy');
+  expect(inferColour('Green bin for green waste')).toBe('green');
+  expect(inferColourWith([[/^Food caddy$/,'orange']],'Food caddy')).toBe('orange');
+});
