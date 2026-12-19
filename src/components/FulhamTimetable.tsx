@@ -34,7 +34,8 @@ export default function FulhamTimetable({home}:{home:BinSchedule}){
     </> : !later.length ? <p role="status">{result==='unavailable'?'The postcode timetable is unavailable.':'We could not match both services to a longer timetable.'} Your original dates are unchanged.</p> :
       <div role="status">
         <strong>Later postcode estimates</strong>
-        <p>Both next dates agree. These later dates follow the council’s usual weekdays and holiday changes. Individual homes may differ. Only the original dates are saved.</p>
+        <p>Both next dates agree. Later dates use the council’s postcode timetable. Individual homes may differ. Only the original dates are saved.</p>
+        {home.collections[0]?.usualDate && <p>We also checked the original weekday before the holiday change.</p>}
         {later.map(day=><p key={day.dateKey}>
           <strong><time dateTime={day.dateKey}>{formatCollectionDate(day.dateKey)}</time></strong>
           {day.collections.map(c=><span key={c.bin_type}><br/>{collectionLabel(home.gss_code,c)}</span>)}

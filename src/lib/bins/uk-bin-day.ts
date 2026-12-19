@@ -395,7 +395,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
         if(colour==='brown' && date>='2026-12-21' && date<='2027-01-03')continue;
         if(date==='2026-12-25'||date==='2027-01-01')return [];
       }
-      events.push({date,bin_type,colour,notes,frequency:'unknown',dateSource});
+      events.push({date,bin_type,colour,notes,frequency:'unknown',dateSource,
+        ...(area==='E09000013' && date!==reported?{usualDate:reported}:{})});
       if(area==='S12000008'){
         // The marker starts a full transition week. Only the new service
         // pairs food with general waste. Never turn the marker into a visit.
@@ -491,6 +492,12 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
   // Two recycling containers can be due on the same day.
   const retained=area==='E07000136'?bostonVisits(events):events;
   const unique=new Map(retained.map(e=>[[e.date,e.bin_type,e.colour,e.notes].join('|'),e]));
+  if(area==='E09000013'){
+    for(const event of unique.values()){
+      if(event.usualDate && retained.some(c=>c.date===event.date && c.bin_type===event.bin_type && c.usualDate!==event.usualDate))
+        delete event.usualDate;
+    }
+  }
   const sorted=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
   if(area==='E07000140')return southHollandVisits(sorted).sort((a,b)=>a.date.localeCompare(b.date));
   return area==='E07000033'?bolsoverVisits(sorted,today,zone):sorted;

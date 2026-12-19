@@ -23,6 +23,7 @@ const copy=z.object({
   })).length(1).optional(),
   newYearConflict:z.array(z.enum(['general','recycling'])).min(1).max(2).optional(),
   collections:z.array(z.object({
+    usualDate:z.iso.date().optional(),
     date:z.string().refine(d=>collectionDateKey(d)===d),
     colour:z.string().max(42),notes:z.string().max(140).optional(),
     bin_type:z.enum(['general','recycling','food','garden','glass','other']),
@@ -51,6 +52,8 @@ export function readCopy(raw:string|null,now=new Date()):BinSchedule|null{
     if(s.collectionWindows && (s.gss_code!=='E07000136'||s.provider))return null;
     if(s.gss_code==='E07000136' && s.collections.some(c=>bostonEvent(c)!==c))return null;
     if(s.gss_code==='E06000004' && s.collections.some(c=>stocktonDate(c.date)!==c.date))return null;
+    if(s.collections.some(c=>c.usualDate && (s.gss_code!=='E09000013'||c.dateSource!=='holiday'||
+      c.usualDate===c.date||fulhamDate(c.usualDate)!==c.date)))return null;
     if(s.gss_code==='E09000013' && collections.some(c=>fulhamDate(c.date)!==c.date))return null;
     if(s.gss_code==='S12000028' && collections.some(c=>
       c.date==='2026-12-25'||c.date==='2027-01-01'||

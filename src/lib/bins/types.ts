@@ -25,6 +25,7 @@ export interface BinAddress {
 export interface BinCollection {
   standardContainers?: import('./containers').Container[]
   bin_type: 'general' | 'recycling' | 'garden' | 'food' | 'glass' | 'clinical' | 'other'
+  usualDate?: string // Original date before a published move
   date: string           // ISO date YYYY-MM-DD
   colour: string         // e.g. "black", "blue", "green"
   frequency: 'weekly' | 'fortnightly' | 'three-weekly' | 'four-weekly' | 'monthly' | 'unknown'

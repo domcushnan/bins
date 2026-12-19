@@ -45,3 +45,25 @@ it('does not combine another postcode, a stale reply or an incomplete or contrad
   expect(fulhamLater({...home,collections:home.collections.slice(1)},area,now)).toEqual([]);
   expect(fulhamLater({...home,collections:visits(['2026-12-24'])},area,now)).toEqual([]);
 });
+
+it('requires the same original weekday when both Friday and Saturday move to Sunday',()=>{
+  const at=new Date('2026-12-19T12:00Z');
+  const friday={...home,collections:visits(['2026-12-25'],at)};
+  const saturday={...home,collections:visits(['2026-12-26'],at)};
+  const later=fulhamLater(friday,area,at);
+  expect(later[0].date).toBe('2027-01-02');
+  expect(later[0].usualDate).toBe('2027-01-01');
+  expect(fulhamLater(saturday,area,at)).toEqual([]);
+  expect(fulhamLater({...home,collections:visits(['2026-12-26','2026-12-25'],at)},area,at)).toEqual([]);
+  expect(fulhamLater({...home,collections:visits(['2026-12-27'],at)},area,at)).toEqual([]);
+  const mixed=fulhamCollections('<div class="nearest-search-results"><ol><li>Friday and Saturday - Recycling</li><li>Friday - Waste</li></ol></div>',at);
+  expect(fulhamLater(friday,{...area,collections:mixed},at)).toEqual([]);
+  expect(obsoleteSchedule(code,friday.collections.map(c=>({...c,usualDate:undefined})))).toBe(true);
+  expect(readCopy(JSON.stringify(friday),now)?.collections[0].usualDate).toBe('2026-12-25');
+  expect(readCopy(JSON.stringify({...home,collections:friday.collections.map(c=>({...c,usualDate:'2026-12-21'}))}),now)).toBeNull();
+});
+it('requires a new Fulham check after the last matched home date',async()=>{
+  const {coverageResult}=await import('../coverage-window');
+  expect(coverageResult(code,'verified','2026-12-27')).toBe('verified');
+  expect(coverageResult(code,'verified','2026-12-28')).toBe('pending');
+});

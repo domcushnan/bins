@@ -268,7 +268,8 @@ export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean 
   if(code==='E09000033') return dates.some(d=>!d.dateSource || !Array.isArray(d.collectionTimes));
   if(code==='E09000030') return dates.some(d=>d.dateSource!=='estimate' && d.dateSource!=='council' && d.dateSource!=='holiday');
   if(code==='E07000041' && dates.some(c=>c.bin_type==='garden' && exeterGardenPause(c.date)))return true;
-  if(code==='E09000013' && dates.some(d=>fulhamDate(d.date)!==d.date))return true;
+  if(code==='E09000013' && dates.some(d=>fulhamDate(d.date)!==d.date ||
+    (d.dateSource==='holiday' && d.date==='2026-12-27' && !d.usualDate)))return true;
   if(['S12000045','S12000010','S12000006','E07000208','E09000011','E09000013','E09000017','E09000019','E09000023','E06000053','E06000046','E06000060','E07000090'].includes(code)) return dates.some(d=>!d.dateSource);
   if(code==='E06000066') return dates.some(d=>somersetEvent(d)!==d);
   if(code==='E06000033') return dates.some(southendPaused);

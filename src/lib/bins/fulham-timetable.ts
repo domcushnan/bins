@@ -1,3 +1,4 @@
+import {fulhamDate} from './fulham-holidays';
 import {londonDateKey} from './collection-time';
 import type {BinSchedule} from './types';
 
@@ -18,8 +19,17 @@ export function fulhamLater(home:BinSchedule,area:BinSchedule,now:Date){
   if(rows.some(c=>c.dateSource!=='holiday' && c.dateSource!=='estimate'))return [];
   for(const type of ['general','recycling']){
     const next=home.collections.find(c=>c.bin_type===type);
+    const series=rows.filter(c=>c.bin_type===type);
     if(!next || (next.dateSource!=='council' && next.dateSource!=='holiday') ||
-       next.date!==rows.find(c=>c.bin_type===type)?.date)return [];
+       next.date!==series[0]?.date)return [];
+    // Friday and Saturday can collapse onto the same holiday collection.
+    // Don't treat that coincidence as proof of a shared future weekday.
+    if(next.date==='2026-12-27'||next.date==='2027-01-02'){
+      const usual=next.usualDate;
+      if(!usual || fulhamDate(usual)!==next.date || series[0].usualDate!==usual)return [];
+      const weekday=new Date(usual).getUTCDay();
+      if(series.some(c=>new Date(c.usualDate??c.date).getUTCDay()!==weekday))return [];
+    }
   }
   return rows.filter(c=>!home.collections.some(v=>v.date===c.date && v.bin_type===c.bin_type));
 }

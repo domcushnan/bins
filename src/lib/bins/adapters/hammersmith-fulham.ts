@@ -86,7 +86,8 @@ export function fulhamCollections(html:string,now=new Date()): BinCollection[] {
       const shifted=holiday[usual];
       const date=shifted??usual;
       if(date<today) continue;
-      out.push({date,bin_type,frequency:'weekly',colour:'unknown',dateSource:shifted?'holiday':'estimate'});
+      out.push({date,bin_type,frequency:'weekly',colour:'unknown',dateSource:shifted?'holiday':'estimate',
+        ...(date!==usual?{usualDate:usual}:{})});
     }
   });
   return dedupeCollections(out).sort((a,b)=>a.date.localeCompare(b.date)||a.bin_type.localeCompare(b.bin_type));

@@ -1,6 +1,7 @@
 // Last published day across the checked samples in each time-limited area.
 // Individual lookups can run out earlier and filter their dates separately.
 export const checkedThrough:Record<string,string>={
+    E09000013:'2026-12-27', // Last checked property date before postcode estimates
     W06000024:'2027-01-13', // Last sample with both waste and recycling still upcoming
     E06000017:'2027-03-31',
     E07000122:'2027-11-26',
@@ -47,7 +48,7 @@ export function coverageResult(code:string,result:string,today:string){
   if(code==='E07000064'||code==='E07000140')return 'partial';
   if(code==='E06000053')return 'estimates';
   // The household feed continues after the last checked glass date.
-  if(code==='S12000036'||code==='W06000024')return 'pending';
+  if(code==='S12000036'||code==='W06000024'||code==='E09000013')return 'pending';
   // The Friday calendars outlast the verified Thursday property mapping by one day.
   if(code==='N09000010' && today==='2027-04-23')return 'calendar';
   return 'unresolved';
