@@ -8,6 +8,7 @@ import CollectionIcon from '@/components/CollectionIcon';
 import {westPicker} from '@/lib/bins/west-oxfordshire-picker';
 import WestOxfordshirePicker from '@/components/WestOxfordshirePicker';
 import GatesheadChanges from '@/components/GatesheadChanges';
+import RbkcHousehold from '@/components/RbkcHousehold';
 import StocktonChanges from '@/components/StocktonChanges';
 import BostonChanges from '@/components/BostonChanges';
 import FulhamTimetable from '@/components/FulhamTimetable';
@@ -511,6 +512,8 @@ export default function BinsPage() {
 
         {stage.name === 'detail' && <div className="k-card k-message"><CouncilLink code={code} /></div>}
         {/* Stage: address list */}
+        {stage.name==='addresses' && stage.gssCode==='E09000020' && !privateFile && stage.addresses[0]?.uprn.startsWith('kc27-') &&
+          <RbkcHousehold key={stage.postcode} today={londonDateKey(now)} />}
         {stage.name==='addresses' && stage.gssCode==='E06000017' && !privateFile &&
           <RutlandPicker key={stage.postcode} choices={stage.addresses} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name==='addresses' && stage.gssCode==='N09000005' && !privateFile &&
@@ -558,7 +561,7 @@ export default function BinsPage() {
                 : stage.addresses[0]?.uprn.startsWith('nl26-') && !privateFile
                 ? <>Northleach · Choose your exact address only if you use the Thursday household round. Some homes are missing. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a download href="/northleach-open.json">Open address data (ODbL)</a></>
                 : stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile
-                ? <>Kensington and Chelsea · No rubbish or recycling dates. Choose your exact address or the area in your <a href="https://www.rbkc.gov.uk/sites/default/files/media/documents/Waste%20Garden%20Calendar%202026%20to%202027.pdf">printed garden guide</a>. We can’t check your subscription.</>
+                ? <>Kensington and Chelsea · Choose your exact address or the area in your <a href="https://www.rbkc.gov.uk/sites/default/files/media/documents/Waste%20Garden%20Calendar%202026%20to%202027.pdf">printed garden guide</a>. We can’t check your subscription.</>
                 : stage.addresses[0]?.uprn.startsWith('reg26-') && !privateFile
                 ? <>{stage.councilName} · {stage.gssCode==='E07000137'
                   ? 'Choose a grey recycling date from your four-week cycle. A black bin date alone can’t identify your purple-lid week.'
