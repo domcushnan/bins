@@ -7,6 +7,7 @@ import {allowsMap,isMapArea,type MapArea} from '@/lib/bins/map-areas';
 import {residentAdapter} from '@/lib/bins/adapters/alternating-rounds';
 import {residentCode} from '@/lib/bins/resident-rounds';
 import { norwichMap, jointService, jointSchedule } from '@/lib/bins/shared-service';
+import {localCalendar} from '@/lib/bins/local-calendars';
 import { storedOnly } from '@/lib/bins/stored-only';
 import { readSnapshot } from '@/lib/bins/stored-reader';
 import { fromSnapshot } from '@/lib/bins/snapshot';
@@ -122,6 +123,18 @@ export async function POST(req: NextRequest) {
     } catch {
       return fail('Stored schedules unavailable', 'database_error', 503);
     }
+  }
+  const calendar=localCalendar(gss_code,uprn);
+  if(calendar){
+    const location=await lookupPostcode(postcode);
+    if(location.status==='unavailable')return fail('Postcode lookup unavailable','postcode_lookup_unavailable',502);
+    if(location.status!=='found'||location.match.gss_code!==gss_code)return fail('Invalid postcode','invalid_postcode',400);
+    const now=new Date();
+    const row=calendar(location.match.postcode,now).find(option=>option.choice.uprn===uprn);
+    if(!row)return fail('Choose a current calendar','invalid_request',400);
+    return scheduleResponse({gss_code,uprn,council:location.match.council_name,postcode:row.choice.postcode,
+      address:row.address,collections:row.collections,cached_at:now.toISOString(),
+      expires_at:new Date(now.getTime()+cacheTtlMs(row.collections,now)).toISOString()});
   }
   if(gss_code==='N09000004'){
     const {causewayCoastGlensAdapter,causewayDates}=await import('@/lib/bins/adapters/causeway-coast-glens');

@@ -1,0 +1,21 @@
+import {londonDateKey} from './collection-time';
+import {enfieldHomes} from './adapters/enfield-holidays';
+import {rutlandOptions} from './adapters/rutland';
+import {walsallOptions} from './adapters/walsall-holidays';
+import {yarmouthOptions} from './adapters/yarmouth-holidays';
+import type {Option} from './adapters/printed-options';
+
+// Bundled calendar options only. No live household provider, account or
+// property cache. Keep the identifiers used by the existing pickers.
+const calendars={
+  E09000010:{prefix:'en26-',options:enfieldHomes},
+  E06000017:{prefix:'E06000017-',options:(pc:string,now:Date)=>rutlandOptions(pc,londonDateKey(now))},
+  E08000030:{prefix:'wal26-',options:walsallOptions},
+  E07000145:{prefix:'gy26-',options:yarmouthOptions},
+};
+
+export function localCalendar(code:string,id?:string):((postcode:string,now:Date)=>Option[])|undefined{
+  if(!Object.hasOwn(calendars,code))return;
+  const entry=calendars[code as keyof typeof calendars];
+  if(id===undefined || id.startsWith(entry.prefix))return entry.options;
+}

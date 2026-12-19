@@ -108,6 +108,8 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
       return [{kind:'bin',colour:null,lid:'grey',contents:'General waste'}];
     if(c.bin_type==='food')return [{kind:'caddy',colour:null,contents:'Food waste'}];
   }
+  if(code==='E09000010' && c.bin_type==='general' && c.notes==='Black or grey lid · Rubbish')
+    return [{kind:'bin',colour:null,lid:'black',alternative:{kind:'bin',colour:null,lid:'grey'},contents:'General waste'}];
   if(code==='E09000010' && c.bin_type==='recycling' && c.colour==='blue')
     return [{kind:'bin',colour:null,lid:'blue',contents:'Recycling'}];
   // Southend supplies a containerDescription, sometimes with a change reason.
@@ -122,6 +124,16 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
     if(c.bin_type==='general' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'General waste'}];
     if(c.bin_type==='recycling' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'Mixed recycling'}];
     if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Paper and card'}];
+  }
+  // https://go.walsall.gov.uk/bins/christmas-waste-collections
+  if(code==='E08000030' && (c.dateSource==='calendar'||c.dateSource==='holiday')){
+    if(c.bin_type==='general' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Recycling'}];
+  }
+  // Great Yarmouth's reported timetable covers alternating wheeled bins only.
+  if(code==='E07000145' && c.dateSource==='holiday'){
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Recycling'}];
   }
   // https://www.rutland.gov.uk/bins-waste-recycling/find-your-bin-collection-day
   if(code==='E06000017'){

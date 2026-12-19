@@ -7,7 +7,18 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
   const first=containers[0];
   const colour=first?.alternative?undefined:first?swatch(first.colour??''):swatch(event.colour);
   const props={className:'k-bin',width:size,height:size*1.25,viewBox:'0 0 40 50','aria-hidden':true,style:{flexShrink:0}};
-  // Only the recycling lid colour is specified. Leave the body unfilled.
+  // Where either lid can be issued, show both options above one unfilled bin.
+  if(first?.kind==='bin' && first.lid && !first.colour && first.alternative?.kind==='bin' &&
+    first.alternative.lid && !first.alternative.colour)return (
+    <svg {...props} data-container="alternative-lids">
+      <path d="M6 15h28l-3 27H9z" stroke="currentColor" strokeWidth="2" fill="none"/>
+      <rect x="3" y="2" width="34" height="5" rx="1" fill={swatches[first.lid]}/>
+      <rect x="3" y="9" width="34" height="5" rx="1" fill={swatches[first.alternative.lid]}/>
+      <circle cx="10" cy="44" r="4" fill="currentColor"/>
+      <circle cx="30" cy="44" r="4" fill="currentColor"/>
+    </svg>
+  );
+  // Only the lid colour is specified. Leave the body unfilled.
   if(first?.kind==='bin' && !first.alternative && !colour && first.lid)return (
     <svg {...props} data-container={first.lid+'-lid'}>
       <path d="M6 10h28l-3 32H9z" stroke="currentColor" strokeWidth="2" fill="none"/>

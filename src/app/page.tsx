@@ -615,7 +615,7 @@ export default function BinsPage() {
                 : stage.addresses[0]?.uprn.startsWith('shr-home-')
                 ? 'Shropshire · Only one checked home is listed here. Choose it only if it is your exact address.'
                 : stage.addresses[0]?.uprn.startsWith('gy26-')
-                ? 'Great Yarmouth · Match both normal dates before holiday changes. Only for alternating black and green bins. Your address has not been checked. Skip if unsure or using sacks or shared bins.'
+                ? 'Great Yarmouth · Tuesday to Friday rounds only. Match both normal dates before holiday changes. Only for alternating black and green bins. Your address has not been checked. Skip if unsure or using sacks or shared bins.'
                 : southHamsHome
                 ? 'South Hams · One home here has checked dates. Choose it only if it is your exact address.'
                 : stage.addresses[0]?.uprn.startsWith('sh26-')

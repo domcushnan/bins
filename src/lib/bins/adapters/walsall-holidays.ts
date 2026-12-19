@@ -16,7 +16,8 @@ export function walsallOptions(postcode:string,now=new Date()){
       if(date<today)continue;
       const dateSource:BinCollection['dateSource']=date===shifted?'holiday':'calendar';
       const common={date,dateSource,frequency:'unknown' as const};
-      collections.push({...common,bin_type:'general',colour:'unknown',notes:'Grey rubbish bin'},
+      collections.push({...common,bin_type:'general',colour:'grey',notes:date==='2027-01-08'?'Grey rubbish bin · Up to 2 extra rubbish bags':
+          date==='2027-01-02'?'Grey rubbish bin · 1 extra rubbish bag allowed':'Grey rubbish bin'},
         {...common,bin_type:'recycling',colour:'green',notes:'Green recycling bin'});
     }
     const display='Normally due Friday '+usual;

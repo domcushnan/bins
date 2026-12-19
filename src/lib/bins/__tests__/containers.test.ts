@@ -137,3 +137,11 @@ it('shows the Chichester outdoor food bin and keeps it separate from the garden 
   expect(standardContainers(code,{...event,colour:'burgundy'})[0].contents).toBe('Mixed recycling');
   expect(standardContainers(code,{...event,bin_type:'garden',colour:'green'})[0].contents).toContain('subscribers only');
 });
+
+it('shows one Enfield rubbish visit with alternative lids only when indicated',()=>{
+  const rubbish={...event,bin_type:'general' as const};
+  expect(standardContainers('E09000010',rubbish)).toEqual([]);
+  expect(standardContainers('E09000010',{...rubbish,notes:'Black or grey lid · Rubbish'})).toEqual([
+    {kind:'bin',colour:null,lid:'black',alternative:{kind:'bin',colour:null,lid:'grey'},contents:'General waste'},
+  ]);
+});

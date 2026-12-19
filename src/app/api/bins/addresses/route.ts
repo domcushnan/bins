@@ -4,6 +4,7 @@ import {allowsMap,isMapArea} from '@/lib/bins/map-areas';
 import {residentAdapter} from '@/lib/bins/adapters/alternating-rounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
 import { norwichMap, jointService, jointAddresses } from '@/lib/bins/shared-service';
+import {localCalendar} from '@/lib/bins/local-calendars';
 import { storedOnly } from '@/lib/bins/stored-only';
 import { readSnapshot } from '@/lib/bins/stored-reader';
 import { fromSnapshot } from '@/lib/bins/snapshot';
@@ -71,6 +72,13 @@ export async function POST(req: NextRequest) {
     } catch {
       return fail('Stored schedules unavailable', 'database_error', 503);
     }
+  }
+  // Load locally published options for the interactive page only. When
+  // a timetable ends, allow a replacement council lookup to take over.
+  const calendar=body.propertyMap===true && !detail ? localCalendar(gss_code) : undefined;
+  if(calendar){
+    const addresses=calendar(postcode,new Date()).map(row=>row.choice);
+    if(addresses.length)return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
   }
   // The published calendar and all choices ship together. No property
   // record is involved and a synthetic weekday must not enter the cache.
