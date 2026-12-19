@@ -12,6 +12,12 @@ export type Container = {
   lid?:Colour;
   contents:string;
 };
+// https://fdean.gov.uk/media/42yin2pg/waste-and-recycling-policy-2026.pdf
+export const deanRecycling:Container[]=[
+  {kind:'box',colour:'green',contents:'Plastic bottles, pots, tubs, trays, tins and cans'},
+  {kind:'box',colour:'green',contents:'Glass bottles and jars, with textiles in a separate bag'},
+  {kind:'sack',colour:'blue',contents:'Paper and cardboard'},
+];
 export const cotswoldGuide='https://www.cotswold.gov.uk/bins-and-recycling/what-to-put-in-your-bin/recycling-black-box-white-and-blue-bag/';
 export const cotswoldRecycling:Container[]=[
   {kind:'box',colour:'black',contents:'Glass bottles and jars'},
@@ -36,6 +42,11 @@ export function swatch(value:string){
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
   // https://www.stockton.gov.uk/what-can-I-recycle
+  if(code==='E07000080' && (c.dateSource==='holiday' || c.dateSource==='calendar')){
+    if(c.bin_type==='recycling')return deanRecycling;
+    if(c.bin_type==='food')return [{kind:'caddy',colour:'black',contents:'Food waste'}];
+    if(c.bin_type==='general')return [{kind:'bin',colour:'black',contents:'General waste'}];
+  }
   if(code==='E07000079' && c.dateSource==='holiday'){
     // https://www.cotswold.gov.uk/media/uezlndql/new-recyling-and-waste-service-faqs.pdf
     if(c.bin_type==='food')return [{kind:'caddy',colour:'grey',contents:'Food waste'}];

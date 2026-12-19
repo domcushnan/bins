@@ -82,3 +82,10 @@ it('shows partial coverage once the checked Swansea black bags have gone',()=>{
 it('keeps the live Mid Sussex property service when the separate festive timetable ends',()=>{
   expect(coverageResult('E07000228','verified','2027-01-10')).toBe('verified');
 });
+
+it('returns Forest of Dean to calendar only after the final matched address expires',()=>{
+  const at=(d:string)=>coverageResult('E07000080','verified',d);
+  expect(at('2026-12-28')).toBe('verified');
+  expect(at('2026-12-29')).toBe('calendar');
+  expect(at('2027-01-03')).toBe('unresolved');
+});

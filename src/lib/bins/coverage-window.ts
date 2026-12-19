@@ -26,6 +26,7 @@ export function withinCoverageWindow(code:string,today:string){
 }
 
 export function coverageResult(code:string,result:string,today:string){
+  if(code==='E07000080' && result==='verified' && today>'2026-12-28' && withinCoverageWindow(code,today))return 'calendar';
   // The two Island homes alternate opposite Wednesdays. After the last
   // cross-check, only resident-selected estimates are available.
   if(code==='E06000046' && result==='verified' && today>'2027-02-03' && withinCoverageWindow(code,today)){

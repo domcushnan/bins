@@ -1,6 +1,6 @@
 'use client';
 
-import {swatches as COLOUR_SWATCH, powysBoxes, powysPolicy, cotswoldRecycling, cotswoldGuide} from '@/lib/bins/containers';
+import {swatches as COLOUR_SWATCH, powysBoxes, powysPolicy, deanRecycling, cotswoldRecycling, cotswoldGuide} from '@/lib/bins/containers';
 import CollectionIcon from '@/components/CollectionIcon';
 
 import {westPicker} from '@/lib/bins/west-oxfordshire-picker';
@@ -326,6 +326,7 @@ export default function BinsPage() {
   const havant=suggestedArea && stage.name==='addresses' &&
     stage.addresses.some(a=>havantChoice(a.uprn,suggestedArea) && a.uprn.endsWith('-food')===includeFood)
     ? suggestedArea:null;
+  const deanHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('fd26-home-');
   const wightHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('iow26-home-');
   const teignHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('tdc26-home-');
   const southHamsHome=stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('sh26-home-');
@@ -520,13 +521,13 @@ export default function BinsPage() {
                (residentCode(stage.gssCode)||stage.gssCode==='E08000023') && stage.addresses[0]?.uprn.startsWith(stage.gssCode+'-') ? 'Which bin was due last?' :
                stage.addresses[0]?.uprn.startsWith('gy26-') ? 'Which dates normally match your bins?' :
                havant ? 'What’s your usual bin day?' :
-               (southHamsHome || teignHome || wightHome) ? 'Is this your address?' :
+               (southHamsHome || teignHome || wightHome || deanHome) ? 'Is this your address?' :
                stage.addresses[0]?.uprn.startsWith('sh26-') ? 'When is your black bin normally due?' :
                stage.addresses[0]?.uprn.startsWith('en26-') ? 'Which order matches your bins?' :
                stage.addresses[0]?.uprn.startsWith('wal26-') ? 'Which Friday is your normal bin day?' :
                stage.addresses[0]?.uprn.startsWith('nl26-town-') ? 'Do you use the Northleach round?' :
                stage.addresses[0]?.uprn.startsWith('cd26-') ? 'Which dates normally match your bins?' :
-               stage.addresses[0]?.uprn.startsWith('fd26-') ? 'When is your black bin normally due?' :
+               stage.addresses[0]?.uprn.startsWith('fd26-') ? 'Which day are your bins normally collected?' :
                stage.addresses[0]?.uprn.startsWith('wo26-') ? 'Which West Oxfordshire calendar?' :
                stage.addresses[0]?.uprn.startsWith('tdc26-') ? 'Which Teignbridge calendar?' :
                stage.addresses[0]?.uprn.startsWith('bwd-') ? 'Which collection calendar?' :
@@ -577,6 +578,8 @@ export default function BinsPage() {
                 ? <>{stage.councilName} · For alternating household and recycling bins only. Choose your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.</>
                 : havant
                 ? <>Havant · Your postcode suggests the {havant} calendar. Choose your usual weekday for an estimate. Check the previous bin shown if you can. Your address has not been checked.</>
+                : deanHome
+                ? 'Forest of Dean · Only this address has a checked collection here. Other homes can use the calendar below.'
                 : wightHome
                 ? 'Isle of Wight · Select only your exact address. Other homes may follow a different round.'
                 : stage.gssCode==='E06000017' && !privateFile
@@ -610,7 +613,7 @@ export default function BinsPage() {
                 : stage.addresses[0]?.uprn.startsWith('cd26-')
                 ? 'Cotswold · Choose your usual weekday and the dates before holiday changes. Only for weekly food collections. Choose rubbish and recycling only if both are due together on the dates shown. Otherwise choose food only. Your address has not been checked.'
                 : stage.addresses[0]?.uprn.startsWith('fd26-')
-                ? 'Forest of Dean · Choose your usual weekday and black bin date before holiday changes. Christmas and New Year rubbish and recycling only. Your address has not been checked. If unsure, don’t guess.'
+                ? 'Forest of Dean · Choose your usual weekday and black bin date before holiday changes. If you don’t know your black bin week, choose the option without rubbish at the end of the list. Friday food dates are unknown. Your address has not been checked.'
                 : stage.addresses[0]?.uprn.startsWith('wo26-')
                 ? 'Match the weekday and reference number on your council calendar, or your usual weekday and last scheduled grey bin date before today. Your address has not been checked. If unsure, don’t guess.'
                 : teignHome
@@ -695,6 +698,7 @@ export default function BinsPage() {
                 (!west?.ids || west.ids.has(a.uprn)) &&
                 (!havant || havantChoice(a.uprn,havant)) &&
                 (!stage.addresses[0]?.uprn.startsWith('nl26-') || !a.uprn.startsWith('cd26-')) &&
+                (!deanHome || a.uprn.startsWith('fd26-home-')) &&
                 (!wightHome || a.uprn.startsWith('iow26-home-')) &&
                 (!teignHome || a.uprn.startsWith('tdc26-home-')) &&
                 (!southHamsHome || a.uprn.startsWith('sh26-home-')) && (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
@@ -719,6 +723,10 @@ export default function BinsPage() {
             {!privateFile && stage.addresses[0]?.uprn.startsWith('nl26-') && stage.addresses.some(a=>a.uprn.startsWith('cd26-')) &&
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>a.uprn.startsWith('cd26-'))})}>Use my usual collection dates instead</button>}
             {havant && <button className="k-link" onClick={()=>setShowBothAreas(true)}>Show both North and South calendars</button>}
+            {deanHome && <>
+              <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('fd26-home-'))})}>Choose my usual collection day instead</button>
+              <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/dean-open.json">Open building labels</a> · <a download href="/numbered-buildings.py">Method</a>. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
+            </>}
             {wightHome && <>
               <button className="k-link" onClick={()=>setStage({...stage,addresses:stage.addresses.filter(a=>!a.uprn.startsWith('iow26-home-'))})}>Choose my usual bin day instead</button>
               <p className="k-hint"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a download href="/wight-open.json">Building data</a> · <a download href="/numbered-buildings.py">Method</a>. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
@@ -819,6 +827,13 @@ export default function BinsPage() {
             ? <>Isle of Wight · Rubbish and recycling dates matched a MY BIN.DAY postcode and house number check on 18 December. Weekly food waste dates are estimated. Put bins out by 7am.</>
             : data.uprn.startsWith('tdc26-home-')
             ? <>Teignbridge · The next food, paper and refuse dates checked on 18 December matched one council calendar. Dates through March follow that calendar. Garden waste is for subscribers only. Put bins out by 6am.</>
+            : data.uprn.startsWith('fd26-home-')
+            ? <>Forest of Dean · MY BIN.DAY matched rubbish, recycling and food for {data.collections.find(c=>c.dateSource==='calendar')?.date==='2026-12-28'?'28 December':'23 December'} by postcode and house number on 19 December. Other dates follow the <a href="https://fdean.gov.uk/binday">weekly holiday timetable</a>. No garden dates. Put bins out by 7am.</>
+            : data.uprn.startsWith('fd26-')
+            ? <>Forest of Dean · <a href="https://fdean.gov.uk/binday">Holiday timetable</a> through 2 January. Your address has not been checked. {data.uprn.includes('-weekly-') && 'Black bin dates excluded. '}
+              {data.uprn.endsWith('2026-12-25') || data.uprn.endsWith('2027-01-01')
+                ? 'Both Friday recycling visits move to Saturday 2 January. Friday food dates are unknown.'
+                : 'Weekly food follows your unchanged collection day.'} No garden dates. Put bins out by 7am.</>
             : data.uprn.startsWith('cd26-')
             ? <>Cotswold · <a href="https://moretoninmarshtowncouncil.gov.uk/news/reminder-cotswold-district-council-christmas-waste-collection-dates">Holiday dates through 8 January</a> follow your selection. Your address has not been checked. Garden waste is excluded. {data.uprn.endsWith('-2') && 'Only food dates are shown.'}</>
             : data.uprn.startsWith('bucks-')
@@ -1215,6 +1230,15 @@ export default function BinsPage() {
                   <p>Farms and hard-to-reach homes use only the white bag for recycling. Put food in the grey outdoor caddy and general waste in the green bin.</p>
                   {today<='2027-01-04' && <p>Friday catch-ups{today<='2026-12-28' && ' on Monday 28 December for Christmas Day and'} on Monday 4 January for New Year’s Day. Tuesday to Thursday collections stay on their usual days.</p>}
                   <a href="https://www.stockton.gov.uk/what-can-I-recycle">Stockton recycling guide</a>
+                </details>
+              )}
+              {data.uprn.startsWith('fd26-') && data.collections.some(c=>c.bin_type==='recycling') && (
+                <details className="k-card k-somerset">
+                  <summary>Which Forest of Dean containers should I use?</summary>
+                  <ul>{deanRecycling.map(item=><li key={item.contents}>
+                    <strong>{item.kind==='box'?'Green box':'Blue bag'}</strong> · {item.contents}
+                  </li>)}</ul>
+                  <p>Use the black outdoor caddy for food collections. The grey caddy stays indoors. <a href="https://www.fdean.gov.uk/media/t1sjejfu/leaflet-8p-fod-instructional-leaflet-april-2026.pdf">Council sorting guide</a></p>
                 </details>
               )}
               {data.gss_code==='E07000079' && data.collections.some(c=>c.dateSource==='holiday' && c.bin_type==='recycling') && (
