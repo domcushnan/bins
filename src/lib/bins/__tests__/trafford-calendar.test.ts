@@ -84,3 +84,25 @@ it('uses only listed weekly days for green reminders, excluding the pause and am
   expect(traffordFood([...rows,{...rows[0],bin_type:'food'}],'2026-12-18')).toEqual([]);
   expect(traffordFood([{...weekday('2026-12-29'),dateSource:'holiday'}],'2026-12-18')).toEqual([]);
 });
+
+it('reuses only an exact Trafford postcode selection and recomputes weekdays across Christmas',async()=>{
+  const {cachedTraffordDates,lookupAddresses}=await import('../adapters/trafford');
+  const props=['Friday','Wednesday','Sunday','Friday'].map((day,i)=>({
+    Id:String(10000000+i),Address:'Example '+i,
+    Collections:(i===3?[day,'Thursday']:[day]).map(CollectionDay=>({CollectionDay})),
+  }));
+  const html='collectionData = JSON.parse('+JSON.stringify(JSON.stringify(props))+')';
+  const call=vi.fn().mockResolvedValue(new Response(html));
+  vi.stubGlobal('fetch',call);
+  const rows=await lookupAddresses('M41 7BH');
+  expect(rows.map(r=>r.traffordWeekday)).toEqual(['friday','wednesday',null,null]);
+  const selected={...rows[0],traffordWeekday:'tuesday'};
+  const time=new Date('2026-12-19');
+  expect(cachedTraffordDates(rows,selected,time)?.map(c=>c.date)).toEqual(['2027-01-08','2027-01-15','2027-01-22','2027-01-29']);
+  expect(cachedTraffordDates(rows,rows[1],time)?.[0].date).toBe('2026-12-23');
+  for(const bad of [rows[2],rows[3],{...selected,display:'Elsewhere'},{...selected,postcode:'M33 2TG'}])
+    expect(cachedTraffordDates(rows,bad,time)).toBeNull();
+  for(const bad of [null,[],[...rows,rows[0]],[{...selected,traffordWeekday:undefined}]])
+    expect(cachedTraffordDates(bad,selected,time)).toBeNull();
+  expect(call).toHaveBeenCalledTimes(1);
+});

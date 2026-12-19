@@ -109,12 +109,30 @@ async function search(postcode: string): Promise<TraffordProperty[]> {
   return parseCollectionData(html);
 }
 
+// Preserve just the unambiguous weekday from the public selection response.
+// Do not cache arbitrary calendar links or resident-supplied round claims.
+function singleDay(p:TraffordProperty){
+  const days=new Set((p.Collections??[]).map(c=>c.CollectionDay?.trim().toLowerCase()));
+  const [day]=days;
+  return days.size===1 && day && WEEKDAYS.slice(1,6).includes(day)?day:null;
+}
+
+export function cachedTraffordDates(rows:BinAddress[]|null,selected:BinAddress,now:Date){
+  const matches=rows?.filter(r=>r.uprn===selected.uprn);
+  if(matches?.length!==1)return null;
+  const row=matches[0];
+  const day=row.traffordWeekday;
+  if(!day || !WEEKDAYS.slice(1,6).includes(day) || row.display!==selected.display ||
+    normalisePostcode(row.postcode)!==normalisePostcode(selected.postcode))return null;
+  return propertyToCollections({Id:row.uprn,Address:row.display,Collections:[{CollectionDay:day}]},now);
+}
+
 export async function lookupAddresses(postcode: string): Promise<BinAddress[]> {
   const pc = normalisePostcode(postcode);
   const props = await search(pc);
   return props
     .filter(p => p.Id && p.Address)
-    .map(p => ({ uprn: String(p.Id), display: p.Address.trim(), postcode: pc }));
+    .map(p => ({ uprn: String(p.Id), display: p.Address.trim(), postcode: pc, traffordWeekday: singleDay(p) }));
 }
 
 export async function getCollections(address: BinAddress): Promise<BinCollection[]> {

@@ -293,7 +293,15 @@ export async function POST(req: NextRequest) {
   // 4. Fetch schedule from adapter
   let collections;
   try {
-    collections = await adapter.getCollections({ uprn, display: address, postcode });
+    const selected={uprn,display:address,postcode};
+    // The postcode response already included the council weekday. Read the
+    // server-side selection cache even when requests hit different instances.
+    if(gss_code==='E08000009' && !force){
+      const {readCachedAddresses}=await import('@/lib/bins/address-cache');
+      const {cachedTraffordDates}=await import('@/lib/bins/adapters/trafford');
+      collections=cachedTraffordDates(await readCachedAddresses(postcode,gss_code,now),selected,now);
+    }
+    collections ??= await adapter.getCollections(selected);
   } catch (err) {
     console.error('[bins/schedule] Adapter error:', err);
 
