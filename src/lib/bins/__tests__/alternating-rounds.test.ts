@@ -103,7 +103,7 @@ it.each([
 
 it('uses the two Rutland calendars with opposite colours and identical food dates',()=>{
   const rows=roundOptions(rutland,'LE15 8LD',new Date('2026-12-19'));
-  expect(rows).toHaveLength(30);
+  expect(rows).toHaveLength(35);
   const moves=[
     ['2026-12-19','2026-12-29','2027-01-05'],
     ['2026-12-21','2026-12-30','2027-01-06'],
@@ -174,7 +174,7 @@ it('pairs optional green bins only with the selected colour after the winter gap
 
 it('retains saved green selections when only the other colour remains in March',()=>{
   const last=roundOptions(rutland,'LE15 8AP',new Date('2027-03-31'));
-  expect(last).toHaveLength(6);
+  expect(last).toHaveLength(7);
   expect(last.flatMap(o=>o.collections).filter(c=>c.bin_type==='garden')).toHaveLength(2);
 });
 
@@ -192,4 +192,34 @@ it('keeps the Havant printed week when a Friday moves into another service week'
   expect(monday.collections[0]).toMatchObject({date:'2026-12-29',usualDate:'2026-12-28',bin_type:'recycling'});
   expect(roundOptions(havant,'PO9 3JP',new Date('2027-12-17')).map(o=>o.collections.length)).toEqual([1,2,1,2]);
   expect(roundOptions(havant,'PO9 3JP',new Date('2027-12-18'))).toEqual([]);
+});
+
+it('offers only food dates common to both Rutland rounds through the last printed week',()=>{
+  for(const date of ['2026-12-19','2026-12-29','2027-01-04','2027-03-27','2027-03-31']){
+    const rows=roundOptions(rutland,'LE15 8LD',new Date(date+'T09:00Z'));
+    const food=rows.filter(r=>r.choice.uprn.endsWith('-food-only'));
+    expect(food).toHaveLength(date==='2027-03-31'?1:date==='2027-03-27'?3:5);
+    for(const row of food){
+      const weekday=row.address.split(' · ')[1];
+      for(const round of ['Main round','Farms and lodges']){
+        const match=rows.find(r=>r.address===round+' · '+weekday)!;
+        expect(row.collections).toEqual(match.collections.filter(c=>c.bin_type==='food'));
+      }
+      expect(row.collections.every(c=>c.date>=date && c.dateSource!=='estimate')).toBe(true);
+    }
+  }
+});
+
+it('shows the previous actual holiday date and matching colours across a year boundary',()=>{
+  const choices=roundOptions(rutland,'LE15 8AP',new Date('2027-01-03T09:00Z'));
+  const preview=(label:string)=>choices.find(r=>r.address===label)?.choice as {rutlandRound?:unknown};
+  expect(preview('Main round · Thursday').rutlandRound).toEqual({
+    weekday:'Thursday',previous:{date:'2027-01-02',colour:'grey'},next:{date:'2027-01-08',colour:'black'},
+  });
+  expect(preview('Farms and lodges · Thursday').rutlandRound).toEqual({
+    weekday:'Thursday',previous:{date:'2027-01-02',colour:'black'},next:{date:'2027-01-08',colour:'grey'},
+  });
+  expect(preview('Main round · Friday').rutlandRound).toMatchObject({
+    previous:{date:'2026-12-24',colour:'black'},next:{date:'2027-01-04',colour:'grey'},
+  });
 });

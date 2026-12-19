@@ -21,6 +21,11 @@ export interface BinAddress {
   bucksHomes?:string[][]
   bucksVisits?: {normal:string;date:string}[]
   traffordWeekday?: string | null
+  rutlandRound?: {
+    weekday:string
+    previous?:{date:string;colour:string}
+    next:{date:string;colour:string}
+  }
   suggestedWeekday?: 'Thursday' | 'Monday'
   suggestedCalendar?: 'North' | 'South'
   postcodeConflict?: boolean

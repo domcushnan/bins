@@ -1,3 +1,4 @@
+import type {Option} from './printed-options';
 import type {BinCollection} from '../types';
 
 // https://www.rutland.gov.uk/sites/default/files/2026-04/collection_calendar_2026_to_2027_v1.pdf
@@ -31,17 +32,21 @@ const exton=new Set('LE158AJ LE158AL LE158AP LE158AS LE158AT LE158BB LE158BQ LE1
 
 export function rutlandOptions(postcode:string,today:string){
   if(today<'2026-12-14'||today>'2027-03-31')return [];
-  const result=[];
+  const result:Option[]=[];
   const pc=postcode.toUpperCase().replace(/\s/g,'');
   for(const [round,name] of ['Main round','Farms and lodges'].entries()){
     for(const [i,weekday] of ['Monday','Tuesday','Wednesday','Thursday','Friday'].entries()){
       const collections:BinCollection[]=[];
+      let previous:{date:string;colour:string}|undefined;
       for(const week of weeks){
         const cell=week[i+1];
         if(!cell)continue;
         const date=(cell.startsWith('12')?'2026':'2027')+'-'+cell.slice(0,2)+'-'+cell.slice(2);
-        if(date<today)continue;
         const black=(week[0]==='B')===(round===0);
+        if(date<today){
+          previous={date,colour:black?'black':'grey'};
+          continue;
+        }
         const dateSource=date>='2026-12-19' && date<='2027-01-09'?'holiday':'calendar';
         collections.push(
           {date,dateSource,bin_type:black?'general':'recycling',colour:black?'black':'grey',frequency:'fortnightly'},
@@ -53,7 +58,8 @@ export function rutlandOptions(postcode:string,today:string){
       const uprn=['E06000017',pc,i,round,'food'].join('-');
       const display=name+' · '+weekday;
       const suggestion=exton.has(pc) && round===0 && i===0 ? {suggestedWeekday:'Monday' as const} : {};
-      result.push({choice:{postcode,uprn,display,...suggestion},address:display,collections});
+      const rutlandRound={weekday,previous,next:{date:collections[0].date,colour:collections[0].colour}};
+      result.push({choice:{postcode,uprn,display,...suggestion,rutlandRound},address:display,collections});
     }
   }
   // Green lines on BOTH printed calendars exclude 1–12 February.
@@ -70,5 +76,19 @@ export function rutlandOptions(postcode:string,today:string){
     const display=row.address+' · Green with '+colour;
     return [{choice:{postcode,uprn:row.choice.uprn+'/green-'+colour,display},address:display,collections}];
   }));
-  return [...result,...extras];
+  // A resident can use the shared food dates without guessing a rotation.
+  // Require agreement of the two printed calendars, including holiday moves.
+  const food=result.flatMap(row=>{
+    if(!row.choice.rutlandRound || !row.choice.uprn.endsWith('-0-food'))return [];
+    const other=result.find(r=>r.choice.uprn===row.choice.uprn.replace('-0-food','-1-food'));
+    if(!other)return [];
+    const collections=row.collections.filter(c=>c.bin_type==='food');
+    const second=other.collections.filter(c=>c.bin_type==='food');
+    if(!collections.length || collections.length!==second.length ||
+      collections.some((c,i)=>c.date!==second[i].date || c.dateSource!==second[i].dateSource))return [];
+    const display='Food only · '+row.choice.rutlandRound.weekday;
+    const uprn=row.choice.uprn.replace('-0-food','-food-only');
+    return [{choice:{postcode,uprn,display},address:display,collections}];
+  });
+  return [...result,...extras,...food];
 }

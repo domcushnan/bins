@@ -26,7 +26,7 @@ beforeEach(()=>{
 });
 afterEach(()=>{vi.useRealTimers();vi.clearAllMocks();});
 
-it.each([['E08000030',10],['E07000145',8],['E06000017',30],['E09000010',15]] as const)(
+it.each([['E08000030',10],['E07000145',8],['E06000017',35],['E09000010',15]] as const)(
   'keeps all %s choices available without directory reads',async(code,count)=>{
     state.code=code;
     const {addresses:options}=await (await addresses(request())).json();
