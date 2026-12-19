@@ -36,7 +36,7 @@ export function bucksOptions(postcode:string,now=new Date()){
   if(today<start || today>bucksEnd)return [];
   const area=bucksArea(postcode);
   const groups=weekdays.map(day=>({day,display:day}));
-  // Three open labels matched the September North round layer by open
+  // Six open labels matched the September North round layer by open
   // reference. Week 1 has no verified epoch. Always ask for the rotation.
   if(Object.hasOwn(labels,postcode))for(const label of labels[postcode]){
     const day=suggestions[hash(postcode+'/'+label)];
@@ -48,11 +48,13 @@ export function bucksOptions(postcode:string,now=new Date()){
     const reference=Date.UTC(2026,11,anchor);
     return (['general','recycling','food'] as const).flatMap(mode=>{
       const collections:BinCollection[]=[];
+      const visits:{normal:string;date:string}[]=[];
       for(let week=1;week<=5;week++){
         const normal=new Date(reference+week*7*86400000).toISOString().slice(0,10);
         if(normal>'2027-01-15')break;
         const date=revised[normal]??normal;
         if(date<today)continue;
+        if(mode==='food')visits.push({normal,date});
         if(mode!=='food'){
           const general=(mode==='general')===(week%2===0);
           collections.push({date,bin_type:general?'general':'recycling',colour:'unknown',
@@ -65,7 +67,7 @@ export function bucksOptions(postcode:string,now=new Date()){
       const bin=mode==='general'?'General waste':mode==='recycling'?'Recycling':'Food waste only';
       const option=mode==='food'?bin:bin+' on '+anchor+' December 2026';
       const uprn='bucks-'+hash(postcode+'/'+display+'/'+mode);
-      return [{address:{postcode,display:display+' | '+option,uprn},collections:collections.map(c=>({...c,bucksArea:area}))}];
+      return [{address:{postcode,display:display+' | '+option,uprn,...(mode==='food'?{bucksVisits:visits}:{})},collections:collections.map(c=>({...c,bucksArea:area}))}];
     });
   });
 }

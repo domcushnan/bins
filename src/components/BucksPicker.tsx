@@ -1,15 +1,18 @@
 'use client';
 
+import {formatCollectionDate} from '@/lib/bins/collection-time';
 import {useState} from 'react';
 import type {BinAddress} from '@/lib/bins/types';
 
-export default function BucksPicker({choices,select,reset}:{
+export default function BucksPicker({choices,select,reset,today}:{
+  today:string;
   choices:BinAddress[]; select:(address:BinAddress)=>void; reset:()=>void;
 }){
   const [group,setGroup]=useState('');
   const groups=[...new Set(choices.map(a=>a.display.split(' | ')[0]))];
   const hasHome=groups.some(text=>text.includes(' · '));
   const buttons=group?choices.filter(a=>a.display.startsWith(group+' | ')):[];
+  const visits=buttons.find(a=>a.bucksVisits)?.bucksVisits?.filter(v=>v.date>=today)??[];
   return <div>
     <h2 className="k-section-title">
       {group?'Which bin was due?':hasHome?'Your address or usual weekday?':'What is your usual collection day?'}
@@ -17,6 +20,15 @@ export default function BucksPicker({choices,select,reset}:{
         : 'Buckinghamshire · For households with weekly food waste and alternating rubbish and recycling on the same day. Shared bins may differ.'}</small>
     </h2>
     {!group && hasHome && <p className="k-hint">One address has a suggested weekday from September. If it is missing or incorrect, choose your usual day below. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="/bucks-open.json" download>Open address data</a></p>}
+    {visits.length>0 && <section className="k-card k-message" aria-label="Upcoming collection days">
+      <strong>Upcoming collections · {group.split(' · ').at(-1)} round</strong>
+      <p>Put out your food caddy with the main bin by 6:30am. Choose the bin below to see which one is due each week.</p>
+      <ul>{visits.map(({normal,date})=><li key={date}>
+        <time dateTime={date}>{formatCollectionDate(date)}</time>
+        {normal===date?' (estimated)':<> · moved from {formatCollectionDate(normal)}</>}
+      </li>)}</ul>
+      <small>Based on the usual weekday and the council’s <a href="https://www.buckinghamshire.gov.uk/waste/christmas-collections/">holiday timetable</a>. Check any changes for your home.</small>
+    </section>}
     <div className="k-card k-addresses">
       {group?buttons.map(a=><button key={a.uprn} className="k-address" onClick={()=>select(a)}>
         <span>{a.display.split(' | ')[1]}</span><span aria-hidden>→</span>

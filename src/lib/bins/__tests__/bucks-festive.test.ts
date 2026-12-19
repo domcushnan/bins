@@ -57,3 +57,22 @@ it('distinguishes the former district equipment without assigning a rotation',()
   expect(collectionLabel(code,north[3])).toBe('Green food caddy · Holiday timetable');
   expect(collectionLabel(code,south[3])).toBe('Brown food caddy · Holiday timetable');
 });
+
+it.each([
+  ['HP17 8BW','Monday','2026-12-21','2026-12-30'],
+  ['LU7 9FE','Wednesday','2026-12-23','2027-01-02'],
+  ['HP21 7AG','Friday','2026-12-29','2027-01-05'],
+])('previews the common dates at %s without a bin rotation', (postcode,day,first,second)=>{
+  const options=bucksOptions(postcode,new Date('2026-12-19T12:00Z'));
+  expect(options).toHaveLength(18);
+  const home=options.slice(0,3);
+  expect(home.every(o=>o.address.display.includes(' · '+day+' | '))).toBe(true);
+  const dates=home[2].address.bucksVisits!;
+  expect(dates.slice(0,2).map(v=>v.date)).toEqual([first,second]);
+  for(const {normal,date} of dates)expect(revised[normal]??normal).toBe(date);
+  for(const o of home){
+    expect(o.collections.filter(c=>c.bin_type==='food').map(c=>c.date)).toEqual(dates.map(v=>v.date));
+    expect(o.collections.filter(c=>c.bin_type!=='food').every(c=>c.dateSource==='estimate')).toBe(true);
+  }
+  expect(bucksOptions(postcode,new Date(second))[2].address.bucksVisits?.[0].date).toBe(second);
+});
