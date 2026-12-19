@@ -32,6 +32,12 @@ export function binableHorizon(visits:BinCollection[],today:string,code?:string)
     if(!last)limits.push(name+' dates are missing.');
     else if(daysBetween(last,end)>=7)limits.push(name+' dates end on '+formatCollectionDate(last)+'.');
   }
-  if(code==='E07000086' && !rows.some(v=>v.bin_type==='food'))limits.push('Food waste dates are missing.');
+  // Chichester can list just one weekly food visit and an additional
+  // week of other services. Do not manufacture the next caddy date.
+  if(code==='E07000086'||code==='E07000225'){
+    const food=rows.filter(v=>v.bin_type==='food').map(v=>v.date).sort().at(-1);
+    if(!food)limits.push('Food waste dates are missing.');
+    else if(daysBetween(food,end)>=7)limits.push('Food waste dates are listed through '+formatCollectionDate(food)+'.');
+  }
   return limits.length?limits.join(' ')+' Check again for more dates.':null;
 }

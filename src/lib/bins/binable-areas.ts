@@ -8,6 +8,11 @@ export const cities:Record<BinableArea,string>={
   E06000018:'Nottingham', E08000021:'Newcastle upon Tyne',
   E08000039:'Sheffield', E07000219:'Nuneaton', E07000148:'Norwich',
 };
+// Chichester District spans several postal towns. Only use a different
+// provider town for an exact postcode checked against that service.
+const petworth=new Set(['GU280EH','GU280AZ','GU280AS','GU280BD']);
+export function petworthPostcode(compact:string){return petworth.has(compact);}
+
 export function binableArea(code:string,postcode:string):code is BinableArea{
   if(code==='S12000036')return /^EH\d{1,2}\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
   if(code==='E06000043')return /^BN[12]\d[A-Z]{2}$/.test(postcode.toUpperCase().replace(/\s/g,''));
@@ -16,7 +21,7 @@ export function binableArea(code:string,postcode:string):code is BinableArea{
   if(code==='E07000225'){
     // Witterings and Petworth are not covered by a district-wide check.
     return /^PO19\d[A-Z]{2}$/.test(compact) ||
-      ['PO180PR','PO180GE','PO208FG','PO200RB','GU280EH'].includes(compact);
+      petworthPostcode(compact) || ['PO180PR','PO180GE','PO208FG','PO200RB','PO208EJ'].includes(compact);
   }
   if(compact.startsWith('GU') || compact.startsWith('PO'))return false;
   // Bedworth also falls in the district but has a different postal town.

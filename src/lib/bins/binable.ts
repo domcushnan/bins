@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
 import type {BinCollection} from './types';
 
-import {cities,codes,binableArea} from './binable-areas';
+import {cities,codes,binableArea,petworthPostcode} from './binable-areas';
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
 const addressFields = z.object({
   code:z.enum(codes),
@@ -15,7 +15,7 @@ export const brightonSchema=addressFields.extend({code:z.literal('E06000043')}).
 
 export function payload(input:z.infer<typeof requestSchema>){
   const zip=input.postcode.replace(' ','');
-  const city=input.code==='E07000225' && zip==='GU280EH'?'Petworth':cities[input.code];
+  const city=input.code==='E07000225' && petworthPostcode(zip)?'Petworth':cities[input.code];
   return {city,country:'GB',zip,
     street:input.street,houseNumber:input.houseNumber};
 }
@@ -43,7 +43,7 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const nottingham=expected.city===cities.E06000018;
   const edinburgh=expected.city==='Edinburgh';
   const eastleigh=expected.city==='Eastleigh';
-  const chichester=expected.city==='Chichester'||(expected.city==='Petworth' && expected.zip==='GU280EH');
+  const chichester=expected.city==='Chichester'||(expected.city==='Petworth' && petworthPostcode(expected.zip));
   const source=chichester?'Chichester District Council':eastleigh?'Eastleigh Borough Council':edinburgh?'The City of Edinburgh Council':expected.city==='Brighton'?'Brighton & Hove City Council':expected.city==='Sheffield'?'Sheffield':expected.city==='Norwich'?'Norwich':
     expected.city==='Nuneaton'?'Nuneaton':'ReCollect';
   if(!result.data.provider.name.startsWith(source+' ') && result.data.provider.name!==source)return [];

@@ -29,3 +29,12 @@ it('ignores estimated visits and short gaps in the household calendar',()=>{
     .map(v=>({...v,dateSource:'calendar' as const}));
   expect(binableHorizon([...rows,{...visit('2027-01-20','food'),dateSource:'estimate'}],today)).toBeNull();
 });
+
+it.each(['E07000225','E07000086'])('discloses a short weekly food feed for %s without adding dates',code=>{
+  const rows=[visit('2026-12-21','food'),visit('2026-12-21','general'),visit('2026-12-29','recycling')]
+    .map(v=>({...v,dateSource:'calendar' as const}));
+  expect(binableHorizon(rows,today,code)).toContain('Food waste dates are listed through Monday 21 December.');
+  expect(binableHorizon(rows,'2026-12-22',code)).toContain('Food waste dates are missing.');
+  expect(binableHorizon([...rows,{...rows[0],date:'2026-12-28'}],today,code)).not.toContain('Food waste');
+  expect(rows).toHaveLength(3);
+});
