@@ -685,3 +685,7 @@ match its own directory postcode. No property references are exported.
 python3 public/fylde-villages.py ons.zip ud.zip src/lib/bins/fylde-villages.json
 python3 public/numbered-buildings.py uprn.zip E07000119-clip.json src/lib/bins/fylde-suggestions.json lancashire.osm.pbf --code E07000119 --onsud ud.zip
 ```
+
+### Gateshead address pairs, 19 December 2026
+
+The Gateshead rebuild above now yields 4,172 candidates across 311 postcode units before postcode review. Nine additional choices in five active postcode units use the same pair checks as Nottingham. Both houses must have distinct, explicit residential footprints, individual property points, street and number labels, and the same postcode confirmed by ONSUD. Numbers must differ by one or two, within 35 metres, without introducing a duplicate number and street. The pair establishes possible address choices only. Each calendar still requires a separate match for the selected property.

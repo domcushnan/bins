@@ -234,7 +234,7 @@ def additions(regular,entries,directory=None):
  streets=collections.defaultdict(list)
  for row in unique:streets[row[1],row[3]].append(row)
  adjacent=collections.defaultdict(list)
- if args.code in ('E06000018','S12000011','E07000119'):
+ if args.code in ('E06000018','S12000011','E07000119','E08000037'):
   # A new pair must not displace another home with the same label.
   existing={(n,street.casefold()) for group in regular.values() for n,street,_ in group}
   occurrences=collections.Counter((r[2],r[3].casefold()) for r in entries)
@@ -252,7 +252,7 @@ def additions(regular,entries,directory=None):
    # residential labels across postcode boundaries only when an explicit
    # numbered home is between them. ONSUD checks the postcode separately.
    fylde_pair=args.code=='E07000119' and pc in ('PR4 1DP','PR4 1HJ','PR4 1RS','PR4 1ZA')
-   if not (fylde_pair or args.code in ('E06000018','S12000011')) or not num.isdigit() or kind not in ('house','detached','semidetached_house','terrace','bungalow'):continue
+   if not (fylde_pair or args.code in ('E06000018','S12000011','E08000037')) or not num.isdigit() or kind not in ('house','detached','semidetached_house','terrace','bungalow'):continue
    def has_neighbour(offset):
     homes=adjacent[st,int(num)+offset]
     return sum(math.hypot((x-r[7])*70000,(y-r[8])*111200)<70 for r in homes)==1
