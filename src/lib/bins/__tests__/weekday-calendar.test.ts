@@ -1,6 +1,7 @@
 import {it,expect} from 'vitest';
 import type {BinCollection} from '../types';
 import {matchWeekdays} from '../weekday-calendar';
+import {coverageResult} from '../coverage-window';
 import {matchPendle} from '../adapters/pendle';
 import {mapEvents} from '../uk-bin-day';
 
@@ -60,4 +61,12 @@ it('matches the Thursday Pendle colour sequence to Zone 9 including Christmas Ev
     ['2026-12-23','brown'],['2026-12-23','unknown'],['2026-12-31','grey'],
     ['2026-12-31','unknown'],['2027-01-07','blue'],['2027-01-07','unknown'],
   ]);
+});
+
+it('downgrades Pendle when a three-colour household match is no longer possible',()=>{
+  const result=(day:string)=>coverageResult('E07000122','verified',day);
+  expect(result('2027-11-12')).toBe('verified');
+  expect(result('2027-11-13')).toBe('calendar');
+  expect(result('2027-11-26')).toBe('calendar');
+  expect(result('2027-11-27')).toBe('unresolved');
 });

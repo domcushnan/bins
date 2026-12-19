@@ -935,7 +935,7 @@ export default function BinsPage() {
               ? 'Household dates via UK Bin Day. Follow street signs for timed collections.' +
                 (today<='2027-01-04'?' Some dates conflict. Christmas changes use the borough timetable where later visits confirm the weekday. Unresolved visits are omitted.':'')
               : data.gss_code==='E07000122'
-              ? 'UK Bin Day’s bin sequence matches the Pendle '+(data.collections.find(c=>c.bin_type==='general')?.notes ?? 'calendar')+'. Check your zone. Dates include the council’s Christmas changes.'
+              ? 'UK Bin Day’s bin sequence matches the Pendle '+(data.collections.find(c=>c.bin_type==='general')?.notes ?? 'calendar')+'. Check your zone. Food follows the main bins. Green bins are for subscribers only.'+(today<='2027-01-02'?' Dates include the council’s Christmas changes.':'')
               : data.gss_code==='E07000125'
               ? 'Refuse and recycling via UK Bin Day match the council timetable. Food caddy dates follow the council calendar. Check your own calendar for separate paper and container weeks. Garden waste is separate.'
               : data.gss_code==='E07000228'

@@ -1,6 +1,7 @@
 // Last published day across the checked samples in each time-limited area.
 // Individual lookups can run out earlier and filter their dates separately.
 export const checkedThrough:Record<string,string>={
+    E07000122:'2027-11-26',
     E07000117:'2027-03-25', E07000137:'2027-03-25', E06000006:'2027-03-25',
     E07000123:'2027-03-25',
     E07000140:'2026-12-24', // last day with the two confirmed Friday anchors
@@ -37,6 +38,9 @@ export function coverageResult(code:string,result:string,today:string){
   }
   // Both checked South Hams recycling dates expire before the holiday rounds.
   if(code==='E07000044' && result==='verified' && today>'2026-12-22' && withinCoverageWindow(code,today))return 'calendar';
+  // Both checked Pendle zones need a brown, blue and grey visit to match.
+  // The last blue in the later zone is 12 November.
+  if(code==='E07000122' && result==='verified' && today>'2027-11-12' && withinCoverageWindow(code,today))return 'calendar';
   if(withinCoverageWindow(code,today))return result;
   if(code==='E07000064'||code==='E07000140')return 'partial';
   if(code==='E06000053')return 'estimates';
