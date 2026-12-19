@@ -5,11 +5,11 @@ import {binableEvents,payload,requestSchema} from '@/lib/bins/binable';
 import {storedOnly} from '@/lib/bins/stored-only';
 import {lookupPostcode} from '@/lib/bins/postcodes';
 import {checkRateLimit} from '@/lib/bins/rate-limit';
-import {londonDateKey} from '@/lib/bins/collection-time';
+import {londonDateKey,londonMinutesOfDay} from '@/lib/bins/collection-time';
 import type {BinCollection} from '@/lib/bins/types';
 
 const salt=randomBytes(32);
-type Entry={until:number,events:Promise<BinCollection[]|null>};
+type Entry={created:number,until:number,events:Promise<BinCollection[]|null>};
 const cache=new Map<string,Entry>();
 let blockedUntil=0;
 const answer=(status:number,body:unknown={})=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
@@ -57,7 +57,8 @@ export async function POST(req:Request){
       if(!entry||entry.until<=Date.now()){
         if(Date.now()<blockedUntil)return limited(blockedUntil);
         if(cache.size>=250)cache.delete(cache.keys().next().value!);
-        entry={until:Date.now()+3600000,events:read(data)};
+        const created=Date.now();
+        entry={created,until:created+3600000,events:read(data)};
         cache.set(key,entry);
         entry.events.catch(()=>{if(cache.get(key)===entry)cache.delete(key);});
       }
@@ -70,11 +71,20 @@ export async function POST(req:Request){
       entry.until=Math.min(entry.until,Date.now()+300000);
       return answer(404);
     }
+    // Next-only feeds can roll forward overnight. If a service runs out
+    // today, let the next household lookup refresh it at London midnight.
+    // Retain longer feeds, including Nottingham's disputed New Year pair.
+    const checkedDay=londonDateKey(new Date(entry.created));
+    const hasLater=new Set(events.filter(e=>e.date>checkedDay).map(e=>e.bin_type));
+    if(events.some(e=>e.date===checkedDay && !hasLater.has(e.bin_type))){
+      const midnight=Date.parse(checkedDay)+86400000;
+      entry.until=Math.min(entry.until,midnight-londonMinutesOfDay(new Date(midnight))*60000);
+    }
     const today=londonDateKey(new Date());
     const result=parsed.data.code==='E06000018'?nottinghamDates(events,today):
       {collections:events.filter(e=>e.date>=today)};
     if(!result.collections.length && !result.newYearConflict)return answer(404);
     const {collections}=withStandardContainers({gss_code:parsed.data.code,collections:result.collections});
-    return answer(200,{...result,collections,cached_at:new Date(entry.until-3600000).toISOString(),expires_at:new Date(entry.until).toISOString()});
+    return answer(200,{...result,collections,cached_at:new Date(entry.created).toISOString(),expires_at:new Date(entry.until).toISOString()});
   }catch(e){return e instanceof Error && e.message==='Cooldown'?limited(blockedUntil):answer(503);}
 }

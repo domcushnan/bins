@@ -354,3 +354,57 @@ it('keeps a real provider 404 cached beyond the short recovery window',async()=>
     expect(fetcher).toHaveBeenCalledTimes(1);
   }finally{vi.useRealTimers();}
 });
+
+it.each([
+  ['2026-12-21T23:48:23.456Z','2026-12-22T00:00:00.000Z'],
+  ['2027-06-21T22:48:23.456Z','2027-06-21T23:00:00.000Z'],
+])('refreshes a spent service at London midnight without losing the original check time (%s)',async(start,boundary)=>{
+  vi.useFakeTimers();
+  try{
+    vi.setSystemTime(new Date(start));
+    vi.resetModules();
+    const {POST:request}=await import('@/app/api/bins/binable/route');
+    const home={...address,houseNumber:'35'};
+    const run=()=>send({houseNumber:'35'},request);
+    const day=start.slice(0,8);
+    const calendar=(visit:string)=>Response.json({provider,address:home,collections:{
+      residualWaste:{dates:[day+visit]},reusableMaterials:{dates:[day+'28']}}});
+    const fetcher=vi.fn().mockResolvedValueOnce(calendar('21')).mockResolvedValueOnce(calendar('29'));
+    vi.stubGlobal('fetch',fetcher);
+    const first=await (await run()).json();
+    expect(first.cached_at).toBe(start);
+    expect(first.expires_at).toBe(boundary);
+    vi.setSystemTime(Date.parse(boundary)-1);
+    expect((await (await run()).json()).cached_at).toBe(start);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    const pair=await Promise.all([run(),run()]);
+    for(const res of pair){
+      const data=await res.json();
+      expect(data.collections.map((c:{date:string})=>c.date)).toEqual([day+'28',day+'29']);
+      expect(data.cached_at).toBe(boundary);
+    }
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  }finally{vi.useRealTimers();}
+});
+
+it('retains a complete calendar over midnight and drops only the past visit',async()=>{
+  vi.useFakeTimers();
+  try{
+    vi.setSystemTime(new Date('2026-12-21T23:46:00Z'));
+    vi.resetModules();
+    const {POST:request}=await import('@/app/api/bins/binable/route');
+    const home={...address,houseNumber:'36'};
+    const run=()=>send({houseNumber:'36'},request);
+    const fetcher=vi.fn(async()=>Response.json({provider,address:home,collections:{
+      residualWaste:{dates:['2026-12-21','2027-01-04']},reusableMaterials:{dates:['2026-12-28']}}}));
+    vi.stubGlobal('fetch',fetcher);
+    const first=await (await run()).json();
+    expect(first.expires_at).toBe('2026-12-22T00:46:00.000Z');
+    vi.advanceTimersByTime(900000);
+    const second=await (await run()).json();
+    expect(second.collections).toHaveLength(2);
+    expect(second.cached_at).toBe(first.cached_at);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  }finally{vi.useRealTimers();}
+});
