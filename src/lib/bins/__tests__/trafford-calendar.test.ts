@@ -191,3 +191,21 @@ it.each(['FRI-A','FRI-B'] as const)('checks %s before attaching the supplied Fri
   expect(bad.traffordRoundConflict).toBe(true);
   expect(bad.collections.map(c=>c.bin_type)).toEqual(['other']);
 });
+
+it.each([
+  ['Monday','MON-A'],['Monday','MON-B'],['Wednesday','WED-A'],['Thursday','THUR-B'],
+] as const)('retains a matching %s %s label only through the calendar edition',async(day,round)=>{
+  const {propertyToCollections,cachedTraffordDates}=await import('../adapters/trafford');
+  const record={uprn,display:'Test',postcode:'M33 2TG',traffordWeekday:day.toLowerCase(),traffordRound:round};
+  const link='https://example.org/OTP Bin Calendar 2026-27 '+round+'.pdf';
+  const props={Id:uprn,Address:record.display,Collections:[{CollectionDay:day,CalendarLink:link}]};
+  const march=new Date('2027-03-21T12:00:00Z');
+  const dates=propertyToCollections(props,march);
+  expect(dates[0].traffordRound).toBe(round);
+  expect(dates.at(-1)?.traffordRound).toBeUndefined();
+  expect(cachedTraffordDates([record],{...record,traffordRound:'FRI-B'},march)?.map(r=>r.traffordRound))
+    .toEqual(dates.map(r=>r.traffordRound));
+  expect(cachedTraffordDates([{...record,traffordWeekday:'friday'}],record,march)?.[0].traffordRound).toBeUndefined();
+  expect(cachedTraffordDates([record,record],record,march)).toBeNull();
+  expect(propertyToCollections({...props,Collections:[{CollectionDay:'Friday',CalendarLink:link}]},march)[0].traffordRound).toBeUndefined();
+});

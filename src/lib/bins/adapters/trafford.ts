@@ -19,7 +19,7 @@
  */
 
 import {londonDateKey} from '../collection-time';
-import type { BinAddress, BinCollection } from '../types';
+import type { BinAddress, BinCollection, TraffordRound } from '../types';
 import type { BinAdapter } from './base';
 import { safeFetch, normalisePostcode } from '../parsing';
 
@@ -86,7 +86,7 @@ export function propertyToCollections(p: TraffordProperty, now: Date = new Date(
       out.push({ bin_type: 'other', date, colour: 'unknown', frequency: 'weekly', notes });
     }
   }
-  return markFriday(out,fridayRound(p));
+  return markRound(out,councilRound(p));
 }
 
 async function search(postcode: string): Promise<TraffordProperty[]> {
@@ -110,18 +110,26 @@ async function search(postcode: string): Promise<TraffordProperty[]> {
   return parseCollectionData(html);
 }
 
-// Only the two observed Friday filenames for this calendar edition.
-// The council lookup supplies these names. Never download the PDF here.
-function fridayRound(p:TraffordProperty){
-  if(singleDay(p)!=='friday'||p.Collections?.length!==1)return null;
+// Observed calendar names only. A round is per property and edition.
+// Never fetch a PDF or derive a service from its letter.
+const observed:Record<TraffordRound,string>={
+  'MON-A':'monday','MON-B':'monday','WED-A':'wednesday',
+  'THUR-B':'thursday','FRI-A':'friday','FRI-B':'friday',
+};
+function validRound(day:string|null,value:unknown):TraffordRound|null{
+  if(!day || typeof value!=='string' || !Object.hasOwn(observed,value))return null;
+  const code=value as TraffordRound;
+  return observed[code]===day?code:null;
+}
+function councilRound(p:TraffordProperty){
+  if(p.Collections?.length!==1)return null;
   const link=p.Collections[0].CalendarLink;
   if(typeof link!=='string')return null;
-  const round=/(?:^|\/)OTP Bin Calendar 2026-27 (FRI-[AB])\.pdf$/.exec(link.replaceAll('%20',' '))?.[1];
-  return round==='FRI-A'||round==='FRI-B'?round:null;
+  const code=/(?:^|\/)OTP Bin Calendar 2026-27 ([A-Z]{3,4}-[AB])\.pdf$/.exec(link.replaceAll('%20',' '))?.[1];
+  return validRound(singleDay(p),code);
 }
-
-function markFriday(rows:BinCollection[],round:BinAddress['traffordRound']){
-  if(round!=='FRI-A' && round!=='FRI-B')return rows;
+function markRound(rows:BinCollection[],round:TraffordRound|null){
+  if(!round)return rows;
   return rows.map(r=>r.date<='2027-03-31'?{...r,traffordRound:round}:r);
 }
 
@@ -140,7 +148,7 @@ export function cachedTraffordDates(rows:BinAddress[]|null,selected:BinAddress,n
   if(!day || !WEEKDAYS.slice(1,6).includes(day) || row.display!==selected.display ||
     normalisePostcode(row.postcode)!==normalisePostcode(selected.postcode))return null;
   const dates=propertyToCollections({Id:row.uprn,Address:row.display,Collections:[{CollectionDay:day}]},now);
-  return day==='friday'?markFriday(dates,row.traffordRound):dates;
+  return markRound(dates,validRound(day,row.traffordRound));
 }
 
 export async function lookupAddresses(postcode: string): Promise<BinAddress[]> {
@@ -148,7 +156,7 @@ export async function lookupAddresses(postcode: string): Promise<BinAddress[]> {
   const props = await search(pc);
   return props
     .filter(p => p.Id && p.Address)
-    .map(p => ({ uprn: String(p.Id), display: p.Address.trim(), postcode: pc, traffordWeekday: singleDay(p), ...(singleDay(p)==='friday'?{traffordRound:fridayRound(p)}:{}) }));
+    .map(p => ({ uprn: String(p.Id), display: p.Address.trim(), postcode: pc, traffordWeekday: singleDay(p), traffordRound:councilRound(p) }));
 }
 
 export async function getCollections(address: BinAddress): Promise<BinCollection[]> {

@@ -12,10 +12,12 @@ export interface BinCouncil {
   notes: string | null
 }
 
+export type TraffordRound='MON-A'|'MON-B'|'WED-A'|'THUR-B'|'FRI-A'|'FRI-B';
+
 export interface BinAddress {
   derbyshireHint?: {town:string;area:'North'|'South'}
   suggestedDistrict?: true
-  traffordRound?: 'FRI-A'|'FRI-B'|null
+  traffordRound?: TraffordRound|null
   bucksVisits?: {normal:string;date:string}[]
   traffordWeekday?: string | null
   suggestedWeekday?: 'Thursday' | 'Monday'
@@ -29,7 +31,7 @@ export interface BinAddress {
 
 export type BucksArea='north'|'south'|'unknown';
 export interface BinCollection {
-  traffordRound?: 'FRI-A'|'FRI-B'
+  traffordRound?: TraffordRound
   bucksArea?: BucksArea
   citySetting?: 'estate'|'street'|'store'
   standardContainers?: import('./containers').Container[]

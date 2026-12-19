@@ -272,7 +272,7 @@ export async function POST(req: NextRequest) {
     // A previous weekday-only cache can predate the council round label.
     // Use the exact cached selection without making another council request.
     if(gss_code==='E08000009' && londonDateKey(now)<='2027-03-31' && !hit.collections[0]?.traffordRound &&
-      hit.collections.some(c=>new Date(c.date+'T00:00Z').getUTCDay()===5)){
+      hit.collections.length && hit.collections.every(c=>c.bin_type==='other')){
       const {readCachedAddresses}=await import('@/lib/bins/address-cache');
       const {cachedTraffordDates}=await import('@/lib/bins/adapters/trafford');
       const dates=cachedTraffordDates(await readCachedAddresses(postcode,gss_code,now),{uprn,display:address,postcode},now);

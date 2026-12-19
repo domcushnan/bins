@@ -1268,7 +1268,7 @@ export default function BinsPage() {
                   <strong>Council calendar · {data.collections[0].traffordRound}</strong>
                   <p>{data.traffordRoundConflict
                     ? 'The supplied bin colours match a different Friday round. Only estimated weekdays are shown. Check your printed calendar.'
-                    : 'Trafford lists this Friday round for your address. Check the code against your printed calendar.'}</p>
+                    : 'Trafford lists this round for your address. Check the code against your printed calendar.'}</p>
                 </section>
               )}
               {trafford && (green.length>0 || today<'2027-01-04') && (

@@ -221,7 +221,7 @@ describe('Trafford', () => {
     vi.stubGlobal('fetch', vi.fn(async () => htmlResponse(html)));
     const addrs = await traffordAdapter.lookupAddresses('TT0 0AA');
     expect(addrs).toEqual([
-      { uprn: '100000000001', display: '1 Example Street, Testtown, TT0 0AA', postcode: 'TT0 0AA', traffordWeekday: 'thursday' },
+      { uprn: '100000000001', display: '1 Example Street, Testtown, TT0 0AA', postcode: 'TT0 0AA', traffordWeekday: 'thursday', traffordRound:null },
     ]);
     const cols = await traffordAdapter.getCollections(addrs[0]);
     expect(cols.length).toBe(4);
