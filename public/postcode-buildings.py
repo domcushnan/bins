@@ -161,9 +161,11 @@ def join(area):
   rows=[]
   anchors={(pc,k):(n,st) for pc,group in old.items() for n,st,k in group}
   peers={}
+  locations=collections.defaultdict(list)
   for k,x,y,pc in load(g):
    if (pc,k) in anchors:
     num,street=anchors[pc,k]
+    if g=='W06000013':locations[pc,street].append((x,y))
     if num.isdigit() and int(num)>0:peers[pc,street,int(num)]=(x,y)
    if not pc or k not in found or len(found[k])!=1 or k in ids:continue
    n,st=found[k][0]
@@ -187,7 +189,14 @@ def join(area):
       span=math.hypot((a[0]-b[0])*scale,(a[1]-b[1])*111200)
       offset=math.hypot((x-(a[0]+b[0])/2)*scale,(y-(a[1]+b[1])/2)*111200)
       return 6<=span<=50 and offset<=min(4,span/5)
-     if not any(bracketed(d) for d in (1,2)):continue
+     # Bridgend: retain a single-point candidate when existing mapped
+     # homes and new footprints together give two other nearby labels
+     # on the same street and postcode. Count distinct locations only.
+     if not any(bracketed(d) for d in (1,2)):
+      if g!='W06000013':continue
+      neighbours=set(locations[pc,st])|{(a,b) for _,_,a,b in group}
+      neighbours.discard((x,y))
+      if sum(math.hypot((x-a)*70000,(y-b)*111200)<130 for a,b in neighbours)<2:continue
      supported.add(k)
     more[pc].append([n,st,k])
   for l in more.values():l.sort(key=lambda r:(r[1],int(r[0])))
