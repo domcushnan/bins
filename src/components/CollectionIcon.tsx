@@ -43,7 +43,7 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
       </g>)}
     </svg>
   );
-  if(first?.kind==='box')return (
+  if(first?.kind==='box' && !first.alternative)return (
     <svg {...props} data-container="boxes">
       {containers.map((box,i)=><g key={box.colour} transform={`translate(0 ${3+i*15})`} fill={swatch(box.colour??'')}>
         <path d="M3 2h34l-3 11H6z"/><rect x="1" width="38" height="3" rx="1"/>

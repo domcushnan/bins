@@ -92,6 +92,7 @@ export function propertyToCollections(p: TraffordProperty, now: Date = new Date(
 async function search(postcode: string): Promise<TraffordProperty[]> {
   const res = await safeFetch(BASE_URL, {
     method: 'POST',
+    cache:'no-store',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
       'Accept': 'text/html,application/xhtml+xml',

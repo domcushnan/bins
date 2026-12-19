@@ -15,7 +15,12 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
-  if(code==='S12000034' && c.dateSource==='council' && c.notes)return c.notes;
+  if(code==='E06000050' && c.dateSource==='council' && c.notes){
+    if(c.bin_type==='food')return 'Brown food caddy';
+    if(c.bin_type==='recycling' && (c.colour==='blue'||c.colour==='red'))return (c.colour==='blue'?'Blue':'Red')+' lid · '+c.notes;
+    return c.notes;
+  }
+  if((code==='S12000020'||code==='S12000034') && c.dateSource==='council' && c.notes)return c.notes;
   // https://www.denbighshire.gov.uk/en/bins-and-recycling/service-changes/guides-and-information/whats-changing.aspx
   if(code==='W06000004' && c.bin_type==='food')return 'Food caddy · Orange body or lid';
   if(code==='W06000013' && c.bin_type==='recycling')

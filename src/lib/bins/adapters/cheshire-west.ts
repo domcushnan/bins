@@ -82,6 +82,7 @@ interface ServiceInfo {
 }
 
 function serviceFor(name: string): ServiceInfo | null {
+  if (/^Empty Black Sacks$/i.test(name.trim())) return { bin_type:'general', colour:'black', frequency:'unknown', label:'Black sacks · General waste' };
   if (/caddy|food/i.test(name)) return { bin_type: 'food', colour: 'brown', frequency: 'weekly', label: 'Food caddy' };
   if (/garden/i.test(name)) return { bin_type: 'garden', colour: 'green', frequency: 'fortnightly', label: 'Garden waste' };
   if (/\bblue\b/i.test(name)) return { bin_type: 'recycling', colour: 'blue', frequency: 'fortnightly', label: 'Paper, card and cartons' };
@@ -108,7 +109,7 @@ export function cwacJobsToCollections(rows: CwacJobRow[], now: Date = new Date()
     const key = `${date}:${svc.bin_type}:${svc.colour}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ bin_type: svc.bin_type, date, colour: svc.colour, frequency: svc.frequency, notes: svc.label });
+    out.push({ dateSource:'council', bin_type: svc.bin_type, date, colour: svc.colour, frequency: svc.frequency, notes: svc.label });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.bin_type.localeCompare(b.bin_type));
 }

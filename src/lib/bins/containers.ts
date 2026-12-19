@@ -60,6 +60,20 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.moray.gov.uk/environment-and-waste/recycling-and-waste/domestic-collection/
+  if(code==='S12000020' && c.dateSource==='council'){
+    if(c.bin_type==='general')return [{kind:'bin',colour:'green',contents:'General waste'}];
+    if(c.bin_type==='garden')return [{kind:'bin',colour:'brown',contents:'Food and garden waste'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Paper and card'}];
+    if(c.bin_type==='recycling' && c.colour==='purple')return [{kind:'bin',colour:'purple',contents:'Cans and plastics'}];
+    if(c.bin_type==='glass')return [{kind:'box',colour:'orange',alternative:{kind:'sack',colour:null},contents:'Glass bottles and jars'}];
+  }
+  if(code==='E06000050' && c.dateSource==='council'){
+    if(c.bin_type==='food' && c.notes==='Food caddy')return [{kind:'caddy',colour:'brown',contents:'Food waste'}];
+    if(c.bin_type==='general' && c.notes==='Black sacks · General waste')return [{kind:'sack',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && (c.colour==='blue'||c.colour==='red') && c.notes)
+      return [{kind:'bin',colour:null,lid:c.colour,contents:c.notes}];
+  }
   // https://www.aberdeenshire.gov.uk/waste/household-rubbish/rubbish-collection
   if(code==='S12000034' && c.dateSource==='council'){
     if(c.bin_type==='food')return [{kind:'caddy',colour:null,contents:'Food waste'}];

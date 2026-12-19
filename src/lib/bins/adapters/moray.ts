@@ -15,6 +15,7 @@
  *               via async parseCollections.
  */
 
+import {collectionDateKey,londonDateKey} from '../collection-time';
 import type { BinAddress, BinCollection } from '../types';
 import { htmlScrapeAdapter } from '../factories/html-scrape';
 
@@ -31,23 +32,27 @@ interface BinEvent {
 
 const CLASS_TO_BINS: Record<string, BinEvent[]> = {
   B: [
-    { bin_type: 'garden', colour: 'brown', label: 'Brown Bin (garden waste)' },
+    { bin_type: 'garden', colour: 'brown', label: 'Brown bin · Food and garden waste' },
   ],
   GPC: [
     { bin_type: 'general',   colour: 'green',  label: 'Green Bin (general waste)' },
-    { bin_type: 'recycling', colour: 'purple', label: 'Purple Bin (recycling)' },
+    { bin_type: 'recycling', colour: 'purple', label: 'Purple bin · Cans and plastics' },
     { bin_type: 'recycling', colour: 'blue',   label: 'Blue Bin (paper/card)' },
   ],
   GBPC: [
     { bin_type: 'general',   colour: 'green',  label: 'Green Bin (general waste)' },
-    { bin_type: 'garden',    colour: 'brown',  label: 'Brown Bin (garden waste)' },
-    { bin_type: 'recycling', colour: 'purple', label: 'Purple Bin (recycling)' },
+    { bin_type: 'garden',    colour: 'brown',  label: 'Brown bin · Food and garden waste' },
+    { bin_type: 'recycling', colour: 'purple', label: 'Purple bin · Cans and plastics' },
     { bin_type: 'recycling', colour: 'blue',   label: 'Blue Bin (paper/card)' },
   ],
   O: [
-    { bin_type: 'glass', colour: 'orange', label: 'Orange box / Hessian bag (glass)' },
+    { bin_type: 'glass', colour: 'unknown', label: 'Glass · Orange box or hessian bag' },
   ],
 };
+
+// The calendar legend adds the glass container to both combined rounds.
+CLASS_TO_BINS.GPOC=[...CLASS_TO_BINS.GPC,...CLASS_TO_BINS.O];
+CLASS_TO_BINS.GBPOC=[...CLASS_TO_BINS.GBPC,...CLASS_TO_BINS.O];
 
 const MONTH_NAMES: Record<string, number> = {
   January: 1, February: 2, March: 3, April: 4, May: 5, June: 6,
@@ -61,14 +66,14 @@ const HEADERS = {
   'Referer': `${BASE_URL}/`,
 };
 
-function parseCalendarHtml(html: string, year: number): BinCollection[] {
+export function parseCalendarHtml(html: string, year: number, now=new Date()): BinCollection[] {
   const collections: BinCollection[] = [];
-  const today = new Date();
+  const today = new Date(londonDateKey(now));
   const cutoff = new Date(today);
-  cutoff.setMonth(cutoff.getMonth() + 6);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() + 6);
 
   const monthRe =
-    /<div class='month-header'><h2>([A-Za-z]+)<\/h2><\/div><div class='day-header'>[\s\S]*?<\/div><div class='days-container'>([\s\S]*?)<\/div><\/div>/g;
+    /<div class='month-header'><h2>([A-Za-z]+)<\/h2><\/div><div class='day-header'>[\s\S]*?<\/div><div class='days-container'>([\s\S]*?<\/div>)<\/div>/g;
   let mm: RegExpExecArray | null;
 
   while ((mm = monthRe.exec(html)) !== null) {
@@ -87,7 +92,7 @@ function parseCalendarHtml(html: string, year: number): BinCollection[] {
       const dateStr =
         `${year}-${String(monthNum).padStart(2, '0')}-${String(dayOfMonth).padStart(2, '0')}`;
       const date = new Date(dateStr);
-      if (date < today || date > cutoff) continue;
+      if (collectionDateKey(dateStr)!==dateStr || date < today || date > cutoff) continue;
 
       const bins = CLASS_TO_BINS[cssClass];
       if (!bins) continue;
@@ -96,7 +101,8 @@ function parseCalendarHtml(html: string, year: number): BinCollection[] {
           bin_type: bin.bin_type,
           date: dateStr,
           colour: bin.colour,
-          frequency: 'fortnightly',
+          frequency: bin.bin_type==='garden'?'fortnightly':'three-weekly',
+          dateSource:'council',
           notes: bin.label,
         });
       }

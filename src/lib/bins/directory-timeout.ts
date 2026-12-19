@@ -6,8 +6,8 @@ import {cacheTtlMs,londonDateKey} from './collection-time';
 // window to a week. Missing records, inactive flags and HTTP errors are
 // never timeouts. Stored-only routes take priority in both handlers.
 export function directoryDeadline(code:string,now=Date.now()){
-  if((code==='E08000009'||code==='S12000034') &&
-    now>=Date.parse('2026-12-18T11:02Z') && now<Date.parse('2026-12-25T10:46Z'))
+  if(['E08000009','S12000034','S12000020','E06000050'].includes(code) &&
+    now>=Date.parse('2026-12-18T11:02Z') && now<Date.parse('2026-12-25T00:44Z'))
     return AbortSignal.timeout(3000);
 }
 
@@ -35,7 +35,18 @@ const lists=shortCache<BinAddress[]>(30*60_000);
 const schedules=shortCache<BinSchedule|null>(60*60_000);
 
 export function offeredRows(adapter:BinAdapter,code:string,postcode:string){
-  return lists(code+':'+postcode,()=>adapter.lookupAddresses(postcode),rows=>rows.length>0);
+  return lists(code+':'+postcode,async()=>{
+    if(code!=='E08000009')return adapter.lookupAddresses(postcode);
+    // Address and schedule requests can land on separate workers. Share
+    // only the parsed public picker, never form HTML, cookies or a choice.
+    const {unstable_cache}=await import('next/cache');
+    const bucket=Math.floor(Date.now()/1_800_000);
+    return unstable_cache(async()=>{
+      const rows=await adapter.lookupAddresses(postcode);
+      if(!rows.length)throw new Error('No Trafford choices available');
+      return rows;
+    },['trafford-choices-v1',postcode,String(bucket)],{revalidate:1800})();
+  },rows=>rows.length>0);
 }
 
 export async function matchedSchedule(adapter:BinAdapter,code:string,council:string,choice:BinAddress,calendar:boolean){
