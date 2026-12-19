@@ -1,4 +1,37 @@
 {
-  "8007f1ac6e9a5084ca371657": "2026-12-22",
-  "9cc218f0d9cb1a883ef74887": "2026-12-31"
+  "8007f1ac6e9a5084ca371657": {
+    "day": "Tuesday",
+    "recycling": "2026-12-22",
+    "refuse": "2026-12-22",
+    "parity": 1,
+    "verified": "2026-12-18"
+  },
+  "9cc218f0d9cb1a883ef74887": {
+    "day": "Tuesday",
+    "recycling": "2026-12-22",
+    "refuse": "2026-12-31",
+    "parity": 0,
+    "verified": "2026-12-18"
+  },
+  "338711e7464443710966c59c": {
+    "day": "Tuesday",
+    "recycling": "2026-12-22",
+    "refuse": "2026-12-22",
+    "parity": 1,
+    "verified": "2026-12-19"
+  },
+  "4993db447c97e861315c987d": {
+    "day": "Wednesday",
+    "recycling": "2026-12-23",
+    "refuse": "2026-12-23",
+    "parity": 1,
+    "verified": "2026-12-19"
+  },
+  "48de709b01ee01e24f942a5f": {
+    "day": "Friday",
+    "recycling": "2026-12-29",
+    "refuse": null,
+    "parity": null,
+    "verified": "2026-12-19"
+  }
 }

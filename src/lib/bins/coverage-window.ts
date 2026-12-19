@@ -48,8 +48,10 @@ export function coverageResult(code:string,result:string,today:string){
   if(code==='E07000045' && result==='verified' && today>'2027-03-23' && withinCoverageWindow(code,today)){
     return today==='2027-03-24'?'partial':'calendar';
   }
-  // Both checked South Hams recycling dates expire before the holiday rounds.
-  if(code==='E07000044' && result==='verified' && today>'2026-12-22' && withinCoverageWindow(code,today))return 'calendar';
+  // PL7 retains both visits through 23 December. Later checks cover
+  // recycling in TQ10 and refuse in PL8, at different homes.
+  if(code==='E07000044' && result==='verified' && today>'2026-12-23' && withinCoverageWindow(code,today))
+    return today<='2026-12-31'?'partial':'calendar';
   // Both checked Pendle zones need a brown, blue and grey visit to match.
   // The last blue in the later zone is 12 November.
   if(code==='E07000122' && result==='verified' && today>'2027-11-12' && withinCoverageWindow(code,today))return 'calendar';

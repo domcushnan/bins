@@ -41,3 +41,23 @@ it('keeps opposite Tuesday refuse rounds separate and labels reminders and proje
   vi.setSystemTime(new Date('2027-01-14T10:00Z'));
   expect((await southHamsHolidays.lookupAddresses('PL8 1HY')).some(a=>a.uprn.startsWith('sh26-home-'))).toBe(false);
 });
+
+it.each([
+  ['PL7 5JQ','2026-12-23','2027-01-08','2027-01-14'],
+  ['TQ7 1TP','2026-12-22','2027-01-07','2027-01-13'],
+  ['TQ10 9FE','2026-12-29',null,'2027-01-16'],
+] as const)('uses the checked service dates only once in %s',async(pc,day,projected,last)=>{
+  vi.useFakeTimers().setSystemTime(new Date('2026-12-19T10:00Z'));
+  const [home]=await southHamsHolidays.lookupAddresses(pc);
+  expect(home.uprn).toMatch(/^sh26-home-/);
+  const rows=await southHamsHolidays.getCollections(home);
+  expect(rows.filter(c=>c.dateSource==='council').map(c=>[c.date,c.bin_type])).toEqual(
+    projected?[[day,'recycling'],[day,'general']]:[[day,'recycling']]);
+  expect(rows.filter(c=>c.bin_type==='general').map(c=>c.date)).toEqual(projected?[day,projected]:[]);
+  expect(rows.filter(c=>c.bin_type==='food').map(c=>c.dateSource)).toEqual(Array(4).fill('estimate'));
+  expect(rows.filter(c=>c.bin_type==='recycling' && c.dateSource==='holiday')).toHaveLength(3);
+  expect(new Set(rows.map(c=>c.date+c.bin_type)).size).toBe(rows.length);
+  expect(rows.at(-1)?.date).toBe(last);
+  vi.setSystemTime(new Date(Date.parse(last)+86400000));
+  expect(await southHamsHolidays.lookupSelection!(pc,home.uprn)).toBeNull();
+});

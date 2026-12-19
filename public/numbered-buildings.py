@@ -237,7 +237,7 @@ if args.code=='E07000045':
     raise SystemExit
 if args.code=='E07000044':
     result={pc:[n+' '+st for n,st,_ in group] for pc,group in result.items()
-            if pc in ('PL21 0PN','PL8 1HY')}
+            if pc in ('PL21 0PN','PL8 1HY','TQ7 1TP','PL7 5JQ','TQ10 9FE')}
     args.output.write_text(json.dumps(result,indent=2)+'\n')
     raise SystemExit
 if args.code=='E07000219':

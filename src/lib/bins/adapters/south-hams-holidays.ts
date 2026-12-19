@@ -37,28 +37,30 @@ export function southHamsOptions(postcode:string,now=new Date()){
   }
   return choices;
 }
-// Two exact open-address and reference matches in the public picker on
-// 18 December. Both have weekly Tuesday recycling, but opposite refuse weeks.
-// The provider did not list a separate dated food service.
+// One picker selection per postcode. Only the first recycling visit and
+// any dated refuse visit were supplied by the checker. No separate food date.
 export function southHamsHomes(postcode:string,now=new Date()){
   const today=londonDateKey(now);
-  if(today<'2026-12-18' || today>'2027-01-13' || !Object.hasOwn(homes,postcode))return [];
+  if(today<'2026-12-18' || today>'2027-01-16' || !Object.hasOwn(homes,postcode))return [];
   return homes[postcode as keyof typeof homes].flatMap(name=>{
     const key=createHash('sha256').update(postcode+'/'+name).digest('hex').slice(0,24);
-    const refuse=checked[key as keyof typeof checked];
-    if(!refuse)return [];
-    const parity=refuse==='2026-12-22'?1:0;
-    const holiday=southHamsOptions(postcode,now).find(o=>o.choice.uprn.endsWith('-Tuesday-'+parity));
+    const match=checked[key as keyof typeof checked];
+    if(!match || today<match.verified)return [];
+    const {day,recycling,refuse,parity}=match;
+    // Both holiday phases share recycling. A missing refuse phase must
+    // never create a refuse visit from the default option.
+    const holiday=southHamsOptions(postcode,now).find(o=>o.choice.uprn.endsWith('-'+day+'-'+(parity??0)));
     if(!holiday)return [];
     const collections:BinCollection[]=[];
     const add=(date:string,bin_type:BinCollection['bin_type'],dateSource:BinCollection['dateSource'],notes:string)=>{
       if(date>=today)collections.push({date,bin_type,dateSource,notes,frequency:'unknown',
         colour:bin_type==='general'?'black':'unknown'});
     };
-    add('2026-12-22','recycling','council','Recycling boxes and sack');
-    add('2026-12-22','food','estimate','Food caddy · weekly reminder');
-    if(refuse==='2026-12-22')add(refuse,'general','council','Black rubbish bin');
+    add(recycling,'recycling','council','Recycling boxes and sack');
+    add(recycling,'food','estimate','Food caddy · weekly reminder');
+    if(refuse===recycling)add(refuse,'general','council','Black rubbish bin');
     for(const event of holiday.collections){
+      if(event.date<=recycling || (event.bin_type==='general' && parity===null))continue;
       if(event.bin_type==='food')add(event.date,'food','estimate','Food caddy · weekly reminder');
       else if(event.bin_type==='general'){
         if(event.date===refuse)add(event.date,'general','council','Black rubbish bin');
