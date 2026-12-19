@@ -8,12 +8,12 @@ import {isMapArea} from './map-codes';
 import {allowsMap} from './map-areas';
 import {jointService} from './shared-service';
 
-// Restricted to reviewed direct pickers. The public directory snapshot
+// Restricted to reviewed pickers. The public directory snapshot
 // contains no addresses or configuration. A successful live read updates
 // this worker even after the bootstrap snapshot expires. Never extend a
 // check on a timeout, or fall back after observing a disable or missing row.
 // The directory's adapter_type can be a historic placeholder. Require
-// the reviewed value AND a live, active row to renew each individual check.
+// the reviewed value and a live, active row to renew direct integrations.
 const eligible=new Map<string,string>(seed.active.map(code=>[code,'custom']));
 for(const [code,type] of Object.entries(seed.otherTypes))eligible.set(code,type);
 const checks=new Map<string,number>();
@@ -25,7 +25,7 @@ const managed=new Set(seed.shared.custom);
 function source(code:string){
   if(Object.hasOwn(WRITES_ON_LOOKUP,code))return;
   if(code==='E08000024')return 'dashboard';
-  if(isMapArea(code))return;
+  if(isMapArea(code))return Object.hasOwn(seed.shared.maps,code)?'map':undefined;
   if(unregistered.has(code) && jointService(code,null))return 'shared';
   if(managed.has(code))return code==='E06000045'?'shared':'direct';
   if(eligible.has(code))return 'direct';
@@ -36,8 +36,10 @@ function currentSource(code:string,now:number){
   const checked=checks.get(code)??Date.parse(eligible.has(code)?seed.checkedAt:seed.shared.checkedAt);
   if(now>=checked && now-checked<week)return kind;
 }
-export function directoryDeadline(code:string,now=Date.now()){
-  if(currentSource(code,now))return AbortSignal.timeout(3000);
+export function directoryDeadline(code:string,now=Date.now(),mapRequest=false){
+  const kind=currentSource(code,now);
+  if(kind==='map' && !mapRequest)return;
+  if(kind)return AbortSignal.timeout(3000);
 }
 
 type DirectoryRead={status:number;error:unknown;data:unknown};
@@ -47,6 +49,7 @@ export function rememberDirectory(code:string,response:DirectoryRead,now=Date.no
   const row=response.data as Record<string,unknown>|null;
   const current=response.status===200 && !response.error && (
     kind==='dashboard'?allowsMap(code,row):
+    kind==='map'?row?.active===true && row.adapter_type===seed.shared.maps[code as keyof typeof seed.shared.maps] && allowsMap(code,row):
     unregistered.has(code)?row===null:
     row?.gss_code===code && row.active===true &&
       row.adapter_type===(eligible.get(code)??'custom') && row.scrape_status==='live'

@@ -130,12 +130,20 @@ export async function POST(req: NextRequest) {
       next_step:addresses.length || suggestions?.length?'choose':'house'});
   }
   // 2. Check bin_councils table
-  const deadline=!local && !detail && body.propertyMap===true ? directoryDeadline(gss_code) : undefined;
+  // Keep the full directory lookup when there are no open options, so a
+  // street or existing council picker still gets a chance to answer.
+  const interactive=!local && !detail && body.propertyMap===true;
+  const offers=interactive && isMapArea(gss_code) && !independentPicker(gss_code) && gss_code!=='E08000024'
+    ? await (await import('@/lib/bins/powys-map')).mapPoints(lookup.match):undefined;
+  const deadline=interactive ? directoryDeadline(gss_code,Date.now(),!!offers?.length) : undefined;
   const directory=local?null:binsDb.from('bin_councils').select('*').eq('gss_code',gss_code);
   const result=directory ? await (deadline?directory.abortSignal(deadline):directory).maybeSingle()
     : {data:{name:council_name,active:true},error:null,status:200};
   if(!local)rememberDirectory(gss_code,result);
   const fallback=timeoutSource(gss_code,deadline,result);
+  if(fallback==='map' && offers?.length){
+    return NextResponse.json({supported:true,gss_code,council_name,addresses:offers,next_step:'choose'});
+  }
   if(fallback==='direct'){
     const adapter=getAdapter(gss_code);
     if(!adapter||adapter.externalOnly)return fail('No adapter','no_adapter',404);
@@ -146,7 +154,7 @@ export async function POST(req: NextRequest) {
     }catch{return fail('Address lookup failed','address_lookup_failed',502);}
   }
   const {data:council,error:councilError}=result;
-  if (councilError && !fallback) {
+  if (councilError && (!fallback || fallback==='map')) {
     console.error('[bins/addresses] DB error:', councilError.message);
     return fail('Database error', 'database_error', 500);
   }
@@ -164,7 +172,7 @@ export async function POST(req: NextRequest) {
   }
   if(!local && !independentPicker(gss_code) && (gss_code!=='E09000033'||!body.detail) && mapAllowed && isMapArea(gss_code) && body.propertyMap===true){
     const {mapPoints}=await import('@/lib/bins/powys-map');
-    const addresses=await mapPoints(lookup.match);
+    const addresses=offers??await mapPoints(lookup.match);
     if(addresses.length) return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
   }
   if(suggestions?.length && (gss_code==='E07000086'||gss_code==='E07000225') && council?.active===false &&

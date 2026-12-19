@@ -114,3 +114,18 @@ it('recognises the retired Sunderland record across health refreshes and respect
   rememberDirectory(id,{status:403,error:{},data:null},now);
   expect(lookup()).toBeUndefined();
 });
+
+it('withdraws the Caerphilly timeout path on recovery, disable, wrong adapter or expiry',()=>{
+  const id='W06000018',now=Date.parse('2026-12-19T06:30Z');
+  const data={gss_code:id,active:true,adapter_type:'custom',scrape_status:'error',notes:null};
+  const eligible=()=>directoryDeadline(id,now,true);
+  expect(directoryDeadline(id,now)).toBeUndefined();
+  expect(eligible()).toBeDefined();
+  expect(directoryDeadline(id,now+7*86400000,true)).toBeUndefined();
+  for(const change of [{scrape_status:'live'},{active:false},{adapter_type:'planned'},{notes:'Stop'}]){
+    rememberDirectory(id,{status:200,data:{...data,...change},error:null},now);
+    expect(eligible()).toBeUndefined();
+    rememberDirectory(id,{status:200,data,error:null},now);
+    expect(eligible()).toBeDefined();
+  }
+});

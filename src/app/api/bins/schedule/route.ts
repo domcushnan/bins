@@ -213,7 +213,8 @@ export async function POST(req: NextRequest) {
   // The row is read whatever its expiry: freshness is decided below by the
   // shared policy, and an expired row may be needed as a marked fallback.
   const now = new Date();
-  const deadline=force?undefined:directoryDeadline(gss_code);
+  const selectedPoint=isMapArea(gss_code)&&uprn.startsWith('pm-');
+  const deadline=force?undefined:directoryDeadline(gss_code,Date.now(),selectedPoint);
   const directory=binsDb.from('bin_councils').select('*').eq('gss_code',gss_code);
   const cache=force || sunderland || gedling || broxtowe || (isMapArea(gss_code)&&uprn.startsWith('pm-'))
     ? null : binsDb.from('bin_cache').select('*').eq('gss_code',gss_code).eq('uprn',uprn);
@@ -267,6 +268,9 @@ export async function POST(req: NextRequest) {
   // 2. Council must be active
   const { data: council, error: councilError } = councilRes;
   const fallback=timeoutSource(gss_code,deadline,councilRes);
+  if(fallback==='map' && selectedPoint){
+    return mapSchedule(gss_code,postcode,uprn,address,body.zone);
+  }
   if(fallback==='direct'){
     const location=await lookupPostcode(postcode);
     if(location.status==='unavailable')return fail('Postcode lookup unavailable','postcode_lookup_unavailable',502);
@@ -281,7 +285,7 @@ export async function POST(req: NextRequest) {
       return scheduleResponse(schedule,{headers:{'Cache-Control':'private, no-store'}});
     }catch{return fail('Lookup failed','adapter_failed',502);}
   }
-  if (councilError && !fallback) {
+  if (councilError && (!fallback || fallback==='map')) {
     console.error('[bins/schedule] Council lookup error:', councilError.message);
     return fail('Database error', 'database_error', 500);
   }
