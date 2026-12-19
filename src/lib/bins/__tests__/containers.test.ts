@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {standardContainers,swatch} from '../containers';
+import {standardContainers,swatch,withStandardContainers} from '../containers';
 import {collectionLabel} from '../collection-label';
 import {mapEvents} from '../uk-bin-day';
 import {roundCollections} from '../welsh-rounds';
@@ -52,4 +52,15 @@ it('distinguishes both Cotswold black boxes and both bags on one holiday visit',
   expect(collectionLabel(code,{...row,bin_type:'food'})).toBe('Grey outdoor food caddy');
   expect(standardContainers(code,event)).toEqual([]);
   expect(standardContainers(code,{...row,bin_type:'garden'})).toEqual([]);
+});
+
+it('adds equipment on schedule responses without mutating cache rows or guessing from colour',()=>{
+  const blue={...event,colour:'blue'};
+  const schedule={gss_code:'N09000004',collections:[blue],stale:true};
+  const result=withStandardContainers(schedule);
+  expect(result.stale).toBe(true);
+  expect(result.collections[0].standardContainers).toEqual([{kind:'bin',colour:'blue',contents:'Recycling'}]);
+  expect(blue.standardContainers).toBeUndefined();
+  expect(withStandardContainers({...schedule,gss_code:'unknown'})).toEqual({...schedule,gss_code:'unknown'});
+  expect(withStandardContainers({...schedule,gss_code:powys}).collections[0].standardContainers).toHaveLength(3);
 });

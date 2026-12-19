@@ -1,4 +1,4 @@
-import {standardContainers,powysPolicy} from '@/lib/bins/containers';
+import {withStandardContainers,powysPolicy} from '@/lib/bins/containers';
 import {MapHandoff} from '@/lib/bins/map-handoff';
 import {weekdayCalendar} from '@/lib/bins/weekday-codes';
 import {withWeekdayCalendar} from '@/lib/bins/weekday-calendar';
@@ -25,6 +25,10 @@ import type {
   BinsErrorCode,
   BinsErrorResponse,
 } from '@/lib/bins/types';
+
+function scheduleResponse<T extends Pick<BinSchedule,'gss_code'|'collections'>>(schedule:T,init?:ResponseInit){
+  return NextResponse.json(withStandardContainers(schedule),init);
+}
 
 function fail(error: string, code: BinsErrorCode, status: number) {
   return NextResponse.json<BinsErrorResponse>({ error, code }, { status });
@@ -79,7 +83,7 @@ export async function POST(req: NextRequest) {
     try {
       const saved = await readSnapshot(gss_code, postcode);
       const schedule = saved && fromSnapshot(saved, uprn);
-      return schedule ? NextResponse.json(schedule) : fail('No current stored dates', 'not_synced', 404);
+      return schedule ? scheduleResponse(schedule) : fail('No current stored dates', 'not_synced', 404);
     } catch {
       return fail('Stored schedules unavailable', 'database_error', 503);
     }
@@ -90,7 +94,7 @@ export async function POST(req: NextRequest) {
     const {northOptions,asOf}=await import('@/lib/bins/north-ayrshire-open');
     const choice=northOptions(location.match).find(o=>o.address.uprn===uprn);
     if(!choice) return fail('Choose an available point','not_synced',404);
-    return NextResponse.json({gss_code,council:location.match.council_name,postcode:choice.address.postcode,
+    return scheduleResponse({gss_code,council:location.match.council_name,postcode:choice.address.postcode,
       uprn,address:choice.address.display,collections:choice.collections,stored:true,
       northArea:choice.arran?'arran':'mainland-cumbrae',
       cached_at:new Date(asOf).toISOString(),expires_at:new Date(Date.parse(asOf)+7*86400000).toISOString()});
@@ -105,13 +109,13 @@ export async function POST(req: NextRequest) {
         const result=await adapter.lookupSelection(location.match.postcode,uprn);
         if (!result?.collections.length) return fail('No dates','empty_schedule',404);
         const now=new Date().toISOString();
-        return NextResponse.json({council:location.match.council_name,gss_code,uprn,postcode,
+        return scheduleResponse({council:location.match.council_name,gss_code,uprn,postcode,
           ...result,cached_at:now,expires_at:now});
       }
       const collections = await adapter.getCollections({ uprn, postcode, display: address });
       if (!collections.length) return fail('No dates', 'empty_schedule', 404);
       const now = new Date().toISOString();
-      return NextResponse.json({ council: location.match.council_name, gss_code, uprn, postcode,
+      return scheduleResponse({ council: location.match.council_name, gss_code, uprn, postcode,
         address, ...scheduleDates(gss_code,collections), cached_at: now, expires_at: now });
     } catch {
       return fail('Lookup failed', 'adapter_failed', 502);
@@ -176,16 +180,16 @@ export async function POST(req: NextRequest) {
   // Keep the normal council cache independent of third-party results.
   async function respond(schedule:BinSchedule){
     if(weekdayCalendar(gss_code) && body.includeCalendar===true)
-      return NextResponse.json(await withWeekdayCalendar(schedule,postcode));
+      return scheduleResponse(await withWeekdayCalendar(schedule,postcode));
     if(gss_code==='E09000017' && body.includeCalendar===true){
       const {withHillingdonDates}=await import('@/lib/bins/hillingdon-calendar');
-      return NextResponse.json(await withHillingdonDates(schedule,postcode));
+      return scheduleResponse(await withHillingdonDates(schedule,postcode));
     }
     if(gss_code==='E08000009' && body.includeCalendar===true){
       const {withTraffordCalendar}=await import('@/lib/bins/trafford-calendar');
-      return NextResponse.json(await withTraffordCalendar(schedule,postcode));
+      return scheduleResponse(await withTraffordCalendar(schedule,postcode));
     }
-    return NextResponse.json(schedule);
+    return scheduleResponse(schedule);
   }
   if (cachedRow && isCacheFresh(cachedRow, now)) {
     return respond(fromCache(cachedRow, false));
@@ -211,7 +215,7 @@ export async function POST(req: NextRequest) {
       const result = await sunderlandSelection(place.match.postcode,uprn);
       if (!result || result.address!==address) return fail('Choose a listed address','invalid_request',400);
       if (!result.collections.length) return fail('No upcoming household dates','empty_schedule',404);
-      return NextResponse.json({gss_code,uprn,council:place.match.council_name,postcode:place.match.postcode,...result},
+      return scheduleResponse({gss_code,uprn,council:place.match.council_name,postcode:place.match.postcode,...result},
         {headers:{'Cache-Control':'private, no-store'}});
     } catch {
       return fail('Council calendar unavailable','adapter_failed',502);
@@ -228,7 +232,7 @@ export async function POST(req: NextRequest) {
     try{
       if(gss_code==='E07000064'){
         const saved=(await import('@/lib/bins/rother-checked')).rotherChecked(choice);
-        if(saved)return NextResponse.json({gss_code,uprn,council:place.match.council_name,
+        if(saved)return scheduleResponse({gss_code,uprn,council:place.match.council_name,
           address:choice.display,postcode:choice.postcode,...saved},{headers:{'Cache-Control':'private, no-store'}});
       }
       const {mapLookup}=await import('@/lib/bins/uk-bin-day');
@@ -238,11 +242,10 @@ export async function POST(req: NextRequest) {
         numberedArea(gss_code)?number:undefined,requiresStreet(gss_code)?parts.join(' '):undefined,
         bolsoverCalendar);
       if(!entry?.collections.length) return fail('No calendar for this point','map_no_dates',404);
-      return NextResponse.json({gss_code,uprn,council:place.match.council_name,address:choice.display,
+      return scheduleResponse({gss_code,uprn,council:place.match.council_name,address:choice.display,
         postcode:choice.postcode,...entry,bolsoverCalendar,
         ...(gss_code==='W06000023'?{
           containerPolicy:powysPolicy,
-          collections:entry.collections.map(c=>({...c,standardContainers:standardContainers(gss_code,c)})),
         }:{}),
         ...(gss_code==='E07000136'?scheduleDates(gss_code,entry.collections):{})});
     }catch(error){
@@ -267,7 +270,7 @@ export async function POST(req: NextRequest) {
         : await jointSchedule(adapter, gss_code, lookup.match.postcode, uprn);
       if (!result) return fail('Choose an offered property','invalid_request',400);
       if (!result.collections.length) return fail('No dates','empty_schedule',404);
-      return NextResponse.json({ council:lookup.match.council_name, gss_code, uprn, postcode:lookup.match.postcode,
+      return scheduleResponse({ council:lookup.match.council_name, gss_code, uprn, postcode:lookup.match.postcode,
         ...result });
     } catch {
       return fail('Lookup failed','adapter_failed',502);
@@ -303,7 +306,7 @@ export async function POST(req: NextRequest) {
     // Defined fallback: a recent cached copy with upcoming dates, marked stale
     // so the page tells the visitor to check with the council.
     if (cachedRow && canServeStale(cachedRow, now)) {
-      return NextResponse.json(fromCache(cachedRow, true));
+      return scheduleResponse(fromCache(cachedRow, true));
     }
     return fail('Failed to retrieve schedule', 'adapter_failed', 502);
   }
@@ -315,7 +318,7 @@ export async function POST(req: NextRequest) {
     // likely a council-side glitch than a cancelled service: use the same
     // marked fallback as a failure.
     if (cachedRow && canServeStale(cachedRow, now)) {
-      return NextResponse.json(fromCache(cachedRow, true));
+      return scheduleResponse(fromCache(cachedRow, true));
     }
     return fail('No collection data returned from adapter', 'empty_schedule', 404);
   }

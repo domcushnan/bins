@@ -107,3 +107,14 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
     return [{kind:'caddy',colour:'brown',contents:'Food waste'}];
   return [];
 }
+
+// Apply current guidance after resolving a schedule, including cache hits.
+// Keep equipment separate from the household event and its date source.
+export function withStandardContainers<T extends {gss_code:string;collections:BinCollection[]}>(schedule:T){
+  const code=schedule.gss_code;
+  return {...schedule,collections:schedule.collections.map(event=>{
+    const items=standardContainers(code,event);
+    if(!items.length && code!=='W06000023' && !event.standardContainers)return event;
+    return {...event,standardContainers:items};
+  })};
+}
