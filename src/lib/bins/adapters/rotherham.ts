@@ -11,99 +11,70 @@
 
 import type { BinAddress, BinCollection } from '../types';
 import { jsonApiAdapter } from '../factories/json-api';
-import { dedupeCollections } from '../parsing';
+import { collectionDateKey, londonDateKey } from '../collection-time';
+import { z } from 'zod';
 
 export const GSS_CODE = 'E08000018';
 
 const BINS_API = 'https://bins.azurewebsites.net/api';
 
-// Council-specific patterns: Pink lid = recycling, etc.
-const BIN_TYPE_PATTERNS: ReadonlyArray<readonly [RegExp, BinCollection['bin_type']]> = [
-  [/food/i, 'food'],
-  [/garden|green/i, 'garden'],
-  [/glass/i, 'glass'],
-  [/clinical|medical/i, 'clinical'],
-  [/pink|recycl|blue/i, 'recycling'],
-  [/general|black|grey|refuse|household/i, 'general'],
-];
+// https://www.rotherham.gov.uk/rubbish-recycling/goes-bin/2 (pages 2–5)
+const key = {
+  LocalAuthority: z.literal('Rotherham'),
+  PremiseID: z.union([z.number().int(), z.string()]).transform(String).pipe(z.string().regex(/^[1-9]\d{0,11}$/)),
+};
+const line = z.string().trim().max(120).nullish();
+const homes = z.array(z.object({...key, Address1: line, Address2: line, Street: line,
+  Locality: line, Town: line, Postcode: z.string()}));
+const visits = z.array(z.object({...key, CollectionDate: z.string(), BinType: z.string()}));
 
-const COLOUR_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/black/i, 'black'],
-  [/brown/i, 'brown'],
-  [/pink/i, 'grey'],   // grey bin, pink lid
-  [/green/i, 'green'],
-  [/blue/i, 'blue'],
-  [/grey|gray/i, 'grey'],
-];
-
-function inferBinType(label: string): BinCollection['bin_type'] {
-  for (const [re, t] of BIN_TYPE_PATTERNS) if (re.test(label)) return t;
-  return 'other';
-}
-
-function inferColour(label: string, bin_type: BinCollection['bin_type']): string {
-  for (const [re, c] of COLOUR_PATTERNS) if (re.test(label)) return c;
-  switch (bin_type) {
-    case 'general':   return 'black';
-    case 'garden':    return 'green';
-    case 'recycling': return 'grey';
-    case 'food':      return 'green';
-    default:          return 'unknown';
+export function rotherhamChoices(json: unknown, postcode: string): BinAddress[] {
+  const compact = (s: string) => s.replace(/\s/g,'').toUpperCase();
+  const choices = homes.parse(json).flatMap(a => {
+    if (compact(a.Postcode) !== compact(postcode)) return [];
+    const building = [a.Address1,a.Address2].filter(Boolean).join(', ');
+    if (!building || !a.Street) return [];
+    const display = [building+' '+a.Street,a.Locality,a.Town,postcode].filter(Boolean).join(', ');
+    return [{uprn:a.PremiseID,display,postcode}];
+  });
+  const unique = new Map(choices.map(a => [a.uprn+'|'+a.display,a]));
+  const ids = new Set<string>(), labels = new Set<string>(), ambiguous = new Set<string>();
+  for (const a of unique.values()) {
+    const label = compact(a.display);
+    if (ids.has(a.uprn)) ambiguous.add(a.uprn);
+    if (labels.has(label)) ambiguous.add(label);
+    ids.add(a.uprn);
+    labels.add(label);
   }
+  return [...unique.values()].filter(a => !ambiguous.has(a.uprn) && !ambiguous.has(compact(a.display)));
 }
 
-interface RotherhamAddress {
-  PremiseID: number;
-  Address1: string;
-  Street?: string;
-  Locality?: string;
-  Town?: string;
-  Postcode?: string;
-}
+const services = new Map<string,[BinCollection['bin_type'],string,string]>([
+  ['PINK BIN',['general','unknown','Pink lid · General waste']],
+  ['GREEN BIN',['recycling','green','Green bin · Paper and card']],
+  ['BLACK BIN',['recycling','black','Black bin · Glass, cans, plastics and cartons']],
+  ['BROWN BIN',['garden','brown','Brown bin · Garden waste (subscribers)']],
+]);
 
-interface RotherhamCollection {
-  BinType: string;
-  CollectionDate: string;
+export function rotherhamVisits(json: unknown, id: string, today = londonDateKey(new Date())) {
+  const out = new Map<string,BinCollection>();
+  for (const row of visits.parse(json)) {
+    const date = row.CollectionDate;
+    if (row.PremiseID !== id || collectionDateKey(date) !== date) throw new Error('Unexpected Rotherham calendar');
+    const service = services.get(row.BinType.trim().toUpperCase());
+    if (!service || date < today) continue;
+    const [bin_type,colour,notes] = service;
+    out.set(date+notes,{date,bin_type,colour,notes,dateSource:'council',frequency:'unknown'});
+  }
+  return [...out.values()].sort((a,b) => a.date.localeCompare(b.date));
 }
 
 export const rotherhamAdapter = jsonApiAdapter({
   gss_code: GSS_CODE,
-
-  addressUrl: (postcode) =>
-    `${BINS_API}/getaddress?postcode=${encodeURIComponent(postcode)}&localauthority=Rotherham`,
-
-  parseAddresses: (json, postcode): BinAddress[] => {
-    if (!Array.isArray(json)) return [];
-    return (json as RotherhamAddress[])
-      .filter(a => a.PremiseID)
-      .map(a => ({
-        uprn: String(a.PremiseID),
-        display: [a.Address1, a.Street, a.Locality, a.Town, a.Postcode ?? postcode]
-          .filter(Boolean).join(', '),
-        postcode,
-      }));
-  },
-
-  collectionUrl: (address) =>
-    `${BINS_API}/getcollections?premisesid=${encodeURIComponent(address.uprn)}&localauthority=Rotherham`,
-
-  parseCollections: (json): BinCollection[] => {
-    if (!Array.isArray(json)) return [];
-    const out: BinCollection[] = [];
-    for (const row of json as RotherhamCollection[]) {
-      if (!row.CollectionDate || !row.BinType) continue;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(row.CollectionDate)) continue;
-      const bin_type = inferBinType(row.BinType);
-      out.push({
-        bin_type,
-        date: row.CollectionDate,
-        colour: inferColour(row.BinType, bin_type),
-        frequency: 'fortnightly',
-      });
-    }
-    return dedupeCollections(out);
-  },
-
+  addressUrl: postcode => `${BINS_API}/getaddress?postcode=${encodeURIComponent(postcode)}&localauthority=Rotherham`,
+  parseAddresses: rotherhamChoices,
+  collectionUrl: address => `${BINS_API}/getcollections?premisesid=${encodeURIComponent(address.uprn)}&localauthority=Rotherham`,
+  parseCollections: (json,address) => rotherhamVisits(json,address.uprn),
   requestInit: { headers: { 'Accept': 'application/json' } },
 });
 

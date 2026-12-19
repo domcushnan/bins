@@ -1,5 +1,12 @@
 import type {BinCollection} from './types';
 
+export const flintshireGuide='https://www.flintshire.gov.uk/en/Resident/Bins-Recycling-and-Waste/Recycling.aspx';
+export const flintshireRecycling:Container[]=[
+  {kind:'box',colour:'blue',contents:'Glass bottles and jars'},
+  {kind:'sack',colour:'silver',contents:'Cans, tins, plastic bottles and tubs, waxed cartons'},
+  {kind:'sack',colour:'blue',contents:'Paper and cardboard'},
+];
+
 // https://waste.southhams.gov.uk/containerorder
 export const southHamsGuide='https://zone.recycledevon.org/wp-content/uploads/A5-South-Hams-2025.pdf';
 export const southHamsRecycling:Container[]=[
@@ -60,6 +67,17 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  if(code==='W06000005'){
+    if(c.bin_type==='recycling')return flintshireRecycling;
+    if(c.bin_type==='food')return [{kind:'caddy',colour:'green',contents:'Food waste'}];
+    if(c.bin_type==='general')return [{kind:'bin',colour:'black',contents:'General waste'}];
+  }
+  if(code==='E08000018' && c.dateSource==='council'){
+    if(c.bin_type==='general')return [{kind:'bin',colour:null,lid:'pink',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Paper and card'}];
+    if(c.bin_type==='recycling' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'Glass, cans, plastics and cartons'}];
+    if(c.bin_type==='garden')return [{kind:'bin',colour:'brown',contents:'Garden waste'}];
+  }
   // https://www.sholland.gov.uk/article/30463/Your-collection-schedule
   // https://www.sholland.gov.uk/article/31081/New-waste-and-recycling-collections-to-begin-across-South-Holland
   if(code==='E07000140'){
@@ -528,6 +546,8 @@ export function withStandardContainers<T extends {gss_code:string;collections:Bi
   return {...schedule,collections:schedule.collections.map(event=>{
     const items=standardContainers(code,event);
     if(!items.length && code!=='W06000023' && !event.standardContainers)return event;
+    if(code==='W06000005' && items.length)
+      return {...event,colour:items.length===1?items[0].colour:'unknown',standardContainers:items};
     return {...event,standardContainers:items};
   })};
 }

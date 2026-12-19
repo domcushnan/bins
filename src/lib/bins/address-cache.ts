@@ -44,6 +44,8 @@ export async function readCachedAddresses(
     if (row.gss_code !== gssCode) return null;
     if (new Date(row.expires_at).getTime() <= now.getTime()) return null;
     if (!isAddressList(row.addresses) || row.addresses.length === 0) return null;
+    // Older Rotherham lists omitted Address2 and showed identical choices.
+    if (gssCode === 'E08000018' && new Set(row.addresses.map(a => a.display)).size !== row.addresses.length) return null;
     return row.addresses;
   } catch (err) {
     console.warn('[bins/address-cache] read threw:', err);

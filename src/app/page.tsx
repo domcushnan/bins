@@ -1,6 +1,6 @@
 'use client';
 
-import {swatches as COLOUR_SWATCH, bridgendGuide, bridgendRecycling, powysBoxes, powysPolicy, southHamsRecycling, southHamsGuide, deanRecycling, cotswoldRecycling, cotswoldGuide} from '@/lib/bins/containers';
+import {swatches as COLOUR_SWATCH, flintshireGuide, flintshireRecycling, bridgendGuide, bridgendRecycling, powysBoxes, powysPolicy, southHamsRecycling, southHamsGuide, deanRecycling, cotswoldRecycling, cotswoldGuide} from '@/lib/bins/containers';
 import type {BucksArea} from '@/lib/bins/types';
 import {thursdayDispute} from '@/lib/bins/edinburgh-thursdays';
 import BucksContainers from '@/components/BucksContainers';
@@ -1381,6 +1381,15 @@ export default function BinsPage() {
                   <p>Put paper and card in the purple bin or the bin with a purple lid. Use the blue bin for mixed dry recycling and the green bin or black sacks for rubbish.</p>
                   <p>Food goes in the outdoor caddy or shared bin with an orange lid. Brown garden bins need a subscription.</p>
                   <a href="https://www.boston.gov.uk/article/30308/Report-a-missed-collection">Council container list</a>
+                </details>
+              )}
+              {data.gss_code==='W06000005' && data.collections.some(c=>c.bin_type==='recycling') && (
+                <details className="k-card k-somerset">
+                  <summary>Which Flintshire containers should I use?</summary>
+                  <ul>{flintshireRecycling.map(item=><li key={item.contents}>
+                    <strong>{item.kind==='box'?'Blue box':item.colour==='silver'?'Silver bag':'Blue bag'}</strong> · {item.contents}
+                  </li>)}</ul>
+                  <p>Use the green outdoor caddy for food waste and the black bin for general waste. <a href={flintshireGuide}>Sorting guide</a></p>
                 </details>
               )}
               {data.uprn.startsWith('sh26-') && data.collections.some(c=>c.bin_type==='recycling') && (

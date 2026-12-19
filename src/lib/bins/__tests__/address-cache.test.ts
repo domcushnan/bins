@@ -72,3 +72,8 @@ describe('address cache', () => {
     ]);
   });
 });
+
+it('refreshes ambiguous Rotherham lists from before the second address line was included',async()=>{
+  state.row={gss_code:'E08000018',addresses:[addresses[0],{...addresses[0],uprn:'2'}],expires_at:new Date(+now+60000).toISOString()};
+  expect(await readCachedAddresses('ZZ1 1ZZ','E08000018',now)).toBeNull();
+});
