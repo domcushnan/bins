@@ -2,7 +2,7 @@ import {residentCode} from './resident-rounds';
 // Also applies to old cache rows which predate any event-level metadata.
 const projected = new Set([
   'E07000117','E07000137','E06000006','E07000123','E07000038','E07000119','E06000046',
-  'E09000001','N09000004',
+  'E09000001',
   'E09000033', 'W06000024', 'E08000009', 'E09000030',
 ]);
 
@@ -95,7 +95,7 @@ export function dateNotice(code: string): string | null {
   if (code === 'E07000046' || code === 'E08000027') return 'The council lists the next date for each service. Garden waste requires a subscription.';
   if (code === 'E07000179' || code === 'E07000180') return 'The council lists this week and next week. Garden waste requires a subscription.';
   if (code === 'N09000004') {
-    return 'Dates are estimated from the council’s black and blue bin weeks and the weekday you chose. Put bins out by 7am. Follow any alternative collection arranged with your depot. Brown bins are separate.';
+    return 'Black and blue bin calendar for your chosen area and weekday through December 2027. Your address has not been checked. Put bins out by 7am. Follow any alternative collection arranged with your depot. Brown bins are separate.';
   }
   if (code === 'E07000087') return 'Fareham lists a weekday for food waste. Only collections with published dates are shown.';
   if (code === 'N09000003') {

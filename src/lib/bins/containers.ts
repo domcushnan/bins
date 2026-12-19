@@ -41,6 +41,11 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://causewaycoastandglens.gov.uk/live/bins-and-recycling/bin-collections/collection-calendars
+  if(code==='N09000004' && (c.dateSource==='calendar'||c.dateSource==='holiday')){
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Recycling'}];
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+  }
   // https://www.buckinghamshire.gov.uk/waste/bin-collections/waste-collection-policy-2026/your-bins-and-containers/
   if(code==='E06000060' && (c.bucksArea==='north'||c.bucksArea==='south')){
     const north=c.bucksArea==='north';

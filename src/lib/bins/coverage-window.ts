@@ -1,6 +1,7 @@
 // Last published day across the checked samples in each time-limited area.
 // Individual lookups can run out earlier and filter their dates separately.
 export const checkedThrough:Record<string,string>={
+    N09000004:'2027-12-31',
     E09000013:'2026-12-27', // Last checked property date before postcode estimates
     W06000024:'2027-01-13', // Last sample with both waste and recycling still upcoming
     E06000017:'2027-03-31',
