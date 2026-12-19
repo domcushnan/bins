@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import labels from '../../../../public/enfield-open.json';
 import checks from '../enfield-checked.json';
+import {enfieldMoves} from '../enfield-food';
 import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
 import {printedOptions,type Option} from './printed-options';
@@ -74,17 +75,11 @@ export function enfieldHomes(postcode:string,now=new Date()){
   if(check.food>=today)collections.push({...base,date:check.food,bin_type:'food',colour:'brown',notes:'Brown food bin'});
   // Only move an explicitly reported nominal date paired with the
   // previous week's visit. Do this before filtering out past services.
-  const moves:Record<string,[string,string]>={
-    '2026-12-28':['2026-12-21','2026-12-29'],
-    '2026-12-29':['2026-12-22','2026-12-30'],
-    '2026-12-30':['2026-12-23','2026-12-31'],
-    '2026-12-31':['2026-12-24','2027-01-02'],
-  };
   const general='general' in check?check.general:null;
   const recycling='recycling' in check?check.recycling:null;
   for(const [type,reported,other] of [['general',general,recycling],['recycling',recycling,general]] as const){
     if(!reported)continue;
-    const move=moves[reported];
+    const move=enfieldMoves[reported];
     if(move && (other!==move[0] || check.food!==move[0]))continue;
     const date=move?move[1]:reported;
     if(date<today)continue;
@@ -100,3 +95,7 @@ export function enfieldHomes(postcode:string,now=new Date()){
   return rows;
 }
 export const enfieldHolidays=printedOptions(enfieldHomes);
+
+export function enfieldHomeCount(now:Date){
+  return Object.keys(checks).filter(pc=>enfieldHomes(pc,now)[0]?.choice.uprn.startsWith('en26-home-')).length;
+}

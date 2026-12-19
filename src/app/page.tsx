@@ -10,6 +10,7 @@ import {westPicker} from '@/lib/bins/west-oxfordshire-picker';
 import WestOxfordshirePicker from '@/components/WestOxfordshirePicker';
 import GatesheadChanges from '@/components/GatesheadChanges';
 import RbkcHousehold from '@/components/RbkcHousehold';
+import {enfieldFoodReminder} from '@/lib/bins/enfield-food';
 import {stocktonNextWeek} from '@/lib/bins/stockton-holidays';
 import StocktonChanges,{StocktonReminder} from '@/components/StocktonChanges';
 import {bolsoverChoiceEnd,bolsoverSharedEnd} from '@/lib/bins/bolsover';
@@ -863,6 +864,8 @@ export default function BinsPage() {
           const trafford=data.gss_code==='E08000009' && !privateFile && !data.stale;
           const green=trafford?traffordFood(data.collections,londonDateKey(now),stage.greenReminder??'bin'):[];
           const uplands=data.gss_code==='W06000011' && data.uprn.startsWith('sw26-') && !privateFile;
+          const enfieldFood=data.gss_code==='E09000010' && data.uprn.startsWith('en26-home-') && !privateFile && !data.stale
+            ? enfieldFoodReminder(data.collections,londonDateKey(now)):null;
           const stocktonWeek=data.gss_code==='E06000004' && data.uprn.startsWith('pm-') && !privateFile && !data.stale
             ? stocktonNextWeek(data.collections,londonDateKey(now)):null;
           const cycle=data.gss_code==='E06000009' && data.uprn.startsWith('pm-') && !privateFile && !data.stale
@@ -930,7 +933,7 @@ export default function BinsPage() {
               ? data.collections.filter(c=>c.usualDate).map(c=><span key={c.bin_type}>The lookup listed {c.bin_type==='general'?'rubbish':'recycling'} on {formatCollectionDate(c.usualDate!)}. The <a href="https://www.enfield.gov.uk/services/rubbish-and-recycling/christmas-and-new-year-rubbish-and-recycling-collections">council timetable</a> moves that date to {formatCollectionDate(c.date)}.</span>)
               : data.collections.some(c=>c.bin_type==='recycling')
               ? 'Rubbish is omitted because the reported day could not be confirmed.'
-              : 'Recycling is omitted because the reported day conflicts with the holiday timetable.'} Later food visits and garden waste are excluded.</>
+              : 'Recycling is omitted because the reported day conflicts with the holiday timetable.'} The household dates exclude later food visits and garden waste.</>
             : data.uprn.startsWith('en26-') && data.uprn.endsWith('-food')
             ? 'Enfield · Food only, based on your usual weekday. Your address has not been checked. Dates for 21–23 December are estimates. The holiday timetable covers 24 December to 9 January.'
             : data.uprn.startsWith('wo26-home-')
@@ -1232,6 +1235,11 @@ export default function BinsPage() {
                   onChange={e=>setStage({...stage,bridgendReminder:e.target.checked})} /> I have weekly kerbside recycling. Show next week’s reminder.</label>
                 <p>The <a href="https://www.bridgend.gov.uk/residents/recycling-and-waste/bank-holiday-collections/">holiday timetable</a> gives {formatCollectionDate(bridgeWeek[0].date)} for this round. This extra reminder is not a household lookup and won’t be saved.</p>
               </section>}
+              {enfieldFood && <details key={data.uprn} className="k-card k-message">
+                <summary>Weekly food collection on the same day? Show an estimated reminder</summary>
+                <p>Brown food bin · <time dateTime={enfieldFood.date}>{formatCollectionDate(enfieldFood.date)}</time> (estimated) instead of {formatCollectionDate(enfieldFood.usual)}.</p>
+                <p>This reminder uses Enfield’s <a href="https://www.enfield.gov.uk/services/rubbish-and-recycling/find-my-collection-day">weekly service</a> and <a href="https://www.enfield.gov.uk/services/rubbish-and-recycling/christmas-and-new-year-rubbish-and-recycling-collections">holiday timetable</a>. The household lookup didn’t list this food visit. It won’t be saved.</p>
+              </details>}
               {stocktonWeek && <StocktonReminder key={data.uprn+stocktonWeek.date} {...stocktonWeek}
                 firstGeneral={data.collections.some(c=>c.bin_type==='general' && c.date!==stocktonWeek.date)} />}
               {cycle.length>0 && <section className="k-card k-message" aria-label="Blackpool regular collections">

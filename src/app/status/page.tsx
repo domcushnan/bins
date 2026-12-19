@@ -1,3 +1,4 @@
+import {enfieldHomeCount} from '@/lib/bins/adapters/enfield-holidays';
 import {coverageResult,checkedThrough} from '@/lib/bins/coverage-window';
 import coverage from '@/lib/bins/coverage.json';
 import {surreyAreas,surreyStart} from '@/lib/bins/surrey';
@@ -72,7 +73,9 @@ export default async function BinsStatusPage() {
   }
 
   const health = new Map(councils.map(c=>[c.gss_code,c]));
-  const today=londonDateKey(new Date());
+  const now=new Date();
+  const today=londonDateKey(now);
+  const enfieldCount=enfieldHomeCount(now);
   const auditDate=new Date(coverage.asOf).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
   const areas=Object.entries(coverage.areas).map(([code,area])=>({
     code, name:area.name,
@@ -144,7 +147,7 @@ export default async function BinsStatusPage() {
           {today<=checkedThrough.E07000181 && <p>West Oxfordshire · {today<='2027-03-30' && 'Two homes matched a council calendar in December. The last matched round ends on 30 March. '}Choose your weekday and calendar number or last scheduled grey bin date for other homes. The ten calendars include Christmas changes and run through March 2027.</p>}
           {today<=checkedThrough.E07000080 && <p>Forest of Dean · {today<='2026-12-28' && (today<='2026-12-23'?'Two selected homes have checked visits on 23 or 28 December. ':'One selected home has a checked visit on 28 December. ')}Choose the normal black bin date for the Christmas and New Year weeks. Rubbish and recycling through 2 January. Weekly food included on unchanged Mondays to Thursdays. Friday food dates are unknown.</p>}
           {today<=checkedThrough.E08000030 && <p>Walsall · Confirm when both bins were due from 7 to 18 December. Friday dates are published. Monday to Thursday dates are fortnightly estimates. No address match.</p>}
-          {today<=checkedThrough.E09000010 && <p>Enfield · {today<='2026-12-31' && 'Two homes have partial December checks. '}Choose your usual dates and order of bins or show food only. The holiday timetable covers 24 December to 9 January. Excludes communal bins and garden waste.</p>}
+          {today<=checkedThrough.E09000010 && <p>Enfield · {enfieldCount>0 && <>Partial dates available for {enfieldCount} {enfieldCount===1?'home':'homes'}. </>}Choose your usual dates and order of bins or show food only. The holiday timetable covers 24 December to 9 January. Excludes communal bins and garden waste.</p>}
           {today<=checkedThrough.E07000044 && <p>South Hams · Six homes had December recycling and black bin dates checked. One home each in TQ10 9FE and TQ6 9GB had recycling only. Food dates are reminders. Other homes can match their usual black bin dates for changes from 25 December to 16 January. Garden waste is paused.</p>}
           {today<=checkedThrough.E07000145 && <p>Great Yarmouth · Match normal dates for black and green bins. Reported holiday timetable from 21 December to 2 January only. Excludes communal bins and sacks. No address match.</p>}
           {today<=checkedThrough.E07000045 && <p>Teignbridge · Ten council calendars run through March 2027. Match the weekday and week number on your guide or use your last scheduled black bin day. {today<='2027-03-24' && <>One home in each of EX6 8UA and TQ12 5JG matched a calendar on 18 December. Their calendars end on 24 and 23 March respectively.</>}</p>}

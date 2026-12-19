@@ -91,3 +91,53 @@ it('does not share selection IDs for two homes with the same observed dates',()=
   expect(a.collections).toEqual(b.collections);
   expect(b.collections[2].usualDate).toBe('2026-12-29');
 });
+
+it('keeps weekly Enfield food reminders apart from listed services and exports',async()=>{
+  const {enfieldFoodReminder}=await import('../enfield-food');
+  const now=new Date('2026-12-19T12:00Z');
+  for(const [pc,usual,date] of [
+    ['EN1 1HT','2026-12-28','2026-12-29'],
+    ['N14 7EP','2026-12-29','2026-12-30'],
+    ['EN1 3RA','2026-12-30','2026-12-31'],
+  ]){
+    const rows=enfieldHomes(pc,now)[0].collections;
+    const original=structuredClone(rows);
+    expect(enfieldFoodReminder(rows,'2026-12-19')).toEqual({usual,date});
+    expect(enfieldFoodReminder(rows,'2027-01-01')).toBeNull();
+    expect(enfieldFoodReminder(rows.filter(r=>r.bin_type==='food'),'2026-12-19')).toBeNull();
+    expect(enfieldFoodReminder([...rows,{...rows[0],date,bin_type:'food'}],'2026-12-19')).toBeNull();
+    expect(rows).toEqual(original);
+  }
+  const later=enfieldHomes('N14 7EP',new Date('2026-12-29T09:00Z'))[0].collections;
+  expect(enfieldFoodReminder(later,'2026-12-29')).toEqual({usual:'2026-12-29',date:'2026-12-30'});
+  expect(enfieldFoodReminder(later,'2026-12-31')).toBeNull();
+  expect(enfieldFoodReminder(enfieldOptions('N14 7EP',now)[0].collections,'2026-12-19')).toBeNull();
+});
+
+it('counts only unexpired Enfield household choices and never counts manual rounds',async()=>{
+  const {enfieldHomeCount}=await import('../adapters/enfield-holidays');
+  const {default:homes}=await import('../enfield-checked.json');
+  const at=(day:string)=>enfieldHomeCount(new Date(day+'T08:00Z'));
+  expect(at('2026-12-18')).toBe(0);
+  expect(at('2026-12-19')).toBe(Object.keys(homes).length);
+  expect(at('2026-12-22')).toBeLessThan(at('2026-12-21'));
+  expect(at('2027-01-03')).toBe(0);
+  expect(at('2027-01-10')).toBe(0);
+  const candidate=enfieldHomes('EN1 1HS',new Date('2026-12-19T12:00Z'))[0];
+  expect(candidate.collections.map(c=>[c.date,c.bin_type])).toEqual([
+    ['2026-12-21','food'],['2026-12-21','recycling'],
+  ]);
+  const calendar=buildCalendar({code:'E09000010',council:'Enfield',collections:candidate.collections,
+    now:new Date('2026-12-19T12:00Z'),siteUrl:'https://example.org',uidSeed:'test'});
+  expect(calendar).not.toContain('20261229');
+  expect(calendar).not.toContain('20261231');
+});
+
+it.each(['N13 4LR','N14 7EX'])('keeps only the supported services at %s',postcode=>{
+  const row=enfieldHomes(postcode,new Date('2026-12-19T10:00Z'))[0];
+  expect(row.collections).toMatchObject([
+    {date:'2026-12-22',bin_type:'food',dateSource:'calendar'},
+    {date:'2026-12-22',bin_type:'general',dateSource:'calendar'},
+    {date:'2026-12-30',usualDate:'2026-12-29',bin_type:'recycling',dateSource:'holiday'},
+  ]);
+});
