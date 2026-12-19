@@ -30,11 +30,34 @@ function events(day: number, today: string) {
   return rows;
 }
 
+// https://recycling.derrystrabane.com/services/bin-collections/
+// Only add a service the resident confirms shares their usual weekday.
+// A mixed brown bin replaces the weekly caddy. Preserve the nominal
+// colour week when a Friday collection moves to a different Saturday.
+const services={
+  '':'Black and blue bins',
+  '/caddy':'Weekly brown food caddy',
+  '/blue':'Brown wheelie bin on blue weeks',
+  '/black':'Brown wheelie bin on black weeks',
+};
+
 export function derryOptions(postcode:string,now=new Date()) {
   const today=londonDateKey(now);
-  return days.map((display,i)=>({
-    choice:{postcode,display,uprn:'ds26-'+postcode.replace(/\s/g,'').toUpperCase()+'-'+display},
-    collections:events(i,today),
+  const pc=postcode.replace(/\s/g,'').toUpperCase();
+  return Object.entries(services).flatMap(([suffix,label])=>days.map((day,i)=>{
+    const collections:BinCollection[]=[];
+    for(const event of events(i,today)){
+      collections.push(event);
+      const caddy=suffix==='/caddy';
+      if(!caddy && suffix!=='/'+event.colour)continue;
+      collections.push({
+        date:event.date,colour:'brown',bin_type:caddy?'food':'garden',
+        frequency:caddy?'weekly':'fortnightly',
+        dateSource:event.dateSource==='holiday'?'holiday':'estimate',
+      });
+    }
+    const display=suffix?day+' · '+label:day;
+    return {choice:{postcode,display,uprn:'ds26-'+pc+'-'+day+suffix},collections};
   })).filter(o=>o.collections.length);
 }
 
@@ -42,7 +65,7 @@ export const derryStrabaneAdapter:BinAdapter={
   async lookupAddresses(pc){return derryOptions(pc).map(o=>o.choice);},
   async lookupSelection(pc,id){
     const row=derryOptions(pc).find(o=>o.choice.uprn===id);
-    return row ? {address:row.choice.display+' round · Black and blue bins',collections:row.collections} : null;
+    return row ? {address:row.choice.display+(id.includes('/')?'':' round · Black and blue bins'),collections:row.collections} : null;
   },
   async getCollections({postcode,uprn}){
     return derryOptions(postcode).find(o=>o.choice.uprn===uprn)?.collections??[];

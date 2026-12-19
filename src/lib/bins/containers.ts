@@ -41,6 +41,13 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://recycling.derrystrabane.com/services/bin-collections/
+  if(code==='N09000005'){
+    if(c.bin_type==='food' && c.colour==='brown')return [{kind:'caddy',colour:'brown',contents:'Food waste'}];
+    if(c.bin_type==='garden' && c.colour==='brown')return [{kind:'bin',colour:'brown',contents:'Food and garden waste'}];
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Mixed dry recycling'}];
+  }
   // https://causewaycoastandglens.gov.uk/live/bins-and-recycling/bin-collections/collection-calendars
   if(code==='N09000004' && (c.dateSource==='calendar'||c.dateSource==='holiday')){
     if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Recycling'}];

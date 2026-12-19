@@ -32,6 +32,7 @@ import { dateNotice, merthyrChanges } from '@/lib/bins/date-source';
 import NorthMap from '@/components/NorthMap';
 import WelshRounds from '@/components/WelshRounds';
 import { weeklyRounds } from '@/lib/bins/welsh-rounds';
+import DerryPicker from '@/components/DerryPicker';
 import CausewayPicker from '@/components/CausewayPicker';
 import {binableArea} from '@/lib/bins/binable-areas';
 import {recentDeviceSelection} from '@/lib/bins/device-calendar';
@@ -509,13 +510,15 @@ export default function BinsPage() {
 
         {stage.name === 'detail' && <div className="k-card k-message"><CouncilLink code={code} /></div>}
         {/* Stage: address list */}
+        {stage.name==='addresses' && stage.gssCode==='N09000005' && !privateFile &&
+          <DerryPicker key={stage.postcode} choices={stage.addresses} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name === 'addresses' && stage.gssCode === 'N09000004' && !privateFile &&
           <CausewayPicker choices={stage.addresses} select={a => handleAddressSelect(a, stage.gssCode)} />}
         {stage.name === 'addresses' && stage.addresses[0]?.point && !privateFile &&
           <NorthMap key={stage.gssCode+stage.postcode} providerArea={stage.addresses[0]?.uprn.startsWith('pm-')?stage.councilName:undefined} fallbackLabel={stage.gssCode==='E08000034'?'choose your day and bin instead':undefined} fallback={['W06000024','E09000013','W06000004','E08000023','E08000034'].includes(stage.gssCode)?()=>search(undefined,false):['W06000023','W06000013'].includes(stage.gssCode) && weeklyRounds(stage.gssCode,0,now).length ? ()=>setStage({name:'unsupported',councilName:stage.councilName}):undefined} choices={stage.addresses} manual={stage.gssCode==='S12000048' ? ()=>setStage({name:'detail',kind:'uprn',gssCode:stage.gssCode,council:stage.councilName,postcode:stage.postcode}):undefined} select={a=>handleAddressSelect(a,stage.gssCode)}/>}
         {stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('bucks-') &&
           <BucksPicker key={stage.postcode} choices={stage.addresses} select={a=>handleAddressSelect(a,stage.gssCode)} reset={reset}/>}
-        {stage.name === 'addresses' && !stage.addresses[0]?.uprn.startsWith('bucks-') && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004') || privateFile) && (
+        {stage.name === 'addresses' && !stage.addresses[0]?.uprn.startsWith('bucks-') && ((!stage.addresses[0]?.point && stage.gssCode !== 'N09000004' && stage.gssCode !== 'N09000005') || privateFile) && (
           <div>
             <h2 className="k-section-title">
               {stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile ? 'Garden waste subscribers only' :
@@ -537,7 +540,6 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('tdc26-') ? 'Which Teignbridge calendar?' :
                stage.addresses[0]?.uprn.startsWith('bwd-') ? 'Which collection calendar?' :
                stage.addresses[0]?.uprn.startsWith('ip27-day-') ? 'What’s your usual bin day?' :
-               stage.gssCode==='N09000005' && !privateFile ? 'What’s your usual bin day?' :
                cityBlock ? 'Is this your building?' :
                stage.gssCode===CITY_CODE && !privateFile ? 'Which estate or type of flat?' :
                stage.addresses[0]?.uprn.startsWith('nm27-home-') ? 'Which address?' :
@@ -567,8 +569,6 @@ export default function BinsPage() {
                 ? 'Fylde · Choose your usual weekday and what was due on the date shown. These are estimates. We can’t check your address. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile
                 ? 'North East Derbyshire · Christmas week only. Choose the area on your printed calendar and your usual weekday. Only upcoming rounds are listed. We can’t check your address. If unsure, don’t guess.'
-                : stage.gssCode==='N09000005' && !privateFile
-                ? 'Derry and Strabane · Choose the normal weekday for your black and blue bins. We can’t check your address. Only choose a day you know.'
                 : cityBlock && stage.addresses[0]?.uprn.endsWith('-barbican')
                 ? 'Is this your building? Choose it for estimated dates only if you use the standard weekday refuse cupboard service. Some blocks have different arrangements.'
                 : cityBlock

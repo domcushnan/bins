@@ -7,7 +7,7 @@ import { estimateRisk } from '../date-source';
 const pc='BT48 7NN';
 const options=derryOptions(pc,new Date('2026-12-18T06:00Z'));
 it('applies both Friday changes and returns to nominal weeks',()=>{
-  expect(options).toHaveLength(5);
+  expect(new Set(options.map(o=>o.choice.uprn)).size).toBe(20);
   const rows=options[4].collections;
   expect(rows.slice(0,5).map(c=>[c.date,c.colour,c.dateSource])).toEqual([
     ['2026-12-18','black','calendar'],['2026-12-19','blue','holiday'],
@@ -19,7 +19,7 @@ it('applies both Friday changes and returns to nominal weeks',()=>{
 });
 it('keeps ordinary dates, excludes unknown services and expires projections',()=>{
   expect(options.slice(0,4).map(o=>o.collections[0].date)).toEqual(['2026-12-21','2026-12-22','2026-12-23','2026-12-24']);
-  expect(options.every(o=>o.collections.every(c=>['general','recycling'].includes(c.bin_type)))).toBe(true);
+  expect(options.slice(0,5).every(o=>o.collections.every(c=>['general','recycling'].includes(c.bin_type)))).toBe(true);
   expect(derryOptions(pc,new Date('2027-02-13'))).toEqual([]);
 });
 it('rejects foreign choices and administrative disables',async()=>{
@@ -28,4 +28,19 @@ it('rejects foreign choices and administrative disables',async()=>{
   expect(jointService(GSS_CODE,row)).toBe(true);
   expect(jointService(GSS_CODE,{...row,scrape_status:'error'})).toBe(false);
   expect(jointService(GSS_CODE,{...row,notes:'disabled'})).toBe(false);
+});
+
+it.each([
+  ['/blue','garden',['2026-12-19']],
+  ['/black','garden',['2027-01-02']],
+  ['/caddy','food',['2026-12-19','2027-01-02']],
+] as const)('uses only the selected same-day service %s',(suffix,type,holidays)=>{
+  const selected=options.find(o=>o.choice.uprn===options[4].choice.uprn+suffix)!;
+  const brown=selected.collections.filter(c=>c.colour==='brown');
+  expect(brown.every(c=>c.bin_type===type)).toBe(true);
+  expect(brown.filter(c=>c.dateSource==='holiday').map(c=>c.date)).toEqual(holidays);
+  expect(brown.filter(c=>c.dateSource!=='holiday').every(c=>c.dateSource==='estimate')).toBe(true);
+  expect(selected.collections.filter(c=>c.colour!=='brown')).toEqual(options[4].collections);
+  expect(derryOptions(pc,new Date('2026-12-20')).find(o=>o.choice.uprn===selected.choice.uprn)!
+    .collections.every(c=>c.date>'2026-12-19')).toBe(true);
 });

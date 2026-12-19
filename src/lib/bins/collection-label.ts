@@ -157,7 +157,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
       : code==='E06000053' && c.bin_type==='recycling' && c.colour==='blue' ? 'Blue sack · Paper and card'
       : code==='E06000053' && c.bin_type==='recycling' && c.colour==='red' ? 'Red sack · Plastics and metals'
       : code==='N09000005'
-      ? ({general:'Black waste bin',recycling:'Blue recycling bin'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
+      ? ({general:'Black waste bin',recycling:'Blue recycling bin',food:'Brown food caddy',garden:'Brown bin · Food and garden waste'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
       : code==='E06000017'
       ? ({general:'Black waste bin',recycling:'Grey recycling bin',food:'Food caddy'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type]
       : code==='E09000011'
