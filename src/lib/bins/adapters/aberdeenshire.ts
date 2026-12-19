@@ -12,6 +12,7 @@
  * Migrated to sessionFlowAdapter; "session" is token + captured cookies.
  */
 
+import {collectionDateKey} from '../collection-time';
 import type { BinAdapter } from './base';
 import type { BinAddress, BinCollection } from '../types';
 import { sessionFlowAdapter } from '../factories/session-flow';
@@ -43,46 +44,31 @@ async function acquireSession(): Promise<AbsSession | null> {
   return { token, cookies };
 }
 
-const TYPE_PATTERNS: ReadonlyArray<readonly [RegExp, BinCollection['bin_type']]> = [
-  [/food/i, 'food'],
-  [/garden|green\s*waste/i, 'garden'],
-  [/glass/i, 'glass'],
-  [/clinical|medical|nappy/i, 'clinical'],
-  [/recycl|blue\s*bin|paper|card|plastic|metal/i, 'recycling'],
-  [/general|residual|grey|black/i, 'general'],
-];
-
-const COLOUR_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/food/i, 'green'],
-  [/garden/i, 'green'],
-  [/glass/i, 'green'],
-  [/blue\s*bin/i, 'blue'],
-  [/recycl/i, 'blue'],
-  [/grey/i, 'grey'],
-  [/general|residual|black/i, 'grey'],
-  [/clinical/i, 'purple'],
-];
-
-function inferType(text: string): BinCollection['bin_type'] {
-  for (const [re, t] of TYPE_PATTERNS) if (re.test(text)) return t;
-  return 'other';
-}
-function inferColour(text: string): string {
-  for (const [re, c] of COLOUR_PATTERNS) if (re.test(text)) return c;
-  return 'unknown';
-}
-
-function parseFreq(text: string): BinCollection['frequency'] {
-  const t = text.toLowerCase();
-  if (/fortnightly|every 2 week|alternate/.test(t)) return 'fortnightly';
-  if (/weekly|every week/.test(t)) return 'weekly';
-  if (/monthly|4 week/.test(t)) return 'monthly';
-  return 'unknown';
-}
-
-function parseDate(raw: string): string | null {
-  const m = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+// Rows combine the rotating wheelie bin with a weekly food collection.
+// https://www.aberdeenshire.gov.uk/waste/household-rubbish/rubbish-collection
+// Never expand the rotation beyond the dates printed for this property.
+export function aberdeenshireDates(html:string):BinCollection[]{
+  const out:BinCollection[]=[];
+  for(const row of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
+    const cells=[...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)]
+      .map(c=>c[1].replace(/<[^>]+>|&nbsp;|&#160;/gi,' ').replace(/\s+/g,' ').trim());
+    const text=cells.join(' ');
+    const m=text.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
+    if(!m)continue;
+    const date=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+    if(collectionDateKey(date)!==date)continue;
+    const frequency=/\b(?:3|three)[ -]weekly\b/i.test(text)?'three-weekly':'unknown';
+    const add=(bin_type:BinCollection['bin_type'],notes:string)=>out.push({
+      date,bin_type,notes,colour:'unknown',dateSource:'council',
+      frequency:bin_type==='food'?'weekly':frequency,
+    });
+    if(/\brefuse\b/i.test(text))add('general','Black lid · General waste');
+    else if(/\bblue[ -]lid(?:ded)? bin\b/i.test(text))add('recycling','Blue lid · Paper and card');
+    else if(/\borange[ -]lid(?:ded)? bin\b/i.test(text))add('recycling','Orange lid · Plastics, cans, foil and cartons');
+    else if(/\brecycling\b/i.test(text))add('recycling','Recycling');
+    if(/\bfood waste\b/i.test(text))add('food','Food waste caddy');
+  }
+  return out;
 }
 
 const sessionImpl = sessionFlowAdapter<AbsSession>({
@@ -117,46 +103,7 @@ const sessionImpl = sessionFlowAdapter<AbsSession>({
 
   collectionUrl: (address) =>
     `${BASE_URL}${COLLECTIONS_PATH}Routes/Route/${encodeURIComponent(address.uprn)}`,
-  parseCollections: (html): BinCollection[] => {
-    const out: BinCollection[] = [];
-    const rowRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
-    let row: RegExpExecArray | null;
-    while ((row = rowRe.exec(html)) !== null) {
-      const cells = [...row[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)]
-        .map(c => c[1].replace(/<[^>]+>/g, '').trim());
-      if (cells.length < 2) continue;
-
-      let dateStr: string | null = null;
-      let binTypeText = '';
-      let freqText = '';
-      for (let i = 0; i < cells.length; i++) {
-        const d = parseDate(cells[i]);
-        if (d) {
-          dateStr = d;
-          binTypeText = cells[0] !== cells[i] ? cells[0] : (cells[1] !== cells[i] ? cells[1] : '');
-          freqText = cells[cells.length - 1] !== cells[i] ? cells[cells.length - 1] : '';
-          break;
-        }
-      }
-      if (!dateStr) continue;
-
-      const bin_type = inferType(binTypeText);
-      const inferred = parseFreq(freqText);
-      const frequency = inferred !== 'unknown'
-        ? inferred
-        : (bin_type === 'general' ? 'fortnightly' : 'weekly');
-
-      out.push({
-        bin_type,
-        date: dateStr,
-        colour: inferColour(binTypeText),
-        frequency,
-        notes: binTypeText || undefined,
-      });
-    }
-    return out;
-  },
-
+  parseCollections: aberdeenshireDates,
   baseHeaders: { 'Accept-Language': 'en-GB,en;q=0.9', 'Referer': `${BASE_URL}${COLLECTIONS_PATH}` },
 });
 

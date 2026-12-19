@@ -262,6 +262,7 @@ export function scheduleDates(code:string,rows:BinCollection[]){
 }
 
 export function obsoleteSchedule(code: string, dates: BinCollection[]): boolean {
+  if(code==='S12000034')return dates.some(c=>c.dateSource!=='council');
   if(code==='E06000060' && dates.some(c=>(c.dateSource==='estimate'||c.dateSource==='holiday') && !c.bucksArea))return true;
   if(code==='E07000080')return dates.some(d=>d.bin_type==='recycling' && d.dateSource==='holiday' &&
     d.date>='2026-12-21' && d.date<='2026-12-31' && !dates.some(f=>f.date===d.date && f.bin_type==='food'));

@@ -60,6 +60,13 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.aberdeenshire.gov.uk/waste/household-rubbish/rubbish-collection
+  if(code==='S12000034' && c.dateSource==='council'){
+    if(c.bin_type==='food')return [{kind:'caddy',colour:null,contents:'Food waste'}];
+    if(c.bin_type==='general')return [{kind:'bin',colour:null,lid:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.notes?.startsWith('Blue lid'))return [{kind:'bin',colour:null,lid:'blue',contents:'Paper and card'}];
+    if(c.bin_type==='recycling' && c.notes?.startsWith('Orange lid'))return [{kind:'bin',colour:null,lid:'orange',contents:'Plastics, cans, foil and cartons'}];
+  }
   // https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services
   if(code==='E09000001' && c.dateSource==='estimate' && c.citySetting){
     // Communal equipment varies by building. No universal lid colour.
