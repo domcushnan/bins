@@ -280,3 +280,11 @@ it('bounds the Leeds full picker directory wait without reviving disabled adapte
   expect(abortSignal).toHaveBeenCalledWith(expect.any(AbortSignal));
   expect(response.status).toBe(500);
 });
+
+it.each([['HP19 9RG',39],['HP11 2SR',0]] as const)('scopes north labels to %s',async(postcode,n)=>{
+  state.code='E06000060';
+  state.postcode=postcode;
+  const data=await (await addresses(request({postcode}))).json();
+  expect(data.addresses).toHaveLength(15);
+  expect(data.addresses.flatMap((a:{bucksHomes?:string[][]})=>a.bucksHomes??[])).toHaveLength(n);
+});

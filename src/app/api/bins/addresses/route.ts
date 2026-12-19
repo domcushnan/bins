@@ -85,6 +85,10 @@ export async function POST(req: NextRequest) {
     const hint=gss_code==='E07000038'?derbyshireHint(gss_code,postcode):undefined;
     const addresses=calendar(postcode,new Date()).map(({choice})=>
       hint?{...choice,derbyshireHint:hint}:area?{...choice,suggestedCalendar:area}:choice);
+    if(gss_code==='E06000060' && addresses.length){
+      const homes:Record<string,string[][]>=(await import('../../../../../public/bucks-north.json')).default;
+      if(Object.hasOwn(homes,postcode))Object.assign(addresses[0],{bucksHomes:homes[postcode]});
+    }
     if(addresses.length)return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
   }
   // The published calendar and all choices ship together. No property

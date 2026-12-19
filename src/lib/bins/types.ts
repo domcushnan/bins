@@ -18,6 +18,7 @@ export interface BinAddress {
   derbyshireHint?: {town:string;area:'North'|'South'}
   suggestedDistrict?: true
   traffordRound?: TraffordRound|null
+  bucksHomes?:string[][]
   bucksVisits?: {normal:string;date:string}[]
   traffordWeekday?: string | null
   suggestedWeekday?: 'Thursday' | 'Monday'

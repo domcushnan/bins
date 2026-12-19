@@ -34,6 +34,9 @@ export default function PrivacyPage() {
             Where offered, weekday estimates do not require a property reference.
           </p>
           <p>
+            In northern Buckinghamshire, pressing Check weekday sends the selected property reference directly from your browser to ArcGIS. ArcGIS receives your IP address. The tab keeps the last successful reference and weekday in memory for up to an hour. Choose your usual weekday manually to skip this request.
+          </p>
+          <p>
             In Brighton &amp; Hove we use your postcode to find numbered homes on the council form when no open list is available. We do not store that council list. For a new calendar we match the exact address on the form. You can save your selected house or flat and dates on this device. Checking for changes uses the same council service.
           </p>
           <p>

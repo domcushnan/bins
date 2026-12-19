@@ -19,3 +19,15 @@ Source: Office for National Statistics licensed under the Open Government Licenc
 Contains OS data © Crown copyright and database right 2026.
 Contains Royal Mail data © Royal Mail copyright and Database right 2026.
 Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.
+
+North Buckinghamshire open labels and property reference matches
+Download /bucks-north.json under ODbL https://opendatacommons.org/licenses/odbl/1-0/
+© OpenStreetMap contributors https://www.openstreetmap.org/copyright
+Geofabrik extract 18 December 2026 https://download.geofabrik.de/europe/united-kingdom/england/buckinghamshire.html
+OS Open UPRN December 2026, LAD26 E06000060 boundary in British National Grid,
+September 2026 ONSUD and November postcode areas from scripts/bucks-areas.py.
+See notices above. Approximate spatial matches may omit or misidentify homes.
+Rebuild with /bucks-north.py using Python, osmium and Shapely 2
+python bucks-north.py uprn.zip boundary.json bucks-north.json buckinghamshire.osm.pbf ud.zip src/lib/bins/bucks-areas.json
+No council schedule data in this download. Optional single weekday check uses
+https://www.arcgis.com/home/item.html?id=bfaeaf6609df45e79aa1bc5ed597c8f0
