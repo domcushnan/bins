@@ -27,3 +27,29 @@ it('distinguishes both recycling visits when black bins have the same dates',()=
   expect(sequence(0)).toEqual(['grey','black','purple','black','grey','black']);
   expect(sequence(2)).toEqual(['purple','black','grey','black','purple','black']);
 });
+
+it.each([
+  ['E07000137','LN11 8EP','Purple paper bin or lid',4,2],
+  ['E06000006','WA7 5XF','Black or grey rubbish bin',2,1],
+  ['E07000117','BB11 4JW','General waste',2,1],
+] as const)('allows either known bin to identify the same %s regular cycle',(code,pc,label,cycle,offset)=>{
+  for(const day of ['2026-12-19','2027-01-10','2027-01-12','2027-02-04','2027-03-25']){
+    const choices=standardWeeks(code,pc,new Date(day));
+    expect(choices.length).toBeGreaterThan(0);
+    expect(new Set(choices.map(r=>r.choice.otherBinDate)).size).toBe(choices.length);
+    for(const {choice,collections} of choices){
+      const other=choice.otherBinDate!;
+      expect(other).toContain(label+' on ');
+      const prior=Date.parse(other.split(' on ')[1]+' UTC');
+      expect(prior).toBeLessThan(Date.parse(day));
+      expect(prior<Date.parse('2026-12-19')||prior>=Date.parse('2027-01-11')).toBe(true);
+      for(const visit of collections.filter(c=>c.bin_type!=='food')){
+        const weeks=(Date.parse(visit.date)-prior)/604800000;
+        expect(Number.isInteger(weeks)).toBe(true);
+        const phase=(weeks+offset)%cycle;
+        expect(visit.bin_type).toBe(phase%2?'general':'recycling');
+        if(cycle===4 && phase%2===0)expect(visit.colour).toBe(phase===0?'grey':'purple');
+      }
+    }
+  }
+});

@@ -2,7 +2,7 @@ import {londonDateKey} from '../collection-time';
 import type {BinCollection} from '../types';
 import {printedOptions} from './printed-options';
 
-// The resident supplies a known recycling date. Never assign a phase by
+// The resident supplies a known regular collection date. Never assign a phase by
 // street, postcode or the date of a black bin on a four-week round.
 // https://www.e-lindsey.gov.uk/article/20911/Changes-to-Recycling-Collections-FAQs
 // https://www.e-lindsey.gov.uk/article/30723/Food-waste-caddy-deliveries-have-started
@@ -36,6 +36,13 @@ export function standardWeeks(code:Code,postcode:string,now=new Date()){
     const recent=new Map<number,(typeof rounds)[number]>();
     for(const r of rounds)if(r.week>=0 && r.date<today)recent.set(r.week%cycle,r);
     for(const prior of [...recent.values()].sort((a,b)=>b.week-a.week)){
+      // The opposite recycling phase is two weeks away in East Lindsey.
+      // Use a real selectable week from outside the holiday gap, even
+      // when the previous fortnight fell inside it.
+      const opposite=recent.get((prior.week+cycle/2)%cycle);
+      const bin=east?'Purple paper bin or lid':halton?'Black or grey rubbish bin':'General waste';
+      const otherBinDate=opposite && bin+' on '+new Date(opposite.date).toLocaleDateString('en-GB',
+        {day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
       const when=new Date(prior.date).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});
       const display=day+' · '+(east?'Grey recycling':halton?'Blue recycling':'Recycling')+' on '+when;
       const uprn=['reg26',code,postcode.replace(/\s/g,''),i,prior.week%cycle].join('-');
@@ -57,7 +64,7 @@ export function standardWeeks(code:Code,postcode:string,now=new Date()){
         }
         add('food',east?'orange':'unknown',east?'Orange-lidded food caddy':'Food caddy');
       }
-      rows.push({choice:{postcode,uprn,display},address:display+' · Estimated round',collections});
+      rows.push({choice:{postcode,uprn,display,otherBinDate},address:display+(otherBinDate?' / '+otherBinDate:'')+' · Estimated round',collections});
     }
   }
   return rows;

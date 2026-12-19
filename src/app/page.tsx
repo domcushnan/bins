@@ -208,6 +208,7 @@ type Stage =
 
 export default function BinsPage() {
   const [streetQuery,setStreetQuery]=useState('');
+  const [regularDay,setRegularDay]=useState('');
   const [fyldeDay,setFyldeDay]=useState('');
   const [fyldeSacks,setFyldeSacks]=useState(false);
   const [showBothAreas,setShowBothAreas]=useState(false);
@@ -246,6 +247,7 @@ export default function BinsPage() {
   async function search(detail?: string,propertyMap=true,searchPostcode=postcode) {
     setWeekdayOnly(false);
     setStreetQuery('');
+    setRegularDay('');
     setFyldeDay('');
     setFyldeSacks(false);
     setIncludeFood(false);
@@ -580,7 +582,7 @@ export default function BinsPage() {
           <div>
             <h2 className="k-section-title">
               {stage.addresses[0]?.uprn.startsWith('kc27-') && !privateFile ? 'Garden waste subscribers only' :
-               stage.addresses[0]?.uprn.startsWith('reg26-') && !privateFile ? 'When was recycling due?' :
+               stage.addresses[0]?.uprn.startsWith('reg26-') && !privateFile ? 'Which round matches a date you know?' :
                stage.addresses[0]?.uprn.startsWith('pr26-') && !privateFile ? 'Which collection matches your home?' :
                stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile ? 'When is your usual collection?' :
                stage.addresses[0]?.uprn.startsWith('ned26-') && !privateFile ? (nedFilter?'What’s your usual bin day?':'Which calendar and usual bin day?') :
@@ -618,10 +620,10 @@ export default function BinsPage() {
                 ? <>Kensington and Chelsea · Choose your exact address or the area in your <a href="https://www.rbkc.gov.uk/sites/default/files/media/documents/Waste%20Garden%20Calendar%202026%20to%202027.pdf">printed garden guide</a>. We can’t check your subscription.</>
                 : stage.addresses[0]?.uprn.startsWith('reg26-') && !privateFile
                 ? <>{stage.councilName} · {stage.gssCode==='E07000137'
-                  ? 'Choose a grey recycling date from your four-week cycle. A black bin date alone can’t identify your purple-lid week.'
+                  ? 'Match either the grey recycling date or the purple paper date. A black bin date alone can’t identify your four-week cycle.'
                   : stage.gssCode==='E07000117'
-                  ? 'Choose a date when both recycling containers were due. Only for homes alternating recycling and general waste.'
-                  : 'Choose a blue bin date. Only for homes alternating blue and general waste bins.'} Estimates for regular rounds with weekly food only. No dates from 19 December to 10 January. If unsure, don’t guess.</>
+                  ? 'Match a date for both recycling containers or one for general waste. Only for homes alternating these services.'
+                  : 'Match a blue recycling date or a rubbish date. Only for homes alternating these services.'} Estimates for regular rounds with weekly food only. No dates from 19 December to 10 January. If unsure, don’t guess.</>
                 : stage.addresses[0]?.uprn.startsWith('pr26-') && !privateFile
                 ? 'Preston · Choose your current weekday and what was due on the date shown. Estimates only for homes with a weekly food caddy and a grey bin alternating with both recycling bins. Excludes pink bags and shared bins. If unsure, don’t guess.'
                 : stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile
@@ -719,6 +721,16 @@ export default function BinsPage() {
               <p>Choose an address to share its property reference and postcode with <a href="https://ukbinday.co.uk/about">UK Bin Day</a> for bin colours and dates.</p>
               <label><input type="checkbox" checked={weekdayOnly} onChange={e=>setWeekdayOnly(e.target.checked)} /> Use only the council’s weekday estimates instead</label>
             </div>}
+            {stage.addresses[0]?.uprn.startsWith('reg26-') && !privateFile &&
+              <div className="k-hint k-west">
+                <label>Usual weekday
+                  <select value={regularDay} onChange={e=>setRegularDay(e.target.value)}>
+                    <option value="">All weekdays</option>
+                    {[...new Set(stage.addresses.map(a=>a.display.split(' · ')[0]))].map(day=>
+                      <option key={day}>{day}</option>)}
+                  </select>
+                </label>
+              </div>}
             {stage.addresses[0]?.uprn.startsWith('fy26-') && !privateFile &&
               <div className="k-hint k-west">
                 <label>Usual weekday
@@ -802,6 +814,7 @@ export default function BinsPage() {
                 (!southHamsHome || a.uprn.startsWith('sh26-home-')) && (!a.uprn.startsWith('ip27-day-') || !stage.addresses[0]?.uprn.startsWith('ip27-home-')) &&
                 (!stage.addresses[0]?.uprn.startsWith('nm27-home-') || a.uprn.startsWith('nm27-home-')) &&
                 (!a.uprn.startsWith('kc27-area-') || !stage.addresses[0]?.uprn.startsWith('kc27-home-')) &&
+                (!a.uprn.startsWith('reg26-') || !regularDay || a.display.startsWith(regularDay+' · ')) &&
                 (!a.uprn.startsWith('fy26-') || ((!fyldeDay || a.display.startsWith(fyldeDay+' · ')) && a.uprn.includes('-sacks-')===fyldeSacks && a.uprn.endsWith('-food')===includeFood)) &&
                 (stage.gssCode!=='E07000090' || a.uprn.endsWith('-food')===includeFood)).map((addr, i) => (
                 <button
@@ -811,7 +824,10 @@ export default function BinsPage() {
                   onClick={() => handleAddressSelect(addr, stage.gssCode)}
                 >
                   <span>{stage.gssCode==='E07000090' && !privateFile && !havant &&
-                    (havantChoice(addr.uprn,'North')?'North · ':'South · ')}{addr.display}{addr.postcodeConflict && <small style={{display:'block'}}>
+                    (havantChoice(addr.uprn,'North')?'North · ':'South · ')}{addr.display}
+                    {!privateFile && addr.uprn.startsWith('reg26-') && addr.otherBinDate &&
+                      <small style={{display:'block',marginTop:4}}>or {addr.otherBinDate}</small>}
+                    {addr.postcodeConflict && <small style={{display:'block'}}>
                     Check carefully. The ONS directory lists a different postcode for this property.
                   </small>}</span>
                   <span aria-hidden>→</span>
