@@ -1,3 +1,4 @@
+import {directoryDeadline,timedOut,offeredRows} from '@/lib/bins/directory-timeout';
 import {independentPicker} from '@/lib/bins/map-codes';
 import {ducklingtonDay} from '@/lib/bins/west-oxfordshire-picker';
 import {havantArea} from '@/lib/bins/havant';
@@ -122,12 +123,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({supported:true,gss_code,council_name,addresses,suggestions,next_step:'choose'});
   }
   // 2. Check bin_councils table
-  const { data: council, error: councilError } = local ? { data: {name: council_name, active: true}, error: null } : await binsDb
-    .from('bin_councils')
-    .select('*')
-    .eq('gss_code', gss_code)
-    .maybeSingle();
-
+  const deadline=!local && body.propertyMap===true ? directoryDeadline(gss_code) : undefined;
+  const directory=local?null:binsDb.from('bin_councils').select('*').eq('gss_code',gss_code);
+  const result=directory ? await (deadline?directory.abortSignal(deadline):directory).maybeSingle()
+    : {data:{name:council_name,active:true},error:null,status:200};
+  if(timedOut(deadline,result)){
+    const adapter=getAdapter(gss_code);
+    if(!adapter)return fail('No adapter','no_adapter',404);
+    try{
+      const addresses=await offeredRows(adapter,gss_code,postcode);
+      return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:nextStep(gss_code,addresses).kind},
+        {headers:{'Cache-Control':'private, no-store'}});
+    }catch{return fail('Address lookup failed','address_lookup_failed',502);}
+  }
+  const {data:council,error:councilError}=result;
   if (councilError) {
     console.error('[bins/addresses] DB error:', councilError.message);
     return fail('Database error', 'database_error', 500);

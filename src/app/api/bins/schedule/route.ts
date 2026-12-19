@@ -1,3 +1,4 @@
+import {directoryDeadline,timedOut,matchedSchedule} from '@/lib/bins/directory-timeout';
 import {independentPicker} from '@/lib/bins/map-codes';
 import {withStandardContainers,powysPolicy} from '@/lib/bins/containers';
 import {MapHandoff} from '@/lib/bins/map-handoff';
@@ -212,16 +213,13 @@ export async function POST(req: NextRequest) {
   // The row is read whatever its expiry: freshness is decided below by the
   // shared policy, and an expired row may be needed as a marked fallback.
   const now = new Date();
-  const [cacheRes, councilRes] = await Promise.all([
-    force || sunderland || gedling || broxtowe || (isMapArea(gss_code)&&uprn.startsWith('pm-'))
-      ? Promise.resolve({ data: null, error: null })
-      : binsDb
-          .from('bin_cache')
-          .select('*')
-          .eq('gss_code', gss_code)
-          .eq('uprn', uprn)
-          .maybeSingle(),
-    binsDb.from('bin_councils').select('*').eq('gss_code', gss_code).maybeSingle(),
+  const deadline=force?undefined:directoryDeadline(gss_code);
+  const directory=binsDb.from('bin_councils').select('*').eq('gss_code',gss_code);
+  const cache=force || sunderland || gedling || broxtowe || (isMapArea(gss_code)&&uprn.startsWith('pm-'))
+    ? null : binsDb.from('bin_cache').select('*').eq('gss_code',gss_code).eq('uprn',uprn);
+  const [cacheRes,councilRes]=await Promise.all([
+    cache?(deadline?cache.abortSignal(deadline):cache).maybeSingle():Promise.resolve({data:null,error:null}),
+    (deadline?directory.abortSignal(deadline):directory).maybeSingle(),
   ]);
 
   const { data: cached, error: cacheError } = cacheRes;
@@ -267,6 +265,19 @@ export async function POST(req: NextRequest) {
 
   // 2. Council must be active
   const { data: council, error: councilError } = councilRes;
+  if(timedOut(deadline,councilRes)){
+    const location=await lookupPostcode(postcode);
+    if(location.status==='unavailable')return fail('Postcode lookup unavailable','postcode_lookup_unavailable',502);
+    if(location.status!=='found'||location.match.gss_code!==gss_code)return fail('Invalid postcode','invalid_postcode',400);
+    const adapter=getAdapter(gss_code);
+    if(!adapter)return fail('No adapter','no_adapter',404);
+    try{
+      const schedule=await matchedSchedule(adapter,gss_code,location.match.council_name,
+        {postcode:location.match.postcode,uprn,display:address},body.includeCalendar===true);
+      if(!schedule)return fail('No matching collection dates','empty_schedule',404);
+      return scheduleResponse(schedule,{headers:{'Cache-Control':'private, no-store'}});
+    }catch{return fail('Lookup failed','adapter_failed',502);}
+  }
   if (councilError) {
     console.error('[bins/schedule] Council lookup error:', councilError.message);
     return fail('Database error', 'database_error', 500);
