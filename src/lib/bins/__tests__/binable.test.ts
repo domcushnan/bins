@@ -244,7 +244,7 @@ it('routes every open Chichester label to its postal town only with consent',asy
 it('routes checked Chichester postcodes by postal town and requires the district provider',async()=>{
   const {homeSuggestions}=await import('../home-suggestions');
   const code='E07000225';
-  for(const [postcode,city,n] of [['PO20 8FG','Chichester',35],['PO20 0RB','Chichester',2],['GU28 0EH','Petworth',17],
+  for(const [postcode,city,n] of [['PO18 9BL','Chichester',4],['PO20 8FG','Chichester',35],['PO20 0RB','Chichester',2],['GU28 0EH','Petworth',17],
     ['GU28 0AS','Petworth',8],['GU28 0AZ','Petworth',8],['GU28 0BD','Petworth',11],['PO20 8EJ','Chichester',32],
     ['PO20 8PR','Chichester',26],['PO20 2ER','Chichester',9],['GU28 0FB','Petworth',5],
     ['GU28 9LS','Petworth',3],['GU28 0BX','Petworth',5],['GU28 0FH','Petworth',4],['PO20 8EG','Chichester',25]] as const){
@@ -258,7 +258,7 @@ it('routes checked Chichester postcodes by postal town and requires the district
   }
   expect(homeSuggestions(code,'PO19 6FX')).toBeUndefined();
   expect(requestSchema.safeParse({...input,code,postcode:'PO19 6FX'}).success).toBe(true);
-  for(const postcode of ['PO20 8EF','PO20 8BZ','PO20 8EU','PO20 8HH','PO18 9BL','GU28 9LT','GU27 3SX','RH14 0NP'])
+  for(const postcode of ['PO20 8EF','PO20 8BZ','PO20 8EU','PO20 8HH','PO18 9BM','GU28 9LT','GU27 3SX','RH14 0NP'])
     expect(requestSchema.safeParse({...input,code,postcode}).success).toBe(false);
   expect(requestSchema.safeParse({...input,postcode:'GU28 0EH'}).success).toBe(false);
 });

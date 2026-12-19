@@ -610,3 +610,13 @@ Run `python3 public/map-postcode-labels.py /path/to/ONSPD_NOV_2026_UK.zip` from 
 A numbered OpenStreetMap label can carry a different postcode from the September ONSUD record of its OS Open UPRN point. Require unique reference, unique destination number, no occupied number in the destination, two other numbers on the same street in that directory unit and one within six numbers. Require an active November ONSPD small-user unit with grid quality 1 in the same authority. The picker requires a matching directory point at runtime. The original postcode list retains disputed labels with a warning and map review. A pin can represent a different entrance or building. These are suggestions, never proof of a collection round.
 
 Offline checks found all 1,916 distinct points in the picker. Powys independently matched number, street and reference for one candidate each at SY10 0LF, SY21 7QT and SY21 7QL, and both additions at SY21 7TG. No property references or individual schedules are included in this evidence.
+
+### Chichester PO18 9BL, 19 December 2026
+
+The Chichester builder now accepts a missing postcode in PO18 from an unambiguous interior OS Open UPRN and its September ONSUD district and postcode. PO18 9BL passed the November ONSPD active small-user and positional quality checks. Four numbered labels from the West Sussex extract were added, preserving all previous lists. This brings the total to 1,589 suggestions across 135 units. The first new choice returned a matching Chichester District Council calendar via Binable. The independent UK Bin Day check returned no dates. These suggestions carry no schedule or implied service eligibility.
+
+From the repository root, run the existing Python builder with the district boundary in British National Grid, for example
+
+```sh
+python3 public/numbered-buildings.py uprn.zip E07000225-clip.json src/lib/bins/chichester-suggestions.json west-sussex.osm.pbf --code E07000225 --onsud ud.zip
+```

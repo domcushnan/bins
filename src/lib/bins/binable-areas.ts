@@ -37,7 +37,7 @@ export function binableArea(code:string,postcode:string):code is BinableArea{
   if(code==='E07000225'){
     // Witterings and Petworth are not covered by a district-wide check.
     return /^PO19\d[A-Z]{2}$/.test(compact) ||
-      petworthPostcode(compact) || eastWittering.has(compact) || ['PO180PR','PO180GE','PO208FG','PO200RB','PO208EJ','PO208PR','PO202ER'].includes(compact);
+      petworthPostcode(compact) || eastWittering.has(compact) || ['PO189BL','PO180PR','PO180GE','PO208FG','PO200RB','PO208EJ','PO208PR','PO202ER'].includes(compact);
   }
   if(compact.startsWith('GU') || compact.startsWith('PO'))return false;
   // Bedworth also falls in the district but has a different postal town.

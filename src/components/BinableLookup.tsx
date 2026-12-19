@@ -9,6 +9,12 @@ type Props={suggestions?:string[];saved?:BinSchedule;code:BinableArea;postcode:s
 export default function BinableLookup({suggestions:openHomes,saved,code,postcode,onResult,fallback,reset}:Props){
   const [error,setError]=useState('');
   const [pending,setPending]=useState(false);
+  const [selection,setSelection]=useState('');
+  const [consent,setConsent]=useState(false);
+  function clearApproval(){
+    setConsent(false);
+    setError('');
+  }
   const [manual,setManual]=useState(false);
   const [alternative,setAlternative]=useState(false);
   const brighton=code==='E06000043' && !saved;
@@ -39,8 +45,11 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
   const suggestions=lookup && direct?directory:openHomes;
   const hasList=!saved && !!suggestions?.length;
   const choosing=hasList && !manual;
-  const number=saved?.address.split(' ')[0]??'';
-  const streetName=saved?.address.split(',')[0].slice(number.length+1);
+  // Manual entry supports numbered houses only. Never turn a flat into its parent building.
+  const editable=selection && suggestions?.includes(selection) && /^\d+[a-z]? /i.test(selection)?selection:'';
+  const initial=saved?.address.split(',')[0]??editable;
+  const number=initial.split(' ')[0];
+  const streetName=initial.slice(number.length+1);
   const city=direct?'Brighton & Hove':cities[code];
   if(lookup && directory===null)return <section className="k-card">
     <p role="status">Finding addresses in {pc} with Brighton &amp; Hove City Council…</p>
@@ -58,7 +67,7 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
       const flat=direct && listed && /^flat /i.test(home);
       const street=flat?home.split(', ').slice(1).join(', '):listed?home.slice(home.indexOf(' ')+1):String(form.get('street')).trim();
       const houseNumber=flat?home.split(', ')[0]:listed?home.split(' ')[0]:String(form.get('houseNumber')).trim();
-      if(!direct && !form.has('consent'))return;
+      if(!direct && (!consent || !form.has('consent')))return;
       const address=(flat?home:houseNumber+' '+street)+', '+pc;
       const selection={provider:direct?undefined:'binable' as const,gss_code:code,postcode:pc,uprn:'',address};
       function unavailable(message:string){
@@ -88,11 +97,11 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
       }catch{unavailable('Couldn’t load your calendar. Please try again later.');}
       finally{setPending(false);}
     }}>
-      <fieldset disabled={pending} style={{padding:0,border:0,minWidth:0}}>
+      <fieldset key={String(direct)} disabled={pending} style={{padding:0,border:0,minWidth:0}}>
         {saved && <p className="k-hint">Confirm to check this address again. Bins may reuse dates checked within the past hour.</p>}
         {savedCouncil?<p>{saved.address}</p>:choosing ? <>
           <label>Choose your address
-            <select required name="home" defaultValue="" className="k-input" style={{width:'100%',marginBlock:8}}>
+            <select required name="home" defaultValue="" onChange={e=>{setSelection(e.target.value);clearApproval();}} className="k-input" style={{width:'100%',marginBlock:8}}>
               <option value="" disabled>Select your home</option>
               {suggestions.map(home=><option value={home} key={home}>{home}</option>)}
             </select>
@@ -104,23 +113,23 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
             Contains Royal Mail data © Royal Mail copyright and Database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.</p>}
         </> : <>
         {lookup && direct && !hasList && <p className="k-hint">We couldn’t list a unique numbered home here. Enter your details to check for an exact council match.</p>}
-        <label>Street<input name="street" defaultValue={streetName} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={90} autoComplete="off"/></label>
-        <label>House number<input name="houseNumber" defaultValue={number} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={15} pattern="[0-9]+[a-zA-Z]?" title="A number with an optional letter, such as 12B" autoComplete="off"/></label>
+        <label>Street<input name="street" onChange={clearApproval} defaultValue={streetName} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={90} autoComplete="off"/></label>
+        <label>House number<input name="houseNumber" onChange={clearApproval} defaultValue={number} readOnly={!!saved} className="k-input" style={{width:'100%',marginBlock:8}} required maxLength={15} pattern="[0-9]+[a-zA-Z]?" title="A number with an optional letter, such as 12B" autoComplete="off"/></label>
         </>}
-        {hasList && <button type="button" className="k-link" onClick={()=>{setManual(!manual);setError('');}}>
+        {hasList && <button type="button" className="k-link" onClick={()=>{if(manual)setSelection('');setManual(!manual);clearApproval();}}>
           {manual?'Choose from the address list':'Enter my address manually'}
         </button>}
         {direct?<p className="k-hint">Check this address with Brighton &amp; Hove City Council. Only exact matches are shown. Dates may be reused for up to an hour.</p>:<>
         {code==='E09000010' && <p className="k-hint">Coverage is limited. Only rubbish and recycling dates outside the 25 December 2026 to 9 January 2027 holiday changes are shown.</p>}
         {code==='E07000225' && <p className="k-hint">An address on the list may have no calendar. We only show dates if the provider returns a matching address for Chichester District.</p>}
         <p className="k-hint">For numbered homes. Flats and shared bins may have a different schedule. <a href="https://binable.app/en/privacy" target="_blank" rel="noreferrer">Binable privacy</a></p>
-        <label><input key={String(manual)} type="checkbox" name="consent" required/> Share this address with Binable and its collection provider to get dates.</label></>}
+        <label><input type="checkbox" name="consent" required checked={consent} onChange={e=>setConsent(e.target.checked)}/> Share this address with Binable and its collection provider to get dates.</label></>}
         <button className="k-btn" style={{marginTop:16}}>{pending?'Checking calendar…':'Show bin days'}</button>
       </fieldset>
     </form>
     {error && <p role="alert">{error}</p>}
     {brighton && binableArea(code,pc) && <p><button type="button" className="k-link" disabled={pending}
-      onClick={()=>{setAlternative(!alternative);setError('');}}>
+      onClick={()=>{setSelection('');setAlternative(!alternative);clearApproval();}}>
       {direct?'Use Binable instead':'Check with the council instead'}
     </button></p>}
     <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{saved?'Back to saved dates':code==='E09000010'?'Other Enfield options':code==='S12000036'?'Use the street timetable instead':code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>

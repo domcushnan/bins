@@ -141,7 +141,7 @@ def missing_postcodes(archive,code):
     ref,_,_,pc,_,_,area,_=row.split(b',',7)
     if area!=code.encode():continue
     pc=pc.decode().strip()
-    if re.fullmatch(r'(?:DH[1-9]|PE2[012]|KA[1-9][0-9]?|PA[1-9][0-9]?|NG[1-9][0-9]?|EH[1-9][0-9]?|PO19|PO20|GU28|NE[1-9][0-9]?|S[1-9][0-9]?|SO5[03]|CV1[01]) [0-9][A-Z]{2}',pc):
+    if re.fullmatch(r'(?:DH[1-9]|PE2[012]|KA[1-9][0-9]?|PA[1-9][0-9]?|NG[1-9][0-9]?|EH[1-9][0-9]?|PO18|PO19|PO20|GU28|NE[1-9][0-9]?|S[1-9][0-9]?|SO5[03]|CV1[01]) [0-9][A-Z]{2}',pc):
      postcodes[ref.decode()]=pc
  return postcodes
 
@@ -383,7 +383,7 @@ if args.code=='E07000086':
 if args.code=='E07000225':
     # The two mapped PO19 6FX references disagree with September 2026 ONSUD.
     # Do not transfer those numbers to a different postcode.
-    extra={'PO18 0PR','PO18 0GE','PO20 8FG','PO20 0RB','PO20 8EJ','PO20 8PR','PO20 2ER','GU28 0FB','GU28 0EH','GU28 0AZ','GU28 0AS','GU28 0BD'}
+    extra={'PO18 9BL','PO18 0PR','PO18 0GE','PO20 8FG','PO20 0RB','PO20 8EJ','PO20 8PR','PO20 2ER','GU28 0FB','GU28 0EH','GU28 0AZ','GU28 0AS','GU28 0BD'}
     # GU28 9LS was separately checked against a Petworth calendar response.
     extra.add('GU28 9LS')
     # Active small-user units within the Petworth and East Wittering built-up
