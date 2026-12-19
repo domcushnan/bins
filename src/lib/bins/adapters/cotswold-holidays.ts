@@ -4,7 +4,7 @@ import checks from '../cotswold-checked.json';
 import type {BinAdapter} from './base';
 import type {BinCollection} from '../types';
 import {londonDateKey} from '../collection-time';
-import {northleach} from './northleach';
+import {northleachOptions} from './northleach';
 
 // District notice published by Moreton-in-Marsh Town Council, 17 Dec 2026.
 // https://moretoninmarshtowncouncil.gov.uk/wp-content/uploads/2026/11/Christmas-Collection-2026.jpg
@@ -66,17 +66,13 @@ export function cotswoldHome(postcode:string,now=new Date()){
   return {choice,collections:matches[0].filter(c=>c.date>=today)};
 }
 
+export function cotswoldChoices(postcode:string,now=new Date()){
+  const home=cotswoldHome(postcode,now);
+  return [...(home?[home]:[]),...northleachOptions(postcode,now),...cotswoldOptions(postcode,now)];
+}
 export const cotswoldHolidays:BinAdapter={
-  async lookupAddresses(postcode){
-    const home=cotswoldHome(postcode);
-    return [...(home?[home.choice]:[]),...await northleach.lookupAddresses(postcode),...cotswoldOptions(postcode).map(o=>o.choice)];
-  },
-  async getCollections(address){
-    if(address.uprn.startsWith('cd26-home-')){
-      const home=cotswoldHome(address.postcode);
-      return home?.choice.uprn===address.uprn?home.collections:[];
-    }
-    if(address.uprn.startsWith('nl26-'))return northleach.getCollections(address);
-    return cotswoldOptions(address.postcode).find(o=>o.choice.uprn===address.uprn)?.collections??[];
+  async lookupAddresses(postcode){return cotswoldChoices(postcode).map(o=>o.choice);},
+  async getCollections({postcode,uprn}){
+    return cotswoldChoices(postcode).find(o=>o.choice.uprn===uprn)?.collections??[];
   },
 };

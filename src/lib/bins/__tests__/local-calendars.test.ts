@@ -7,12 +7,12 @@ import {withStandardContainers} from '../containers';
 import {collectionLabel} from '../collection-label';
 import {nextStep} from '../steps';
 
-const state=vi.hoisted(()=>({db:vi.fn(),stored:false,code:'E08000030'}));
+const state=vi.hoisted(()=>({db:vi.fn(),stored:false,postcode:'ZZ1 1ZZ',code:'E08000030'}));
 vi.mock('../db',()=>({binsDb:{from:state.db}}));
 vi.mock('../stored-only',()=>({storedOnly:()=>state.stored}));
 vi.mock('../stored-reader',()=>({readSnapshot:async()=>null}));
 vi.mock('../postcodes',()=>({lookupPostcode:async()=>({status:'found',match:{
-  postcode:'ZZ1 1ZZ',gss_code:state.code,council_name:'Test',
+  postcode:state.postcode,gss_code:state.code,council_name:'Test',
 }})}));
 const request=(extra:object={})=>new NextRequest('https://example.org/',{method:'POST',
   body:JSON.stringify({postcode:'zz11zz',gss_code:state.code,propertyMap:true,
@@ -20,6 +20,7 @@ const request=(extra:object={})=>new NextRequest('https://example.org/',{method:
 beforeEach(()=>{
   vi.useFakeTimers().setSystemTime(new Date('2026-12-19T09:00Z'));
   state.stored=false;
+  state.postcode='ZZ1 1ZZ';
   state.code='E08000030';
   state.db.mockImplementation(()=>{throw new Error('directory reached');});
 });
@@ -176,4 +177,42 @@ it('keeps the last southern North East Derbyshire choice explicit and excludes e
   vi.setSystemTime(new Date('2027-01-16T12:00Z'));
   expect((await schedule(request({uprn:'ned26-B-Friday'}))).status).toBe(400);
   expect(state.db).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['E07000202','IP2 9NF','ip27-home-'],['E06000008','BB1 8NW','bwd-home-'],
+  ['E07000045','TQ12 5JG','tdc26-home-'],['N09000008','BT40 1PS','mea-home-'],
+  ['N09000010','BT35 8XB','nm27-home-'],['W06000011','SA2 0RQ','sw26-'],
+  ['E07000079','GL7 6JB','cd26-home-'],['E07000079','GL54 3HJ','nl26-'],
+])('rebuilds %s choices in %s and rejects substitutions without the directory',async(code,postcode,prefix)=>{
+  state.postcode=postcode;
+  state.code=code;
+  const options=(await (await addresses(request({postcode}))).json()).addresses;
+  const {uprn,display}=options[0];
+  expect(uprn.startsWith(prefix)).toBe(true);
+  const response=await schedule(request({postcode,uprn}));
+  const data=await response.json();
+  expect(data.address).toBe(display);
+  expect(data.collections.length).toBeGreaterThan(0);
+  if(!['W06000011','E07000079'].includes(code)){
+    expect(data.collections.every((c:{standardContainers:unknown[]})=>c.standardContainers.length)).toBe(true);
+  }
+  expect((await schedule(request({postcode,uprn:uprn+'-wrong'}))).status).toBe(400);
+  state.postcode='ZZ1 1ZZ';
+  expect((await schedule(request({uprn}))).status).toBe(400);
+  state.postcode=postcode;
+  state.stored=true;
+  expect((await addresses(request({postcode}))).status).toBe(404);
+  expect((await schedule(request({postcode,uprn}))).status).toBe(404);
+  expect(state.db).not.toHaveBeenCalled();
+});
+
+it('keeps food and garden in one brown bin and distinguishes a green lid from the body',()=>{
+  const now=new Date();
+  const organic=localCalendar('N09000010')!('BT35 8XB',now)[0].collections.find(c=>c.bin_type==='garden')!;
+  const ip=localCalendar('E07000202')!('IP2 9NF',now)[0].collections.find(c=>c.colour==='green')!;
+  expect(withStandardContainers({gss_code:'N09000010',collections:[organic]}).collections[0].standardContainers)
+    .toEqual([{kind:'bin',colour:'brown',contents:'Food and garden waste'}]);
+  expect(withStandardContainers({gss_code:'E07000202',collections:[ip]}).collections[0].standardContainers)
+    .toEqual([{kind:'bin',lid:'green',colour:null,contents:'Paper and cardboard'}]);
 });

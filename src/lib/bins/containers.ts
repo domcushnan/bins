@@ -60,6 +60,42 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.ipswich.gov.uk/waste-and-recycling/recycling/better-recycling
+  if(code==='E07000202' && c.dateSource==='calendar'){
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='food')return [{kind:'caddy',colour:null,contents:'Food waste'}];
+    if(c.bin_type==='recycling' && c.colour==='green')return [{kind:'bin',colour:null,lid:'green',contents:'Paper and cardboard'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Glass, plastics, metals and cartons'}];
+    if(c.bin_type==='garden' && c.colour==='brown')return [{kind:'bin',colour:'brown',contents:'Garden waste (subscribers only)'}];
+  }
+  // https://www.newrymournedown.org/bin-collections/THU-Z1.pdf
+  // https://midandeastantrim.gov.uk/article/1137/Order-a-bin
+  if((code==='N09000010' && c.dateSource==='calendar') || (code==='N09000008' && c.dateSource==='council')){
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Dry recycling'}];
+    if(c.bin_type==='garden' && c.colour==='brown')return [{kind:'bin',colour:'brown',contents:'Food and garden waste'}];
+  }
+  // https://mybins.blackburn.gov.uk/Calendars/Thursday%20B4.pdf
+  if(code==='E06000008'){
+    if(c.bin_type==='food' && c.dateSource==='calendar')return [{kind:'caddy',colour:null,contents:'Food waste'}];
+    if(c.dateSource==='council' && c.bin_type==='general' && c.colour==='burgundy')
+      return [{kind:'bin',colour:'burgundy',contents:'General waste'}];
+    if(c.dateSource==='council' && c.bin_type==='recycling'){
+      if(c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Paper and cardboard'}];
+      if(c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'Glass, metals and plastics'}];
+    }
+  }
+  // Teignbridge residential bin storage guidance, planning committee 23 September 2024.
+  if(code==='E07000045' && c.dateSource==='calendar'){
+    if(c.bin_type==='general')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='garden')return [{kind:'bin',colour:'green',contents:'Garden waste (subscribers only)'}];
+    if(c.bin_type==='food')return [{kind:'caddy',colour:null,contents:'Food waste'}];
+    if(c.bin_type==='recycling')return [
+      {kind:'box',colour:null,contents:'Recycling box 1'},
+      {kind:'box',colour:null,contents:'Recycling box 2'},
+      {kind:'sack',colour:null,contents:'Paper'},
+    ];
+  }
   // https://www.gwynedd.llyw.cymru/en-gb/bins-recycling/when-is-my-waste-collected
   if(code==='W06000002' && c.dateSource==='council'){
     if(c.bin_type==='food')return [{kind:'caddy',colour:'brown',contents:'Food waste'}];

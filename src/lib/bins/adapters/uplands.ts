@@ -15,24 +15,28 @@ const greenOn23=new Set([
   '1f893cb3156a3ac3d60a4472',
 ]);
 export const uplandsEnd='2026-12-31';
-export function uplandsHomes(pc:string){
+export function uplandsHomes(pc:string,now=new Date()){
   const postcode=pc.toUpperCase().replace(/\s/g,'').replace(/(.{3})$/,' $1');
-  if(!Object.hasOwn(streets,postcode)||londonDateKey(new Date())>uplandsEnd)return [];
+  if(!Object.hasOwn(streets,postcode)||londonDateKey(now)>uplandsEnd)return [];
   return streets[postcode as keyof typeof streets].map(display=>({
     postcode,display,uprn:'sw26-'+postcode.replace(' ','')+'-'+display.split(' ')[0],
   }));
 }
-export const uplands:BinAdapter={
-  async lookupAddresses(pc){return uplandsHomes(pc);},
-  async getCollections({postcode,uprn}){
-    const home=uplandsHomes(postcode).find(a=>a.uprn===uprn);
-    if(!home)return [];
+export function uplandsOptions(postcode:string,now=new Date()){
+  return uplandsHomes(postcode,now).map(home=>{
     const key=createHash('sha256').update(home.postcode+'/'+home.display).digest('hex').slice(0,24);
-    const today=londonDateKey(new Date());
+    const today=londonDateKey(now);
     const food:BinCollection[]=['2026-12-23',uplandsEnd].filter(d=>d>=today).map(date=>({
       date,bin_type:'food',dateSource:'holiday',frequency:'weekly',colour:'unknown',
     }));
-    if(!greenOn23.has(key))return food;
-    return [...food,...uplandsBags(food,'green')].sort((a,b)=>a.date.localeCompare(b.date));
+    const collections=greenOn23.has(key)
+      ? [...food,...uplandsBags(food,'green')].sort((a,b)=>a.date.localeCompare(b.date)):food;
+    return {choice:home,address:home.display,collections};
+  });
+}
+export const uplands:BinAdapter={
+  async lookupAddresses(pc){return uplandsHomes(pc);},
+  async getCollections({postcode,uprn}){
+    return uplandsOptions(postcode).find(row=>row.choice.uprn===uprn)?.collections??[];
   },
 };

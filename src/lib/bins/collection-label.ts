@@ -136,7 +136,11 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if(code==='E08000021' && c.bin_type==='garden')return 'Garden waste (subscribers only)';
   if(['E07000140','E07000047','E07000040','E07000064','E07000065'].includes(code) && c.bin_type==='garden')return 'Garden waste (subscribers only)';
   if(code==='E06000008' && c.notes)return c.notes;
-  if(code==='E07000202' && c.dateSource==='calendar' && c.notes)return c.notes;
+  if(code==='E07000202' && c.dateSource==='calendar'){
+    if(c.bin_type==='recycling' && c.colour==='green')return 'Green lid · Paper and cardboard';
+    if(c.bin_type==='recycling' && c.colour==='blue')return 'Blue bin · Glass, plastics, metals and cartons';
+    if(c.notes)return c.notes;
+  }
   if(code==='E07000010' && c.notes)return c.notes;
   if(code==='E07000140' && c.notes)return c.notes;
   if((code==='W06000013') && c.bin_type==='food' && c.dateSource==='calendar' && c.notes)return c.notes;

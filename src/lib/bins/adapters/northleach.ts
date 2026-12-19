@@ -27,8 +27,8 @@ export function northleachPostcode(pc:string){
   const key=pc.toUpperCase().replace(/\s/g,'');
   return key.startsWith('GL543') && town.has(key.slice(5));
 }
-function homes(postcode:string){
-  if(!northleachPostcode(postcode)||londonDateKey(new Date())>northleachEnd)return [];
+function homes(postcode:string,now:Date){
+  if(!northleachPostcode(postcode)||londonDateKey(now)>northleachEnd)return [];
   const key=postcode.toUpperCase().replace(/\s/g,'');
   if(key!==buildings.postcode.replace(' ',''))return [{
     postcode,display:'I use the Northleach Thursday round',uprn:'nl26-town-'+key,
@@ -37,11 +37,14 @@ function homes(postcode:string){
     postcode,display:number+' '+street+', Northleach',uprn:'nl26-'+street.replace(' ','')+'-'+number,
   })));
 }
+export function northleachOptions(postcode:string,now=new Date()){
+  const today=londonDateKey(now);
+  const collections=dates.filter(c=>c.date>=today);
+  return homes(postcode,now).map(choice=>({choice,address:choice.display,collections}));
+}
 export const northleach:BinAdapter={
-  async lookupAddresses(postcode){return homes(postcode);},
+  async lookupAddresses(postcode){return homes(postcode,new Date());},
   async getCollections({postcode,uprn}){
-    if(!homes(postcode).some(a=>a.uprn===uprn))return [];
-    const today=londonDateKey(new Date());
-    return dates.filter(c=>c.date>=today);
+    return northleachOptions(postcode).find(row=>row.choice.uprn===uprn)?.collections??[];
   },
 };
