@@ -15,6 +15,11 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if(code==='E07000148' && c.dateSource==='calendar'){
+    if(c.bin_type==='general' && c.colour==='black')return 'General waste · Black bin or black sack';
+    if(c.bin_type==='recycling' && c.colour==='blue')return 'Recycling · Blue bin or recycling bag';
+    if(c.bin_type==='food')return 'Food waste · Outdoor food bin';
+  }
   if(code==='E07000115' && c.dateSource==='council'){
     if(c.bin_type==='food')return 'Food waste · Black bin with orange lid';
     if(c.bin_type==='recycling' && c.colour==='green')return 'Recycling · Green lid for plastics, glass and cans · Green box for paper and card';
@@ -137,7 +142,7 @@ export function collectionLabel(code: string, c: BinCollection): string {
   // Torbay collects the food caddy with the recycling boxes.
   // https://www.torbay.gov.uk/recycling/what-goes-in-my-bin/food-bins/
   if(code==='E06000027' && c.bin_type==='recycling') return 'Recycling and food waste';
-  if(code==='E07000131')return ({general:'Black bin (non-recyclable)',recycling:'Blue lid (recycling)',garden:'Green bin (subscribers)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type];
+  if(code==='E07000131')return ({general:'Black lid (non-recyclable)',recycling:'Blue lid (recycling)',garden:'Green bin (subscribers)'} as Record<string,string>)[c.bin_type]??BIN_LABEL[c.bin_type];
   if(code==='E07000035' && c.bin_type==='recycling' && c.notes?.includes(' + ')) return c.notes;
   if(code==='E07000035' && c.bin_type==='garden') return 'Garden waste (subscribers)';
   if(code==='E08000039' && c.colour==='blue')return 'Blue bin (paper and card)';

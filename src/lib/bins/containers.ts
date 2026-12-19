@@ -60,6 +60,19 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.harborough.gov.uk/info/20058/domestic_waste/410/ordering_household_bins_in_harborough_district
+  if(code==='E07000131' && c.dateSource==='council'){
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:null,lid:'blue',contents:'Recycling'}];
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:null,lid:'black',contents:'Non-recyclable waste'}];
+  }
+  // https://www.norwich.gov.uk/bins-and-recycling/check-what-goes-your-bins
+  if(code==='E07000148' && c.dateSource==='calendar'){
+    if(c.bin_type==='general' && c.colour==='black')return [
+      {kind:'bin',colour:'black',alternative:{kind:'sack',colour:'black'},contents:'General waste'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [
+      {kind:'bin',colour:'blue',alternative:{kind:'sack',colour:null},contents:'Recycling'}];
+    if(c.bin_type==='food')return [{kind:'bin',colour:null,contents:'Food waste'}];
+  }
   // https://www.tmbc.gov.uk/recycleforall
   // https://www.tmbc.gov.uk/bins-waste/household-waste-rubbish-collections/4
   if(code==='E07000115' && c.dateSource==='council'){

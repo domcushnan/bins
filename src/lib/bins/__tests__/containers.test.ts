@@ -215,3 +215,27 @@ it('distinguishes brown recycling, combined food, garden and a separate caddy by
   expect(standardContainers('S12000008',{...visit,colour:'blue'})[0]).toMatchObject({lid:'blue',colour:null});
   expect(standardContainers('S12000008',event)).toEqual([]);
 });
+
+it('marks only the Harborough lids and keeps the bin bodies unspecified',()=>{
+  for(const [bin_type,colour] of [['recycling','blue'],['general','black']] as const){
+    const row={...event,bin_type,colour,dateSource:'council' as const};
+    expect(standardContainers('E07000131',row)).toMatchObject([{kind:'bin',colour:null,lid:colour}]);
+    expect(collectionLabel('E07000131',row).toLowerCase()).toContain(colour+' lid');
+    expect(standardContainers('E07000131',{...row,dateSource:'estimate'})).toEqual([]);
+  }
+});
+
+it('keeps Norwich sack alternatives on the same visit and leaves outdoor food bin colour open',()=>{
+  const {collections}=withStandardContainers({gss_code:'E07000148',collections:[
+    {...event,colour:'blue'},{...event,bin_type:'food'},{...event,bin_type:'general',colour:'black'},
+  ] as BinCollection[]});
+  expect(collections.map(c=>c.standardContainers)).toMatchObject([
+    [{kind:'bin',colour:'blue',alternative:{kind:'sack',colour:null}}],
+    [{kind:'bin',colour:null}],
+    [{kind:'bin',colour:'black',alternative:{kind:'sack',colour:'black'}}],
+  ]);
+  expect(collections.map(c=>collectionLabel('E07000148',c))).toEqual([
+    'Recycling · Blue bin or recycling bag','Food waste · Outdoor food bin','General waste · Black bin or black sack',
+  ]);
+  expect(standardContainers('E07000148',{...event,colour:'blue',dateSource:'estimate'})).toEqual([]);
+});
