@@ -39,3 +39,16 @@ it('keeps only the corroborated part of mixed postcode lists',()=>{
   expect(homeSuggestions('E08000039','S2 4UN')).toBeUndefined();
   expect(homeSuggestions('E07000219','CV10 8DX')).toBeUndefined();
 });
+
+it.each([
+  ['NG6 8JH',33],['NG11 8SR',22],['NG2 4JN',18],['NG6 8JE',40],
+] as const)('offers Nottingham homes corroborated by the postcode directory for %s',(postcode,count)=>{
+  const code='E06000018';
+  const homes=homeSuggestions(code,postcode)??[];
+  expect(homes).toHaveLength(count);
+  expect(new Set(homes.map(home=>home.toLowerCase())).size).toBe(count);
+  for(const home of homes){
+    const [houseNumber,...street]=home.split(' ');
+    expect(requestSchema.safeParse({code,postcode,houseNumber,street:street.join(' '),consent:true}).success).toBe(true);
+  }
+});

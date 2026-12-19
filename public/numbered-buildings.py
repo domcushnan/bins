@@ -121,15 +121,29 @@ def join(pbf,rows):
  return out
 types={'house','detached','semidetached_house','terrace','bungalow','residential','yes'}
 excluded={'addr:unit','addr:flats','addr:housename','shop','office','amenity','tourism','industrial','brand','craft','healthcare','building:flats','building:units','building:use','disused:shop','name'}
-def label(t):
+def nottingham_postcodes(archive):
+ # Fill only absent postcode tags. Retain all other geometry, residential
+ # and neighbouring street checks. Never replace a conflicting OSM tag.
+ postcodes={}
+ with zipfile.ZipFile(archive) as directory:
+  with directory.open('Data/ONSUD_E128_SEP_2026_EM.csv') as rows:
+   for row in rows:
+    ref,_,_,pc,_,_,area,_=row.split(b',',7)
+    if area!=b'E06000018':continue
+    pc=pc.decode().strip()
+    if re.fullmatch(r'NG[1-9][0-9]? [0-9][A-Z]{2}',pc):
+     postcodes[ref.decode()]=pc
+ return postcodes
+
+def label(t,missing=''):
  if any(k in t for k in excluded):return None
  num=t.get('addr:housenumber','')
  st=t.get('addr:street','').strip()
- pc=''.join(t.get('addr:postcode','').upper().split())
+ pc=''.join(t.get('addr:postcode',missing).upper().split())
  if not re.fullmatch('[A-Z]{1,2}[0-9]{2,3}[A-Z]{2}',pc) or not re.fullmatch('[1-9][0-9]{0,3}',num):return None
  if not 2<=len(st)<=72 or not all(ch.isalpha() or ch in " .’'-" for ch in st):return None
  return pc[:-3]+' '+pc[-3:],num,st
-def supplement(pbf,rows):
+def supplement(pbf,rows,fill=None):
  tree=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in rows]))
  nodes=[]
  for n in osmium.FileProcessor(pbf,osmium.osm.NODE).with_filter(osmium.filter.KeyFilter('addr:housenumber','addr:housename','addr:unit','amenity','office','shop','tourism')):
@@ -154,6 +168,8 @@ def supplement(pbf,rows):
    if not candidate or (tagged and tagged!=candidate):continue
    if not tagged and any(k in t for k in ('addr:housenumber','addr:postcode','addr:street')):continue
    tagged=candidate
+  if not tagged and fill and not len(near) and 'addr:postcode' not in t and kind in ('house','detached','semidetached_house','terrace','bungalow'):
+   tagged=label(t,fill.get(key,''))
   if not tagged:continue
   yield code,*tagged,key,kind,len(near),x,y
 def additions(regular,entries):
@@ -177,7 +193,8 @@ result=join(args.pbf,rows)
 if expanded:
     # The original numbered directory is kept. Additional labels can also be
     # inside the footprint on a unique tagged node. Never join by nearest pin.
-    additional=additions(result,list(supplement(str(args.pbf),raw)))
+    fill=nottingham_postcodes(args.onsud) if args.code=='E06000018' else None
+    additional=additions(result,list(supplement(str(args.pbf),raw,fill)))
     # All 35 proposed labels in this postcode disagreed with the
     # Rother picker for the same references on 18 December 2026.
     if args.code=='E07000064':additional.pop('TN35 4NP',None)
