@@ -1,3 +1,4 @@
+import {havantMoves as moves} from '../havant-moves';
 import type {BinCollection} from '../types';
 
 // https://www.havant.gov.uk/bin-collections/bin-collections-overview
@@ -61,15 +62,6 @@ const north:Record<string,'general'|'recycling'>={
   '2027-12-06':'general',
   '2027-12-13':'recycling',
 };
-// https://www.havant.gov.uk/media/12164/download?inline
-const moves:Record<string,string>={
-  '2026-12-25':'2026-12-28',
-  '2026-12-28':'2026-12-29','2026-12-29':'2026-12-30','2026-12-30':'2026-12-31',
-  '2026-12-31':'2027-01-02','2027-01-01':'2027-01-04','2027-01-04':'2027-01-05',
-  '2027-01-05':'2027-01-06','2027-01-06':'2027-01-07','2027-01-07':'2027-01-08',
-  '2027-01-08':'2027-01-09',
-};
-
 const stamp=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});
 export function havantOptions(postcode:string,today:string){
   if(today<'2026-12-07'||today>'2027-12-17')return [];

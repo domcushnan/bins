@@ -14,6 +14,7 @@ import {enfieldFoodReminder} from '@/lib/bins/enfield-food';
 import {stocktonNextWeek} from '@/lib/bins/stockton-holidays';
 import StocktonChanges,{StocktonReminder} from '@/components/StocktonChanges';
 import {bolsoverChoiceEnd,bolsoverSharedEnd} from '@/lib/bins/bolsover';
+import HavantChanges from '@/components/HavantChanges';
 import BostonChanges from '@/components/BostonChanges';
 import FulhamTimetable from '@/components/FulhamTimetable';
 import {southHollandGaps} from '@/lib/bins/south-holland';
@@ -725,6 +726,8 @@ export default function BinsPage() {
                 <p>For estimated bin types and later dates, choose what was due last time.</p>
                 <label><input type="checkbox" checked={fyldeSacks} onChange={e=>setFyldeSacks(e.target.checked)} /> I use weekly green refuse sacks instead of a grey bin</label>
               </div>}
+            {stage.gssCode==='E07000090' && !privateFile && stage.addresses[0]?.uprn.startsWith('E07000090-') &&
+              <HavantChanges today={londonDateKey(now)} />}
             {(stage.gssCode==='E07000090' || stage.addresses[0]?.uprn.startsWith('fy26-')) && !privateFile && (
               <label className="k-hint">
                 <input type="checkbox" checked={includeFood} onChange={e=>setIncludeFood(e.target.checked)} /> Include weekly food waste if your household already gets it on this day
