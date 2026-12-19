@@ -60,6 +60,13 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.rother.gov.uk/rubbish-and-recycling/what-can-i-put-in-my-bins/
+  // https://www.rother.gov.uk/rubbish-and-recycling/household-food-waste-collections/food-waste-how-to-get-the-best-out-of-the-new-service/
+  if(code==='E07000064' && c.dateSource==='council' && c.colour==='unknown' && !c.notes){
+    if(c.bin_type==='recycling')return [{kind:'bin',colour:'green',alternative:{kind:'sack',colour:'pink'},contents:'Recycling'}];
+    if(c.bin_type==='general')return [{kind:'bin',colour:'black',alternative:{kind:'sack',colour:null},contents:'General waste'}];
+    if(c.bin_type==='food')return [{kind:'caddy',colour:null,lid:'orange',alternative:{kind:'bin',colour:null},contents:'Food waste'}];
+  }
   // https://www.harborough.gov.uk/info/20058/domestic_waste/410/ordering_household_bins_in_harborough_district
   if(code==='E07000131' && c.dateSource==='council'){
     if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:null,lid:'blue',contents:'Recycling'}];

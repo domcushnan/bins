@@ -239,3 +239,24 @@ it('keeps Norwich sack alternatives on the same visit and leaves outdoor food bi
   ]);
   expect(standardContainers('E07000148',{...event,colour:'blue',dateSource:'estimate'})).toEqual([]);
 });
+
+it('keeps Rother equipment alternatives separate from the checked household dates',()=>{
+  const code='E07000064';
+  const recycling={...event,dateSource:'council' as const};
+  const food={...recycling,bin_type:'food' as const};
+  const general={...recycling,bin_type:'general' as const};
+  const {collections}=withStandardContainers({gss_code:code,collections:[recycling,food,general]});
+  expect(collections.map(c=>c.colour)).toEqual(['unknown','unknown','unknown']);
+  expect(collections.map(c=>c.standardContainers)).toMatchObject([
+    [{kind:'bin',colour:'green',alternative:{kind:'sack',colour:'pink'}}],
+    [{kind:'caddy',colour:null,lid:'orange',alternative:{kind:'bin',colour:null}}],
+    [{kind:'bin',colour:'black',alternative:{kind:'sack',colour:null}}],
+  ]);
+  expect(collections.map(c=>collectionLabel(code,c))).toEqual([
+    'Recycling · Green bin or pink sacks','Food waste · Orange-lid caddy or communal bin','General waste · Black bin or sacks',
+  ]);
+  for(const other of [event,{...recycling,colour:'pink'},{...food,notes:'Shared bin'}]){
+    expect(standardContainers(code,other)).toEqual([]);
+    expect(collectionLabel(code,other)).not.toContain(' or ');
+  }
+});

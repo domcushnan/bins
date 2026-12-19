@@ -940,7 +940,8 @@ export default function BinsPage() {
             ? 'Partial calendar via UK Bin Day. Green bin and food caddy dates are missing from the feed. Bin colours have not been independently checked for this property.'+
               (data.traffordBlueConflict && today<='2026-12-28'?' A blue bin entry for 28 December conflicts with Trafford’s Friday holiday timetable and has been left out. Check your council calendar.':'')
             : data.rotherCopy && data.gss_code==='E07000064'
-            ? <>Next dates from <a href="https://www.rother.gov.uk/whenismybinday">Find My Nearest</a> © Rother District Council. Checked 18 December 2026. One visit each for refuse, recycling and food. No garden date was listed. Past dates drop off and later visits are unknown. Check for changes before putting bins out.</>
+            ? <>Next dates from <a href="https://www.rother.gov.uk/whenismybinday">Find My Nearest</a> © Rother District Council. Checked {formatCollectionDate(data.cached_at.slice(0,10))} {data.cached_at.slice(0,4)}. {(['general','recycling','food'] as const).map(type=>data.collections.some(c=>c.bin_type===type && c.date>=today)?null:
+              <strong key={type}>{BIN_LABEL[type]} · next date unknown. </strong>)}No garden date was listed. Later visits are unknown. Use the <a href="https://www.rother.gov.uk/rubbish-and-recycling/what-can-i-put-in-my-bins/">container</a> issued to your home. Shared bins can differ. Check for changes before putting bins out.</>
             : matchedCalendar
             ? 'The next grey and green dates from UK Bin Day match one Kirklees timetable. Later visits marked “Calendar” come from that printed timetable and may change.'
             : providerPoint
