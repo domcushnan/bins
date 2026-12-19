@@ -72,6 +72,15 @@ export async function POST(req: NextRequest) {
       return fail('Stored schedules unavailable', 'database_error', 503);
     }
   }
+  // The published calendar and all choices ship together. No property
+  // record is involved and a synthetic weekday must not enter the cache.
+  if(gss_code==='N09000004'){
+    const {causewayCoastGlensAdapter}=await import('@/lib/bins/adapters/causeway-coast-glens');
+    const district=body.propertyMap===true ? lookup.match.causewayDistrict : undefined;
+    const choices=await causewayCoastGlensAdapter.lookupAddresses(postcode);
+    const addresses=choices.map(a=>district && a.uprn.startsWith('week1/'+district+'/')?{...a,suggestedDistrict:true}:a);
+    return NextResponse.json({supported:true,gss_code,council_name,addresses,next_step:'choose'});
+  }
   if (gss_code==='S12000021') {
     const {northOptions}=await import('@/lib/bins/north-ayrshire-open');
     const addresses=northOptions(lookup.match).map(o=>o.address);
@@ -186,7 +195,7 @@ export async function POST(req: NextRequest) {
   }
   // 4. Look up addresses, using the week-long cache when we have it
   // Do not reuse unverified address lists from the legacy Recollect parser.
-  const freshLookup = ['E09000030','N09000004','E09000033','W06000018','S12000008','S12000030'].includes(gss_code);
+  const freshLookup = ['E09000030','E09000033','W06000018','S12000008','S12000030'].includes(gss_code);
   const cached = detail || local || freshLookup ? null : await readCachedAddresses(postcode, gss_code);
   // Ignore cached instructions from a replaced postcode form.
   const oldForm = (gss_code === 'E08000013' || gss_code === 'E08000022') &&
@@ -216,11 +225,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    let addresses = detail ? await adapter.lookupAddresses(postcode, detail) : await adapter.lookupAddresses(postcode);
-    const district=lookup.match.causewayDistrict;
-    if(gss_code==='N09000004' && district && body.propertyMap===true){
-      addresses=addresses.map(a=>a.uprn.startsWith('week1/'+district+'/')?{...a,suggestedDistrict:true}:a);
-    }
+    const addresses = detail ? await adapter.lookupAddresses(postcode, detail) : await adapter.lookupAddresses(postcode);
     if (!local && !detail && !freshLookup && addresses.length && addresses.every(a => a.uprn)) await writeCachedAddresses(postcode, gss_code, addresses);
     return NextResponse.json({
       supported: true,

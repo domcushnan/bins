@@ -88,6 +88,20 @@ export async function POST(req: NextRequest) {
       return fail('Stored schedules unavailable', 'database_error', 503);
     }
   }
+  if(gss_code==='N09000004'){
+    const {causewayCoastGlensAdapter,causewayDates}=await import('@/lib/bins/adapters/causeway-coast-glens');
+    const choice=(await causewayCoastGlensAdapter.lookupAddresses(postcode)).find(a=>a.uprn===uprn);
+    if(!choice)return fail('Choose an area and weekday','invalid_request',400);
+    const location=await lookupPostcode(postcode);
+    if(location.status==='unavailable')return fail('Postcode lookup unavailable','postcode_lookup_unavailable',502);
+    if(location.status!=='found'||location.match.gss_code!==gss_code)return fail('Invalid postcode','invalid_postcode',400);
+    const now=new Date();
+    const collections=causewayDates(choice.uprn,now);
+    if(!collections.length)return fail('No dates','empty_schedule',404);
+    return scheduleResponse({gss_code,council:location.match.council_name,postcode:location.match.postcode,
+      uprn:choice.uprn,address:choice.display,collections,cached_at:now.toISOString(),
+      expires_at:new Date(now.getTime()+cacheTtlMs(collections,now)).toISOString()});
+  }
   if (gss_code==='S12000021') {
     const location=await lookupPostcode(postcode);
     if(location.status!=='found'||location.match.gss_code!==gss_code) return fail('Invalid postcode','invalid_postcode',400);
