@@ -1,5 +1,5 @@
 import {stocktonDate} from './stockton-holidays';
-import {MapHandoff} from './map-handoff';
+import {MapHandoff,MapPause} from './map-handoff';
 import {bostonEvent,bostonVisits} from './boston-holidays';
 import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
 import {createHash} from 'node:crypto';
@@ -522,7 +522,9 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
   const now=Date.now();
   const saved=memo.get(key);
   if(saved && saved.expires>now) return saved.task;
-  if(now<resume || !checkRateLimit('uk-bin-day',20,60000).allowed) throw new Error('Provider busy');
+  if(now<resume)throw new MapPause(resume);
+  const budget=checkRateLimit('uk-bin-day',20,60000);
+  if(!budget.allowed)throw new MapPause(now+budget.retryAfterSeconds*1000);
   const task=(async()=>{
     const url=new URL('https://ukbinday.co.uk/api/v2/'+area+'/view/'+id);
     url.searchParams.set('postcode',postcode);
@@ -541,6 +543,7 @@ export async function mapLookup(id:string,postcode:string,area:ProviderArea='W06
       const until=hint && /^\d+$/.test(hint)?Date.now()+Number(hint)*1000:Date.parse(hint??'');
       if(hint||[401,403,429,503].includes(r.status))
         resume=Math.max(resume,until||0,Date.now()+60000);
+      if(r.status===429 || r.status===503)throw new MapPause(resume);
       if(r.status===404||r.status===422)return null;
       throw new Error('Schedule unavailable');
     }

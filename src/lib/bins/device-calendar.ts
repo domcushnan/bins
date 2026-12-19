@@ -120,9 +120,22 @@ type Selection=Pick<BinSchedule,'provider'|'gss_code'|'address'|'postcode'|'uprn
 
 // Only a resident's existing opt-in copy is eligible. A named address and a
 // point with the same postcode are distinct. Bolsover requires an explicit repeat choice.
-export function recentSelection(raw:string|null,selection:Selection,now=new Date()){
+function matchingCopy(raw:string|null,selection:Selection,now:Date){
   const saved=readCopy(raw,now);
   if(!saved || (saved.gss_code==='E07000033' && !selection.bolsoverCalendar) || !sameHome(saved,selection))return null;
+  return saved;
+}
+
+// A paused live lookup may show an explicitly saved, still-valid copy.
+// Re-read at failure time so an expired or forgotten home cannot return.
+export function savedDuringPause(selection:Selection,now=new Date()){
+  try{return matchingCopy(localStorage.getItem(DEVICE_KEY),selection,now);}
+  catch{return null;}
+}
+
+export function recentSelection(raw:string|null,selection:Selection,now=new Date()){
+  const saved=matchingCopy(raw,selection,now);
+  if(!saved)return null;
   // readCopy already enforces the 24-hour limit from the source time.
   // Only UK Bin Day lookups have a separate one-hour server retrieval window.
   const source=Date.parse(saved.cached_at);

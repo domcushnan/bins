@@ -88,3 +88,13 @@ it('only offers missing-date alternatives when a calendar was not provided',()=>
   expect(friendlyError('map_unavailable').missingDates).toBeUndefined();
   expect(friendlyError('invalid_request').missingDates).toBeUndefined();
 });
+
+it('only offers a saved copy for a specific provider pause',async()=>{
+  const lookup=(status:number,code:string)=>fetchSchedule('W06000023',
+    {uprn:'pm-12345678',postcode:'ZZ1 1ZZ',display:'Test'},
+    async()=>Response.json({code},{status,headers:{'Retry-After':'345'}}));
+  expect(await lookup(429,'map_unavailable')).toMatchObject({kind:'error',
+    error:{paused:true,detail:'Lookups paused. Try again in 6 min or later.'}});
+  for(const result of [await lookup(502,'map_unavailable'),await lookup(429,'rate_limit')])
+    expect(result).not.toMatchObject({error:{paused:true}});
+});

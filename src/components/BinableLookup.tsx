@@ -1,10 +1,11 @@
 'use client';
 import {cities,binableArea,type BinableArea} from '@/lib/bins/binable-areas';
-import {recentDeviceSelection} from '@/lib/bins/device-calendar';
+import {pauseNotice} from '@/lib/bins/client';
+import {recentDeviceSelection,savedDuringPause} from '@/lib/bins/device-calendar';
 import {useEffect,useState} from 'react';
 import type {BinSchedule} from '@/lib/bins/types';
 
-type Props={suggestions?:string[];saved?:BinSchedule;code:BinableArea;postcode:string;onResult:(data:BinSchedule,fromDevice?:boolean)=>void;fallback:()=>void;reset:()=>void};
+type Props={suggestions?:string[];saved?:BinSchedule;code:BinableArea;postcode:string;onResult:(data:BinSchedule,fromDevice?:boolean,paused?:string)=>void;fallback:()=>void;reset:()=>void};
 export default function BinableLookup({suggestions:openHomes,saved,code,postcode,onResult,fallback,reset}:Props){
   const [error,setError]=useState('');
   const [pending,setPending]=useState(false);
@@ -59,8 +60,9 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
       const houseNumber=flat?home.split(', ')[0]:listed?home.split(' ')[0]:String(form.get('houseNumber')).trim();
       if(!direct && !form.has('consent'))return;
       const address=(flat?home:houseNumber+' '+street)+', '+pc;
+      const selection={provider:direct?undefined:'binable' as const,gss_code:code,postcode:pc,uprn:'',address};
       if(!saved){
-        const copy=recentDeviceSelection({provider:direct?undefined:'binable',gss_code:code,postcode:pc,uprn:'',address});
+        const copy=recentDeviceSelection(selection);
         if(copy){onResult(copy,true);return;}
       }
       setError('');
@@ -69,9 +71,13 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
         const res=await fetch(direct?'/api/bins/brighton':'/api/bins/binable',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({code,postcode:pc,street,houseNumber,consent:direct?undefined:form.has('consent')})});
         if(!res.ok){
-          const retry=Number(res.headers.get('Retry-After'));
-          setError(res.status===429?(retry>0?'Lookups paused. Try again in '+Math.ceil(retry/60)+' min or later.':'Too many lookups. Please try again later.'):
-            [400,404].includes(res.status)?'No matching calendar. Check your street, number and postcode.':
+          if(res.status===429){
+            const copy=savedDuringPause(selection);
+            if(copy)onResult(copy,true,pauseNotice(res));
+            else setError(pauseNotice(res));
+            return;
+          }
+          setError([400,404].includes(res.status)?'No matching calendar. Check your street, number and postcode.':
             'The calendar service is unavailable. Please try again later.');
           return;
         }

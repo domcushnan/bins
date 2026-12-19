@@ -31,7 +31,7 @@ async function read(data:ReturnType<typeof payload>){
       blockedUntil=Math.max(blockedUntil,Date.now()+60000,until||0);
     }
     if(r.status===404)return [];
-    if(r.status===429)throw new Error('Cooldown');
+    if(r.status===429 || (r.status===503 && retry))throw new Error('Cooldown');
     throw new Error('Unavailable');
   }
   return binableEvents(await r.json(),data);

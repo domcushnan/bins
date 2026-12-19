@@ -1,7 +1,7 @@
 import {rememberDirectory,directoryDeadline,timedOut,timeoutSource,matchedSchedule} from '@/lib/bins/directory-timeout';
 import {independentPicker} from '@/lib/bins/map-codes';
 import {withStandardContainers,powysPolicy} from '@/lib/bins/containers';
-import {MapHandoff} from '@/lib/bins/map-handoff';
+import {MapHandoff,MapPause} from '@/lib/bins/map-handoff';
 import {weekdayCalendar} from '@/lib/bins/weekday-codes';
 import {withWeekdayCalendar} from '@/lib/bins/weekday-calendar';
 import {requiresStreet,numberedArea} from '@/lib/bins/map-codes';
@@ -70,6 +70,11 @@ async function mapSchedule(gss_code:MapArea,postcode:string,uprn:string,address:
       }:{}),
       ...(gss_code==='E07000136'?scheduleDates(gss_code,entry.collections):{})});
   }catch(error){
+    if(error instanceof MapPause){
+      const seconds=Math.max(1,Math.ceil((error.until-Date.now())/1000));
+      return NextResponse.json({error:'Calendar lookups paused',code:'map_unavailable'},
+        {status:429,headers:{'Cache-Control':'private, no-store','Retry-After':String(seconds)}});
+    }
     if(error instanceof MapHandoff)return fail('No dates supplied','map_handoff',404);
     return fail('Calendar unavailable','map_unavailable',502);
   }

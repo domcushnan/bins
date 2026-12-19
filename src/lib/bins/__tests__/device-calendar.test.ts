@@ -1,5 +1,5 @@
-import {it,expect} from 'vitest';
-import {recentSelection,readCopy,compareVisits,lifetime} from '../device-calendar';
+import {it,expect,vi} from 'vitest';
+import {savedDuringPause,recentSelection,readCopy,compareVisits,lifetime} from '../device-calendar';
 import type {BinSchedule} from '../types';
 const now=new Date('2027-06-20T23:15:00Z');
 const home:BinSchedule={
@@ -184,4 +184,25 @@ it('reopens the exact Brighton council flat without mixing providers, buildings 
   }
   const house={...flat,postcode:'BN41 2FE',address:'23B Test Road, BN41 2FE'};
   expect(readCopy(JSON.stringify(house),at)).toEqual(house);
+});
+
+it('during a pause reads only a matching unforgotten copy within its original lifetime',()=>{
+  let raw:string|null=JSON.stringify(home);
+  vi.stubGlobal('localStorage',{getItem:()=>raw});
+  try{
+    expect(recentSelection(raw,home,now)).toBeNull();
+    expect(savedDuringPause(home,now)?.collections).toHaveLength(2);
+    expect(savedDuringPause({...home,address:'14 Fictional Road, NG7 1NW'},now)).toBeNull();
+    expect(savedDuringPause({...home,postcode:'NG7 1NA'},now)).toBeNull();
+    expect(savedDuringPause({...home,provider:undefined},now)).toBeNull();
+    expect(savedDuringPause(home,new Date(now.getTime()+86400000))).toBeNull();
+    raw=null;
+    expect(savedDuringPause(home,now)).toBeNull();
+    const point:BinSchedule={...home,gss_code:'E07000033',provider:undefined,uprn:'pm-12345678',
+      address:'12 Sample Road, NG19 8SZ',postcode:'NG19 8SZ',bolsoverCalendar:'A'};
+    raw=JSON.stringify(point);
+    expect(savedDuringPause(point,now)?.bolsoverCalendar).toBe('A');
+    expect(savedDuringPause({...point,bolsoverCalendar:'B'},now)).toBeNull();
+    expect(savedDuringPause({...point,bolsoverCalendar:undefined},now)).toBeNull();
+  }finally{vi.unstubAllGlobals();}
 });

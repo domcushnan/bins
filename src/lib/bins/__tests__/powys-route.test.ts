@@ -177,3 +177,13 @@ it('shows Bolsover town guidance only for exact nearby postcode matches',async()
     expect(state.provider).not.toHaveBeenCalled();
   }finally{state.place.postcode=old;offered.mockRestore();}
 });
+
+it('reports provider cooldown without caching the failure',async()=>{
+  const {MapPause}=await import('../map-handoff');
+  state.provider.mockRejectedValueOnce(new MapPause(Date.now()+345000));
+  const r=await schedule(request());
+  expect(r.status).toBe(429);
+  expect(r.headers.get('Cache-Control')).toContain('no-store');
+  expect(r.headers.get('Retry-After')).toBe('345');
+  expect(await r.json()).toMatchObject({code:'map_unavailable'});
+});

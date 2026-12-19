@@ -9,6 +9,7 @@ import type { BinAddress, BinSchedule, BinsErrorCode } from './types';
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface FriendlyError {
+  paused?: boolean;
   missingDates?: boolean;
   providerUnavailable?: boolean;
   title: string;
@@ -127,6 +128,13 @@ export async function findAddresses(postcode: string, fetchImpl: FetchLike = fet
   return { kind: 'addresses', ...(data.suggestions?.length?{suggestions:data.suggestions}:{}), ...(data.stored===true?{stored:true}:{}), gssCode: data.gss_code ?? '', councilName, addresses };
 }
 
+export function pauseNotice(res:Response){
+  const seconds=Number(res.headers.get('Retry-After'));
+  return Number.isFinite(seconds)&&seconds>0
+    ? 'Lookups paused. Try again in '+Math.ceil(seconds/60)+' min or later.'
+    : 'Lookups paused. Please try again later.';
+}
+
 export async function fetchSchedule(
   gssCode: string,
   address: BinAddress,
@@ -154,6 +162,9 @@ export async function fetchSchedule(
   if (!res.ok) {
     const body=(await res.json().catch(()=>null)) as {code?:unknown}|null;
     const error=friendlyError(body?.code);
+    if(res.status===429 && body?.code==='map_unavailable'){
+      return {kind:'error',error:{...error,paused:true,detail:pauseNotice(res)}};
+    }
     if(gssCode==='E07000033' && zone==='shared' && body?.code==='map_no_dates'){
       return {kind:'error',error:{title:'No shared holiday dates available',
         detail:'We couldn’t match any remaining shared dates for this home. If you have your printed calendar, select this home again and choose A or B.'}};

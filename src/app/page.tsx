@@ -38,7 +38,7 @@ import RutlandPicker from '@/components/RutlandPicker';
 import DerryPicker from '@/components/DerryPicker';
 import CausewayPicker from '@/components/CausewayPicker';
 import {binableArea,brightonArea} from '@/lib/bins/binable-areas';
-import {recentDeviceSelection} from '@/lib/bins/device-calendar';
+import {recentDeviceSelection,savedDuringPause} from '@/lib/bins/device-calendar';
 import DeviceCalendar from '@/components/DeviceCalendar';
 import BinableLookup from '@/components/BinableLookup';
 import SavedCalendar from '@/components/SavedCalendar';
@@ -194,7 +194,7 @@ type Stage =
   | { name: 'addresses'; westDay?:string; suggestions?:string[]; gssCode: string; councilName: string; addresses: BinAddress[]; postcode: string }
   | { name:'bolsover'; address:BinAddress; refresh:boolean }
   | { name: 'schedule-loading'; address: string }
-  | { name: 'schedule'; data: BinSchedule; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; greenReminder?:'bin'|'caddy'; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; refreshed?:boolean; street?:{name:string;url:string} }
+  | { name: 'schedule'; data: BinSchedule; bucksArea?:BucksArea; somersetDays?:Record<string,string>; bridgendReminder?:boolean; blackpoolBins?:boolean; greenReminder?:'bin'|'caddy'; merthyrCaddy?:boolean; uplandsWeek?:UplandsWeek; weekdayOnly?: boolean; fromDevice?:boolean; paused?:string; refreshed?:boolean; street?:{name:string;url:string} }
   | { name: 'error'; error: FriendlyError };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -290,8 +290,14 @@ export default function BinsPage() {
 
     const result = await fetchSchedule(gssCode, address, fetch,
       stage.name==='addresses' && (weekdayCalendar(gssCode)||gssCode==='E08000009'||gssCode==='E09000017') && !weekdayOnly,zone);
-    if (result.kind === 'error') setStage({ name: 'error', error: result.error });
-    else if(home && street && street.choice.uprn===result.schedule.uprn && street.homes.includes(home)){
+    if (result.kind === 'error'){
+      const copy=result.error.paused && address.uprn.startsWith('pm-') && savedDuringPause({
+        provider:'uk-bin-day',gss_code:gssCode,uprn:address.uprn,address:address.display,
+        postcode:address.postcode,bolsoverCalendar:zone,
+      });
+      if(copy)setStage({name:'schedule',data:copy,fromDevice:true,paused:result.error.detail});
+      else setStage({name:'error',error:result.error});
+    }else if(home && street && street.choice.uprn===result.schedule.uprn && street.homes.includes(home)){
       setStage({name:'schedule',street:{name:street.name,url:street.url},
         data:{...result.schedule,address:home+', '+address.postcode}});
     }else setStage({ name: 'schedule', data: result.schedule, refreshed:refresh });
@@ -392,7 +398,7 @@ export default function BinsPage() {
         </div> : stage.name==='refresh-copy' && (brightonArea(code,postcode)||binableArea(code,postcode)) ?
           <BinableLookup code={code} postcode={postcode} reset={reset} saved={stage.data}
             fallback={()=>setStage({name:'schedule',data:stage.data,fromDevice:true})}
-            onResult={(data,fromDevice)=>setStage({name:'schedule',data,fromDevice,refreshed:true})}/>
+            onResult={(data,fromDevice,paused)=>setStage({name:'schedule',data,fromDevice,paused,refreshed:!paused})}/>
           : !privateFile && !skipBinable && (brightonArea(code,postcode)||binableArea(code,postcode)) &&
           (code!=='S12000036'||edinburghHome||(stage.name==='no-addresses' && !!stage.suggestions?.length)) &&
           ((code==='E07000148' && stage.name==='error' && !previous) ||
@@ -404,7 +410,7 @@ export default function BinsPage() {
               if(edinburghHome){setEdinburghHome(false);return;}
               setSkipBinable(true);
               if(code==='S12000036' || stage.name==='no-addresses')void search(undefined,false);
-            }} onResult={(data,fromDevice)=>setStage({name:'schedule',data,fromDevice})}/>
+            }} onResult={(data,fromDevice,paused)=>setStage({name:'schedule',data,fromDevice,paused})}/>
           : useSaved ? <>
           <SavedCalendar key={code+postcode} code={code} postcode={postcode} />
           <button className="k-link" onClick={()=>setUseSaved(false)}>← Back to Bins</button>
@@ -1223,7 +1229,7 @@ export default function BinsPage() {
                   {stage.greenReminder && <p role="status">Reminders use your answer and listed bin days.{stage.greenReminder==='bin' && ' Garden waste requires a permit.'}</p>}
                 </section>
               )}
-              {stage.fromDevice && <p role="status" className="k-hint">Saved copy from {relativeTime(data.cached_at,now)}. Dates may have changed.</p>}
+              {stage.fromDevice && <p role="status" className="k-hint">{stage.paused && <strong>{stage.paused} No new dates were checked. </strong>}Saved copy from {relativeTime(data.cached_at,now)}. Dates may have changed.</p>}
               {/* Stale fallback: council failed, showing an older copy */}
               {data.stored && <p className="k-hint" role="status">
                 {privateFile ? 'From your private file' : 'From the scheduled refresh'} · Checked {relativeTime(data.cached_at, now)}.
