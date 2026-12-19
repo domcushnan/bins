@@ -462,7 +462,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
         }
         continue;
       }
-      if(area==='E08000034'){
+      if(area==='E08000034'||area==='E06000010'){
         events.push({date,colour:label.toLowerCase().split(' ')[0],bin_type,frequency:'unknown',dateSource:'council'});
       }else if(area==='E06000009'){
         const either=label.toLowerCase()==='grey bin or red sack';

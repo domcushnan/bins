@@ -19,7 +19,7 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
     </svg>
   );
   // Only the lid colour is specified. Leave the body unfilled.
-  if(first?.kind==='bin' && !first.alternative && !colour && first.lid)return (
+  if(first?.kind==='bin' && containers.length===1 && !first.alternative && !colour && first.lid)return (
     <svg {...props} data-container={first.lid+'-lid'}>
       <path d="M6 10h28l-3 32H9z" stroke="currentColor" strokeWidth="2" fill="none"/>
       <path d="M3 4h34v8H3z" fill={swatches[first.lid]}/>
@@ -29,7 +29,7 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
   );
   if(first?.kind==='bin' && containers[1]?.kind==='box')return (
     <svg {...props} data-container="bin-and-box">
-      <path d="M4 7h25l-2 34H7z" fill={colour}/>
+      <path d="M4 7h25l-2 34H7z" fill={colour??'none'} stroke={colour?undefined:'currentColor'} strokeWidth="2"/>
       <path d="M2 3h29v6H2z" fill={first.lid?swatches[first.lid]:colour}/>
       <circle cx="9" cy="43" r="4" fill={colour}/>
       <path d="M15 32h24l-2 14H17zM14 30h26v3H14z" stroke="#94a3b8" fill={swatch(containers[1].colour??'')}/>

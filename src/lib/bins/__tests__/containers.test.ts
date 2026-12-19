@@ -185,3 +185,33 @@ it('keeps North Devon box alternatives and paper bags on one recycling date',()=
   expect(items[1].alternative).toEqual({kind:'box',colour:'black'});
   expect(collectionLabel('E07000043',event)).toContain('green or black');
 });
+
+it('shows both Tonbridge recycling containers and the outdoor food lid on two visits',()=>{
+  const code='E07000115';
+  const recycling={...event,dateSource:'council' as const,colour:'green'};
+  const food={...recycling,bin_type:'food' as const,colour:'unknown'};
+  const rows=withStandardContainers({gss_code:code,collections:[recycling,food]}).collections;
+  expect(rows).toHaveLength(2);
+  expect(rows[0].standardContainers).toMatchObject([{kind:'bin',colour:null,lid:'green'},{kind:'box',colour:'green'}]);
+  expect(rows[1].standardContainers).toMatchObject([{kind:'bin',colour:'black',lid:'orange'}]);
+  expect(collectionLabel(code,food)).toContain('orange lid');
+  expect(collectionLabel(code,recycling)).toContain('Green box');
+});
+
+it('keeps Hull food and garden together and preserves the reported bin colours',()=>{
+  const council='E06000010';
+  const dates=['Black Bin','Blue Bin','Brown Bin'].map(label=>({date:event.date,type:{label}}));
+  const visits=mapEvents({uprn:'12345678',council,dates},'12345678',now,council);
+  expect(visits.map(c=>c.colour).sort()).toEqual(['black','blue','brown']);
+  expect(standardContainers(council,visits.find(c=>c.bin_type==='garden')!)).toEqual([{kind:'bin',colour:'brown',contents:'Food and garden waste'}]);
+});
+
+it('distinguishes brown recycling, combined food, garden and a separate caddy by council',()=>{
+  const visit={...event,dateSource:'council' as const,colour:'brown'};
+  expect(standardContainers('W06000018',visit)[0].contents).toBe('Recycling');
+  expect(standardContainers('S12000030',{...visit,bin_type:'food'})[0].contents).toContain('permitted garden');
+  expect(standardContainers('E08000034',{...visit,bin_type:'garden'})[0].contents).toBe('Garden waste');
+  expect(standardContainers('S12000008',{...visit,bin_type:'food',colour:'green'})[0].kind).toBe('caddy');
+  expect(standardContainers('S12000008',{...visit,colour:'blue'})[0]).toMatchObject({lid:'blue',colour:null});
+  expect(standardContainers('S12000008',event)).toEqual([]);
+});

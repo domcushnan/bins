@@ -15,6 +15,14 @@ export const BIN_LABEL: Record<string, string> = {
 };
 
 export function collectionLabel(code: string, c: BinCollection): string {
+  if(code==='E07000115' && c.dateSource==='council'){
+    if(c.bin_type==='food')return 'Food waste · Black bin with orange lid';
+    if(c.bin_type==='recycling' && c.colour==='green')return 'Recycling · Green lid for plastics, glass and cans · Green box for paper and card';
+  }
+  if(code==='W06000018' && c.dateSource==='council'){
+    if(c.bin_type==='food')return 'Food waste · Outdoor caddy';
+    if(c.bin_type==='recycling')return 'Recycling · Brown bin';
+  }
   if(code==='E07000043'){
     if(c.bin_type==='general' && c.colour==='black')return 'Black bin · General waste';
     if(c.bin_type==='recycling' && c.colour==='unknown')return 'Recycling · Blue and green or black boxes · Green and brown bags';

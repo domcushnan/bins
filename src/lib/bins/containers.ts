@@ -60,6 +60,49 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.tmbc.gov.uk/recycleforall
+  // https://www.tmbc.gov.uk/bins-waste/household-waste-rubbish-collections/4
+  if(code==='E07000115' && c.dateSource==='council'){
+    if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='food')return [{kind:'bin',colour:'black',lid:'orange',contents:'Food waste'}];
+    if(c.bin_type==='garden' && c.colour==='brown')return [{kind:'bin',colour:'brown',contents:'Garden waste'}];
+    if(c.bin_type==='recycling' && c.colour==='green')return [
+      {kind:'bin',colour:null,lid:'green',contents:'Plastics, glass and cans'},
+      {kind:'box',colour:'green',contents:'Paper and cardboard'},
+    ];
+  }
+  // https://www.hull.gov.uk/household-collections/brown-bins
+  if(code==='E06000010' && c.dateSource==='council'){
+    if(c.bin_type==='general')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='recycling')return [{kind:'bin',colour:'blue',contents:'Mixed recycling'}];
+    if(c.bin_type==='garden')return [{kind:'bin',colour:'brown',contents:'Food and garden waste'}];
+  }
+  // https://www.stirling.gov.uk/bins-and-recycling/what-goes-into-your-kerbside-bins-and-what-happens-to-it/
+  if(code==='S12000030' && c.dateSource==='council'){
+    if(c.bin_type==='general' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'Non-recyclable waste'}];
+    if(c.bin_type==='food' && c.colour==='brown')return [{kind:'bin',colour:'brown',contents:'Food and permitted garden waste'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:'blue',contents:'Plastics, cans and cartons'}];
+    if(c.bin_type==='recycling' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Paper and cardboard'}];
+  }
+  // https://www.east-ayrshire.gov.uk/Housing/RubbishAndRecycling/your-bins-and-containers/bins.aspx
+  if(code==='S12000008' && (c.dateSource==='council'||c.dateSource==='holiday')){
+    if(c.bin_type==='food' && c.colour==='green')return [{kind:'caddy',colour:'green',contents:'Food waste'}];
+    if(c.bin_type==='garden' && c.colour==='brown')return [{kind:'bin',colour:'brown',contents:'Garden waste'}];
+    if(c.bin_type==='glass' && c.colour==='purple')return [{kind:'bin',colour:null,lid:'purple',contents:'Glass'}];
+    if(c.bin_type==='recycling' && c.colour==='red')return [{kind:'bin',colour:null,lid:'red',contents:'Plastics and cans'}];
+    if(c.bin_type==='recycling' && c.colour==='blue')return [{kind:'bin',colour:null,lid:'blue',contents:'Paper and card'}];
+  }
+  // https://www.kirklees.gov.uk/beta/your-property-bins-recycling/recycling-items.aspx
+  if(code==='E08000034' && (c.dateSource==='council'||c.dateSource==='calendar')){
+    if(c.bin_type==='general' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'General waste'}];
+    if(c.bin_type==='garden' && c.colour==='brown')return [{kind:'bin',colour:'brown',contents:'Garden waste'}];
+    if(c.bin_type==='recycling' && c.colour==='green')return [{kind:'bin',colour:'green',contents:'Recycling'}];
+  }
+  // https://caerphilly.gov.uk/CaerphillyDocs/News/WhatToRecycleE.aspx
+  if(code==='W06000018' && c.dateSource==='council'){
+    if(c.bin_type==='food')return [{kind:'caddy',colour:null,contents:'Food waste'}];
+    if(c.bin_type==='recycling')return [{kind:'bin',colour:'brown',contents:'Recycling'}];
+  }
   // https://www.northdevon.gov.uk/bins-and-recycling/waste-and-recycling-procedures-guide/domestic-recycling-collection-procedures
   if(code==='E07000043'){
     if(c.bin_type==='general' && c.colour==='black')return [{kind:'bin',colour:'black',contents:'General waste'}];
