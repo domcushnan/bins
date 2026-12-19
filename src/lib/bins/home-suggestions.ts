@@ -9,7 +9,8 @@ import newcastle from './newcastle-suggestions.json';
 import nottingham from './nottingham-suggestions.json';
 
 import enfield from './enfield-suggestions.json';
-const sources={E09000010:enfield,E07000225:chichester,E07000086:eastleigh,E07000219:nuneaton,S12000036:edinburgh,E08000039:sheffield,E06000043:brighton,E08000021:newcastle,E06000018:nottingham};
+import fylde from './fylde-suggestions.json';
+const sources={E07000119:fylde,E09000010:enfield,E07000225:chichester,E07000086:eastleigh,E07000219:nuneaton,S12000036:edinburgh,E08000039:sheffield,E06000043:brighton,E08000021:newcastle,E06000018:nottingham};
 type Area=keyof typeof sources;
 const lists:Partial<Record<Area,Record<string,string[]>>>={};
 

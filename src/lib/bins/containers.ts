@@ -376,6 +376,12 @@ export function standardContainers(code:string,c:BinCollection):Container[]{
     return [{kind:'sack',colour:null,contents:'Garden waste for subscribers'}];
   // https://new.fylde.gov.uk/resident/bins-recycling-and-rubbish/which-bin-do-i-use/
   // https://new.fylde.gov.uk/resident/bins-recycling-and-rubbish/food-waste-collections/
+  if(code==='E07000119' && c.dateSource==='calendar'){
+    if(c.bin_type==='general')return [{kind:'bin',colour:'grey',contents:'General waste'}];
+    if(c.bin_type==='garden')return [{kind:'bin',colour:'green',contents:'Garden waste (subscribers only)'}];
+    if(c.bin_type==='recycling')return [{kind:'bin',colour:'blue',contents:'Mixed recycling'},
+      {kind:'bin',colour:'brown',contents:'Paper and card'}];
+  }
   if(code==='E07000119' && c.dateSource==='estimate'){
     if(c.bin_type==='general' && c.colour==='green')return [{kind:'sack',colour:'green',contents:'General waste'}];
     if(c.bin_type==='general' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'General waste'}];

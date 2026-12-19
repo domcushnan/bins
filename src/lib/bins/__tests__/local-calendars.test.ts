@@ -300,3 +300,13 @@ it('offers Amersham labels without North property references and keeps the seaso
   vi.setSystemTime(new Date('2027-01-17T10:00Z'));
   expect(await read()).toMatchObject({addresses:[],suggestions:data.suggestions});
 });
+
+it('offers Fylde homes alongside weekday options and preserves the latter outside FY8',async()=>{
+  state.code='E07000119';
+  for(const postcode of ['FY8 2HA','FY4 5FW']){
+    state.postcode=postcode;
+    const result=await (await addresses(request({postcode,preferSuggestions:true}))).json();
+    expect(result.addresses.length).toBeGreaterThanOrEqual(10);
+    expect(result.suggestions?.length??0).toBe(postcode==='FY8 2HA'?23:0);
+  }
+});

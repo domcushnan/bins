@@ -433,7 +433,7 @@ export default function BinsPage() {
           ((code==='E07000148' && stage.name==='error' && !previous) ||
             (['detail','addresses','unsupported','no-addresses'].includes(stage.name) &&
               !(code==='E07000148' && stage.name==='addresses'))) ?
-          <BinableLookup bucksWeekdays={code==='E06000060' && stage.name==='addresses' && stage.addresses[0]?.uprn.startsWith('bucks-')}
+          <BinableLookup weekdayOptions={stage.name==='addresses' && /^(bucks-|fy26-)/.test(stage.addresses[0]?.uprn??'')}
             suggestions={stage.name==='detail'||stage.name==='addresses'||stage.name==='no-addresses'?stage.suggestions:undefined}
             key={code+postcode} code={code} postcode={postcode} reset={reset}
             fallback={()=>{
@@ -569,6 +569,9 @@ export default function BinsPage() {
         {stage.name==='addresses' && !privateFile && stage.addresses[0]?.uprn.startsWith('bucks-') &&
           <>{skipBinable && !!stage.suggestions?.length && <button type="button" className="k-link" onClick={()=>setSkipBinable(false)}>Check my address with Binable</button>}
           <BucksPicker today={londonDateKey(now)} key={stage.postcode} choices={stage.addresses} select={(a,home)=>handleAddressSelect(a,stage.gssCode,undefined,home)} reset={reset}/></>}
+        {!privateFile && stage.name==='addresses' && stage.gssCode==='E07000119' && skipBinable &&
+          stage.addresses[0]?.uprn.startsWith('fy26-') && binableArea(stage.gssCode,postcode) &&
+          <p><button type="button" className="k-link" onClick={()=>setSkipBinable(false)}>Check my address with Binable</button></p>}
         {!privateFile && stage.name==='addresses' && stage.gssCode==='E09000010' &&
           binableArea(stage.gssCode,postcode) && stage.addresses[0]?.uprn.startsWith('en26-') &&
           <p><button type="button" className="k-link" onClick={()=>setEnfieldLookup(true)}>Check my address with Binable</button></p>}
@@ -1007,6 +1010,7 @@ export default function BinsPage() {
                 'Glass may be missing.'}
                 {today<='2027-01-04' && <> No collections on 25 December or 1 January. For affected Friday rounds, put wheelie bins and glass boxes out on {today<='2026-12-28'?'27 December or 3 January':'3 January'} for Sunday or Monday collection. Friday food moves to {today<='2026-12-28'?'28 December or 4 January':'4 January'}. City-centre red and blue boxes and recycling gull-proof sacks move to Saturday. </>}
                 {data.collections.some(c=>c.bin_type==='food') && 'Weekly organic visits during the garden pause are shown as food.'} {data.collections.some(c=>c.notes==='Organic waste (type unconfirmed)') && 'Other organic visits are unconfirmed.'} {today<='2027-01-12' && <> Brown garden bins are <a href="https://www.edinburgh.gov.uk/festivedates">paused from 14 December to 12 January</a>.</>}</>:
+              data.gss_code==='E07000119'?'Partial dates via Binable for Fylde. Check food separately. Recycling is shown only where paper and mixed dates agree. Garden dates apply to subscribers only. Sack and shared services may differ.':
               data.gss_code==='E06000060'?'Next dates via Binable for your selected address. '+
                 (data.collections[0]?.bucksArea==='south'?'South Buckinghamshire colours are standard guidance. Only rubbish, recycling and organic dates are shown. ':'North Buckinghamshire colours are standard guidance. ')+
                 'Organic collections during the garden pause are shown as food. Check garden waste separately.':
@@ -1413,7 +1417,7 @@ export default function BinsPage() {
                     : data.uprn.startsWith('kc27-') ? <p className="k-next-note">Leave garden bags at your property boundary by 7am.</p>
                     : data.gss_code==='E06000009' ? <p className="k-next-note">Put bins out by 7am.</p>
                     : data.uprn.startsWith('reg26-') ? <p className="k-next-note">{data.gss_code==='E07000137'?'Put bins out by 5:30am.':data.gss_code==='E06000006'?'Put bins out before 7am.':'Check your collection time locally.'}</p>
-                    : (data.uprn.startsWith('pr26-') || data.uprn.startsWith('sh26-') || data.uprn.startsWith('fy26-')) ? <p className="k-next-note">Put containers out by 7am.</p>
+                    : (data.uprn.startsWith('pr26-') || data.uprn.startsWith('sh26-') || data.uprn.startsWith('fy26-') || (data.gss_code==='E07000119' && data.provider==='binable')) ? <p className="k-next-note">Put containers out by 7am.</p>
                     : data.gss_code==='E06000018' && data.provider==='binable'
                     ? <p className="k-next-note">Put bins out by 7am. Communal bins may differ.</p>
                     : city ? <p className="k-next-note">{city.instructions}</p>

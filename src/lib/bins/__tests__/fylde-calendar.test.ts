@@ -1,0 +1,58 @@
+import {it,expect} from 'vitest';
+import {binableEvents,payload,requestSchema} from '../binable';
+import {collectionLabel} from '../collection-label';
+import {standardContainers} from '../containers';
+import {homeSuggestions} from '../home-suggestions';
+import {readCopy} from '../device-calendar';
+import homes from '../fylde-suggestions.json';
+
+const code='E07000119',postcode='FY8 2HA',now=new Date('2026-12-19T12:00Z');
+const input={code,postcode,houseNumber:'1',street:'Example Road',consent:true} as const;
+const address=payload(input);
+const collections={
+  residualWaste:{dates:['2026-12-18','2027-01-02','2027-01-02','2027-01-15']},
+  paper:{dates:['2026-12-24','2027-01-08']},reusableMaterials:{dates:['2026-12-24','2027-01-08','2027-03-12']},
+  hedgeTreeTrimming:{dates:['2027-01-08']},bio:{dates:['2027-03-12']},
+};
+const reply={address,collections,provider:{name:'Bartec Collective (Example)'}};
+it('requires consent and the correct postcode, provider and numbered home',()=>{
+  for(const bad of [{consent:false},{code:'E06000018'},{postcode:'FY4 5FW'},{postcode:'FY18 2HA'}])
+    expect(requestSchema.safeParse({...input,...bad}).success).toBe(false);
+  for(const bad of [{provider:{name:'ReCollect'}},{address:{...address,zip:'FY82BN'}},{address:{...address,houseNumber:'11'}}])
+    expect(binableEvents({...reply,...bad},address,now)).toEqual([]);
+});
+it('can submit all open FY8 labels without property identifiers',()=>{
+  const rows:Record<string,string[]>=JSON.parse(homes.buildings);
+  expect(Object.keys(rows)).toHaveLength(87);
+  let n=0;
+  for(const [pc,labels] of Object.entries(rows)){
+    expect(homeSuggestions(code,pc)).toEqual(labels);
+    expect(new Set(labels).size).toBe(labels.length);
+    for(const label of labels){
+      const [houseNumber,...rest]=label.split(' '),street=rest.join(' ');
+      const parsed=requestSchema.parse({...input,postcode:pc,street,houseNumber});
+      expect(payload(parsed)).toEqual({houseNumber,street,zip:pc.replace(' ',''),country:'GB',city:'Lytham St Annes'});
+      n++;
+    }
+  }
+  expect(n).toBe(692);
+});
+it('keeps reported festive dates once and omits the unpaired stream and ambiguous organics',()=>{
+  const events=binableEvents(reply,address,now);
+  expect(events.map(c=>[c.date,collectionLabel(code,c)])).toEqual([
+    ['2026-12-24','Recycling · Blue bin and brown paper bin'],['2027-01-02','Grey rubbish bin'],
+    ['2027-01-08','Recycling · Blue bin and brown paper bin'],['2027-01-08','Green garden bin (subscribers only)'],
+    ['2027-01-15','Grey rubbish bin']]);
+  expect(events.map(c=>standardContainers(code,c).map(x=>x.colour))).toEqual([['blue','brown'],['grey'],['blue','brown'],['green'],['grey']]);
+  const raw=JSON.stringify({council:'Fylde',gss_code:code,postcode,provider:'binable',uprn:'',
+    address:'1 Example Road, '+postcode,cached_at:now.toISOString(),expires_at:'2026-12-19T13:00:00.000Z',collections:events});
+  expect(readCopy(raw,now)?.collections).toEqual(events);
+});
+it('rejects malformed or unknown active streams and never gives garden dates alone',()=>{
+  for(const extra of [{paper:{dates:['invalid']}},{newService:{dates:['2027-01-05']}}])
+    expect(binableEvents({...reply,collections:{...collections,...extra}},address,now)).toEqual([]);
+  const invalid={residualWaste:{dates:['2026-12-25','2027-01-01']},hedgeTreeTrimming:{dates:['2027-01-08']}};
+  expect(binableEvents({...reply,collections:invalid},address,now)).toEqual([]);
+  const events=binableEvents({...reply,collections:{...collections,hedgeTreeTrimming:{dates:['2026-12-24','2027-01-02']}}},address,now);
+  expect(events.some(c=>c.bin_type==='garden')).toBe(false);
+});

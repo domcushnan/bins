@@ -1,3 +1,4 @@
+import {fyldeCalendar} from './fylde-calendar';
 import {edinburghKerbside} from './edinburgh-kerbside';
 import {z} from 'zod';
 import {collectionDateKey,londonDateKey,daysBetween} from './collection-time';
@@ -7,7 +8,7 @@ import {cities,amershamPostcode,codes,binableArea,brightonArea,petworthPostcode}
 const field = z.string().trim().regex(/^[\p{L}\d][\p{L}\d .’'&-]*$/u);
 const addressFields = z.object({
   code:z.enum(codes),
-  postcode:z.string().trim().toUpperCase().regex(/^(HP|MK|EN|NG|NE|S|NR|CV|BN|EH|SO|PO|GU)\d{1,2} ?\d[A-Z]{2}$/),
+  postcode:z.string().trim().toUpperCase().regex(/^(FY|HP|MK|EN|NG|NE|S|NR|CV|BN|EH|SO|PO|GU)\d{1,2} ?\d[A-Z]{2}$/),
   street:field.max(90).regex(/\p{L}/u),houseNumber:field.max(15).regex(/^\d+[a-zA-Z]?$/),
 });
 export const requestSchema=addressFields.extend({consent:z.literal(true)}).strict().refine(v=>binableArea(v.code,v.postcode));
@@ -22,7 +23,7 @@ export const brightonSearch=addressFields.pick({postcode:true}).extend({
 
 export function payload(input:z.infer<typeof requestSchema>){
   const zip=input.postcode.replace(' ','');
-  const city=input.code==='E07000225' && petworthPostcode(zip)?'Petworth':cities[input.code];
+  const city=input.code==='E07000119'?'Lytham St Annes':input.code==='E07000225' && petworthPostcode(zip)?'Petworth':cities[input.code];
   if(input.code==='E06000060')return {city:amershamPostcode(zip)?'Amersham':zip.startsWith('MK18')?'Buckingham':'Aylesbury',
     country:'GB',zip,street:input.street,houseNumber:input.houseNumber};
   return {city,country:'GB',zip,
@@ -58,7 +59,9 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   const bucks=south||expected.city==='Buckingham'||expected.city==='Aylesbury';
   if(bucks && south!==amershamPostcode(expected.zip))return [];
   if(bucks && !binableArea('E06000060',expected.zip))return [];
-  const source=bucks?'Buckinghamshire Council':enfield?'Enfield Council':chichester?'Chichester District Council':eastleigh?'Eastleigh Borough Council':edinburgh?'The City of Edinburgh Council':expected.city==='Brighton'?'Brighton & Hove City Council':expected.city==='Sheffield'?'Sheffield':expected.city==='Norwich'?'Norwich':
+  const fylde=expected.city==='Lytham St Annes';
+  if(fylde && (!binableArea('E07000119',expected.zip) || !result.data.provider.name.startsWith('Bartec Collective (')))return [];
+  const source=fylde?'Bartec Collective':bucks?'Buckinghamshire Council':enfield?'Enfield Council':chichester?'Chichester District Council':eastleigh?'Eastleigh Borough Council':edinburgh?'The City of Edinburgh Council':expected.city==='Brighton'?'Brighton & Hove City Council':expected.city==='Sheffield'?'Sheffield':expected.city==='Norwich'?'Norwich':
     expected.city==='Nuneaton'?'Nuneaton':'ReCollect';
   if((enfield||bucks) && result.data.provider.name!==source)return [];
   if(!result.data.provider.name.startsWith(source+' ') && result.data.provider.name!==source)return [];
@@ -70,6 +73,7 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
   // Only an entirely historical service can be ignored. Malformed dates
   // must still fail closed. Keep the New Year pair check on mapped rows.
   const expired=(date:string)=>collectionDateKey(date)===date && date<today;
+  if(fylde)return fyldeCalendar(collections,today);
   // Chichester uses one burgundy recycling bin. Only fold a paper entry into
   // mixed recycling when the source lists both on the same day.
   if(chichester){

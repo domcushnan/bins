@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
     const hint=gss_code==='E07000038'?derbyshireHint(gss_code,postcode):undefined;
     const addresses=calendar(postcode,new Date()).map(({choice})=>
       hint?{...choice,derbyshireHint:hint}:area?{...choice,suggestedCalendar:area}:choice);
-    if(gss_code==='E09000010' && addresses.length && binableArea(gss_code,postcode)){
+    if((gss_code==='E09000010'||gss_code==='E07000119') && addresses.length && binableArea(gss_code,postcode)){
       const suggestions=(await import('@/lib/bins/home-suggestions')).homeSuggestions(gss_code,postcode);
       return NextResponse.json({supported:true,gss_code,council_name,addresses,suggestions,next_step:'choose'});
     }
@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
   // Supply optional open address labels alongside the existing fallback steps.
   // No household reference, schedule request or change to the legacy address cache.
   const suggestions=!local && body.propertyMap===true && (gss_code==='S12000036'||gss_code==='E08000039'||
-    gss_code==='E09000010'||gss_code==='E07000219'||gss_code==='E07000225'||gss_code==='E07000086'||gss_code==='E06000043'||gss_code==='E08000021'||gss_code==='E06000018')
+    gss_code==='E07000119'||gss_code==='E09000010'||gss_code==='E07000219'||gss_code==='E07000225'||gss_code==='E07000086'||gss_code==='E06000043'||gss_code==='E08000021'||gss_code==='E06000018')
     ? (await import('@/lib/bins/home-suggestions')).homeSuggestions(gss_code,postcode)
     : undefined;
   // Only the interactive picker asks for this first step. These bundled

@@ -6,6 +6,7 @@
 # Source: Office for National Statistics licensed under the Open Government Licence v.3.0
 # Database and derivation method under https://opendatacommons.org/licenses/odbl/1-0/
 # Inputs used, 18 December 2026:
+# Fylde E07000119 uses the Lancashire extract and --onsud (September 2026), FY8 labels only.
 # https://download.geofabrik.de/europe/united-kingdom/england/derbyshire.html (E07000033)
 # https://download.geofabrik.de/europe/united-kingdom/england/south-yorkshire.html (E08000039)
 # https://download.geofabrik.de/europe/united-kingdom/england/staffordshire.html (E07000193)
@@ -60,13 +61,15 @@ p.add_argument('archive',type=Path)
 p.add_argument('boundary',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('pbf',type=Path)
-p.add_argument('--code',choices=['S12000021','E09000010','E07000079','E07000181','E07000080','E06000046','E07000045','E07000044','E07000225','E07000086','E09000020','E06000051','E06000008','E07000202','E07000033','E09000030','E07000122','E08000039','S12000036','E07000219','E07000193','E06000004','E06000043','E07000221','E06000037','W06000024','E07000171','W06000004','E09000013','E08000023', 'E07000134', 'E08000025', 'E08000028', 'E07000040', 'E07000041', 'E07000047', 'E07000139', 'E07000140', 'E06000009', 'S12000011', 'S12000028', 'S12000006', 'S12000010', 'E06000010', 'E08000034', 'E06000024', 'E07000064', 'E07000065', 'E06000059', 'E06000025','W06000023','W06000013','S12000047','E06000057','E07000143','E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
+p.add_argument('--code',choices=['E07000119','S12000021','E09000010','E07000079','E07000181','E07000080','E06000046','E07000045','E07000044','E07000225','E07000086','E09000020','E06000051','E06000008','E07000202','E07000033','E09000030','E07000122','E08000039','S12000036','E07000219','E07000193','E06000004','E06000043','E07000221','E06000037','W06000024','E07000171','W06000004','E09000013','E08000023', 'E07000134', 'E08000025', 'E08000028', 'E07000040', 'E07000041', 'E07000047', 'E07000139', 'E07000140', 'E06000009', 'S12000011', 'S12000028', 'S12000006', 'S12000010', 'E06000010', 'E08000034', 'E06000024', 'E07000064', 'E07000065', 'E06000059', 'E06000025','W06000023','W06000013','S12000047','E06000057','E07000143','E07000135','E07000131','E07000088','E07000089','E06000007','E07000136','E09000033','S12000008','S12000030','E07000069','E08000037','W06000018','E07000121','E07000216','E07000214','E07000217','E07000228','E06000018','E08000021','E07000125','E08000010','E07000115','E07000106','E07000107','E07000113','E08000024'],default='E07000121')
 p.add_argument('--onsud',type=Path,help='September 2026 ONS UPRN Directory ZIP (required for home suggestions)')
 p.add_argument('--address-nodes','--east-nodes',nargs=2,type=Path,metavar=('BASE','SUPPLEMENT'),
     help='Build additional postcode-matched labels from the two existing numbered layers')
 args=p.parse_args()
 if args.enfield_homes and (args.code!='E09000010' or not args.onsud):
     p.error('--enfield-homes requires --code E09000010 and --onsud')
+if args.code=='E07000119' and not args.onsud:
+    p.error('Fylde requires --onsud')
 if args.address_nodes and (args.code not in ('S12000011','S12000006','S12000010','S12000028','S12000047') or not args.onsud):
     p.error('--address-nodes needs a supported district and --onsud')
 regions={'E08000037':'NE','E07000136':'EM','S12000021':'SC','E06000018':'EM','E08000021':'NE','E06000043':'SE','S12000036':'SC',
@@ -100,7 +103,7 @@ with zipfile.ZipFile(args.archive) as archive:
                 if not key.isdigit():raise ValueError('Invalid property reference')
                 points[round(float(lat)*1000000),round(float(lon)*1000000)].add(int(key))
 rows=[(y,x,str(next(iter(ids)))) for (y,x),ids in sorted(points.items()) if len(ids)==1]
-if args.enfield_homes:
+if args.enfield_homes or args.code=='E07000119':
     rows=[(y,x,str(key)) for (y,x),ids in sorted(points.items()) for key in sorted(ids)]
 def join(pbf,rows):
  points=shapely.points([(int(x)/1e6,int(y)/1e6) for y,x,_ in rows])
@@ -335,20 +338,21 @@ if args.code=='E07000079':
             if pc in ('GL8 8PQ', 'GL7 6JB')}
     args.output.write_text(json.dumps(result,indent=2)+'\n')
     raise SystemExit
-if args.enfield_homes:
+if args.enfield_homes or args.code=='E07000119':
     # Keep only exact postcode and authority matches. All property points,
     # including references with shared coordinates, count inside each house.
-    expected={ref:pc for pc,group in result.items() if pc.startswith(('EN1 ','EN2 ')) for _,_,ref in group}
+    region,prefixes=('NW',('FY8 ',)) if args.code=='E07000119' else ('LN',('EN1 ','EN2 '))
+    expected={ref:pc for pc,group in result.items() if pc.startswith(prefixes) for _,_,ref in group}
     checked=set()
     with zipfile.ZipFile(args.onsud) as directory:
-        for line in directory.open('Data/ONSUD_E128_SEP_2026_LN.csv'):
+        for line in directory.open(f'Data/ONSUD_E128_SEP_2026_{region}.csv'):
             key,_,_,unit,_,_,district,_=line.split(b',',7)
-            if district==b'E09000010' and expected.get(key.decode())==unit.decode():
+            if district==args.code.encode() and expected.get(key.decode())==unit.decode():
                 checked.add(key.decode())
     labels={pc:[n+' '+street for n,street,ref in group if ref in checked and not n.startswith('0')]
             for pc,group in result.items()}
     labels={pc:group for pc,group in labels.items() if group}
-    if not labels:raise ValueError('Missing Enfield matches')
+    if not labels:raise ValueError('Missing numbered homes')
     args.output.write_text(json.dumps({'buildings':json.dumps(labels,separators=(',',':'))})+'\n')
     raise SystemExit
 if args.code=='E09000010':

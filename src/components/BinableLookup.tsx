@@ -5,8 +5,8 @@ import {recentDeviceSelection,savedAfterLookupFailure} from '@/lib/bins/device-c
 import {useEffect,useState} from 'react';
 import type {BinSchedule} from '@/lib/bins/types';
 
-type Props={bucksWeekdays?:boolean;suggestions?:string[];saved?:BinSchedule;code:BinableArea;postcode:string;onResult:(data:BinSchedule,fromDevice?:boolean,paused?:string)=>void;fallback:()=>void;reset:()=>void};
-export default function BinableLookup({bucksWeekdays,suggestions:openHomes,saved,code,postcode,onResult,fallback,reset}:Props){
+type Props={weekdayOptions?:boolean;suggestions?:string[];saved?:BinSchedule;code:BinableArea;postcode:string;onResult:(data:BinSchedule,fromDevice?:boolean,paused?:string)=>void;fallback:()=>void;reset:()=>void};
+export default function BinableLookup({weekdayOptions,suggestions:openHomes,saved,code,postcode,onResult,fallback,reset}:Props){
   const [error,setError]=useState('');
   const [pending,setPending]=useState(false);
   const [selection,setSelection]=useState('');
@@ -120,7 +120,8 @@ export default function BinableLookup({bucksWeekdays,suggestions:openHomes,saved
           {manual?'Choose from the address list':'Enter my address manually'}
         </button>}
         {direct?<p className="k-hint">Check this address with Brighton &amp; Hove City Council. Only exact matches are shown. Dates may be reused for up to an hour.</p>:<>
-        {code==='E06000060' && <p className="k-hint">{amershamPostcode(pc)?'South':'North'} Buckinghamshire · Only some homes have dates. {bucksWeekdays?'If yours is missing, use the weekday options below.':'Only dates returned for your selected address are available.'}</p>}
+        {code==='E06000060' && <p className="k-hint">{amershamPostcode(pc)?'South':'North'} Buckinghamshire · Only some homes have dates. {weekdayOptions?'If yours is missing, use the weekday options below.':'Only dates returned for your selected address are available.'}</p>}
+        {code==='E07000119' && <p className="k-hint">For standard wheeled bins in FY8. Food dates are missing. {weekdayOptions && 'For weekly sacks or food estimates, use the weekday options below.'}</p>}
         {code==='E09000010' && <p className="k-hint">Coverage is limited. Only rubbish and recycling dates outside the 25 December 2026 to 9 January 2027 holiday changes are shown.</p>}
         {code==='E07000225' && <p className="k-hint">An address on the list may have no calendar. We only show dates if the provider returns a matching address for Chichester District.</p>}
         <p className="k-hint">For numbered homes. Flats and shared bins may have a different schedule. <a href="https://binable.app/en/privacy" target="_blank" rel="noreferrer">Binable privacy</a></p>
@@ -133,7 +134,7 @@ export default function BinableLookup({bucksWeekdays,suggestions:openHomes,saved
       onClick={()=>{setSelection('');setAlternative(!alternative);clearApproval();}}>
       {direct?'Use Binable instead':'Check with the council instead'}
     </button></p>}
-    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{saved?'Back to saved dates':bucksWeekdays?'Use weekday options instead':code==='E09000010'?'Other Enfield options':code==='S12000036'?'Use the street timetable instead':code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
+    <p><button type="button" className="k-link" disabled={pending} onClick={fallback}>{saved?'Back to saved dates':weekdayOptions?'Use weekday options instead':code==='E09000010'?'Other Enfield options':code==='S12000036'?'Use the street timetable instead':code==='E08000021'?'Use weekday estimates instead':code==='E06000018'?'Use the council reference instead':code==='E07000219'?'Choose my calendar instead':'Other options'}</button></p>
     <button type="button" className="k-link" disabled={pending} onClick={reset}>← Try another postcode</button>
   </section>;
 }

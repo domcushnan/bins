@@ -136,6 +136,11 @@ export function collectionLabel(code: string, c: BinCollection): string {
       if(c.colour==='grey')return 'Grey bin or white sack · Paper and card (estimated)';
     }
   }
+  if(code==='E07000119' && c.dateSource==='calendar'){
+    if(c.bin_type==='garden')return 'Green garden bin (subscribers only)';
+    if(c.bin_type==='general')return 'Grey rubbish bin';
+    if(c.bin_type==='recycling')return 'Recycling · Blue bin and brown paper bin';
+  }
   if(code==='E07000119' && c.bin_type==='food')return 'Light grey food caddy (estimated)';
   if(code==='E07000119' && c.notes==='Recycling containers')return 'Recycling · Blue and brown bins or green box and blue bag (estimated)';
   if(code==='E07000117'||code==='E07000137'||code==='E06000006'||code==='E07000123'||code==='E07000038'||code==='E07000119')return (c.notes??BIN_LABEL[c.bin_type])+' (estimated)';
