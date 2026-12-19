@@ -561,7 +561,8 @@ export default function BinsPage() {
                stage.addresses[0]?.uprn.startsWith('nm27-home-') ? 'Which address?' :
                stage.addresses[0]?.uprn.startsWith('pm-') ? 'Which address?' :
                (['E07000122','E07000125','E07000219'].includes(stage.gssCode) || stage.addresses[0]?.uprn.startsWith('nm27-')) && !privateFile ? 'Which collection calendar?' :
-               ['E08000034','E06000046','E06000017','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
+               stage.gssCode==='E06000017' && !privateFile ? 'Which round and weekday do you use?' :
+               ['E08000034','E06000046','E07000090'].includes(stage.gssCode) && !privateFile ? 'Which bin was due last?' :
                islandHomes ? 'Which address or street?' :
                ['E06000053','S12000036','E09000033','E09000030','E07000069'].includes(stage.gssCode) ? 'Which street?' : 'Which address?'}
               <small>{stage.addresses[0]?.uprn.startsWith('sw26-') && !privateFile
@@ -598,7 +599,9 @@ export default function BinsPage() {
                 ? <>Havant · Your postcode suggests the {havant} calendar. Choose your usual weekday for an estimate. Check the previous bin shown if you can. Your address has not been checked.</>
                 : wightHome
                 ? 'Isle of Wight · Select only your exact address. Other homes may follow a different round.'
-                : ['E06000046','E06000017','E07000090'].includes(stage.gssCode) && !privateFile
+                : stage.gssCode==='E06000017' && !privateFile
+                ? 'Rutland · Choose your usual weekday, even if a holiday changes it. Select Farms and lodges only if the council put you on that separate round. Your address has not been checked.'
+                : ['E06000046','E07000090'].includes(stage.gssCode) && !privateFile
                 ? <>{stage.councilName} · Choose your usual weekday and the bin due on the date shown. Dates are based on your choice. No address has been checked. If you’re unsure, don’t guess.</>
                 : stage.gssCode==='E07000122' && !stage.addresses[0]?.uprn.startsWith('pm-') && !privateFile
                 ? 'Pendle · Choose your zone, or match your usual weekday and the bin due on the date shown. Your address has not been checked. If unsure, don’t guess.'

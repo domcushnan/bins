@@ -1,6 +1,7 @@
 // Last published day across the checked samples in each time-limited area.
 // Individual lookups can run out earlier and filter their dates separately.
 export const checkedThrough:Record<string,string>={
+    E06000017:'2027-03-31',
     E07000122:'2027-11-26',
     E07000117:'2027-03-25', E07000137:'2027-03-25', E06000006:'2027-03-25',
     E07000123:'2027-03-25',

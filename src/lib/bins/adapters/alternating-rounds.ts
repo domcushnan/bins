@@ -1,3 +1,4 @@
+import {rutlandOptions} from './rutland';
 import {createHash} from 'node:crypto';
 import wightLabels from '../../../../public/wight-open.json';
 import wightChecks from '../wight-checked.json';
@@ -32,7 +33,6 @@ const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 const dayMs=86400000;
 const anchor=Date.parse('2026-12-07'); // Havant North rubbish week
 // https://www.havant.gov.uk/media/12164/download?inline
-// https://www.rutland.gov.uk/bins-waste-recycling/christmas-waste
 const shared:Record<string,string>={
   '2026-12-28':'2026-12-29','2026-12-29':'2026-12-30','2026-12-30':'2026-12-31',
   '2026-12-31':'2027-01-02','2027-01-01':'2027-01-04','2027-01-04':'2027-01-05',
@@ -44,7 +44,7 @@ const early={
   '2026-12-21':'2026-12-19','2026-12-22':'2026-12-21','2026-12-23':'2026-12-22',
   '2026-12-24':'2026-12-23','2026-12-25':'2026-12-24','2027-01-01':'2027-01-02',
 };
-const changes:Record<Code,Record<string,string>>={
+const changes:Record<Exclude<Code,'E06000017'>,Record<string,string>>={
   // https://www.iow.gov.uk/article/4954/Christmas-2026-waste-and-recycling-wrapped-up
   E06000046:{'2026-12-25':'2026-12-27','2027-01-01':'2027-01-02'},
   E07000172:early,E07000173:early,
@@ -61,8 +61,6 @@ const changes:Record<Code,Record<string,string>>={
   // South Tyneside council notice 32055 and matching Friday property feed.
   E08000023:{'2026-12-25':'2026-12-28','2027-01-01':'2027-01-04'},
   E07000090:{...shared,'2026-12-25':'2026-12-28'},
-  E06000017:{...shared,'2026-12-21':'2026-12-19','2026-12-22':'2026-12-21',
-    '2026-12-23':'2026-12-22','2026-12-24':'2026-12-23','2026-12-25':'2026-12-24'},
 };
 
 // Only use an offline picker, never a submission-capable property adapter.
@@ -189,6 +187,7 @@ export function residentAdapter(code:string,row:unknown,postcode?:string){
 
 export function roundOptions(code:Code,postcode:string,now=new Date()){
   const today=londonDateKey(now);
+  if(code==='E06000017')return rutlandOptions(postcode,today);
   const week=Math.floor((Date.parse(today)-anchor)/(7*dayMs));
   const info=residentInfo(code);
   const south=code==='E08000023';
@@ -212,13 +211,13 @@ export function roundOptions(code:Code,postcode:string,now=new Date()){
         const waste=Math.abs(w%2)===parity;
         if(date<today){
           const stamp=new Date(date).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});
-          const bin=info?(waste?info.general:info.recycling):south?(waste?'Grey household bin':'Blue recycling bin'):island?(waste?'General waste':'Green recycling'):havant?(waste?'Rubbish':'Recycling'):(waste?'Black waste':'Grey recycling');
+          const bin=info?(waste?info.general:info.recycling):south?(waste?'Grey household bin':'Blue recycling bin'):island?(waste?'General waste':'Green recycling'):(waste?'Rubbish':'Recycling');
           previous=bin+' on '+stamp;
           continue;
         }
         if(visits.length===(matched?8:6)) break;
         visits.push({date,bin_type:waste?'general':'recycling',frequency:'fortnightly',
-          colour:info?(waste?info.waste:info.mixed):south?(waste?'grey':'blue'):island?(waste?'unknown':'green'):havant?'unknown':waste?'black':'grey',dateSource:island||date===normal?'estimate':'holiday'});
+          colour:info?(waste?info.waste:info.mixed):south?(waste?'grey':'blue'):island?(waste?'unknown':'green'):'unknown',dateSource:island||date===normal?'estimate':'holiday'});
       }
       if(!previous || !visits.length) continue;
       for(const food of (info||south)?[false]:havant?[false,true]:[true]){

@@ -1,0 +1,55 @@
+import type {BinCollection} from '../types';
+
+// https://www.rutland.gov.uk/sites/default/files/2026-04/collection_calendar_2026_to_2027_v1.pdf
+// https://www.rutland.gov.uk/sites/default/files/2026-04/farms_and_lodges_collection_calendar_2026_to_2027_v1.pdf
+// Monday to Friday in the printed main calendar. Farms and lodges invert
+// each colour. The March page ends on Wednesday. No extrapolation.
+// https://www.rutland.gov.uk/bins-waste-recycling/christmas-waste
+// The Christmas rows below already include all 15 changes for both routes.
+const weeks=[
+  'G 1214 1215 1216 1217 1218',
+  'B 1219 1221 1222 1223 1224',
+  'G 1229 1230 1231 0102 0104',
+  'B 0105 0106 0107 0108 0109',
+  'G 0111 0112 0113 0114 0115',
+  'B 0118 0119 0120 0121 0122',
+  'G 0125 0126 0127 0128 0129',
+  'B 0201 0202 0203 0204 0205',
+  'G 0208 0209 0210 0211 0212',
+  'B 0215 0216 0217 0218 0219',
+  'G 0222 0223 0224 0225 0226',
+  'B 0301 0302 0303 0304 0305',
+  'G 0308 0309 0310 0311 0312',
+  'B 0315 0316 0317 0318 0319',
+  'G 0322 0323 0324 0325 0326',
+  'B 0329 0330 0331',
+].map(row=>row.split(' '));
+
+export function rutlandOptions(postcode:string,today:string){
+  if(today<'2026-12-14'||today>'2027-03-31')return [];
+  const result=[];
+  const pc=postcode.toUpperCase().replace(/\s/g,'');
+  for(const [round,name] of ['Main round','Farms and lodges'].entries()){
+    for(const [i,weekday] of ['Monday','Tuesday','Wednesday','Thursday','Friday'].entries()){
+      const collections:BinCollection[]=[];
+      for(const week of weeks){
+        const cell=week[i+1];
+        if(!cell)continue;
+        const date=(cell.startsWith('12')?'2026':'2027')+'-'+cell.slice(0,2)+'-'+cell.slice(2);
+        if(date<today)continue;
+        const black=(week[0]==='B')===(round===0);
+        const dateSource=date>='2026-12-19' && date<='2027-01-09'?'holiday':'calendar';
+        collections.push(
+          {date,dateSource,bin_type:black?'general':'recycling',colour:black?'black':'grey',frequency:'fortnightly'},
+          {date,dateSource,bin_type:'food',colour:'unknown',frequency:'weekly'},
+        );
+      }
+      if(!collections.length)continue;
+      // Preserve saved selections. Main round was parity 0 (black on 7 December).
+      const uprn=['E06000017',pc,i,round,'food'].join('-');
+      const display=name+' · '+weekday;
+      result.push({choice:{postcode,uprn,display},address:display,collections});
+    }
+  }
+  return result;
+}

@@ -21,14 +21,15 @@ it('keeps the Havant Friday round across the bank holiday and avoids inventing a
 });
 it('moves Rutland Monday earlier and distinguishes normal weeks in the calendar export',()=>{
   const row=roundOptions(rutland,'LE15 6QT',today)[0];
-  expect(row.choice.display).toContain('Grey recycling on 14 December');
+  expect(row.choice.display).toBe('Main round · Monday');
   expect(row.collections.slice(0,2).map(c=>[c.date,c.bin_type])).toEqual([['2026-12-19','general'],['2026-12-19','food']]);
   const result=buildCalendar({code:rutland,council:'Rutland',collections:row.collections,
     siteUrl:'https://example.org',uidSeed:'test',now:today}).replace(/\r\n /g,'');
   expect(result).toContain('6:30am');
   expect(result).not.toContain('7am');
   expect(result).toContain('Holiday timetable');
-  expect(result).toContain('(estimated)');
+  expect(result).not.toContain('(estimated)');
+  expect(result).toContain('DTSTART;VALUE=DATE:20270329');
   expect(result).not.toContain('DTSTART;VALUE=DATE:20261221');
 });
 it('rejects unrelated choices and respects administrative disablement',async()=>{
@@ -98,4 +99,36 @@ it.each([
     expect(choices.every(c=>c.address.startsWith(area+' calendar'))).toBe(true);
     expect(choices[4].collections.find(c=>c.date==='2026-12-28')?.bin_type).toBe(area==='North'?'general':'recycling');
   }
+});
+
+it('uses the two Rutland calendars with opposite colours and identical food dates',()=>{
+  const rows=roundOptions(rutland,'LE15 8LD',new Date('2026-12-19'));
+  expect(rows).toHaveLength(10);
+  const moves=[
+    ['2026-12-19','2026-12-29','2027-01-05'],
+    ['2026-12-21','2026-12-30','2027-01-06'],
+    ['2026-12-22','2026-12-31','2027-01-07'],
+    ['2026-12-23','2027-01-02','2027-01-08'],
+    ['2026-12-24','2027-01-04','2027-01-09'],
+  ];
+  for(const [i,dates] of moves.entries()){
+    const main=rows[i],farm=rows[5+i];
+    expect(main.choice.uprn).toBe('E06000017-LE158LD-'+i+'-0-food');
+    expect(farm.choice.display).toContain('Farms and lodges');
+    expect(farm.choice.uprn).toBe('E06000017-LE158LD-'+i+'-1-food');
+    expect(main.collections.filter(c=>c.dateSource==='holiday').map(c=>c.date)).toEqual(dates.flatMap(d=>[d,d]));
+    expect(main.collections.length).toBe(i<3?30:28);
+    expect(farm.collections.map(c=>c.date)).toEqual(main.collections.map(c=>c.date));
+    main.collections.forEach((c,j)=>{
+      const other=farm.collections[j];
+      if(j%2)expect(other).toEqual({...c,bin_type:'food',date:main.collections[j-1].date});
+      else expect([c.colour,other.colour]).toEqual(j%4===0?['black','grey']:['grey','black']);
+      expect(c.dateSource).toBe(j<6?'holiday':'calendar');
+    });
+  }
+});
+it('ends Rutland on the final printed dates, including the short week at BST change',()=>{
+  const last=roundOptions(rutland,'LE15 6QT',new Date('2027-03-30T23:10Z'));
+  expect(last.map(r=>r.address)).toEqual(['Main round · Wednesday','Farms and lodges · Wednesday']);
+  expect(roundOptions(rutland,'LE15 6QT',new Date('2027-03-31T23:10Z'))).toEqual([]);
 });
