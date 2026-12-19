@@ -27,6 +27,7 @@ export interface BinAddress {
 export type BucksArea='north'|'south'|'unknown';
 export interface BinCollection {
   bucksArea?: BucksArea
+  citySetting?: 'estate'|'street'|'store'
   standardContainers?: import('./containers').Container[]
   bin_type: 'general' | 'recycling' | 'garden' | 'food' | 'glass' | 'clinical' | 'other'
   usualDate?: string // Original date before a published move

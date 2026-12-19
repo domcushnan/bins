@@ -91,6 +91,11 @@ export function collectionLabel(code: string, c: BinCollection): string {
   if(code==='E08000039' && c.colour==='brown')return 'Brown bin (mixed recycling)';
   if(code==='E08000039' && c.colour==='black')return 'Black bin (general waste)';
   if(code==='E08000009' && c.bin_type==='other')return 'Bin type unknown (estimated)';
+  if(code==='E09000001' && c.dateSource==='estimate' && (c.citySetting==='street'||c.citySetting==='estate')){
+    if(c.bin_type==='recycling')return 'Clear recycling sack';
+    if(c.bin_type==='food')return c.citySetting==='street'?'Food waste bag':'Food caddy';
+    if(c.bin_type==='general' && c.citySetting==='street')return 'White rubbish bag';
+  }
   if(code==='S12000011' && c.bin_type==='recycling' && c.colour==='green' && c.notes)
     return c.notes.replace('Green bin (containers)','Green bin (cans, plastics and glass)');
   if((code==='E07000033'||code==='E08000009'||code==='E07000134'||code==='E08000028'||code==='S12000011'||code==='S12000028'||code==='S12000047') && c.notes)return c.notes;

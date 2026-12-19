@@ -1,4 +1,6 @@
 import {londonDateKey} from './collection-time';
+import {cityOptions} from './adapters/city-of-london';
+import {standardWeeks} from './adapters/standard-weeks';
 import {deanOptions} from './adapters/dean-holidays';
 import {westHomeOptions} from './adapters/west-households';
 import {southHamsChoices} from './adapters/south-hams-holidays';
@@ -11,6 +13,10 @@ import type {Option} from './adapters/printed-options';
 // Bundled calendar options only. No live household provider, account or
 // property cache. Keep the identifiers used by the existing pickers.
 const calendars={
+  E09000001:{prefix:'city-',options:cityOptions},
+  E07000137:{prefix:'reg26-E07000137-',options:standardWeeks.bind(null,'E07000137')},
+  E06000006:{prefix:'reg26-E06000006-',options:standardWeeks.bind(null,'E06000006')},
+  E07000117:{prefix:'reg26-E07000117-',options:standardWeeks.bind(null,'E07000117')},
   E07000080:{prefix:'fd26-',options:deanOptions},
   E07000181:{prefix:'wo26-',options:westHomeOptions},
   E07000044:{prefix:'sh26-',options:southHamsChoices},

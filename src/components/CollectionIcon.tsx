@@ -62,7 +62,8 @@ export default function CollectionIcon({code,event,size}:{code:string;event:BinC
     </svg>
   );
   if(first?.kind==='sack')return (
-    <svg {...props} data-container="sack" fill={colour}>
+    <svg {...props} data-container="sack" fill={colour??'none'}
+      stroke={!colour||first.colour==='white'?'currentColor':undefined} strokeWidth={2}>
       <path d="M15 12 10 3l9 2 10-2-5 9c3 5 14 14 14 26q0 10-18 10T2 38q0-13 13-26"/>
       <path d="M14 12h12" stroke="#fff" strokeWidth="2"/>
     </svg>

@@ -123,3 +123,21 @@ it('retains the same South Hams equipment on the checked visit and later holiday
     {kind:'box',colour:null},{kind:'box',colour:null},{kind:'sack',colour:'white'},
   ]);
 });
+
+it.each([
+  ['E09000001',6,'2028-01-01'],['E07000137',20,'2027-03-26'],
+  ['E06000006',10,'2027-03-26'],['E07000117',10,'2027-03-26'],
+] as const)('validates %s resident choices locally and preserves estimate labels',async(code,count,expiry)=>{
+  state.code=code;
+  const {addresses:choices}=await (await addresses(request())).json();
+  expect(choices).toHaveLength(count);
+  for(const choice of choices){
+    const result=await (await schedule(request({uprn:choice.uprn}))).json();
+    expect(result.collections.length).toBeGreaterThan(0);
+    expect(result.collections.every((c:{dateSource:string})=>c.dateSource==='estimate')).toBe(true);
+  }
+  const id=choices[0].uprn.replace('ZZ11ZZ','XX11XX');
+  expect((await schedule(request({uprn:id}))).status).toBe(400);
+  expect(localCalendar(code)!('ZZ1 1ZZ',new Date(expiry+'T12:00Z'))).toEqual([]);
+  expect(state.db).not.toHaveBeenCalled();
+});

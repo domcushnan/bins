@@ -18,6 +18,7 @@ export type Container = {
   kind:'bin'|'box'|'caddy'|'sack';
   // null means the body colour is unspecified, even when the lid is known.
   colour:Colour|null;
+  transparent?:true;
   lid?:Colour;
   contents:string;
   // One of two alternatives for the same service, never two visits.
@@ -59,6 +60,14 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.cityoflondon.gov.uk/services/waste-and-recycling/household-waste-and-recycling/your-waste-collection-services
+  if(code==='E09000001' && c.dateSource==='estimate' && c.citySetting){
+    // Communal equipment varies by building. No universal lid colour.
+    if(c.citySetting==='store')return [];
+    if(c.bin_type==='recycling')return [{kind:'sack',colour:null,transparent:true,contents:'Mixed recycling'}];
+    if(c.bin_type==='food')return [{kind:c.citySetting==='street'?'sack':'caddy',colour:null,contents:'Food waste'}];
+    if(c.bin_type==='general' && c.citySetting==='street')return [{kind:'sack',colour:'white',contents:'General waste'}];
+  }
   // https://www.eastrenfrewshire.gov.uk/media/1496/Local-Review-Body-papers-15-May-2019/pdf/Local_Review_Body_Papers_-_15_May_20191.pdf?m=1599578020567#page=76
   if(code==='S12000011' && (c.dateSource==='council'||c.dateSource==='holiday')){
     if(c.bin_type==='general' && c.colour==='grey')return [{kind:'bin',colour:'grey',contents:'General waste'}];

@@ -1294,6 +1294,16 @@ export default function BinsPage() {
                   <a href="https://westoxon.gov.uk/bins-and-recycling/what-to-put-in-your-bin/recycling-blue-lidded-bin-and-black-box/">Council recycling guide</a>
                 </details>
               )}
+              {city && city.key!=='barbican' && (
+                <details className="k-card k-somerset">
+                  <summary>What happens on bank holidays?</summary>
+                  {city.key==='bags'
+                    ? <p>Keep bags indoors on bank holidays. Use the next scheduled evening for each service.</p>
+                    : city.key==='store'
+                      ? <p>The City collects from the bin store on the next working day.</p>
+                      : <p>Leave nothing at your door on bank holidays. Use the communal recycling and food bins or wait for your next doorstep collection.</p>}
+                </details>
+              )}
               {data.gss_code==='E07000136' && data.uprn.startsWith('pm-') && (
                 <details className="k-card k-somerset">
                   <summary>Which Boston containers should I use?</summary>

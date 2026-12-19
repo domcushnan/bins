@@ -78,3 +78,18 @@ it.each(['EC2Y 8DA','EC2Y 8AD','EC2Y 5EJ','EC1Y 8AA'])('does not suggest an unre
   expect(options).toHaveLength(6);
   expect(options.some(o=>o.uprn.startsWith('city-block-'))).toBe(false);
 });
+
+it('separates City doorstep caddies from street bags and shared bins',async()=>{
+  const {standardContainers}=await import('../containers');
+  const {collectionLabel}=await import('../collection-label');
+  const [estate,,,,store,bags]=await adapter.lookupAddresses(pc);
+  const get=(id:string)=>cityDates(pc,id,now).filter(e=>e.date==='2026-12-18');
+  expect(get(store.uprn).flatMap(e=>standardContainers(CITY_CODE,e))).toEqual([]);
+  expect(get(bags.uprn).map(e=>collectionLabel(CITY_CODE,e))).toEqual(['White rubbish bag','Clear recycling sack','Food waste bag']);
+  expect(get(estate.uprn).flatMap(e=>standardContainers(CITY_CODE,e))).toMatchObject([
+    {kind:'sack',transparent:true,colour:null},{kind:'caddy',colour:null},
+  ]);
+  expect(get(bags.uprn).flatMap(e=>standardContainers(CITY_CODE,e))).toMatchObject([
+    {kind:'sack',colour:'white'},{kind:'sack',transparent:true},{kind:'sack',colour:null},
+  ]);
+});
