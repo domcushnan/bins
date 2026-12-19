@@ -21,7 +21,7 @@ export function serviceHorizon(code:string,visits:BinCollection[],today:string){
 
 // A long list of organic or garden visits can conceal that the main bins
 // have only one date each. Compare reported dates, without extending them.
-export function binableHorizon(visits:BinCollection[],today:string){
+export function binableHorizon(visits:BinCollection[],today:string,code?:string){
   const rows=visits.filter(v=>v.dateSource==='calendar' && v.date>=today);
   const end=rows.map(v=>v.date).sort().at(-1);
   if(!end)return null;
@@ -32,5 +32,6 @@ export function binableHorizon(visits:BinCollection[],today:string){
     if(!last)limits.push(name+' dates are missing.');
     else if(daysBetween(last,end)>=7)limits.push(name+' dates end on '+formatCollectionDate(last)+'.');
   }
+  if(code==='E07000086' && !rows.some(v=>v.bin_type==='food'))limits.push('Food waste dates are missing.');
   return limits.length?limits.join(' ')+' Check again for more dates.':null;
 }

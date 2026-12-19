@@ -51,6 +51,17 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.eastleigh.gov.uk/media/13722/800785-domestic-waste-and-recycling-policy-update-2023.pdf
+  // https://www.eastleigh.gov.uk/media/15626/gw-tcs-updated-june25.pdf
+  if(code==='E07000086' && c.dateSource==='calendar'){
+    if(c.bin_type==='general')return [{kind:'bin',colour:'black',contents:'General waste'}];
+    if(c.bin_type==='food')return [{kind:'caddy',colour:'brown',contents:'Food waste'}];
+    if(c.bin_type==='recycling')return [
+      {kind:'bin',colour:'green',contents:'Mixed recycling'},
+      {kind:'box',colour:'black',contents:'Glass bottles and jars'},
+    ];
+    if(c.bin_type==='garden')return [{kind:'bin',colour:'green',lid:'brown',contents:'Garden waste (subscribers only)'}];
+  }
   // https://www.chichester.gov.uk/buyorreplaceabin
   // https://www.chichester.gov.uk/how-to-use-the-food-waste-collection-service
   if(code==='E07000225' && c.dateSource==='calendar'){

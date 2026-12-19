@@ -849,7 +849,7 @@ export default function BinsPage() {
           const providerPoint=data.uprn.startsWith('pm-');
           const hollandGaps=providerPoint && data.gss_code==='E07000140' && !data.stale && !privateFile
             ? southHollandGaps(data.collections,today) : [];
-          const horizon=data.provider==='binable' ? binableHorizon(data.collections,today)
+          const horizon=data.provider==='binable' ? binableHorizon(data.collections,today,data.gss_code)
             : providerPoint && serviceHorizon(data.gss_code,data.collections,today);
           const matchedCalendar=providerPoint && data.gss_code==='E08000034' && data.collections.some(c=>c.dateSource==='calendar');
           const notice = data.gss_code==='E08000024' && data.uprn.startsWith('sun-') && !privateFile
@@ -908,7 +908,7 @@ export default function BinsPage() {
                 <>Glass on 23 December matches the <a href="https://www.edinburgh.gov.uk/downloads/file/30262/wednesday-2-kerbside-calendar">council’s Wed_2 calendar</a> and the recycling date for this address.</>:
                 'Glass may be missing.'} {data.collections.some(c=>c.bin_type==='food') && 'Weekly organic visits during the garden pause are shown as food.'} {data.collections.some(c=>c.bin_type==='other') && 'Other organic visits are unconfirmed.'} {today<='2027-01-12' && <> Brown garden bins are <a href="https://www.edinburgh.gov.uk/festivedates">paused from 14 December to 12 January</a>.</>}</>:
               data.gss_code==='E07000225'?'Next dates via Binable. Check the orange-lidded food bin separately as its day may differ. Garden waste is for subscribers only. The council has not independently confirmed this address match.':
-              data.gss_code==='E07000086'?'Next dates via Binable. Food is collected weekly but only the next reported date is shown. Garden waste requires a subscription. Shared bins may differ.':
+              data.gss_code==='E07000086'?'Next dates via Binable. Food is collected weekly. Only reported dates are shown. Garden waste requires a subscription and pauses for two weeks over Christmas and New Year. Shared bins may differ.':
               data.gss_code==='E06000043'?'Dates via Binable. Garden collections may be missing.'+
                 (today<='2027-01-03'?' Garden waste pauses from 19 December to 3 January.':'')+
                 (data.collections.some(c=>c.bin_type==='other')?' Organic waste may mean food or garden waste. Confirm the service before putting it out.':''):

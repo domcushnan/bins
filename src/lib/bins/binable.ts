@@ -74,7 +74,7 @@ export function binableEvents(raw:unknown,expected:ReturnType<typeof payload>,no
     // Do not silently discard another active stream we haven't mapped.
     if(!bin_type)return [];
     const colour=chichester?(bin_type==='general'?'black':bin_type==='recycling'?'burgundy':bin_type==='garden'?'green':'grey'):
-      eastleigh?(bin_type==='general'?'black':bin_type==='recycling'?'green':bin_type==='food'?'brown':'unknown'):
+      eastleigh?(bin_type==='general'?'black':bin_type==='recycling'?'green':bin_type==='food'?'brown':bin_type==='garden'?'green':'unknown'):
       nottingham?(bin_type==='general'?'green':'brown'):
       source==='Sheffield'?(key==='paper'?'blue':bin_type==='general'?'black':'brown'):
       source==='Nuneaton'?(bin_type==='garden'?'green':bin_type==='general'?'black':'brown'):'unknown';
