@@ -42,7 +42,7 @@ export default function PrivacyPage() {
             Binable may pass the address to its collection provider. Bins reuses dates for an hour
             using a keyed hash of the address. This lookup does not save an address to your account.
             If you choose to save dates on this device, the browser stores one address or selected map reference, postcode and dates.
-            Choosing the same home again may reuse that copy for up to an hour. During a rate limit we can show the matching saved dates for up to 24 hours from the original check, with a warning. Select “Check for changes” to request a refresh. Anyone using this browser can see them. Choose “Forget this home” to remove the copy.
+            Choosing the same home again may reuse that copy for up to an hour. If a lookup is rate limited, returns only a link or fails to connect, we can show the matching saved dates for up to 24 hours from the original check, with a warning. Select “Check for changes” to request a refresh. Anyone using this browser can see them. Choose “Forget this home” to remove the copy.
             It expires 24 hours after lookup and is cleared when you return to the search page.
           </p>
           <p>

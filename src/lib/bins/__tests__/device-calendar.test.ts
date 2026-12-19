@@ -1,5 +1,5 @@
 import {it,expect,vi} from 'vitest';
-import {savedAfterLookupFailure,recentSelection,readCopy,compareVisits,lifetime} from '../device-calendar';
+import {savedAfterLookupFailure,recentSelection,readCopy,compareVisits,lifetime,shorterCalendar} from '../device-calendar';
 import type {BinSchedule} from '../types';
 const now=new Date('2027-06-20T23:15:00Z');
 const home:BinSchedule={
@@ -222,4 +222,15 @@ it('keeps the original check time and exact map selection after a link-only repl
     }
     expect(savedAfterLookupFailure(selection,new Date(Date.parse(home.cached_at)+lifetime))).toBeNull();
   }finally{vi.unstubAllGlobals();}
+});
+
+it('warns when a refresh stops earlier without splicing old visits into it',()=>{
+  const fresh={...home,cached_at:now.toISOString(),collections:[home.collections[1]]};
+  expect(shorterCalendar(home,fresh,now)).toEqual({previous:'2027-06-28',current:'2027-06-21'});
+  expect(fresh.collections).toHaveLength(1);
+  expect(shorterCalendar(home,{...fresh,address:'14 Fictional Road, NG7 1NW'},now)).toBeNull();
+  expect(shorterCalendar(home,{...fresh,cached_at:'2027-06-19T22:05:00Z'},now)).toBeNull();
+  expect(shorterCalendar(home,{...fresh,collections:[home.collections[0]]},now)).toBeNull();
+  expect(shorterCalendar(home,{...fresh,collections:[home.collections[2]]},now)).toBeNull();
+  expect(shorterCalendar({...home,collections:[home.collections[1],{...home.collections[2],dateSource:'estimate'}]},fresh,now)).toBeNull();
 });

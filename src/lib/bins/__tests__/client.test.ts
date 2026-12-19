@@ -1,7 +1,7 @@
 // Synthetic tests for the /bins page flow: unsupported councils, bad
 // postcodes and empty schedules. fetch is faked; nothing leaves the process.
 import { describe, expect, it, vi } from 'vitest';
-import { fetchSchedule, findAddresses, friendlyError } from '../client';
+import { calendarOutage, fetchSchedule, findAddresses, friendlyError } from '../client';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -96,7 +96,7 @@ it('only offers missing-date alternatives when a calendar was not provided',()=>
   expect(friendlyError('invalid_request').missingDates).toBeUndefined();
 });
 
-it('only offers a saved copy for a specific provider pause',async()=>{
+it('identifies a specific provider pause separately from outages',async()=>{
   const lookup=(status:number,code:string)=>fetchSchedule('W06000023',
     {uprn:'pm-12345678',postcode:'ZZ1 1ZZ',display:'Test'},
     async()=>Response.json({code},{status,headers:{'Retry-After':'345'}}));
@@ -104,4 +104,20 @@ it('only offers a saved copy for a specific provider pause',async()=>{
     error:{paused:true,detail:'Lookups paused. Try again in 6 min or later.'}});
   for(const result of [await lookup(502,'map_unavailable'),await lookup(429,'rate_limit')])
     expect(result).not.toMatchObject({error:{paused:true}});
+});
+
+it('distinguishes a failed connection from a rejected or unmatched property',async()=>{
+  const point={uprn:'pm-12345678',postcode:'SY22 6FG',display:'Selected property near SY22 6FG'};
+  const lookup=(status:number,code?:string)=>fetchSchedule('W06000023',point,async()=>json(status,{code}));
+  for(const status of [502,503,504]){
+    expect(calendarOutage(status)).toBe(true);
+    expect(await lookup(status)).toMatchObject({kind:'error',error:{connectionFailed:true}});
+  }
+  for(const status of [400,401,403,404,429])expect(calendarOutage(status)).toBe(false);
+  expect(await lookup(502,'map_unavailable')).toMatchObject({error:{connectionFailed:true}});
+  expect(await fetchSchedule('W06000023',point,async()=>{throw new TypeError('offline');}))
+    .toMatchObject({error:{connectionFailed:true}});
+  for(const result of [await lookup(404,'map_no_dates'),await lookup(400,'invalid_request'),
+    await lookup(503,'database_error'),await lookup(403),await lookup(502,'not_synced')])
+    expect(result).not.toMatchObject({error:{connectionFailed:true}});
 });

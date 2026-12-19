@@ -1,6 +1,6 @@
 'use client';
 import {cities,binableArea,type BinableArea} from '@/lib/bins/binable-areas';
-import {pauseNotice} from '@/lib/bins/client';
+import {calendarOutage,pauseNotice} from '@/lib/bins/client';
 import {recentDeviceSelection,savedAfterLookupFailure} from '@/lib/bins/device-calendar';
 import {useEffect,useState} from 'react';
 import type {BinSchedule} from '@/lib/bins/types';
@@ -61,6 +61,11 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
       if(!direct && !form.has('consent'))return;
       const address=(flat?home:houseNumber+' '+street)+', '+pc;
       const selection={provider:direct?undefined:'binable' as const,gss_code:code,postcode:pc,uprn:'',address};
+      function unavailable(message:string){
+        const copy=savedAfterLookupFailure(selection);
+        if(copy)onResult(copy,true,message);
+        else setError(message);
+      }
       if(!saved){
         const copy=recentDeviceSelection(selection);
         if(copy){onResult(copy,true);return;}
@@ -71,12 +76,8 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
         const res=await fetch(direct?'/api/bins/brighton':'/api/bins/binable',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({code,postcode:pc,street,houseNumber,consent:direct?undefined:form.has('consent')})});
         if(!res.ok){
-          if(res.status===429){
-            const copy=savedAfterLookupFailure(selection);
-            if(copy)onResult(copy,true,pauseNotice(res));
-            else setError(pauseNotice(res));
-            return;
-          }
+          if(res.status===429)return unavailable(pauseNotice(res));
+          if(calendarOutage(res.status))return unavailable('The calendar service is unavailable. Please try again later.');
           setError([400,404].includes(res.status)?'No matching calendar. Check your street, number and postcode.':
             'The calendar service is unavailable. Please try again later.');
           return;
@@ -84,7 +85,7 @@ export default function BinableLookup({suggestions:openHomes,saved,code,postcode
         const data=await res.json();
         onResult({...data,provider:direct?undefined:'binable',council:direct?'Brighton & Hove':city,gss_code:code,postcode:pc,uprn:'',
           address});
-      }catch{setError('Couldn’t load your calendar. Please try again later.');}
+      }catch{unavailable('Couldn’t load your calendar. Please try again later.');}
       finally{setPending(false);}
     }}>
       <fieldset disabled={pending} style={{padding:0,border:0,minWidth:0}}>

@@ -122,6 +122,17 @@ export function compareVisits(a:BinSchedule,b:BinSchedule,now=new Date()){
     missing:[...old].filter(k=>!current.has(k)).length};
 }
 
+// Compare the coverage of dated visits only. A shorter feed cannot tell us
+// that the later visits have been cancelled. Never merge two snapshots.
+export function shorterCalendar(a:BinSchedule,b:BinSchedule,now=new Date()){
+  if(!sameHome(a,b) || Date.parse(b.cached_at)<Date.parse(a.cached_at))return null;
+  const today=londonDateKey(now);
+  const end=(s:BinSchedule)=>s.collections.reduce((last,c)=>
+    c.date>=today && c.dateSource!=='estimate' && c.date>last?c.date:last,'');
+  const previous=end(a),current=end(b);
+  return current && current<previous?{previous,current}:null;
+}
+
 type Selection=Pick<BinSchedule,'provider'|'gss_code'|'address'|'postcode'|'uprn'|'bolsoverCalendar'>;
 
 // Only a resident's existing opt-in copy is eligible. A named address and a
@@ -132,7 +143,7 @@ function matchingCopy(raw:string|null,selection:Selection,now:Date){
   return saved;
 }
 
-// A paused or link-only lookup may show an explicitly saved, still-valid copy.
+// A paused, unreachable or link-only lookup may show an explicitly saved, still-valid copy.
 // Re-read at failure time so an expired or forgotten home cannot return.
 export function savedAfterLookupFailure(selection:Selection,now=new Date()){
   try{return matchingCopy(localStorage.getItem(DEVICE_KEY),selection,now);}

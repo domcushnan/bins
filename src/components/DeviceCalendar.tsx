@@ -1,10 +1,14 @@
 'use client';
 import {numberedArea,requiresStreet} from '@/lib/bins/map-codes';
 import {useEffect,useState} from 'react';
-import {DEVICE_KEY,readCopy,sameHome,compareVisits,lifetime} from '@/lib/bins/device-calendar';
+import {DEVICE_KEY,readCopy,sameHome,compareVisits,lifetime,shorterCalendar} from '@/lib/bins/device-calendar';
 import type {BinSchedule} from '@/lib/bins/types';
 
 type Props={current?:BinSchedule;refreshed?:boolean;open?:(data:BinSchedule)=>void;refresh:(data:BinSchedule)=>void};
+
+function coverageDate(key:string){
+  return new Date(key+'T00:00Z').toLocaleDateString('en-GB',{dateStyle:'medium',timeZone:'UTC'});
+}
 
 function load(){
   try{
@@ -36,6 +40,7 @@ export default function DeviceCalendar({current,open,refresh,refreshed}:Props){
     Date.parse(current.retrieved_at)>Date.parse(saved.retrieved_at??saved.cached_at);
   const changes=saved && current && (newer || laterLookup || (refreshed && !message))
     ? compareVisits(saved,current) : null;
+  const shorter=changes && saved && current && shorterCalendar(saved,current);
   const eligible=current && readCopy(JSON.stringify(current));
   const canSave=eligible && (!same||newer||laterLookup);
   if(!eligible && current && !same)return null;
@@ -68,6 +73,7 @@ export default function DeviceCalendar({current,open,refresh,refreshed}:Props){
     </>}
     {changes && <p role="status">{!newer && 'The source hasn’t supplied a newer update. '}{changes.added===0&&changes.missing===0?'Upcoming visits are unchanged.':
       changes.added+(changes.added===1?' new visit, ':' new visits, ')+changes.missing+' no longer listed. The calendar may cover a different period.'}</p>}
+    {canSave && shorter && <p role="status">The new list ends on <time dateTime={shorter.current}>{coverageDate(shorter.current)}</time>. Your saved dates run through <time dateTime={shorter.previous}>{coverageDate(shorter.previous)}</time>. Later visits may still be due. Replacing the saved copy removes those dates.</p>}
     {canSave && <>
       <p className="k-hint">Keep one {current.uprn?'address, property reference and postcode':'address'} and its dates in this browser for up to 24 hours from the source check. Anyone using this browser can see them. Expired copies are removed when you next open Bins.</p>
       <button className="k-link" type="button" onClick={()=>write(eligible)}>{saved?'Replace saved home and dates':'Save dates on this device'}</button>

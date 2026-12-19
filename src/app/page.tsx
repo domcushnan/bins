@@ -297,11 +297,11 @@ export default function BinsPage() {
     const result = await fetchSchedule(gssCode, address, fetch,
       stage.name==='addresses' && (weekdayCalendar(gssCode)||gssCode==='E08000009'||gssCode==='E09000017') && !weekdayOnly,zone);
     if (result.kind === 'error'){
-      const copy=(result.error.paused || result.error.linkOnly) && address.uprn.startsWith('pm-') && savedAfterLookupFailure({
+      const copy=(result.error.paused || result.error.linkOnly || result.error.connectionFailed) && address.uprn.startsWith('pm-') && savedAfterLookupFailure({
         provider:'uk-bin-day',gss_code:gssCode,uprn:address.uprn,address:address.display,
         postcode:address.postcode,bolsoverCalendar:zone,
       });
-      if(copy)setStage({name:'schedule',data:copy,fromDevice:true,paused:result.error.detail});
+      if(copy)setStage({name:'schedule',data:copy,fromDevice:true,paused:result.error.connectionFailed?'Couldn’t reach the calendar service.':result.error.detail});
       else setStage({name:'error',error:result.error});
     }else if(home && street && street.choice.uprn===result.schedule.uprn && street.homes.includes(home)){
       setStage({name:'schedule',street:{name:street.name,url:street.url},

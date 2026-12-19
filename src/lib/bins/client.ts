@@ -10,6 +10,7 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface FriendlyError {
   paused?: boolean;
+  connectionFailed?: true;
   linkOnly?: true;
   missingDates?: boolean;
   providerUnavailable?: boolean;
@@ -137,6 +138,12 @@ export function pauseNotice(res:Response){
     : 'Lookups paused. Please try again later.';
 }
 
+// Gateway failures do not tell us whether the selected home still has dates.
+// Never treat an explicit no-match response as an outage.
+export function calendarOutage(status:number){
+  return status===502 || status===503 || status===504;
+}
+
 export async function fetchSchedule(
   gssCode: string,
   address: BinAddress,
@@ -159,11 +166,15 @@ export async function fetchSchedule(
       }),
     });
   } catch {
-    return { kind: 'error', error: { title: 'We couldn’t connect.', detail: 'Check your connection and try again.' } };
+    return { kind: 'error', error: { connectionFailed:true,title: 'We couldn’t connect.', detail: 'Check your connection and try again.' } };
   }
   if (!res.ok) {
     const body=(await res.json().catch(()=>null)) as {code?:unknown}|null;
     const error=friendlyError(body?.code);
+    if(calendarOutage(res.status) && address.uprn.startsWith('pm-') &&
+      (!body?.code || body.code==='postcode_lookup_unavailable' || body.code==='map_unavailable')){
+      return {kind:'error',error:{...error,connectionFailed:true}};
+    }
     if(res.status===429 && body?.code==='map_unavailable'){
       return {kind:'error',error:{...error,paused:true,detail:pauseNotice(res)}};
     }
