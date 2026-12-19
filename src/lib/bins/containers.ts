@@ -3,7 +3,7 @@ import type {BinCollection} from './types';
 export const swatches = {
   black:'#1a1a1a', blue:'#1d4ed8', green:'#16a34a', brown:'#92400e', red:'#dc2626',
   purple:'#7c3aed', grey:'#6b7280', gray:'#6b7280', yellow:'#ca8a04', orange:'#ea580c',
-  white:'#e5e7eb', silver:'#9ca3af', aqua:'#19b8c2', burgundy:'#851e42',
+  white:'#e5e7eb', silver:'#9ca3af', aqua:'#19b8c2', burgundy:'#851e42', pink:'#db4787',
 };
 type Colour = keyof typeof swatches;
 export type Container = {
@@ -28,12 +28,21 @@ export function swatch(value:string){
 // Council guidance describes the standard kerbside service. It cannot
 // establish a household's round or the equipment at a communal bin store.
 export function standardContainers(code:string,c:BinCollection):Container[]{
+  // https://www.stockton.gov.uk/what-can-I-recycle
+  if(code==='E06000004'){
+    if(c.bin_type==='food')return [{kind:'caddy',colour:'grey',contents:'Food waste'}];
+    if(c.bin_type==='general')return [{kind:'bin',colour:'green',contents:'General waste'}];
+  }
   if(code==='W06000023'){
     if(c.bin_type==='recycling')return powysBoxes;
     if(c.bin_type==='food')return [{kind:'caddy',colour:'green',contents:'Food waste'}];
     if(c.bin_type==='other' && c.colour==='purple')return [{kind:'sack',colour:'purple',contents:'General waste'}];
     if(c.bin_type==='general' && c.dateSource==='council' && c.colour==='black')
       return [{kind:'bin',colour:'black',contents:'General waste'}];
+  }
+  if(code==='W06000011' && c.notes && /^(Pink bag|Black bags|Green bag) · /.test(c.notes)){
+    const colour=c.notes.startsWith('Pink')?'pink':c.notes.startsWith('Black')?'black':'green';
+    if(c.colour===colour)return [{kind:'sack',colour,contents:c.notes.split(' · ')[1]}];
   }
   // https://www.nottinghamcity.gov.uk/media/t5hcpi3q/s46-final-240919.pdf
   if(code==='E06000018' && c.dateSource==='calendar'){

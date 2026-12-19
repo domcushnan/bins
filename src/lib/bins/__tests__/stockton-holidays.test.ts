@@ -1,0 +1,43 @@
+import {expect,it} from 'vitest';
+import {mapEvents} from '../uk-bin-day';
+import {readCopy} from '../device-calendar';
+import {buildCalendar} from '../accounts/ics';
+import {standardContainers,swatch} from '../containers';
+import {uplandsBags} from '../uplands-bags';
+
+const code='E06000004', uprn='12345678';
+const now=new Date('2026-12-19T10:00Z');
+function parse(days:string[],at=now){
+  const dates=days.flatMap(date=>['Waste','Recycling'].map(label=>({date,type:{label}})));
+  return mapEvents({council:code,uprn,dates},uprn,at,code);
+}
+it.each([['2026-12-25','2026-12-28'],['2027-01-01','2027-01-04']])('keeps the %s round through the weekend without double shifting', (friday,monday)=>{
+  const visits=parse([friday],new Date(monday+'T05:00Z'));
+  expect(visits.map(c=>[c.date,c.bin_type,c.dateSource])).toEqual([
+    [monday,'general','holiday'],[monday,'recycling','holiday'],[monday,'food','calendar'],
+  ]);
+  expect(parse([friday,monday]).map(c=>c.date)).toEqual([monday,monday,monday]);
+  expect(parse([monday,friday]).map(c=>c.date)).toEqual([monday,monday,monday]);
+  expect(parse([friday],new Date('2027-01-05'))).toEqual([]);
+  const old=visits.map(c=>({...c,date:friday}));
+  const saved={collections:old,address:'12 Sample Street, TS18 4QH',postcode:'TS18 4QH',uprn:'pm-'+uprn,
+    council:'Stockton',gss_code:code,cached_at:now.toISOString(),expires_at:new Date(+now+3600000).toISOString()};
+  expect(readCopy(JSON.stringify(saved),now)).toBeNull();
+  expect(readCopy(JSON.stringify({...saved,collections:visits}),now)).not.toBeNull();
+  const feed=buildCalendar({code,council:'Stockton',uidSeed:'test',siteUrl:'https://example.org',collections:[...old,...visits],now});
+  expect(feed).not.toContain(friday.replaceAll('-',''));
+  expect(feed).toContain(monday.replaceAll('-',''));
+  expect(feed.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+});
+it('preserves normal Stockton Thursdays and keeps caddy reminders distinct',()=>{
+  const events=parse(['2026-12-24','2026-12-31']);
+  expect(events.map(c=>c.colour)).toEqual(['green','unknown','grey','green','unknown','grey']);
+  expect(events.filter(c=>c.dateSource==='holiday')).toHaveLength(0);
+  expect(events.filter(c=>c.bin_type==='food').every(c=>c.dateSource==='calendar')).toBe(true);
+});
+it('recognises the pink plastics sack only on the appropriate Swansea service',()=>{
+  const [pink]=uplandsBags([{date:'2026-12-23',bin_type:'food',colour:'unknown',frequency:'weekly'}],'pink');
+  expect(standardContainers('W06000011',pink)[0]).toMatchObject({kind:'sack',colour:'pink'});
+  expect(swatch('pink')).toBeDefined();
+  expect(standardContainers('W06000011',{...pink,notes:undefined})).toEqual([]);
+});

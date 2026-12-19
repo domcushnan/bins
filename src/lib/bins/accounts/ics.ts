@@ -1,3 +1,4 @@
+import {stocktonDate} from '../stockton-holidays';
 import {bostonEvent,bostonVisits} from '../boston-holidays';
 import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
 import {exeterGardenPause} from '../exeter-garden';
@@ -34,8 +35,8 @@ export interface CalendarInput {
 export function buildCalendar({ council, code = '', stale = false, collections, uidSeed, siteUrl, now = new Date() }: CalendarInput): string {
   if(code==='E07000136')collections=bostonVisits(collections.map(bostonEvent));
   if(code==='E06000018')collections=nottinghamDates(collections,'').collections;
-  if(code==='E09000013')collections=collections.map(c=>{
-    const date=fulhamDate(c.date);
+  if(code==='E09000013'||code==='E06000004')collections=collections.map(c=>{
+    const date=code==='E06000004'?stocktonDate(c.date):fulhamDate(c.date);
     return date===c.date?c:{...c,date,dateSource:'holiday'};
   });
   const byDay = new Map<string, string[]>();

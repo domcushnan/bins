@@ -17,6 +17,11 @@ export function collectionLabel(code: string, c: BinCollection): string {
   // https://www.denbighshire.gov.uk/en/bins-and-recycling/service-changes/guides-and-information/whats-changing.aspx
   if(code==='W06000004' && c.bin_type==='food')return 'Food caddy · Orange body or lid';
   if(code==='W06000013' && c.bin_type==='food' && c.dateSource!=='calendar')return 'Brown food caddy';
+  if(code==='E06000004'){
+    if(c.bin_type==='food')return c.dateSource==='calendar'?'Grey food caddy (reminder)':'Grey food caddy';
+    if(c.bin_type==='general')return 'Green bin · General waste';
+    if(c.bin_type==='recycling')return 'Recycling';
+  }
   if(code==='W06000024'){
     if(c.bin_type==='recycling')return 'Recycling · Box and blue sack';
     if(c.bin_type==='food' && c.dateSource==='estimate' && c.notes==='Food caddy (reminder)')return c.notes;

@@ -1198,6 +1198,15 @@ export default function BinsPage() {
                 </section>
               )}
 
+              {data.gss_code==='E06000004' && providerPoint && (
+                <details className="k-card k-somerset">
+                  <summary>Which Stockton containers should I put out?</summary>
+                  <p>Use the blue bag for plastics, tins and cartons, the white bag for paper and card, and the blue box for glass and separately bagged batteries.</p>
+                  <p>Farms and hard-to-reach homes use only the white bag for recycling. Put food in the grey outdoor caddy and general waste in the green bin.</p>
+                  {today<='2027-01-04' && <p>Friday catch-ups{today<='2026-12-28' && ' on Monday 28 December for Christmas Day and'} on Monday 4 January for New Year’s Day. Tuesday to Thursday collections stay on their usual days.</p>}
+                  <a href="https://www.stockton.gov.uk/what-can-I-recycle">Stockton recycling guide</a>
+                </details>
+              )}
               {powys && data.collections.some(c=>c.bin_type==='recycling') && (
                 <details className="k-card k-somerset">
                   <summary>Which Powys recycling boxes should I put out?</summary>

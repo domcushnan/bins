@@ -1,3 +1,4 @@
+import {stocktonDate} from './stockton-holidays';
 import {MapHandoff} from './map-handoff';
 import {bostonEvent,bostonVisits} from './boston-holidays';
 import {midSussexGardenPause} from '@/lib/bins/festive-shifts';
@@ -123,9 +124,9 @@ const namedServices:Record<import('./weekday-codes').WeekdayCode|NumberedArea|Ad
     'brown bin':['garden','brown','Brown bin (subscribers)'],
   },
   E06000004:{
-    'food waste':['food','unknown','Food waste'],
+    'food waste':['food','grey','Food waste'],
     'recycling':['recycling','unknown','Recycling'],
-    'waste':['general','unknown','General waste'],
+    'waste':['general','green','General waste'],
   },
   E07000221:{
     'garden waste':['garden','green','Garden waste (permit holders)'],
@@ -343,7 +344,8 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
     const eastRen=area==='S12000011';
     if(eastRen && type.label.trim().toLowerCase()==='brown' &&
       reported>='2026-12-25' && reported<'2027-01-08')continue;
-    const date=area==='E09000013'?fulhamDate(reported):
+    const date=area==='E06000004'?stocktonDate(reported):
+      area==='E09000013'?fulhamDate(reported):
       area==='S12000028'?southAyrshireDate(reported,type.label):
       area==='E09000030'?towerVisit(reported,type.label,result.data.dates):
       eastRen && reported==='2026-12-25'?'2026-12-26':
@@ -480,7 +482,7 @@ export function mapEvents(body:unknown,id:string,now=new Date(),area:ProviderAre
   if(rule && !events.some(e=>e.bin_type==='food')){
     const paired=events.filter(e=>e.bin_type==='recycling'||(rule.includeRefuse && e.bin_type==='general'));
     for(const date of new Set(paired.map(e=>e.date))){
-      events.push({date,colour:area==='W06000013'?'brown':'unknown',bin_type:'food',frequency:'weekly',
+      events.push({date,colour:area==='W06000013'?'brown':area==='E06000004'?'grey':'unknown',bin_type:'food',frequency:'weekly',
         notes:rule.label,dateSource:'calendar'});
     }
   }
