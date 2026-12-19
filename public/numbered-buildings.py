@@ -149,10 +149,12 @@ def label(t,missing=''):
  if not 2<=len(st)<=72 or not all(ch.isalpha() or ch in " .’'-" for ch in st):return None
  return pc[:-3]+' '+pc[-3:],num.upper(),st
 def supplement(pbf,rows,fill=None):
+ fill_types={'house','detached','semidetached_house','terrace','bungalow'}
+ if args.code=='E06000018':fill_types.add('residential')
  tree=shapely.STRtree(shapely.points([(x,y) for x,y,_,_ in rows]))
  nodes=[]
  for n in osmium.FileProcessor(pbf,osmium.osm.NODE).with_filter(osmium.filter.KeyFilter('addr:housenumber','addr:housename','addr:unit','amenity','office','shop','tourism')):
-  # Nottingham: keep a postcode-less residential address node only when
+  # Keep a postcode-less residential address node only when
   # it can be linked to a single building and one official property point.
   partial=None
   if args.code in ('S12000021','E06000018') and 'addr:postcode' not in n.tags:
@@ -173,15 +175,17 @@ def supplement(pbf,rows,fill=None):
   near=lookup.query(poly,predicate='intersects')
   if len(near)>1:continue
   tagged=label(t)
+  if args.code=='E06000018' and fill and kind in fill_types and 'addr:postcode' not in t:
+   tagged=label(t,fill.get(key,''))
   if len(near):
    candidate=nodes[near[0]][2]
    partial=nodes[near[0]][3]
-   if partial and not candidate and fill and kind in ('house','detached','semidetached_house','terrace','bungalow'):
+   if partial and not candidate and fill and kind in fill_types:
     candidate=label(partial,fill.get(key,''))
    if not candidate or (tagged and tagged!=candidate):continue
    if not tagged and any(k in t for k in ('addr:housenumber','addr:postcode','addr:street')):continue
    tagged=candidate
-  if not tagged and fill and not len(near) and 'addr:postcode' not in t and kind in ('house','detached','semidetached_house','terrace','bungalow'):
+  if not tagged and fill and not len(near) and 'addr:postcode' not in t and kind in fill_types:
    tagged=label(t,fill.get(key,''))
   if not tagged:continue
   yield code,*tagged,key,kind,len(near),x,y
@@ -193,12 +197,25 @@ def additions(regular,entries):
  unique=[r for r in entries if counts[r[4]]==names[r[1],r[2]]==1]
  streets=collections.defaultdict(list)
  for row in unique:streets[row[1],row[3]].append(row)
+ adjacent=collections.defaultdict(list)
+ if args.code=='E06000018':
+  for row in unique:
+   if row[2].isdigit() and row[6] in ('house','detached','semidetached_house','terrace','bungalow'):
+    adjacent[row[3],int(row[2])].append(row)
  added=collections.defaultdict(list)
  for code,pc,num,st,key,kind,node,x,y in unique:
   if key in refs or (pc,num) in occupied:continue
   # Avoid relying on a lone address tag or on proximity to a postcode centroid.
   peers=[r for r in streets[pc,st] if r[4]!=key and math.hypot((x-r[7])*70000,(y-r[8])*111200)<130]
-  if len(peers)<2:continue
+  if len(peers)<2:
+   # Nottingham: accept two nearby same-street
+   # residential labels across postcode boundaries only when an explicit
+   # numbered home is between them. ONSUD checks the postcode separately.
+   if args.code!='E06000018' or not num.isdigit() or kind not in ('house','detached','semidetached_house','terrace','bungalow'):continue
+   def has_neighbour(offset):
+    homes=adjacent[st,int(num)+offset]
+    return sum(math.hypot((x-r[7])*70000,(y-r[8])*111200)<70 for r in homes)==1
+   if not any(has_neighbour(-step) and has_neighbour(step) for step in (2,1)):continue
   added[pc].append([num,st,key])
  return added
 

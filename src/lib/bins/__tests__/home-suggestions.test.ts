@@ -42,6 +42,7 @@ it('keeps only the corroborated part of mixed postcode lists',()=>{
 });
 
 it.each([
+  ['NG3 1NE',6],['NG6 7FT',4],['NG6 7DX',12],['NG6 7DT',15],
   ['NG6 8JH',33],['NG11 8SR',24],['NG2 4JN',18],['NG6 8JE',40],
 ] as const)('offers Nottingham homes corroborated by the postcode directory for %s',(postcode,count)=>{
   const code='E06000018';

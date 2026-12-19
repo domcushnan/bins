@@ -526,3 +526,13 @@ Path('public/scottish-address-nodes.json').write_text(json.dumps({'buildings': p
 The same data versions, credits and ODbL terms as the East Renfrewshire
 layer apply. Postcodes screened against November 2026 ONSPD must be
 active, small-user, grid quality 1 and in the named district.
+
+### Nottingham residential choices, 19 December 2026
+
+The Nottingham picker contains 49,642 numbered labels in 2,888 postcode units. The [rebuild script](public/numbered-buildings.py) uses the Nottinghamshire extract, December OS Open UPRN, the district boundary and September 2026 ONSUD with `--code E06000018 --onsud ud.zip`. A single residential footprint can supply a missing postcode through its one interior property point. A conflicting postcode tag is never overwritten.
+
+Where two corroborating addresses are missing within the same postcode, a numbered house can qualify with a nearby address on each side of its number on the same street. Both must be within 70 metres, with numbers one lower and one higher, or two lower and two higher. The house number and street must be explicitly mapped. The postcode still has to match the property's own ONSUD record. The 19 additions passed the November ONSPD active small-user and positional quality 1 checks.
+
+No property references or calendar contents are distributed in this list. The selected address goes to Binable only after consent. The provider's dates can conflict, particularly at New Year.
+
+© OpenStreetMap contributors under ODbL. Contains OS data © Crown copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026.
